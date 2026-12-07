@@ -63,7 +63,7 @@ def _dist(values):
     return {"n": len(v), "mean": sum(v) / len(v), "p50": percentile(v, 0.5), "p90": percentile(v, 0.9)}
 
 
-def aggregate(cfg, profile, results):
+def aggregate(cfg, profile, results, max_sessions_limit):
     n = len(results)
     applicable = applicable_milestones(cfg)
     contents = list(cfg["contents"])
@@ -111,27 +111,35 @@ def aggregate(cfg, profile, results):
         "ledger_mean": {cur: {k: sum(r["ledger"][cur][k] for r in results) / n for k in ("gained", "spent", "balance")}
                         for cur in cfg["currencies"]},
         "ledger_errors": sum(1 for r in results if not r["ledger_ok"]),
-        "budget_violations": 0,
+        # 회차별 예산 위반: 한 회차에 쓴 시간이 프로필 회차 예산을 넘은 경우의 수(정상 0)
+        "budget_violations": sum(r["session_budget_violations"] for r in results),
+        "sessions_checked": sum(len(r["session_used"]) for r in results),
+        "session_overruns": sum(1 for r in results if r["sessions"] > max_sessions_limit),
+        "choice_shortfall_redirects": sum(r["choice_reasons"].get("shortfall_redirect", 0) for r in results) / n,
     }
     return out
 
 
-def run_batch(raw, scenarios, profiles=None, runs=None, seed=None, max_sessions=None, workers=1):
+def run_batch(raw, scenarios, profiles=None, runs=None, seed=None, max_sessions=None, workers=1, overrides=None):
+    for name, val in (("runs", runs), ("max_sessions", max_sessions), ("workers", workers)):
+        if val is not None and (isinstance(val, bool) or not isinstance(val, int) or val < 1):
+            raise ValueError(f"{name}는 1 이상의 정수여야 합니다 (현재 {val!r})")
     report = {"notice": raw["meta"]["data_notice"], "scenarios": []}
     for sc in scenarios:
-        cfg = resolve(raw, sc)
+        cfg = resolve(raw, sc, overrides)
         b = cfg["batch"]
         r = runs or b["runs"]
         s = b["seed"] if seed is None else seed
         ms = max_sessions or b["max_sessions"]
         profs = profiles or list(cfg["profiles"])
+        unknown = [p for p in profs if p not in cfg["profiles"]]
+        if unknown:
+            raise ValueError(f"알 수 없는 프로필: {unknown} (가능: {', '.join(cfg['profiles'])})")
         entry = {"scenario": sc, "label": cfg["scenario"]["label"], "description": cfg["scenario"]["description"],
-                 "runs": r, "seed": s, "max_sessions": ms, "profiles": []}
+                 "runs": r, "seed": s, "max_sessions": ms, "effective_config": cfg, "profiles": []}
         for p in profs:
             results = run_profile(cfg, p, r, s, ms, workers)
-            agg = aggregate(cfg, p, results)
-            limit = cfg["profiles"][p]["session_minutes"] * ms
-            agg["budget_violations"] = sum(1 for x in results if x["play_minutes"] > limit or x["sessions"] > ms)
+            agg = aggregate(cfg, p, results, ms)
             entry["profiles"].append(agg)
         report["scenarios"].append(entry)
     return report

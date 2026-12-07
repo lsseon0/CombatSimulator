@@ -70,7 +70,7 @@ def format_batch(report, labels):
             out.append(f"[{p['label']}] 누적 플레이 P50/P90 {_fmt(p['play_minutes']['p50'])}/{_fmt(p['play_minutes']['p90'])}분 · "
                        f"사용 회차 P50/P90 {_fmt(p['sessions']['p50'])}/{_fmt(p['sessions']['p90'])} · "
                        f"실패 소모 평균 {p['fail_minutes']['mean']:.1f}분(P90 {_fmt(p['fail_minutes']['p90'])}) · "
-                       f"장부 오류 {p['ledger_errors']} · 시간 예산 위반 {p['budget_violations']}")
+                       f"장부 오류 {p['ledger_errors']} · 회차 예산 위반 {p['budget_violations']}/{p['sessions_checked']}회차")
             out.append("  " + L("지표", 18) + R("도달률", 8) + R("도달", 7) + R("미도달", 8) + R("(선클리어/기간)", 17)
                        + R("P50분", 7) + R("P90분", 7) + R("P50회차", 9) + R("P90회차", 9))
             for key, label in MILESTONES:
@@ -111,14 +111,29 @@ def format_summary_table(report):
 
 
 def format_acquisition(res):
-    lines = [f"=== 무기 획득 단위 실험: 구간 보스 성공만 반복, 획득까지 성공 횟수 (seed {res['seed']}) ===",
+    lines = [f"=== 무기 획득 단위 실험: 드롭 출처 성공만 반복, 획득까지 성공 횟수 (seed {res['seed']}) ===",
              "문서 = docs/03 기준표, 이론 = 설정에서 계산한 정확한 분포, 표본 = 엔진 실행 결과(표본 오차 포함)",
-             L("정책", 16) + L("구분", 6) + R("평균", 8) + R("P50", 5) + R("P90", 5) + R(f"{res['tail_after']}회 후 미획득", 16)]
+             f"표본 1회 최대 {res['max_successes']}회 성공. 넘으면 미획득으로 따로 셉니다(분위수 '>상한').",
+             L("정책", 16) + L("구분", 6) + R("평균", 10) + R("P50", 8) + R("P90", 8)
+             + R(f"{res['tail_after']}회 후 미획득", 16) + "  비고"]
+    cap = f">{res['max_successes']}"
     for r in res["rows"]:
         for tag, d in (("문서", r["reference"]), ("이론", r["theory"]), ("표본", r["sample"])):
             if not d:
                 continue
-            extra = f"  (n={d['trials']})" if tag == "표본" else ""
-            lines.append(L(r["label"], 16) + L(tag, 6) + R(f"{d['mean']:.3f}", 8) + R(d["p50"], 5) + R(d["p90"], 5)
-                         + R(f"{d['tail'] * 100:.2f}%", 16) + extra)
+            if tag == "이론" and not d.get("obtainable", True):
+                lines.append(L(r["label"], 16) + L(tag, 6) + R("획득 불가", 10) + f"  {r['note']}")
+                continue
+            note = ""
+            if tag == "이론":
+                note = f"  {r['note']}"
+            if tag == "표본":
+                note = f"  n={d['trials']}, 미획득 {d['not_obtained']}"
+                if d["mean_is_conditional"]:
+                    note += " (평균은 획득자 기준)"
+            mean = "-" if d["mean"] is None else f"{d['mean']:.3f}"
+            p50 = cap if d["p50"] is None and tag == "표본" else d["p50"]
+            p90 = cap if d["p90"] is None and tag == "표본" else d["p90"]
+            lines.append(L(r["label"], 16) + L(tag, 6) + R(mean, 10) + R(p50, 8) + R(p90, 8)
+                         + R(f"{d['tail'] * 100:.2f}%", 16) + note)
     return "\n".join(lines)

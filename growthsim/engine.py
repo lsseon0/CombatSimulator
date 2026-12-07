@@ -5,16 +5,29 @@
 """
 from __future__ import annotations
 
+import math
 import random
 from collections import Counter
 
-from .config import goal_content
+from .config import content_chain, goal_content
 
-STATS = ("attack", "survival")
+
+class EntryRejected(RuntimeError):
+    """입장 규칙(해금·재입장 대기·회차 남은 시간)에 막힌 시도. 상태는 바뀌지 않는다."""
+
+    def __init__(self, content, reason):
+        super().__init__(f"{content}: {reason}")
+        self.content = content
+        self.reason = reason
+
+
+def _check_amount(cur, amount, what):
+    if isinstance(amount, bool) or not isinstance(amount, (int, float)) or not math.isfinite(amount) or amount < 0:
+        raise ValueError(f"{what} {cur}: 0 이상의 유한한 수여야 합니다 (현재 {amount!r})")
 
 
 class Ledger:
-    """재화 장부. 모든 증감을 기록하고 잔액과 합계가 일치하는지 검사한다."""
+    """재화 장부. 모든 증감을 기록하고 잔액과 합계가 일치하는지 검사한다. 음수 지급·지출은 거절한다."""
 
     def __init__(self, currencies):
         self.currencies = list(currencies)
@@ -24,8 +37,14 @@ class Ledger:
         self.gained_by_source: Counter = Counter()
         self.spent_by_sink: Counter = Counter()
 
+    def _known(self, cur):
+        if cur not in self.balance:
+            raise KeyError(f"알 수 없는 재화 {cur!r}")
+
     def add(self, cur, amount, source):
-        if amount <= 0:
+        self._known(cur)
+        _check_amount(cur, amount, "지급")
+        if amount == 0:
             return
         self.balance[cur] += amount
         self.gained[cur] += amount
@@ -33,13 +52,14 @@ class Ledger:
 
     def can_afford(self, cost, reserve=None):
         for cur, amount in cost.items():
-            need = amount + (reserve or {}).get(cur, 0)
-            if self.balance[cur] < need:
+            self._known(cur)
+            _check_amount(cur, amount, "비용")
+            if self.balance[cur] < amount + (reserve or {}).get(cur, 0):
                 return False
         return True
 
     def spend(self, cost, sink):
-        if not self.can_afford(cost):
+        if not self.can_afford(cost):  # 음수·비유한 비용은 여기서 ValueError
             raise RuntimeError(f"재화 부족: {sink} {cost} / 잔액 {self.balance}")
         for cur, amount in cost.items():
             self.balance[cur] -= amount
@@ -47,8 +67,8 @@ class Ledger:
             self.spent_by_sink[(cur, sink)] += amount
 
     def consistent(self):
-        return all(self.gained[c] - self.spent[c] == self.balance[c] and self.balance[c] >= 0
-                   for c in self.currencies)
+        return all(self.gained[c] >= 0 and self.spent[c] >= 0 and self.balance[c] >= 0
+                   and self.gained[c] - self.spent[c] == self.balance[c] for c in self.currencies)
 
     def summary(self):
         return {c: {"gained": self.gained[c], "spent": self.spent[c], "balance": self.balance[c]}
@@ -93,14 +113,20 @@ class Simulation:
         self.characters = {character: CharacterState(character)}
         self.current = character
 
-        self.chain = self._content_chain()
+        self.chain = content_chain(cfg)
+        self.entry, self.farm = self.chain[0], self.chain[1]
         self.goal = goal_content(cfg)
-        self.weapon_mode = cfg["weapon"]["mode"]
+        w = cfg["weapon"]
+        self.weapon_mode = w["mode"]
+        self.direct_acq = w["direct"]["acquisition"]
+        self.can_craft_direct = self.weapon_mode == "direct" and self.direct_acq in ("craft", "hybrid")
+        self.can_drop = self.weapon_mode == "direct" and self.direct_acq in ("drop", "hybrid")
         self.farm_target = "mastery_1" if self.weapon_mode == "blueprint" else "weapon"
 
         self.session = 0
         self.session_elapsed = 0
-        self.ready_at: dict[str, int] = {}
+        self.session_used: list = []
+        self.ready_at: dict[str, float] = {}
         self.play_minutes = 0
         self.fail_minutes = 0
         self.attempt_no = 0
@@ -108,11 +134,11 @@ class Simulation:
         self.fails: Counter = Counter()
         self.minutes_by_content: Counter = Counter()
         self.fail_minutes_by_content: Counter = Counter()
+        self.choice_reasons: Counter = Counter()
         self.milestones: dict[str, dict] = {}
         self.no_progress_streak = 0
         self.max_no_progress_streak = 0
         self.consecutive_fails = 0
-        # 정책 상태
         self.final_tried_after_unlock = False
         self.farm_attempts_since_final = 0
         self.finished = False
@@ -121,15 +147,6 @@ class Simulation:
     @property
     def char(self) -> CharacterState:
         return self.characters[self.current]
-
-    def _content_chain(self):
-        contents = self.cfg["contents"]
-        chain = [k for k, c in contents.items() if c.get("requires") is None]
-        while True:
-            nxt = [k for k, c in contents.items() if c.get("requires") == chain[-1]]
-            if not nxt:
-                return chain
-            chain.append(nxt[0])
 
     def stats(self):
         nodes = self.cfg["abilities"]["nodes"]
@@ -166,13 +183,33 @@ class Simulation:
         m = self.cfg["contents"][content]["minutes"]
         return max(m["success"], m["fail"])
 
+    def remaining(self):
+        return self.profile["session_minutes"] - self.session_elapsed
+
+    def entry_block(self, content):
+        """입장할 수 없으면 이유, 가능하면 None. 콘텐츠 선택과 실제 시도가 같은 규칙을 쓴다.
+        회차를 시작하기 전(session 0)에는 새 회차 기준으로 판단한다."""
+        if content not in self.cfg["contents"]:
+            return "없는 콘텐츠"
+        if self.finished:
+            return "목표를 달성해 실행이 끝났습니다"
+        if not self.is_unlocked(content):
+            return "입장 조건 미충족"
+        if self.session == 0:
+            return None if self.profile["session_minutes"] >= self.max_minutes(content) else "회차 시간 부족"
+        if not self.is_ready(content):
+            return f"재입장 대기 중 (회차 {self.ready_at[content]}분까지)"
+        if self.remaining() < self.max_minutes(content):
+            return f"회차 남은 시간 {self.remaining()}분 < 최대 소요 {self.max_minutes(content)}분"
+        return None
+
     def goal_reached(self):
         if self.farm_target == "mastery_1":
             return self.char.mastery >= 1
         return self.char.weapon
 
     def goal_shortfall(self):
-        """현재 목표(무기 제작/숙련 1단계)까지 부족한 재화 합. 무진척 판정에 쓴다."""
+        """현재 목표(무기 제작/숙련 1단계)까지 부족한 재화. 드롭 전용은 재화 목표가 없다."""
         w = self.cfg["weapon"]
         need: Counter = Counter()
         if self.weapon_mode == "blueprint":
@@ -180,10 +217,20 @@ class Simulation:
                 need.update(w["blueprint"]["craft_cost"])
             if self.char.mastery < 1:
                 need.update(w["blueprint"]["mastery_cost"])
-        elif not self.char.weapon:
+        elif self.can_craft_direct and not self.char.weapon:
             need.update(w["direct"]["craft_cost"])
         bal = self.account.ledger.balance
-        return {c: max(0, n - bal[c]) for c, n in need.items() if n - bal[c] > 0}
+        return {c: n - bal[c] for c, n in need.items() if n - bal[c] > 0}
+
+    def expected_success_reward(self, content):
+        c = self.cfg["contents"][content]
+        r = Counter(c["success_reward"])
+        if content not in self.account.first_clears:
+            r.update(c["first_reward"])
+            sup = self.cfg["supply"]
+            if sup["enabled"]:
+                r.update(sup["on_first_clear"].get(content, {}))
+        return r
 
     # ------------------------------------------------------------------ 기록
     def _milestone(self, name, collected):
@@ -207,49 +254,62 @@ class Simulation:
 
     # ------------------------------------------------------------------ 회차
     def start_session(self):
+        if self.session:
+            self.session_used.append(self.session_elapsed)
         self.session += 1
         self.session_elapsed = 0
         self.ready_at = {}  # 가정: 재입장 대기는 회차 사이 실제 시간 경과로 해소된다.
 
-    def remaining(self):
-        return self.profile["session_minutes"] - self.session_elapsed
+    def close(self):
+        """현재 회차 사용 시간을 기록한다(배치 위반 집계용)."""
+        if self.session and len(self.session_used) < self.session:
+            self.session_used.append(self.session_elapsed)
 
     # ------------------------------------------------------------------ 전투 한 번
     def attempt(self, content, forced_success=None):
-        if self.finished:
-            raise RuntimeError("목표를 달성해 실행이 끝났습니다")
-        if not self.is_unlocked(content):
-            raise RuntimeError(f"{content}: 입장 조건 미충족")
+        """입장 규칙을 지키는 시도. 막히면 EntryRejected를 내고 시간·재화·난수 상태를 바꾸지 않는다."""
+        reason = self.entry_block(content)
+        if reason:
+            raise EntryRejected(content, reason)
         if self.session == 0:
             self.start_session()
-        c = self.cfg["contents"][content]
-        before_stats = self.stats()
-        before_short = sum(self.goal_shortfall().values())
-
         rate = self.success_rate(content)
         roll = self.combat_rng.random()  # 강제 결과에서도 한 번 소비해 스트림 정렬을 유지한다.
         success = roll < rate if forced_success is None else bool(forced_success)
+        return self._resolve(content, success, rate, timed=True)
 
-        minutes = c["minutes"]["success" if success else "fail"]
-        self.attempt_no += 1
-        self.attempts[content] += 1
-        self.play_minutes += minutes
-        self.session_elapsed += minutes
-        self.minutes_by_content[content] += minutes
+    def simulate_isolated_success(self, content):
+        """획득 단위 실험 전용 경로: 회차·대기·시간 예산을 적용하지 않고 성공 1회의 보상·드롭·투자만 처리한다.
+        플레이 시간과 시도 횟수에 넣지 않으며 전투 난수도 소비하지 않는다."""
+        if content not in self.cfg["contents"]:
+            raise KeyError(content)
+        return self._resolve(content, True, 1.0, timed=False)
+
+    def _resolve(self, content, success, rate, timed):
+        c = self.cfg["contents"][content]
+        before_stats = self.stats()
+        before_short = sum(self.goal_shortfall().values())
+        minutes = c["minutes"]["success" if success else "fail"] if timed else 0
+        if timed:
+            self.attempt_no += 1
+            self.attempts[content] += 1
+            self.play_minutes += minutes
+            self.session_elapsed += minutes
+            self.minutes_by_content[content] += minutes
 
         rewards: Counter = Counter()
         spends: list[dict] = []
         new_ms: list[str] = []
-        drop = None
+        drop = False
         if success:
             self.consecutive_fails = 0
             first = content not in self.account.first_clears
-            self._grant(c.get("success_reward", {}), content, rewards)
+            self._grant(c["success_reward"], content, rewards)
             if first:
                 self.account.first_clears.add(content)
-                self._grant(c.get("first_reward", {}), content + ":first", rewards)
+                self._grant(c["first_reward"], content + ":first", rewards)
                 sup = self.cfg["supply"]
-                if sup.get("enabled") and content in sup.get("on_first_clear", {}):
+                if sup["enabled"] and content in sup["on_first_clear"]:
                     self._grant(sup["on_first_clear"][content], content + ":supply", rewards)
                 for u in c.get("first_unlocks", []):
                     if u == "blueprint" and not self.account.blueprint:
@@ -264,7 +324,7 @@ class Simulation:
             if drop:
                 rewards["weapon_drop"] = 1
             cd = c.get("cooldown_after_success", 0)
-            if cd:
+            if cd and timed:
                 self.ready_at[content] = self.session_elapsed + cd
             if content == self.goal:
                 self._milestone("final_clear", new_ms)
@@ -275,19 +335,19 @@ class Simulation:
             self.fail_minutes += minutes
             self.fail_minutes_by_content[content] += minutes
 
-        self._apply_xp(new_ms)
+        self._apply_xp()
         if drop:
             self.char.weapon = True
             self._milestone("weapon", new_ms)
             self._milestone("first_upgrade", new_ms)
         self._invest(spends, new_ms)
 
-        # 정책 상태 갱신
-        if content == self.goal:
-            self.final_tried_after_unlock = True
-            self.farm_attempts_since_final = 0
-        elif len(self.chain) > 1 and content == self.chain[1]:
-            self.farm_attempts_since_final += 1
+        if timed:
+            if content == self.goal:
+                self.final_tried_after_unlock = True
+                self.farm_attempts_since_final = 0
+            elif content == self.farm:
+                self.farm_attempts_since_final += 1
 
         after_stats = self.stats()
         after_short = sum(self.goal_shortfall().values())
@@ -301,8 +361,8 @@ class Simulation:
         event = None
         if self.record_events:
             event = {
-                "type": "attempt", "attempt": self.attempt_no, "session": self.session,
-                "character": self.current, "content": content, "success": success,
+                "type": "attempt" if timed else "isolated_success", "attempt": self.attempt_no,
+                "session": self.session, "character": self.current, "content": content, "success": success,
                 "rate": round(rate, 4), "minutes": minutes, "play_minutes": self.play_minutes,
                 "rewards": dict(rewards), "spends": spends, "milestones": new_ms,
                 "stats": after_stats, "journey_level": self.account.journey_level,
@@ -327,19 +387,19 @@ class Simulation:
 
     def _roll_drop(self, content):
         d = self.cfg["weapon"]["direct"]
-        if self.weapon_mode != "direct" or content != d["drop_source"] or d["drop_chance"] <= 0:
+        if not self.can_drop or content != d["drop_source"] or d["drop_chance"] <= 0:
             return False
         if self.char.weapon:  # 무기 획득 후 희귀 무기 판정은 중단한다.
             return False
         return self.reward_rng.random() < d["drop_chance"]
 
-    def _apply_xp(self, new_ms):
+    def _apply_xp(self):
         j = self.cfg["journey"]
         level = 1 + sum(1 for t in j["xp_thresholds"] if self.account.xp >= t)
         gained = level - self.account.journey_level
         if gained > 0:
             self.account.journey_level = level
-            if j.get("grant_points_from_xp"):
+            if j["grant_points_from_xp"]:
                 self.account.ability_points += gained * j["points_per_threshold"]
 
     # ------------------------------------------------------------------ 투자
@@ -355,53 +415,33 @@ class Simulation:
             if self.account.ability_points <= 0:
                 return
             n = nodes[nk]
-            owned = self._node_count(nk)
             wanted = seen[nk] if n["repeatable"] else 1
-            if owned < wanted:
+            if self._node_count(nk) < wanted:
                 self.account.ability_points -= 1
                 (self.account.nodes if n["scope"] == "account" else self.char.nodes)[nk] += 1
                 spends.append({"item": f"ability:{nk}", "cost": {"ability_points": 1}})
                 self._milestone("first_upgrade", new_ms)
 
-    def _invest_item(self, item, reserve):
-        """구매 가능하면 (비용, 이름)을 돌려준다. 실제 지출은 호출 쪽에서 한다."""
-        w = self.cfg["weapon"]
-        ch = self.char
-        led = self.account.ledger
-        if item == "weapon_craft":
-            if ch.weapon:
-                return None
-            if self.weapon_mode == "blueprint":
-                if not self.account.blueprint:
-                    return None
-                cost = w["blueprint"]["craft_cost"]
-            else:
-                cost = w["direct"]["craft_cost"]
-                if not cost:
-                    return None
-            return cost if led.can_afford(cost, reserve) else None
-        if item == "mastery":
-            if self.weapon_mode != "blueprint" or not ch.weapon or ch.mastery >= 1:
-                return None
-            cost = w["blueprint"]["mastery_cost"]
-            return cost if led.can_afford(cost, reserve) else None
-        if item == "stat_gear":
-            if ch.stat_gear:
-                return None
-            cost = self.cfg["stat_gear"]["cost"]
-            return cost if led.can_afford(cost, reserve) else None
-        return None
-
     def _pending_cost(self, item):
+        """아직 하지 않았고 이 모드에서 가능한 투자 항목의 비용. 불가능하면 None."""
         w = self.cfg["weapon"]
         ch = self.char
         if item == "weapon_craft" and not ch.weapon:
-            return w["blueprint"]["craft_cost"] if self.weapon_mode == "blueprint" else w["direct"]["craft_cost"]
+            if self.weapon_mode == "blueprint":
+                return w["blueprint"]["craft_cost"]
+            return w["direct"]["craft_cost"] if self.can_craft_direct else None
         if item == "mastery" and self.weapon_mode == "blueprint" and ch.mastery < 1:
             return w["blueprint"]["mastery_cost"]
         if item == "stat_gear" and not ch.stat_gear:
             return self.cfg["stat_gear"]["cost"]
-        return {}
+        return None
+
+    def _prerequisite_met(self, item):
+        if item == "weapon_craft" and self.weapon_mode == "blueprint":
+            return self.account.blueprint
+        if item == "mastery":
+            return self.char.weapon
+        return True
 
     def _invest(self, spends, new_ms):
         self._allocate_points(spends, new_ms)
@@ -411,14 +451,17 @@ class Simulation:
             bought = False
             reserve: Counter = Counter()
             for item in inv["priority"]:
-                cost = self._invest_item(item, reserve if inv.get("reserve_for_higher_priority") else None)
-                if cost is not None:
+                cost = self._pending_cost(item)
+                if cost is None:
+                    continue
+                res = reserve if inv["reserve_for_higher_priority"] else None
+                if self._prerequisite_met(item) and self.account.ledger.can_afford(cost, res):
                     self.account.ledger.spend(cost, item)
                     spends.append({"item": item, "cost": dict(cost)})
                     self._apply_purchase(item, new_ms)
                     bought = True
                     break
-                reserve.update(self._pending_cost(item))
+                reserve.update(cost)
 
     def _apply_purchase(self, item, new_ms):
         ch = self.char
@@ -434,29 +477,40 @@ class Simulation:
         self._milestone("first_upgrade", new_ms)
 
     # ------------------------------------------------------------------ 정책
-    def choose(self):
-        """docs/03 「전투 선택」 정책. 선호 순서 중 입장·대기·시간 조건을 통과한 첫 콘텐츠."""
-        entry, farm, goal = self.chain[0], self.chain[1], self.goal
+    def preferences(self):
+        """docs/03 「전투 선택」 정책의 선호 순서와 상태 이름."""
+        entry, farm, goal = self.entry, self.farm, self.goal
         pol = self.cfg["policy"]
         if entry not in self.account.first_clears:
-            prefs = [entry]
-        elif farm not in self.account.first_clears:
-            prefs = [farm, entry]
-        elif pol.get("try_final_on_unlock", True) and not self.final_tried_after_unlock:
-            prefs = [goal, farm, entry]
-        elif self.goal_reached():
-            prefs = [goal, farm, entry]
-        elif self.farm_attempts_since_final >= pol["final_retry_every_zone_attempts"]:
-            prefs = [goal, farm, entry]
-        else:
-            prefs = [farm, entry]
-        limit = pol.get("fallback_after_consecutive_fails")
-        if limit and self.consecutive_fails >= limit and prefs[0] != entry:
-            prefs = [entry] + [p for p in prefs if p != entry]
-        for p in prefs:
-            if self.is_unlocked(p) and self.is_ready(p) and self.remaining() >= self.max_minutes(p):
-                return p
-        return None
+            return "entry_first_clear", [entry]
+        if farm not in self.account.first_clears:
+            return "farm_first_clear", [farm, entry]
+        if pol["try_final_on_unlock"] and not self.final_tried_after_unlock:
+            return "final_on_unlock", [goal, farm, entry]
+        if self.goal_reached():
+            return "goal_reached", [goal, farm, entry]
+        if self.farm_attempts_since_final >= pol["final_retry_every_zone_attempts"]:
+            return "final_retry", [goal, farm, entry]
+        return "farming", [farm, entry]
+
+    def choose(self):
+        state, prefs = self.preferences()
+        limit = self.cfg["policy"]["fallback_after_consecutive_fails"]
+        if limit and self.consecutive_fails >= limit and prefs[0] != self.entry:
+            prefs = [self.entry] + [p for p in prefs if p != self.entry]
+        open_ = [p for p in prefs if self.entry_block(p) is None]
+        if not open_:
+            return None
+        # 파밍 단계: 실제 부족 재화를 주는 콘텐츠를 우선한다(최종 보스 차례가 아닐 때만).
+        if state == "farming":
+            short = self.goal_shortfall()
+            if short:
+                useful = [p for p in open_ if any(self.expected_success_reward(p).get(cur, 0) > 0 for cur in short)]
+                if useful:
+                    if useful[0] != open_[0]:
+                        self.choice_reasons["shortfall_redirect"] += 1
+                    return useful[0]
+        return open_[0]
 
     def run(self, max_sessions):
         while self.session < max_sessions and not self.finished:
@@ -470,19 +524,24 @@ class Simulation:
                 self.events.append({"type": "session_end", "session": self.session,
                                     "used": self.session_elapsed, "unused": self.remaining(),
                                     "play_minutes": self.play_minutes})
+        self.close()
         return self.summary()
 
     def summary(self):
+        budget = self.profile["session_minutes"]
         return {
             "profile": self.profile_key,
             "milestones": self.milestones,
             "sessions": self.session,
+            "session_used": list(self.session_used),
+            "session_budget_violations": sum(1 for u in self.session_used if u > budget),
             "play_minutes": self.play_minutes,
             "fail_minutes": self.fail_minutes,
             "attempts": dict(self.attempts),
             "fails": dict(self.fails),
             "minutes_by_content": dict(self.minutes_by_content),
             "fail_minutes_by_content": dict(self.fail_minutes_by_content),
+            "choice_reasons": dict(self.choice_reasons),
             "max_no_progress_streak": self.max_no_progress_streak,
             "ledger": self.account.ledger.summary(),
             "ledger_ok": self.account.ledger.consistent(),

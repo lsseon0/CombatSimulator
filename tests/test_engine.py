@@ -1,7 +1,7 @@
 import unittest
 
 from growthsim.config import ConfigError, deep_merge, load_raw, resolve
-from growthsim.engine import Simulation
+from growthsim.engine import EntryRejected, Simulation
 from growthsim.stats import percentile, run_batch
 from growthsim.theory import acquisition_params, run_acquisition, theoretical
 
@@ -16,17 +16,28 @@ def sim_for(scenario="origin", profile="novice_25", forced=None, overrides=None,
     return Simulation(cfg, profile, seed=seed, **kw)
 
 
+def play(s, content, forced_success=None):
+    """입장 규칙을 지키는 직접 호출. 회차 남은 시간이 모자랄 때만 다음 회차를 연다."""
+    try:
+        return s.attempt(content, forced_success)
+    except EntryRejected as e:
+        if s.session and "남은 시간" in e.reason:
+            s.start_session()
+            return s.attempt(content, forced_success)
+        raise
+
+
 class FixedSuccessPath(unittest.TestCase):
     """docs/03 「검증할 순서」: 확정 성공 고정 경로."""
 
     def test_training_then_zone_twice(self):
         s = sim_for(forced=1.0)
-        r = s.attempt("training")
+        r = play(s, "training")
         self.assertTrue(r["success"])
         self.assertEqual(s.account.nodes["shared_survival"], 1)  # 첫 공용 어빌리티
         self.assertFalse(s.account.blueprint)
 
-        r = s.attempt("zone_boss")
+        r = play(s, "zone_boss")
         self.assertTrue(s.account.blueprint)                     # 계정 설계도
         self.assertEqual(s.char.nodes["exclusive_attack"], 1)    # 두 번째 어빌리티(전용)
         self.assertTrue(s.char.weapon)                           # 현재 캐릭터 무기 제작
@@ -34,7 +45,7 @@ class FixedSuccessPath(unittest.TestCase):
         self.assertIn("blueprint", r["milestones"])
         self.assertIn("weapon", r["milestones"])
 
-        r = s.attempt("zone_boss")
+        r = play(s, "zone_boss")
         self.assertEqual(s.char.mastery, 1)                      # 숙련 1단계
         self.assertIn("mastery_1", r["milestones"])
         # 타임스탬프는 따로 기록된다
@@ -56,9 +67,9 @@ class FixedSuccessPath(unittest.TestCase):
 class CharacterSwitch(unittest.TestCase):
     def test_account_shared_character_separate(self):
         s = sim_for(forced=1.0)
-        s.attempt("training")
-        s.attempt("zone_boss")
-        s.attempt("zone_boss")
+        play(s, "training")
+        play(s, "zone_boss")
+        play(s, "zone_boss")
         xp, level = s.account.xp, s.account.journey_level
         s.switch_character("char2")
         # 계정 공유
@@ -73,7 +84,7 @@ class CharacterSwitch(unittest.TestCase):
         self.assertEqual(s.stats(), {"attack": 0, "survival": 1})
         # 최초 보상은 계정 단위라 두 번째 캐릭터에서도 재지급되지 않는다
         ap_before = s.account.ability_points
-        s.attempt("zone_boss")
+        play(s, "zone_boss")
         self.assertEqual(s.account.ability_points, ap_before)
         # 두 번째 캐릭터도 같은 설계도로 자기 무기를 따로 제작한다
         s.account.ledger.add("common", 10, "test")
@@ -94,11 +105,11 @@ class RewardsAndFailures(unittest.TestCase):
     def test_first_reward_not_regranted(self):
         s = sim_for(forced=1.0)
         for _ in range(3):
-            s.attempt("training")
+            play(s, "training")
         self.assertEqual(s.account.xp, 10 + 10 * 3)
         self.assertEqual(s.account.ledger.gained_by_source[("common", "training")], 6)
         for _ in range(4):
-            s.attempt("zone_boss")
+            play(s, "zone_boss")
         self.assertEqual(s.account.ledger.gained_by_source[("common", "zone_boss:first")], 2)
         self.assertEqual(s.account.ledger.gained_by_source[("boss", "zone_boss")], 8)
         self.assertEqual(s.account.nodes["shared_survival"] + s.char.nodes["exclusive_attack"], 2)
@@ -107,23 +118,23 @@ class RewardsAndFailures(unittest.TestCase):
 
     def test_failure_gives_nothing_and_records_time(self):
         s = sim_for(forced=0.0)
-        r = s.attempt("training")
+        r = play(s, "training")
         self.assertFalse(r["success"])
         self.assertEqual(r["rewards"], {})
         self.assertEqual(s.account.xp, 0)
         self.assertEqual(s.fail_minutes, 3)
         self.assertEqual(s.play_minutes, 3)
         self.assertNotIn("training", s.account.first_clears)
-        with self.assertRaises(RuntimeError):
-            s.attempt("zone_boss")  # 입장 조건 미충족
+        with self.assertRaises(EntryRejected):
+            play(s, "zone_boss")  # 입장 조건 미충족
 
     def test_failure_time_by_content(self):
         s = sim_for(forced=1.0)
-        s.attempt("training")
-        s.attempt("zone_boss")
+        play(s, "training")
+        play(s, "zone_boss")
         before = dict(s.account.ledger.balance)
-        s.attempt("zone_boss", forced_success=False)
-        s.attempt("final_boss", forced_success=False)
+        play(s, "zone_boss", False)
+        play(s, "final_boss", False)
         self.assertEqual(s.fail_minutes, 5 + 7)
         self.assertEqual(s.fail_minutes_by_content["zone_boss"], 5)
         self.assertEqual(s.fail_minutes_by_content["final_boss"], 7)
@@ -132,9 +143,9 @@ class RewardsAndFailures(unittest.TestCase):
 
     def test_spending_exact(self):
         s = sim_for(forced=1.0)
-        s.attempt("training")
-        s.attempt("zone_boss")
-        s.attempt("zone_boss")
+        play(s, "training")
+        play(s, "zone_boss")
+        play(s, "zone_boss")
         led = s.account.ledger
         self.assertEqual(led.spent, {"common": 4, "hanner": 6, "boss": 4})
         self.assertEqual(led.gained, {"common": 2 + 3 + 1, "hanner": 2 + 3 + 3, "boss": 4})
@@ -143,16 +154,16 @@ class RewardsAndFailures(unittest.TestCase):
 
     def test_final_boss_entry_without_weapon(self):
         s = sim_for("control_drop", forced=1.0, overrides={"weapon": {"direct": {"drop_chance": 0.0}}})
-        s.attempt("training")
-        s.attempt("zone_boss")
+        play(s, "training")
+        play(s, "zone_boss")
         self.assertFalse(s.char.weapon)
-        r = s.attempt("final_boss")
+        r = play(s, "final_boss")
         self.assertTrue(r["success"])
 
     def test_stat_gear_waits_for_weapon_craft(self):
         """재료가 겹치면 무기 제작 우선: 제작 전에는 제작 비용을 남겨야 스탯 장비를 산다."""
         s = sim_for(forced=1.0)
-        s.attempt("training")
+        play(s, "training")
         s.account.ledger.add("common", 6, "test")  # common 8, 설계도 없음
         s._invest([], [])
         self.assertFalse(s.char.stat_gear)
@@ -167,37 +178,37 @@ class SpecExamples(unittest.TestCase):
     def _direct(self, drop, cost=6, first_boss=2):
         ov = {"contents": {"zone_boss": {"first_reward": {"boss": first_boss}}},
               "weapon": {"direct": {"drop_chance": drop, "craft_cost": {"boss": cost}}}}
-        s = sim_for("control_craft", forced=1.0, overrides=ov)
-        s.attempt("training")
+        s = sim_for("control_hybrid" if drop else "control_craft", forced=1.0, overrides=ov)
+        play(s, "training")
         return s
 
     def test_craft_after_second_success(self):
         s = self._direct(0.0)
-        s.attempt("zone_boss")
+        play(s, "zone_boss")
         self.assertFalse(s.char.weapon)
-        s.attempt("zone_boss")
+        play(s, "zone_boss")
         self.assertTrue(s.char.weapon)
         self.assertEqual(s.account.ledger.balance["boss"], 0)
         self.assertEqual(s.account.ledger.spent["boss"], 6)
 
     def test_drop_100_percent(self):
         s = self._direct(1.0)
-        s.attempt("zone_boss")
+        play(s, "zone_boss")
         self.assertTrue(s.char.weapon)
         self.assertEqual(s.account.ledger.spent["boss"], 0)
 
     def test_hybrid_drop_first_no_spend(self):
         s = sim_for("control_hybrid", forced=1.0, overrides={"weapon": {"direct": {"drop_chance": 1.0}}})
-        s.attempt("training")
+        play(s, "training")
         s.account.first_clears.add("zone_boss")
         s.account.ledger.add("boss", 6, "test")
-        s.attempt("zone_boss")  # 이 성공으로 8개 충족 + 드롭
+        play(s, "zone_boss")  # 이 성공으로 8개 충족 + 드롭
         self.assertTrue(s.char.weapon)
         self.assertEqual(s.account.ledger.spent["boss"], 0)
         self.assertEqual(s.account.ledger.balance["boss"], 8)
         # 획득 후 드롭 판정은 중단된다
         draws = s.reward_rng.getstate()
-        s.attempt("zone_boss")
+        play(s, "zone_boss")
         self.assertEqual(draws, s.reward_rng.getstate())
 
 
@@ -220,7 +231,7 @@ class Reproducibility(unittest.TestCase):
         for scenario in ("control_craft", "control_drop", "control_hybrid"):
             s = sim_for(scenario, profile="novice_25", seed=11, overrides={"combat": {"min_rate": 0.5, "max_rate": 0.5}})
             s.account.first_clears.update({"training", "zone_boss"})
-            outcomes.append([s.attempt("zone_boss")["success"] for _ in range(30)])
+            outcomes.append([play(s, "zone_boss")["success"] for _ in range(30)])
         self.assertEqual(outcomes[0], outcomes[1])
         self.assertEqual(outcomes[0], outcomes[2])
 
@@ -260,12 +271,12 @@ class BatchInvariants(unittest.TestCase):
     def test_alpha_cooldown_picks_training(self):
         s = sim_for("origin_alpha_cooldown", forced=1.0, overrides={"policy": {"try_final_on_unlock": False}})
         s.start_session()
-        s.attempt("training")
-        s.attempt("zone_boss")
+        play(s, "training")
+        play(s, "zone_boss")
         self.assertFalse(s.is_ready("zone_boss"))
         self.assertEqual(s.choose(), "training")
-        s.attempt("training")
-        s.attempt("training")
+        play(s, "training")
+        play(s, "training")
         self.assertTrue(s.is_ready("zone_boss"))
 
 
@@ -286,7 +297,7 @@ class ConfigAndTheory(unittest.TestCase):
     def test_theory_matches_doc(self):
         ref = RAW["acquisition_experiment"]["reference"]
         for key, pol in RAW["acquisition_experiment"]["policies"].items():
-            p, cap = acquisition_params(resolve(RAW, pol["scenario"]))
+            p, cap, _ = acquisition_params(resolve(RAW, pol["scenario"]))
             th = theoretical(p, cap, 5)
             self.assertAlmostEqual(th["mean"], ref[key]["mean"], places=3)
             self.assertEqual(th["p50"], ref[key]["p50"])

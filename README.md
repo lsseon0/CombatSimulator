@@ -12,8 +12,22 @@
 ```bash
 python3 -m growthsim scenarios                      # 시나리오·프로필 목록
 python3 -m growthsim validate                       # 모든 시나리오 설정 검증
-python3 -m unittest -v                              # 테스트 24개
+python3 -m unittest -v                              # 테스트 56개
 ```
+
+### 설정 덮어쓰기와 유효 설정 확인
+
+적용 순서는 **기본 설정(`config/default.json`) → 시나리오 overrides → `--set` 사용자 덮어쓰기**입니다. 뒤에 적용한 값이 이깁니다. 병합한 결과 전체를 스키마로 검증하므로, 오타 키나 잘못된 자료형·범위·유한성은 실행 전에 필드 경로와 함께 거절됩니다(종료 코드 2).
+
+```bash
+python3 -m growthsim config --scenario origin_alpha_cooldown --set contents.zone_boss.cooldown_after_success=1
+python3 -m growthsim validate --set weapon.blueprint.craft_cost.hanner=-4   # 오류: weapon.blueprint.craft_cost.hanner: >= 0
+python3 -m growthsim batch --scenarios origin_alpha_cooldown --show-config --set contents.zone_boss.cooldown_after_success=1
+```
+
+- `--set PATH=JSON` 값은 JSON으로 해석하고, JSON이 아니면 문자열로 씁니다.
+- `scenarios.*`, `acquisition_experiment.*`, `default_scenario` 경로는 시나리오 병합 전 원본에 적용합니다.
+- `--runs`, `--trials`, `--workers`, `--max-sessions`, `--max-successes`는 1 이상만 받습니다.
 
 ### 한 명의 진행 로그
 
@@ -21,6 +35,7 @@ python3 -m unittest -v                              # 테스트 24개
 python3 -m growthsim run --profile novice_25 --run-index 3
 python3 -m growthsim run --profile expert_50 --scenario control_drop --seed 7 --json out/run.json
 python3 -m growthsim run --force-rate 1             # 확정 성공 경로
+python3 -m growthsim run --show-config              # 실제로 적용된 설정을 먼저 출력
 ```
 
 로그 한 줄에는 시도 번호, 회차, 콘텐츠, 성공 여부와 성공률, 소요 시간, 누적 플레이 시간, 보상, 지출, 공격·생존 수치, 여정 레벨, 재화 잔액, 새로 도달한 마일스톤(★)이 표시됩니다. 회차가 끝날 때마다 사용한 시간과 미사용 시간도 표시합니다(미사용 시간은 플레이 시간에 넣지 않습니다).
@@ -46,7 +61,23 @@ python3 -m growthsim batch --scenarios control_craft control_drop control_hybrid
 
 ```bash
 python3 -m growthsim acquisition --trials 100000 --json results/acquisition.json
+python3 -m growthsim acquisition --trials 1000 --max-successes 5000 --set scenarios.control_drop.overrides.weapon.direct.drop_chance=0.0001
 ```
+
+표본 1회는 `--max-successes`(기본 100,000)까지 성공을 반복합니다. 상한까지 얻지 못한 시행은 미획득으로 따로 세고, 분위수가 그 구간에 걸리면 `>상한`으로 표시합니다.
+
+### 결과 파일의 재현 정보
+
+`--json`으로 저장한 `run`·`batch`·`acquisition` 결과에는 `metadata`가 붙습니다.
+
+| 항목 | 내용 |
+|---|---|
+| `result_schema_version` | 결과 JSON 구조 버전(현재 `2.0`) |
+| `seed`, `argv` | 시드와 실행 인자 |
+| `code` | 패키지 버전, `growthsim/*.py` 내용 해시(`source_sha256`), git 커밋과 미커밋 변경 여부, Python 버전 |
+| `config` | 원본 설정 전체 스냅샷(`raw_snapshot`)과 해시, `--set` 목록(`user_overrides`) |
+
+배치 결과의 각 시나리오에는 최종 적용 설정(`effective_config`)도 들어 있습니다. 동료는 `raw_snapshot`을 설정 파일로 저장하고 같은 `--set`, 시드, `--runs`, `--max-sessions`로 실행하면 같은 결과를 얻습니다. `source_sha256`이 같으면 같은 코드입니다.
 
 ## 구성
 
@@ -56,8 +87,11 @@ python3 -m growthsim acquisition --trials 100000 --json results/acquisition.json
 | `growthsim/engine.py` | 계정·캐릭터 상태, 재화 장부, 전투 한 번(`attempt`), 투자, 캐릭터 전환, 선택 정책, 회차 루프 |
 | `growthsim/stats.py` | 배치 실행(선택적 병렬), 도달률·P50·P90·미도달·누적 곡선·콘텐츠별 집계 |
 | `growthsim/theory.py` | 무기 획득 방식의 정확한 분포(이론값)와 엔진 표본값 |
+| `growthsim/config.py` | 설정 병합(기본 → 시나리오 → 사용자)과 스키마·콘텐츠 그래프 검증 |
+| `growthsim/meta.py` | 결과 JSON 재현 메타데이터 |
 | `growthsim/report.py`, `cli.py` | 텍스트 출력과 명령행 |
 | `tests/test_engine.py` | 인수 조건 테스트 |
+| `tests/test_regressions.py` | 검토 결함 회귀 테스트 |
 | `results/` | 아래 대표 실행의 텍스트·JSON 결과 |
 
 ### 상태 분리
@@ -74,10 +108,20 @@ python3 -m growthsim acquisition --trials 100000 --json results/acquisition.json
 | `origin_supply` | `origin` + 훈련전·구간 보스 첫 성공 시 1회 보급(Hanner 3, 공용 2) | 03 「우회 경로와 보급」 |
 | `origin_alpha_cooldown` | `origin` + 구간 보스 성공 후 5분 재입장 대기(대기 중 다른 전투 허용) | 03, 01 알파 Trial Recall |
 | `control_craft` | 대조군: 보스 재료 2/성공, 6개로 무기 제작(공격 +3), XP 20·60·120에서 포인트 지급 | 03 앞부분 「무기 획득 방식」 |
-| `control_drop` | 대조군: 무기 드롭 1/3 | 같음 |
+| `control_drop` | 대조군: 무기 드롭 1/3. 제작 경로 없음(`acquisition: drop`이라 보스 재료가 쌓여도 제작하지 않음) | 같음 |
 | `control_hybrid` | 대조군: 보스 재료 2/성공 + 드롭 20%, 8개로 제작. 드롭을 먼저 반영 | 같음 |
 
 최종 보스 입장에는 무기를 요구하지 않습니다. 구간 보스 첫 성공만 있으면 들어갈 수 있습니다.
+
+대조군의 무기 획득 방식은 `weapon.direct.acquisition`으로 명시합니다.
+
+| 값 | 획득 경로 | 검증 규칙 |
+|---|---|---|
+| `craft` | 재료 제작만 | 제작 비용이 0보다 커야 하고, 드롭 확률은 0이어야 함 |
+| `drop` | 드롭만 | 제작 비용은 무시하고 제작하지 않음 |
+| `hybrid` | 드롭 먼저 판정, 이어서 제작 | 제작 비용이 0보다 커야 함 |
+
+콘텐츠는 현재 엔진이 지원하는 **입문 → 파밍 → 목표의 3단 선형 체인**이어야 합니다. 순환, 시작 콘텐츠가 여럿인 구조, 분기, 도달할 수 없는 콘텐츠, 목표가 마지막이 아닌 구조는 실행 전에 거절합니다.
 
 ### 결과 지표
 
@@ -88,14 +132,14 @@ python3 -m growthsim acquisition --trials 100000 --json results/acquisition.json
 - **전체 분포:** 누적 플레이 시간과 사용 회차의 P50·P90, 실패로 소모한 시간의 평균과 P90.
 - **콘텐츠별 집계:** 1인 평균 시도·실패 횟수, 실패 소모 시간, 시간 비중.
 - **최대 연속 무진척 시도:** 아무 진척 없이 이어진 시도의 최대 길이(P50·P90). 진척은 마일스톤 도달, 공격·생존 수치 상승, 현재 목표까지 부족한 재화 감소 중 하나를 뜻합니다.
-- **검증 카운터:** 장부 오류 수와 시간 예산 위반 수. 정상이면 0입니다.
+- **검증 카운터:** 장부 오류 수와 회차 예산 위반 수(한 회차에 쓴 시간이 회차 예산을 넘은 회차 수 / 검사한 회차 수). 정상이면 0입니다. JSON에는 최대 회차 초과(`session_overruns`)와 부족 재화 기반 선택 전환 평균(`choice_shortfall_redirects`)도 기록합니다.
 - **JSON 추가 항목:** 회차별·누적 플레이 분별 도달률 곡선, 재화 획득·지출·잔액 평균, 보조 마일스톤(첫 업그레이드, 구간 보스 해금·첫 성공, 최종 보스 해금, 스탯 장비).
 
 분위수는 최근접 순위(nearest-rank) 방식입니다. 그래서 정수 성공 횟수 분포와 그대로 비교할 수 있습니다.
 
 ## 검증 결과
 
-`python3 -m unittest -v` 기준으로 24개 테스트가 모두 통과합니다.
+`python3 -m unittest -v` 기준으로 56개 테스트(인수 조건 24 + 회귀 32)가 모두 통과합니다.
 
 | 요구 조건 | 테스트 |
 |---|---|
@@ -107,10 +151,18 @@ python3 -m growthsim acquisition --trials 100000 --json results/acquisition.json
 | 같은 시드로 같은 결과(단일·배치, 워커 수 무관). 보상 정책을 바꿔도 전투 판정 순서는 그대로 | `Reproducibility` |
 | 시간 예산 준수, 장부 오류 0, 미도달자 표시, 알파 대기 중 훈련전 선택 | `BatchInvariants` |
 | 획득 단위 실험의 이론값이 문서와 일치하고, 표본값이 이론값에 근접 | `ConfigAndTheory` |
+| 음수·비정수·비유한 비용과 보상을 필드 경로와 함께 거절, 장부의 음수 지급·지출 거절 | `NegativeCost` |
+| 드롭 전용은 보스 재료가 쌓여도 제작하지 않음. 확정 제작은 3번째, 병행은 4번째 성공에서 제작 | `DropOnly` |
+| `--set`이 시나리오 뒤에 적용됨(알파 대기 1분), 오타 키 거절, 유효 설정 출력 | `CliOverrides` |
+| 직접 `attempt()`도 대기·회차 예산·해금 규칙을 지키고, 거절 시 시간·재화·난수 상태가 그대로. 배치는 회차별 위반을 셈. 획득 실험은 별도 경로 | `EntryRules` |
+| 구간 보스가 부족 재화(Hanner)를 주지 않으면 훈련전 선택. 최종 보스 재도전 차례와 시간 제한은 유지 | `ShortfallChoice` |
+| 모든 제작 재화 고려, 반복 보상으로 못 얻는 재화가 있으면 제작 확정 계산 안 함, 드롭 0.01%의 P90 = 23,025, 표본 상한 초과는 미획득으로 보고 | `Theory` |
+| 순환·분기·목표 위치·없는 선행 콘텐츠 거절 | `Graph` |
+| 0·음수 실행 인자 거절(종료 코드 2), 배치 JSON의 메타데이터만으로 같은 결과 재현 | `RunArgsAndMetadata` |
 
 ## 대표 실행 결과
 
-명령: `batch --scenarios all --workers 4`. seed 20261208, 프로필당 5,000명, 최대 10회차입니다. 전체 결과는 [results/batch_all.txt](results/batch_all.txt)와 `.json`에 있습니다.
+명령: `batch --scenarios all --workers 4`. seed 20261208, 프로필당 5,000명, 최대 10회차입니다. 결함 수정(v0.2.0) 뒤 다시 실행했으며, 기본값 결과는 수정 전(80cf556)과 모든 지표가 같습니다. 전체 결과는 [results/batch_all.txt](results/batch_all.txt)와 `.json`에 있습니다.
 
 ### 1. 획득 단위 실험: 문서 · 이론 · 표본
 
@@ -182,15 +234,18 @@ python3 -m growthsim acquisition --trials 100000 --json results/acquisition.json
      - 그 밖: 구간 보스 → 훈련전
    - 3시도에는 실패도 포함합니다. 최종 보스에 도전하면 카운터를 초기화합니다.
    - 최종 보스 재도전 차례인데 남은 시간이 모자라면, 다음에 시간이 맞을 때까지 차례를 유지합니다.
-   - 03의 「비용 부족으로 진전할 수 없으면 훈련전」은 현재 설정에서 구간 보스가 항상 목표 재료를 주므로, 실제로는 재입장 대기 중일 때만 발동합니다.
+   - 03의 「비용 부족으로 진전할 수 없으면 훈련전」: 파밍 단계(최종 보스 차례가 아닐 때)에는 현재 목표의 부족 재화를 계산하고, 입장 가능한 콘텐츠 중 다음 성공 보상(첫 성공이면 최초 보상 포함)에 부족 재화가 하나라도 있는 콘텐츠를 선호 순서대로 고릅니다. 그런 콘텐츠가 없으면 원래 선호 순서를 따릅니다. 기본 설정에서는 구간 보스가 모든 목표 재료를 주므로 이 전환은 한 번도 일어나지 않고, 재입장 대기 중일 때만 훈련전으로 갑니다.
    - 02의 「연속 실패 후 파밍 복귀」는 `policy.fallback_after_consecutive_fails`로 구현했지만, 03의 정책이 우선이라 기본값은 꺼 둡니다.
-9. **시간 예산:** 성공·실패 소요 시간 중 긴 쪽까지 남은 시간이 있을 때만 입장합니다. 남은 시간은 플레이 시간에 넣지 않습니다. 재입장 대기는 회차 안의 플레이 시간으로 재고, 회차가 바뀌면 해소됩니다(회차 사이에 실제 시간이 흐른다고 가정).
+9. **시간 예산:** 성공·실패 소요 시간 중 긴 쪽까지 남은 시간이 있을 때만 입장합니다. 이 입장 규칙(해금·재입장 대기·남은 시간)은 정책의 콘텐츠 선택과 `Simulation.attempt()` 직접 호출에 똑같이 적용되고, 막힌 시도는 `EntryRejected`를 내며 시간·재화·난수 상태를 바꾸지 않습니다. 남은 시간은 플레이 시간에 넣지 않습니다. 재입장 대기는 회차 안의 플레이 시간으로 재고, 회차가 바뀌면 해소됩니다(회차 사이에 실제 시간이 흐른다고 가정).
 10. **실행 종료:** 최종 보스를 처음 깨면 그 플레이어의 실행이 끝납니다. 그래서 숙련·무기 미도달자는 선클리어와 기간 만료로 나눠 표시합니다.
 11. **중복 드롭:** 무기를 얻은 뒤에는 드롭 판정을 하지 않습니다(보상 없는 중복, 03).
 12. **난수:** 플레이어마다 `"{seed}|{run_index}|combat"`, `"{seed}|{run_index}|reward"` 문자열 시드로 독립 스트림 두 개를 만듭니다.
     - 전투 판정은 강제 결과일 때도 시도마다 정확히 한 번 난수를 소비합니다.
     - 보상 정책을 바꾸면 선택 경로가 달라질 수 있으므로, 전투 결과가 같다고 보장되는 것은 같은 시도 순서일 때입니다.
 13. **획득 단위 실험:** 구간 보스 최초 클리어 플래그를 미리 세워 최초 보상을 빼고, 반복 성공 보상만 셉니다(03 기준표의 조건).
+    - 성공 반복은 회차·대기·시간 예산을 적용하지 않는 전용 경로 `Simulation.simulate_isolated_success()`로 처리합니다. 플레이 시간과 전투 난수는 쓰지 않습니다.
+    - 이론의 제작 확정 횟수는 제작 비용의 모든 재화에 대해 「필요량 ÷ 반복 보상」의 올림 중 최댓값입니다. 반복 보상으로 얻을 수 없는 필수 재화가 있으면 제작 확정을 계산하지 않고 드롭만으로 계산합니다(드롭도 없으면 「획득 불가」).
+14. **설정 수치의 자료형:** 재화·보상·XP·포인트 수량은 0 이상의 정수입니다. 시간은 0보다 큰 유한한 수, 확률과 성공률은 0~1입니다.
 
 ## 남은 제약
 
@@ -200,3 +255,6 @@ python3 -m growthsim acquisition --trials 100000 --json results/acquisition.json
 - 문서 수치에서는 10회차 안에 모두 최종 보스를 깨므로, 기간 내 미도달 비교가 의미를 가지려면 난도나 관측 기간을 조정해야 합니다.
 - 회차 단위로 시간이 끊기기 때문에 P50·P90이 계단식으로 움직입니다. 평균과 누적 도달 곡선(JSON의 `curves`)을 함께 보는 것이 좋습니다.
 - 캐릭터 전환은 엔진 API(`Simulation.switch_character`)와 테스트로만 제공합니다. 배치 정책에는 전환 시나리오가 없습니다.
+- 콘텐츠 구조는 3단 선형 체인만 지원합니다. 콘텐츠를 더하거나 분기하려면 엔진의 선택 정책을 확장해야 하며, 지금은 검증 단계에서 거절합니다.
+- 부족 재화 기반 선택은 「부족 재화를 주는가」만 봅니다. 분당 효율이나 성공률을 고려한 기대값 비교는 하지 않습니다.
+- 재현 메타데이터의 git 정보는 실행 환경에 git이 있을 때만 채워집니다. 없으면 `source_sha256`으로 코드 일치를 확인합니다.
