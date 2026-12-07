@@ -1,4 +1,491 @@
 {
+  "metadata": {
+    "result_schema_version": "2.0",
+    "command": "batch",
+    "argv": [
+      "batch",
+      "--scenarios",
+      "all",
+      "--workers",
+      "4",
+      "--json",
+      "results/batch_all.json"
+    ],
+    "seed": 20261208,
+    "code": {
+      "package_version": "0.2.0",
+      "source_sha256": "e485458d7ab4a96685513308ed1f61336f9331a934055bc064dd583c0803b909",
+      "commit": "ff4100f06f1a5dd59b333f13ae6718e82a67ef0f",
+      "dirty": false,
+      "python": "3.13.18"
+    },
+    "config": {
+      "path": "config/default.json",
+      "raw_sha256": "4565028ea6d2fd3d25e73d7efdd6f5a742d799b4534f0a420ac6f268395f1e15",
+      "user_overrides": [],
+      "raw_snapshot": {
+        "meta": {
+          "title": "성장·보상 밸런스 시뮬레이터 기본 설정",
+          "data_notice": "모든 비용·확률·시간·성공률은 docs/03-balance-baseline.md의 포트폴리오용 가설값이다. 빈딕투스: 디파잉 페이트의 공식 수치가 아니다.",
+          "source_docs": [
+            "docs/02-growth-loop-spec.md",
+            "docs/03-balance-baseline.md"
+          ]
+        },
+        "currencies": [
+          "common",
+          "hanner",
+          "boss"
+        ],
+        "currency_labels": {
+          "common": "공용 재료",
+          "hanner": "Hanner",
+          "boss": "보스 재료"
+        },
+        "contents": {
+          "training": {
+            "label": "훈련전",
+            "requires": null,
+            "minutes": {
+              "success": 4,
+              "fail": 3
+            },
+            "success_reward": {
+              "xp": 10,
+              "common": 2,
+              "hanner": 2
+            },
+            "first_reward": {
+              "xp": 10,
+              "ability_points": 1
+            },
+            "first_unlocks": [],
+            "cooldown_after_success": 0
+          },
+          "zone_boss": {
+            "label": "구간 보스",
+            "requires": "training",
+            "minutes": {
+              "success": 8,
+              "fail": 5
+            },
+            "success_reward": {
+              "xp": 16,
+              "common": 1,
+              "hanner": 3,
+              "boss": 2
+            },
+            "first_reward": {
+              "common": 2,
+              "ability_points": 1
+            },
+            "first_unlocks": [
+              "blueprint"
+            ],
+            "cooldown_after_success": 0
+          },
+          "final_boss": {
+            "label": "최종 보스",
+            "requires": "zone_boss",
+            "minutes": {
+              "success": 12,
+              "fail": 7
+            },
+            "success_reward": {},
+            "first_reward": {},
+            "first_unlocks": [],
+            "cooldown_after_success": 0,
+            "is_goal": true
+          }
+        },
+        "supply": {
+          "enabled": false,
+          "on_first_clear": {
+            "training": {
+              "hanner": 3,
+              "common": 2
+            },
+            "zone_boss": {
+              "hanner": 3,
+              "common": 2
+            }
+          }
+        },
+        "journey": {
+          "xp_thresholds": [
+            20,
+            60,
+            120
+          ],
+          "points_per_threshold": 1,
+          "grant_points_from_xp": false
+        },
+        "abilities": {
+          "nodes": {
+            "shared_survival": {
+              "label": "공용 생존",
+              "scope": "account",
+              "stat": "survival",
+              "value": 1,
+              "repeatable": false
+            },
+            "exclusive_attack": {
+              "label": "전용 공격",
+              "scope": "character",
+              "stat": "attack",
+              "value": 1,
+              "repeatable": false
+            },
+            "stat_survival": {
+              "label": "생존 +1",
+              "scope": "account",
+              "stat": "survival",
+              "value": 1,
+              "repeatable": true
+            },
+            "stat_attack": {
+              "label": "공격 +1",
+              "scope": "account",
+              "stat": "attack",
+              "value": 1,
+              "repeatable": true
+            }
+          },
+          "allocation_order": [
+            "shared_survival",
+            "exclusive_attack"
+          ]
+        },
+        "weapon": {
+          "mode": "blueprint",
+          "blueprint": {
+            "craft_cost": {
+              "common": 4,
+              "hanner": 4
+            },
+            "craft_attack": 0,
+            "mastery_cost": {
+              "boss": 4,
+              "hanner": 2
+            },
+            "mastery_attack": 3
+          },
+          "direct": {
+            "acquisition": "craft",
+            "drop_source": "zone_boss",
+            "drop_chance": 0.0,
+            "craft_cost": {
+              "boss": 6
+            },
+            "attack": 3,
+            "duplicate_policy": "none"
+          }
+        },
+        "stat_gear": {
+          "label": "스탯 장비",
+          "cost": {
+            "common": 8
+          },
+          "survival": 2
+        },
+        "investment": {
+          "priority": [
+            "weapon_craft",
+            "mastery",
+            "stat_gear"
+          ],
+          "reserve_for_higher_priority": true
+        },
+        "combat": {
+          "per_stat_pp": 0.04,
+          "min_rate": 0.05,
+          "max_rate": 0.95,
+          "forced_rate": null
+        },
+        "skills": {
+          "novice": {
+            "label": "초보",
+            "base_rates": {
+              "training": 0.8,
+              "zone_boss": 0.5,
+              "final_boss": 0.25
+            }
+          },
+          "expert": {
+            "label": "숙련",
+            "base_rates": {
+              "training": 0.95,
+              "zone_boss": 0.75,
+              "final_boss": 0.5
+            }
+          }
+        },
+        "profiles": {
+          "novice_25": {
+            "label": "초보·25분",
+            "skill": "novice",
+            "session_minutes": 25
+          },
+          "expert_25": {
+            "label": "숙련·25분",
+            "skill": "expert",
+            "session_minutes": 25
+          },
+          "novice_50": {
+            "label": "초보·50분",
+            "skill": "novice",
+            "session_minutes": 50
+          },
+          "expert_50": {
+            "label": "숙련·50분",
+            "skill": "expert",
+            "session_minutes": 50
+          }
+        },
+        "policy": {
+          "try_final_on_unlock": true,
+          "final_retry_every_zone_attempts": 3,
+          "fallback_after_consecutive_fails": null
+        },
+        "batch": {
+          "runs": 5000,
+          "max_sessions": 10,
+          "seed": 20261208,
+          "minute_checkpoints": [
+            50,
+            100,
+            150,
+            200,
+            250,
+            300,
+            400,
+            500
+          ]
+        },
+        "default_scenario": "origin",
+        "scenarios": {
+          "origin": {
+            "label": "원작 구조 반영(설계도→제작→숙련)",
+            "description": "docs/03 「원작 구조 반영 시나리오」 기본 실행",
+            "overrides": {}
+          },
+          "origin_supply": {
+            "label": "원작 구조 + 최초 보급 보상",
+            "description": "훈련전·구간 보스 최초 성공 시 Hanner 3, 공용 재료 2 추가",
+            "overrides": {
+              "supply": {
+                "enabled": true
+              }
+            }
+          },
+          "origin_alpha_cooldown": {
+            "label": "원작 구조 + 알파 재도전 대기 5분",
+            "description": "구간 보스 성공 뒤 5분 재입장 대기, 대기 중 다른 전투 허용",
+            "overrides": {
+              "contents": {
+                "zone_boss": {
+                  "cooldown_after_success": 5
+                }
+              }
+            }
+          },
+          "control_craft": {
+            "label": "대조군 A: 확정 제작",
+            "description": "보스 재료 2/성공, 6개로 무기 제작",
+            "overrides": {
+              "contents": {
+                "training": {
+                  "success_reward": {
+                    "hanner": 0
+                  },
+                  "first_reward": {
+                    "ability_points": 0
+                  }
+                },
+                "zone_boss": {
+                  "success_reward": {
+                    "hanner": 0,
+                    "boss": 2
+                  },
+                  "first_reward": {
+                    "ability_points": 0
+                  },
+                  "first_unlocks": []
+                }
+              },
+              "journey": {
+                "grant_points_from_xp": true
+              },
+              "abilities": {
+                "allocation_order": [
+                  "stat_survival",
+                  "stat_attack",
+                  "stat_attack"
+                ]
+              },
+              "weapon": {
+                "mode": "direct",
+                "direct": {
+                  "acquisition": "craft",
+                  "drop_chance": 0.0,
+                  "craft_cost": {
+                    "boss": 6
+                  }
+                }
+              },
+              "investment": {
+                "priority": [
+                  "weapon_craft",
+                  "stat_gear"
+                ]
+              }
+            }
+          },
+          "control_drop": {
+            "label": "대조군 A: 희귀 드롭",
+            "description": "무기 확률 1/3, 보스 재료 없음, 제작 경로 없음(acquisition=drop)",
+            "overrides": {
+              "contents": {
+                "training": {
+                  "success_reward": {
+                    "hanner": 0
+                  },
+                  "first_reward": {
+                    "ability_points": 0
+                  }
+                },
+                "zone_boss": {
+                  "success_reward": {
+                    "hanner": 0,
+                    "boss": 0
+                  },
+                  "first_reward": {
+                    "ability_points": 0
+                  },
+                  "first_unlocks": []
+                }
+              },
+              "journey": {
+                "grant_points_from_xp": true
+              },
+              "abilities": {
+                "allocation_order": [
+                  "stat_survival",
+                  "stat_attack",
+                  "stat_attack"
+                ]
+              },
+              "weapon": {
+                "mode": "direct",
+                "direct": {
+                  "acquisition": "drop",
+                  "drop_chance": 0.3333333333333333
+                }
+              },
+              "investment": {
+                "priority": [
+                  "weapon_craft",
+                  "stat_gear"
+                ]
+              }
+            }
+          },
+          "control_hybrid": {
+            "label": "대조군 A: 제작·드롭 병행",
+            "description": "보스 재료 2/성공 + 무기 확률 20%, 재료 8개로 제작",
+            "overrides": {
+              "contents": {
+                "training": {
+                  "success_reward": {
+                    "hanner": 0
+                  },
+                  "first_reward": {
+                    "ability_points": 0
+                  }
+                },
+                "zone_boss": {
+                  "success_reward": {
+                    "hanner": 0,
+                    "boss": 2
+                  },
+                  "first_reward": {
+                    "ability_points": 0
+                  },
+                  "first_unlocks": []
+                }
+              },
+              "journey": {
+                "grant_points_from_xp": true
+              },
+              "abilities": {
+                "allocation_order": [
+                  "stat_survival",
+                  "stat_attack",
+                  "stat_attack"
+                ]
+              },
+              "weapon": {
+                "mode": "direct",
+                "direct": {
+                  "acquisition": "hybrid",
+                  "drop_chance": 0.2,
+                  "craft_cost": {
+                    "boss": 8
+                  }
+                }
+              },
+              "investment": {
+                "priority": [
+                  "weapon_craft",
+                  "stat_gear"
+                ]
+              }
+            }
+          }
+        },
+        "acquisition_experiment": {
+          "description": "docs/03 무기 획득 방식 세 가지: 구간 보스 성공만 반복할 때 무기 획득까지의 성공 횟수",
+          "tail_after_successes": 5,
+          "max_successes": 100000,
+          "policies": {
+            "craft": {
+              "label": "확정 제작",
+              "scenario": "control_craft"
+            },
+            "drop": {
+              "label": "희귀 드롭",
+              "scenario": "control_drop"
+            },
+            "hybrid": {
+              "label": "제작·드롭 병행",
+              "scenario": "control_hybrid"
+            }
+          },
+          "reference": {
+            "craft": {
+              "mean": 3.0,
+              "p50": 3,
+              "p90": 3,
+              "tail": 0.0
+            },
+            "drop": {
+              "mean": 3.0,
+              "p50": 2,
+              "p90": 6,
+              "tail": 0.1317
+            },
+            "hybrid": {
+              "mean": 2.952,
+              "p50": 4,
+              "p90": 4,
+              "tail": 0.0
+            }
+          }
+        }
+      }
+    },
+    "notice": "모든 비용·확률·시간·성공률은 docs/03-balance-baseline.md의 포트폴리오용 가설값이다. 빈딕투스: 디파잉 페이트의 공식 수치가 아니다."
+  },
   "notice": "모든 비용·확률·시간·성공률은 docs/03-balance-baseline.md의 포트폴리오용 가설값이다. 빈딕투스: 디파잉 페이트의 공식 수치가 아니다.",
   "scenarios": [
     {
@@ -8,6 +495,251 @@
       "runs": 5000,
       "seed": 20261208,
       "max_sessions": 10,
+      "effective_config": {
+        "meta": {
+          "title": "성장·보상 밸런스 시뮬레이터 기본 설정",
+          "data_notice": "모든 비용·확률·시간·성공률은 docs/03-balance-baseline.md의 포트폴리오용 가설값이다. 빈딕투스: 디파잉 페이트의 공식 수치가 아니다.",
+          "source_docs": [
+            "docs/02-growth-loop-spec.md",
+            "docs/03-balance-baseline.md"
+          ]
+        },
+        "currencies": [
+          "common",
+          "hanner",
+          "boss"
+        ],
+        "currency_labels": {
+          "common": "공용 재료",
+          "hanner": "Hanner",
+          "boss": "보스 재료"
+        },
+        "contents": {
+          "training": {
+            "label": "훈련전",
+            "requires": null,
+            "minutes": {
+              "success": 4,
+              "fail": 3
+            },
+            "success_reward": {
+              "xp": 10,
+              "common": 2,
+              "hanner": 2
+            },
+            "first_reward": {
+              "xp": 10,
+              "ability_points": 1
+            },
+            "first_unlocks": [],
+            "cooldown_after_success": 0
+          },
+          "zone_boss": {
+            "label": "구간 보스",
+            "requires": "training",
+            "minutes": {
+              "success": 8,
+              "fail": 5
+            },
+            "success_reward": {
+              "xp": 16,
+              "common": 1,
+              "hanner": 3,
+              "boss": 2
+            },
+            "first_reward": {
+              "common": 2,
+              "ability_points": 1
+            },
+            "first_unlocks": [
+              "blueprint"
+            ],
+            "cooldown_after_success": 0
+          },
+          "final_boss": {
+            "label": "최종 보스",
+            "requires": "zone_boss",
+            "minutes": {
+              "success": 12,
+              "fail": 7
+            },
+            "success_reward": {},
+            "first_reward": {},
+            "first_unlocks": [],
+            "cooldown_after_success": 0,
+            "is_goal": true
+          }
+        },
+        "supply": {
+          "enabled": false,
+          "on_first_clear": {
+            "training": {
+              "hanner": 3,
+              "common": 2
+            },
+            "zone_boss": {
+              "hanner": 3,
+              "common": 2
+            }
+          }
+        },
+        "journey": {
+          "xp_thresholds": [
+            20,
+            60,
+            120
+          ],
+          "points_per_threshold": 1,
+          "grant_points_from_xp": false
+        },
+        "abilities": {
+          "nodes": {
+            "shared_survival": {
+              "label": "공용 생존",
+              "scope": "account",
+              "stat": "survival",
+              "value": 1,
+              "repeatable": false
+            },
+            "exclusive_attack": {
+              "label": "전용 공격",
+              "scope": "character",
+              "stat": "attack",
+              "value": 1,
+              "repeatable": false
+            },
+            "stat_survival": {
+              "label": "생존 +1",
+              "scope": "account",
+              "stat": "survival",
+              "value": 1,
+              "repeatable": true
+            },
+            "stat_attack": {
+              "label": "공격 +1",
+              "scope": "account",
+              "stat": "attack",
+              "value": 1,
+              "repeatable": true
+            }
+          },
+          "allocation_order": [
+            "shared_survival",
+            "exclusive_attack"
+          ]
+        },
+        "weapon": {
+          "mode": "blueprint",
+          "blueprint": {
+            "craft_cost": {
+              "common": 4,
+              "hanner": 4
+            },
+            "craft_attack": 0,
+            "mastery_cost": {
+              "boss": 4,
+              "hanner": 2
+            },
+            "mastery_attack": 3
+          },
+          "direct": {
+            "acquisition": "craft",
+            "drop_source": "zone_boss",
+            "drop_chance": 0.0,
+            "craft_cost": {
+              "boss": 6
+            },
+            "attack": 3,
+            "duplicate_policy": "none"
+          }
+        },
+        "stat_gear": {
+          "label": "스탯 장비",
+          "cost": {
+            "common": 8
+          },
+          "survival": 2
+        },
+        "investment": {
+          "priority": [
+            "weapon_craft",
+            "mastery",
+            "stat_gear"
+          ],
+          "reserve_for_higher_priority": true
+        },
+        "combat": {
+          "per_stat_pp": 0.04,
+          "min_rate": 0.05,
+          "max_rate": 0.95,
+          "forced_rate": null
+        },
+        "skills": {
+          "novice": {
+            "label": "초보",
+            "base_rates": {
+              "training": 0.8,
+              "zone_boss": 0.5,
+              "final_boss": 0.25
+            }
+          },
+          "expert": {
+            "label": "숙련",
+            "base_rates": {
+              "training": 0.95,
+              "zone_boss": 0.75,
+              "final_boss": 0.5
+            }
+          }
+        },
+        "profiles": {
+          "novice_25": {
+            "label": "초보·25분",
+            "skill": "novice",
+            "session_minutes": 25
+          },
+          "expert_25": {
+            "label": "숙련·25분",
+            "skill": "expert",
+            "session_minutes": 25
+          },
+          "novice_50": {
+            "label": "초보·50분",
+            "skill": "novice",
+            "session_minutes": 50
+          },
+          "expert_50": {
+            "label": "숙련·50분",
+            "skill": "expert",
+            "session_minutes": 50
+          }
+        },
+        "policy": {
+          "try_final_on_unlock": true,
+          "final_retry_every_zone_attempts": 3,
+          "fallback_after_consecutive_fails": null
+        },
+        "batch": {
+          "runs": 5000,
+          "max_sessions": 10,
+          "seed": 20261208,
+          "minute_checkpoints": [
+            50,
+            100,
+            150,
+            200,
+            250,
+            300,
+            400,
+            500
+          ]
+        },
+        "scenario": {
+          "key": "origin",
+          "label": "원작 구조 반영(설계도→제작→숙련)",
+          "description": "docs/03 「원작 구조 반영 시나리오」 기본 실행"
+        }
+      },
       "profiles": [
         {
           "profile": "novice_25",
@@ -403,7 +1135,10 @@
             }
           },
           "ledger_errors": 0,
-          "budget_violations": 0
+          "budget_violations": 0,
+          "sessions_checked": 13296,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
         },
         {
           "profile": "expert_25",
@@ -784,7 +1519,10 @@
             }
           },
           "ledger_errors": 0,
-          "budget_violations": 0
+          "budget_violations": 0,
+          "sessions_checked": 8656,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
         },
         {
           "profile": "novice_50",
@@ -1162,7 +1900,10 @@
             }
           },
           "ledger_errors": 0,
-          "budget_violations": 0
+          "budget_violations": 0,
+          "sessions_checked": 7088,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
         },
         {
           "profile": "expert_50",
@@ -1537,7 +2278,10 @@
             }
           },
           "ledger_errors": 0,
-          "budget_violations": 0
+          "budget_violations": 0,
+          "sessions_checked": 5368,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
         }
       ]
     },
@@ -1548,6 +2292,251 @@
       "runs": 5000,
       "seed": 20261208,
       "max_sessions": 10,
+      "effective_config": {
+        "meta": {
+          "title": "성장·보상 밸런스 시뮬레이터 기본 설정",
+          "data_notice": "모든 비용·확률·시간·성공률은 docs/03-balance-baseline.md의 포트폴리오용 가설값이다. 빈딕투스: 디파잉 페이트의 공식 수치가 아니다.",
+          "source_docs": [
+            "docs/02-growth-loop-spec.md",
+            "docs/03-balance-baseline.md"
+          ]
+        },
+        "currencies": [
+          "common",
+          "hanner",
+          "boss"
+        ],
+        "currency_labels": {
+          "common": "공용 재료",
+          "hanner": "Hanner",
+          "boss": "보스 재료"
+        },
+        "contents": {
+          "training": {
+            "label": "훈련전",
+            "requires": null,
+            "minutes": {
+              "success": 4,
+              "fail": 3
+            },
+            "success_reward": {
+              "xp": 10,
+              "common": 2,
+              "hanner": 2
+            },
+            "first_reward": {
+              "xp": 10,
+              "ability_points": 1
+            },
+            "first_unlocks": [],
+            "cooldown_after_success": 0
+          },
+          "zone_boss": {
+            "label": "구간 보스",
+            "requires": "training",
+            "minutes": {
+              "success": 8,
+              "fail": 5
+            },
+            "success_reward": {
+              "xp": 16,
+              "common": 1,
+              "hanner": 3,
+              "boss": 2
+            },
+            "first_reward": {
+              "common": 2,
+              "ability_points": 1
+            },
+            "first_unlocks": [
+              "blueprint"
+            ],
+            "cooldown_after_success": 0
+          },
+          "final_boss": {
+            "label": "최종 보스",
+            "requires": "zone_boss",
+            "minutes": {
+              "success": 12,
+              "fail": 7
+            },
+            "success_reward": {},
+            "first_reward": {},
+            "first_unlocks": [],
+            "cooldown_after_success": 0,
+            "is_goal": true
+          }
+        },
+        "supply": {
+          "enabled": true,
+          "on_first_clear": {
+            "training": {
+              "hanner": 3,
+              "common": 2
+            },
+            "zone_boss": {
+              "hanner": 3,
+              "common": 2
+            }
+          }
+        },
+        "journey": {
+          "xp_thresholds": [
+            20,
+            60,
+            120
+          ],
+          "points_per_threshold": 1,
+          "grant_points_from_xp": false
+        },
+        "abilities": {
+          "nodes": {
+            "shared_survival": {
+              "label": "공용 생존",
+              "scope": "account",
+              "stat": "survival",
+              "value": 1,
+              "repeatable": false
+            },
+            "exclusive_attack": {
+              "label": "전용 공격",
+              "scope": "character",
+              "stat": "attack",
+              "value": 1,
+              "repeatable": false
+            },
+            "stat_survival": {
+              "label": "생존 +1",
+              "scope": "account",
+              "stat": "survival",
+              "value": 1,
+              "repeatable": true
+            },
+            "stat_attack": {
+              "label": "공격 +1",
+              "scope": "account",
+              "stat": "attack",
+              "value": 1,
+              "repeatable": true
+            }
+          },
+          "allocation_order": [
+            "shared_survival",
+            "exclusive_attack"
+          ]
+        },
+        "weapon": {
+          "mode": "blueprint",
+          "blueprint": {
+            "craft_cost": {
+              "common": 4,
+              "hanner": 4
+            },
+            "craft_attack": 0,
+            "mastery_cost": {
+              "boss": 4,
+              "hanner": 2
+            },
+            "mastery_attack": 3
+          },
+          "direct": {
+            "acquisition": "craft",
+            "drop_source": "zone_boss",
+            "drop_chance": 0.0,
+            "craft_cost": {
+              "boss": 6
+            },
+            "attack": 3,
+            "duplicate_policy": "none"
+          }
+        },
+        "stat_gear": {
+          "label": "스탯 장비",
+          "cost": {
+            "common": 8
+          },
+          "survival": 2
+        },
+        "investment": {
+          "priority": [
+            "weapon_craft",
+            "mastery",
+            "stat_gear"
+          ],
+          "reserve_for_higher_priority": true
+        },
+        "combat": {
+          "per_stat_pp": 0.04,
+          "min_rate": 0.05,
+          "max_rate": 0.95,
+          "forced_rate": null
+        },
+        "skills": {
+          "novice": {
+            "label": "초보",
+            "base_rates": {
+              "training": 0.8,
+              "zone_boss": 0.5,
+              "final_boss": 0.25
+            }
+          },
+          "expert": {
+            "label": "숙련",
+            "base_rates": {
+              "training": 0.95,
+              "zone_boss": 0.75,
+              "final_boss": 0.5
+            }
+          }
+        },
+        "profiles": {
+          "novice_25": {
+            "label": "초보·25분",
+            "skill": "novice",
+            "session_minutes": 25
+          },
+          "expert_25": {
+            "label": "숙련·25분",
+            "skill": "expert",
+            "session_minutes": 25
+          },
+          "novice_50": {
+            "label": "초보·50분",
+            "skill": "novice",
+            "session_minutes": 50
+          },
+          "expert_50": {
+            "label": "숙련·50분",
+            "skill": "expert",
+            "session_minutes": 50
+          }
+        },
+        "policy": {
+          "try_final_on_unlock": true,
+          "final_retry_every_zone_attempts": 3,
+          "fallback_after_consecutive_fails": null
+        },
+        "batch": {
+          "runs": 5000,
+          "max_sessions": 10,
+          "seed": 20261208,
+          "minute_checkpoints": [
+            50,
+            100,
+            150,
+            200,
+            250,
+            300,
+            400,
+            500
+          ]
+        },
+        "scenario": {
+          "key": "origin_supply",
+          "label": "원작 구조 + 최초 보급 보상",
+          "description": "훈련전·구간 보스 최초 성공 시 Hanner 3, 공용 재료 2 추가"
+        }
+      },
       "profiles": [
         {
           "profile": "novice_25",
@@ -1937,7 +2926,10 @@
             }
           },
           "ledger_errors": 0,
-          "budget_violations": 0
+          "budget_violations": 0,
+          "sessions_checked": 12784,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
         },
         {
           "profile": "expert_25",
@@ -2318,7 +3310,10 @@
             }
           },
           "ledger_errors": 0,
-          "budget_violations": 0
+          "budget_violations": 0,
+          "sessions_checked": 8486,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
         },
         {
           "profile": "novice_50",
@@ -2693,7 +3688,10 @@
             }
           },
           "ledger_errors": 0,
-          "budget_violations": 0
+          "budget_violations": 0,
+          "sessions_checked": 7070,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
         },
         {
           "profile": "expert_50",
@@ -3068,7 +4066,10 @@
             }
           },
           "ledger_errors": 0,
-          "budget_violations": 0
+          "budget_violations": 0,
+          "sessions_checked": 5368,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
         }
       ]
     },
@@ -3079,6 +4080,251 @@
       "runs": 5000,
       "seed": 20261208,
       "max_sessions": 10,
+      "effective_config": {
+        "meta": {
+          "title": "성장·보상 밸런스 시뮬레이터 기본 설정",
+          "data_notice": "모든 비용·확률·시간·성공률은 docs/03-balance-baseline.md의 포트폴리오용 가설값이다. 빈딕투스: 디파잉 페이트의 공식 수치가 아니다.",
+          "source_docs": [
+            "docs/02-growth-loop-spec.md",
+            "docs/03-balance-baseline.md"
+          ]
+        },
+        "currencies": [
+          "common",
+          "hanner",
+          "boss"
+        ],
+        "currency_labels": {
+          "common": "공용 재료",
+          "hanner": "Hanner",
+          "boss": "보스 재료"
+        },
+        "contents": {
+          "training": {
+            "label": "훈련전",
+            "requires": null,
+            "minutes": {
+              "success": 4,
+              "fail": 3
+            },
+            "success_reward": {
+              "xp": 10,
+              "common": 2,
+              "hanner": 2
+            },
+            "first_reward": {
+              "xp": 10,
+              "ability_points": 1
+            },
+            "first_unlocks": [],
+            "cooldown_after_success": 0
+          },
+          "zone_boss": {
+            "label": "구간 보스",
+            "requires": "training",
+            "minutes": {
+              "success": 8,
+              "fail": 5
+            },
+            "success_reward": {
+              "xp": 16,
+              "common": 1,
+              "hanner": 3,
+              "boss": 2
+            },
+            "first_reward": {
+              "common": 2,
+              "ability_points": 1
+            },
+            "first_unlocks": [
+              "blueprint"
+            ],
+            "cooldown_after_success": 5
+          },
+          "final_boss": {
+            "label": "최종 보스",
+            "requires": "zone_boss",
+            "minutes": {
+              "success": 12,
+              "fail": 7
+            },
+            "success_reward": {},
+            "first_reward": {},
+            "first_unlocks": [],
+            "cooldown_after_success": 0,
+            "is_goal": true
+          }
+        },
+        "supply": {
+          "enabled": false,
+          "on_first_clear": {
+            "training": {
+              "hanner": 3,
+              "common": 2
+            },
+            "zone_boss": {
+              "hanner": 3,
+              "common": 2
+            }
+          }
+        },
+        "journey": {
+          "xp_thresholds": [
+            20,
+            60,
+            120
+          ],
+          "points_per_threshold": 1,
+          "grant_points_from_xp": false
+        },
+        "abilities": {
+          "nodes": {
+            "shared_survival": {
+              "label": "공용 생존",
+              "scope": "account",
+              "stat": "survival",
+              "value": 1,
+              "repeatable": false
+            },
+            "exclusive_attack": {
+              "label": "전용 공격",
+              "scope": "character",
+              "stat": "attack",
+              "value": 1,
+              "repeatable": false
+            },
+            "stat_survival": {
+              "label": "생존 +1",
+              "scope": "account",
+              "stat": "survival",
+              "value": 1,
+              "repeatable": true
+            },
+            "stat_attack": {
+              "label": "공격 +1",
+              "scope": "account",
+              "stat": "attack",
+              "value": 1,
+              "repeatable": true
+            }
+          },
+          "allocation_order": [
+            "shared_survival",
+            "exclusive_attack"
+          ]
+        },
+        "weapon": {
+          "mode": "blueprint",
+          "blueprint": {
+            "craft_cost": {
+              "common": 4,
+              "hanner": 4
+            },
+            "craft_attack": 0,
+            "mastery_cost": {
+              "boss": 4,
+              "hanner": 2
+            },
+            "mastery_attack": 3
+          },
+          "direct": {
+            "acquisition": "craft",
+            "drop_source": "zone_boss",
+            "drop_chance": 0.0,
+            "craft_cost": {
+              "boss": 6
+            },
+            "attack": 3,
+            "duplicate_policy": "none"
+          }
+        },
+        "stat_gear": {
+          "label": "스탯 장비",
+          "cost": {
+            "common": 8
+          },
+          "survival": 2
+        },
+        "investment": {
+          "priority": [
+            "weapon_craft",
+            "mastery",
+            "stat_gear"
+          ],
+          "reserve_for_higher_priority": true
+        },
+        "combat": {
+          "per_stat_pp": 0.04,
+          "min_rate": 0.05,
+          "max_rate": 0.95,
+          "forced_rate": null
+        },
+        "skills": {
+          "novice": {
+            "label": "초보",
+            "base_rates": {
+              "training": 0.8,
+              "zone_boss": 0.5,
+              "final_boss": 0.25
+            }
+          },
+          "expert": {
+            "label": "숙련",
+            "base_rates": {
+              "training": 0.95,
+              "zone_boss": 0.75,
+              "final_boss": 0.5
+            }
+          }
+        },
+        "profiles": {
+          "novice_25": {
+            "label": "초보·25분",
+            "skill": "novice",
+            "session_minutes": 25
+          },
+          "expert_25": {
+            "label": "숙련·25분",
+            "skill": "expert",
+            "session_minutes": 25
+          },
+          "novice_50": {
+            "label": "초보·50분",
+            "skill": "novice",
+            "session_minutes": 50
+          },
+          "expert_50": {
+            "label": "숙련·50분",
+            "skill": "expert",
+            "session_minutes": 50
+          }
+        },
+        "policy": {
+          "try_final_on_unlock": true,
+          "final_retry_every_zone_attempts": 3,
+          "fallback_after_consecutive_fails": null
+        },
+        "batch": {
+          "runs": 5000,
+          "max_sessions": 10,
+          "seed": 20261208,
+          "minute_checkpoints": [
+            50,
+            100,
+            150,
+            200,
+            250,
+            300,
+            400,
+            500
+          ]
+        },
+        "scenario": {
+          "key": "origin_alpha_cooldown",
+          "label": "원작 구조 + 알파 재도전 대기 5분",
+          "description": "구간 보스 성공 뒤 5분 재입장 대기, 대기 중 다른 전투 허용"
+        }
+      },
       "profiles": [
         {
           "profile": "novice_25",
@@ -3474,7 +4720,10 @@
             }
           },
           "ledger_errors": 0,
-          "budget_violations": 0
+          "budget_violations": 0,
+          "sessions_checked": 13551,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
         },
         {
           "profile": "expert_25",
@@ -3855,7 +5104,10 @@
             }
           },
           "ledger_errors": 0,
-          "budget_violations": 0
+          "budget_violations": 0,
+          "sessions_checked": 8915,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
         },
         {
           "profile": "novice_50",
@@ -4233,7 +5485,10 @@
             }
           },
           "ledger_errors": 0,
-          "budget_violations": 0
+          "budget_violations": 0,
+          "sessions_checked": 7085,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
         },
         {
           "profile": "expert_50",
@@ -4608,7 +5863,10 @@
             }
           },
           "ledger_errors": 0,
-          "budget_violations": 0
+          "budget_violations": 0,
+          "sessions_checked": 5368,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
         }
       ]
     },
@@ -4619,6 +5877,249 @@
       "runs": 5000,
       "seed": 20261208,
       "max_sessions": 10,
+      "effective_config": {
+        "meta": {
+          "title": "성장·보상 밸런스 시뮬레이터 기본 설정",
+          "data_notice": "모든 비용·확률·시간·성공률은 docs/03-balance-baseline.md의 포트폴리오용 가설값이다. 빈딕투스: 디파잉 페이트의 공식 수치가 아니다.",
+          "source_docs": [
+            "docs/02-growth-loop-spec.md",
+            "docs/03-balance-baseline.md"
+          ]
+        },
+        "currencies": [
+          "common",
+          "hanner",
+          "boss"
+        ],
+        "currency_labels": {
+          "common": "공용 재료",
+          "hanner": "Hanner",
+          "boss": "보스 재료"
+        },
+        "contents": {
+          "training": {
+            "label": "훈련전",
+            "requires": null,
+            "minutes": {
+              "success": 4,
+              "fail": 3
+            },
+            "success_reward": {
+              "xp": 10,
+              "common": 2,
+              "hanner": 0
+            },
+            "first_reward": {
+              "xp": 10,
+              "ability_points": 0
+            },
+            "first_unlocks": [],
+            "cooldown_after_success": 0
+          },
+          "zone_boss": {
+            "label": "구간 보스",
+            "requires": "training",
+            "minutes": {
+              "success": 8,
+              "fail": 5
+            },
+            "success_reward": {
+              "xp": 16,
+              "common": 1,
+              "hanner": 0,
+              "boss": 2
+            },
+            "first_reward": {
+              "common": 2,
+              "ability_points": 0
+            },
+            "first_unlocks": [],
+            "cooldown_after_success": 0
+          },
+          "final_boss": {
+            "label": "최종 보스",
+            "requires": "zone_boss",
+            "minutes": {
+              "success": 12,
+              "fail": 7
+            },
+            "success_reward": {},
+            "first_reward": {},
+            "first_unlocks": [],
+            "cooldown_after_success": 0,
+            "is_goal": true
+          }
+        },
+        "supply": {
+          "enabled": false,
+          "on_first_clear": {
+            "training": {
+              "hanner": 3,
+              "common": 2
+            },
+            "zone_boss": {
+              "hanner": 3,
+              "common": 2
+            }
+          }
+        },
+        "journey": {
+          "xp_thresholds": [
+            20,
+            60,
+            120
+          ],
+          "points_per_threshold": 1,
+          "grant_points_from_xp": true
+        },
+        "abilities": {
+          "nodes": {
+            "shared_survival": {
+              "label": "공용 생존",
+              "scope": "account",
+              "stat": "survival",
+              "value": 1,
+              "repeatable": false
+            },
+            "exclusive_attack": {
+              "label": "전용 공격",
+              "scope": "character",
+              "stat": "attack",
+              "value": 1,
+              "repeatable": false
+            },
+            "stat_survival": {
+              "label": "생존 +1",
+              "scope": "account",
+              "stat": "survival",
+              "value": 1,
+              "repeatable": true
+            },
+            "stat_attack": {
+              "label": "공격 +1",
+              "scope": "account",
+              "stat": "attack",
+              "value": 1,
+              "repeatable": true
+            }
+          },
+          "allocation_order": [
+            "stat_survival",
+            "stat_attack",
+            "stat_attack"
+          ]
+        },
+        "weapon": {
+          "mode": "direct",
+          "blueprint": {
+            "craft_cost": {
+              "common": 4,
+              "hanner": 4
+            },
+            "craft_attack": 0,
+            "mastery_cost": {
+              "boss": 4,
+              "hanner": 2
+            },
+            "mastery_attack": 3
+          },
+          "direct": {
+            "acquisition": "craft",
+            "drop_source": "zone_boss",
+            "drop_chance": 0.0,
+            "craft_cost": {
+              "boss": 6
+            },
+            "attack": 3,
+            "duplicate_policy": "none"
+          }
+        },
+        "stat_gear": {
+          "label": "스탯 장비",
+          "cost": {
+            "common": 8
+          },
+          "survival": 2
+        },
+        "investment": {
+          "priority": [
+            "weapon_craft",
+            "stat_gear"
+          ],
+          "reserve_for_higher_priority": true
+        },
+        "combat": {
+          "per_stat_pp": 0.04,
+          "min_rate": 0.05,
+          "max_rate": 0.95,
+          "forced_rate": null
+        },
+        "skills": {
+          "novice": {
+            "label": "초보",
+            "base_rates": {
+              "training": 0.8,
+              "zone_boss": 0.5,
+              "final_boss": 0.25
+            }
+          },
+          "expert": {
+            "label": "숙련",
+            "base_rates": {
+              "training": 0.95,
+              "zone_boss": 0.75,
+              "final_boss": 0.5
+            }
+          }
+        },
+        "profiles": {
+          "novice_25": {
+            "label": "초보·25분",
+            "skill": "novice",
+            "session_minutes": 25
+          },
+          "expert_25": {
+            "label": "숙련·25분",
+            "skill": "expert",
+            "session_minutes": 25
+          },
+          "novice_50": {
+            "label": "초보·50분",
+            "skill": "novice",
+            "session_minutes": 50
+          },
+          "expert_50": {
+            "label": "숙련·50분",
+            "skill": "expert",
+            "session_minutes": 50
+          }
+        },
+        "policy": {
+          "try_final_on_unlock": true,
+          "final_retry_every_zone_attempts": 3,
+          "fallback_after_consecutive_fails": null
+        },
+        "batch": {
+          "runs": 5000,
+          "max_sessions": 10,
+          "seed": 20261208,
+          "minute_checkpoints": [
+            50,
+            100,
+            150,
+            200,
+            250,
+            300,
+            400,
+            500
+          ]
+        },
+        "scenario": {
+          "key": "control_craft",
+          "label": "대조군 A: 확정 제작",
+          "description": "보스 재료 2/성공, 6개로 무기 제작"
+        }
+      },
       "profiles": [
         {
           "profile": "novice_25",
@@ -4938,7 +6439,10 @@
             }
           },
           "ledger_errors": 0,
-          "budget_violations": 0
+          "budget_violations": 0,
+          "sessions_checked": 15081,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
         },
         {
           "profile": "expert_25",
@@ -5252,7 +6756,10 @@
             }
           },
           "ledger_errors": 0,
-          "budget_violations": 0
+          "budget_violations": 0,
+          "sessions_checked": 10424,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
         },
         {
           "profile": "novice_50",
@@ -5564,7 +7071,10 @@
             }
           },
           "ledger_errors": 0,
-          "budget_violations": 0
+          "budget_violations": 0,
+          "sessions_checked": 8361,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
         },
         {
           "profile": "expert_50",
@@ -5874,17 +7384,263 @@
             }
           },
           "ledger_errors": 0,
-          "budget_violations": 0
+          "budget_violations": 0,
+          "sessions_checked": 6439,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
         }
       ]
     },
     {
       "scenario": "control_drop",
       "label": "대조군 A: 희귀 드롭",
-      "description": "무기 확률 1/3, 보스 재료 없음",
+      "description": "무기 확률 1/3, 보스 재료 없음, 제작 경로 없음(acquisition=drop)",
       "runs": 5000,
       "seed": 20261208,
       "max_sessions": 10,
+      "effective_config": {
+        "meta": {
+          "title": "성장·보상 밸런스 시뮬레이터 기본 설정",
+          "data_notice": "모든 비용·확률·시간·성공률은 docs/03-balance-baseline.md의 포트폴리오용 가설값이다. 빈딕투스: 디파잉 페이트의 공식 수치가 아니다.",
+          "source_docs": [
+            "docs/02-growth-loop-spec.md",
+            "docs/03-balance-baseline.md"
+          ]
+        },
+        "currencies": [
+          "common",
+          "hanner",
+          "boss"
+        ],
+        "currency_labels": {
+          "common": "공용 재료",
+          "hanner": "Hanner",
+          "boss": "보스 재료"
+        },
+        "contents": {
+          "training": {
+            "label": "훈련전",
+            "requires": null,
+            "minutes": {
+              "success": 4,
+              "fail": 3
+            },
+            "success_reward": {
+              "xp": 10,
+              "common": 2,
+              "hanner": 0
+            },
+            "first_reward": {
+              "xp": 10,
+              "ability_points": 0
+            },
+            "first_unlocks": [],
+            "cooldown_after_success": 0
+          },
+          "zone_boss": {
+            "label": "구간 보스",
+            "requires": "training",
+            "minutes": {
+              "success": 8,
+              "fail": 5
+            },
+            "success_reward": {
+              "xp": 16,
+              "common": 1,
+              "hanner": 0,
+              "boss": 0
+            },
+            "first_reward": {
+              "common": 2,
+              "ability_points": 0
+            },
+            "first_unlocks": [],
+            "cooldown_after_success": 0
+          },
+          "final_boss": {
+            "label": "최종 보스",
+            "requires": "zone_boss",
+            "minutes": {
+              "success": 12,
+              "fail": 7
+            },
+            "success_reward": {},
+            "first_reward": {},
+            "first_unlocks": [],
+            "cooldown_after_success": 0,
+            "is_goal": true
+          }
+        },
+        "supply": {
+          "enabled": false,
+          "on_first_clear": {
+            "training": {
+              "hanner": 3,
+              "common": 2
+            },
+            "zone_boss": {
+              "hanner": 3,
+              "common": 2
+            }
+          }
+        },
+        "journey": {
+          "xp_thresholds": [
+            20,
+            60,
+            120
+          ],
+          "points_per_threshold": 1,
+          "grant_points_from_xp": true
+        },
+        "abilities": {
+          "nodes": {
+            "shared_survival": {
+              "label": "공용 생존",
+              "scope": "account",
+              "stat": "survival",
+              "value": 1,
+              "repeatable": false
+            },
+            "exclusive_attack": {
+              "label": "전용 공격",
+              "scope": "character",
+              "stat": "attack",
+              "value": 1,
+              "repeatable": false
+            },
+            "stat_survival": {
+              "label": "생존 +1",
+              "scope": "account",
+              "stat": "survival",
+              "value": 1,
+              "repeatable": true
+            },
+            "stat_attack": {
+              "label": "공격 +1",
+              "scope": "account",
+              "stat": "attack",
+              "value": 1,
+              "repeatable": true
+            }
+          },
+          "allocation_order": [
+            "stat_survival",
+            "stat_attack",
+            "stat_attack"
+          ]
+        },
+        "weapon": {
+          "mode": "direct",
+          "blueprint": {
+            "craft_cost": {
+              "common": 4,
+              "hanner": 4
+            },
+            "craft_attack": 0,
+            "mastery_cost": {
+              "boss": 4,
+              "hanner": 2
+            },
+            "mastery_attack": 3
+          },
+          "direct": {
+            "acquisition": "drop",
+            "drop_source": "zone_boss",
+            "drop_chance": 0.3333333333333333,
+            "craft_cost": {
+              "boss": 6
+            },
+            "attack": 3,
+            "duplicate_policy": "none"
+          }
+        },
+        "stat_gear": {
+          "label": "스탯 장비",
+          "cost": {
+            "common": 8
+          },
+          "survival": 2
+        },
+        "investment": {
+          "priority": [
+            "weapon_craft",
+            "stat_gear"
+          ],
+          "reserve_for_higher_priority": true
+        },
+        "combat": {
+          "per_stat_pp": 0.04,
+          "min_rate": 0.05,
+          "max_rate": 0.95,
+          "forced_rate": null
+        },
+        "skills": {
+          "novice": {
+            "label": "초보",
+            "base_rates": {
+              "training": 0.8,
+              "zone_boss": 0.5,
+              "final_boss": 0.25
+            }
+          },
+          "expert": {
+            "label": "숙련",
+            "base_rates": {
+              "training": 0.95,
+              "zone_boss": 0.75,
+              "final_boss": 0.5
+            }
+          }
+        },
+        "profiles": {
+          "novice_25": {
+            "label": "초보·25분",
+            "skill": "novice",
+            "session_minutes": 25
+          },
+          "expert_25": {
+            "label": "숙련·25분",
+            "skill": "expert",
+            "session_minutes": 25
+          },
+          "novice_50": {
+            "label": "초보·50분",
+            "skill": "novice",
+            "session_minutes": 50
+          },
+          "expert_50": {
+            "label": "숙련·50분",
+            "skill": "expert",
+            "session_minutes": 50
+          }
+        },
+        "policy": {
+          "try_final_on_unlock": true,
+          "final_retry_every_zone_attempts": 3,
+          "fallback_after_consecutive_fails": null
+        },
+        "batch": {
+          "runs": 5000,
+          "max_sessions": 10,
+          "seed": 20261208,
+          "minute_checkpoints": [
+            50,
+            100,
+            150,
+            200,
+            250,
+            300,
+            400,
+            500
+          ]
+        },
+        "scenario": {
+          "key": "control_drop",
+          "label": "대조군 A: 희귀 드롭",
+          "description": "무기 확률 1/3, 보스 재료 없음, 제작 경로 없음(acquisition=drop)"
+        }
+      },
       "profiles": [
         {
           "profile": "novice_25",
@@ -6208,7 +7964,10 @@
             }
           },
           "ledger_errors": 0,
-          "budget_violations": 0
+          "budget_violations": 0,
+          "sessions_checked": 13999,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
         },
         {
           "profile": "expert_25",
@@ -6526,7 +8285,10 @@
             }
           },
           "ledger_errors": 0,
-          "budget_violations": 0
+          "budget_violations": 0,
+          "sessions_checked": 9372,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
         },
         {
           "profile": "novice_50",
@@ -6842,7 +8604,10 @@
             }
           },
           "ledger_errors": 0,
-          "budget_violations": 0
+          "budget_violations": 0,
+          "sessions_checked": 7662,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
         },
         {
           "profile": "expert_50",
@@ -7152,7 +8917,10 @@
             }
           },
           "ledger_errors": 0,
-          "budget_violations": 0
+          "budget_violations": 0,
+          "sessions_checked": 6008,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
         }
       ]
     },
@@ -7163,6 +8931,249 @@
       "runs": 5000,
       "seed": 20261208,
       "max_sessions": 10,
+      "effective_config": {
+        "meta": {
+          "title": "성장·보상 밸런스 시뮬레이터 기본 설정",
+          "data_notice": "모든 비용·확률·시간·성공률은 docs/03-balance-baseline.md의 포트폴리오용 가설값이다. 빈딕투스: 디파잉 페이트의 공식 수치가 아니다.",
+          "source_docs": [
+            "docs/02-growth-loop-spec.md",
+            "docs/03-balance-baseline.md"
+          ]
+        },
+        "currencies": [
+          "common",
+          "hanner",
+          "boss"
+        ],
+        "currency_labels": {
+          "common": "공용 재료",
+          "hanner": "Hanner",
+          "boss": "보스 재료"
+        },
+        "contents": {
+          "training": {
+            "label": "훈련전",
+            "requires": null,
+            "minutes": {
+              "success": 4,
+              "fail": 3
+            },
+            "success_reward": {
+              "xp": 10,
+              "common": 2,
+              "hanner": 0
+            },
+            "first_reward": {
+              "xp": 10,
+              "ability_points": 0
+            },
+            "first_unlocks": [],
+            "cooldown_after_success": 0
+          },
+          "zone_boss": {
+            "label": "구간 보스",
+            "requires": "training",
+            "minutes": {
+              "success": 8,
+              "fail": 5
+            },
+            "success_reward": {
+              "xp": 16,
+              "common": 1,
+              "hanner": 0,
+              "boss": 2
+            },
+            "first_reward": {
+              "common": 2,
+              "ability_points": 0
+            },
+            "first_unlocks": [],
+            "cooldown_after_success": 0
+          },
+          "final_boss": {
+            "label": "최종 보스",
+            "requires": "zone_boss",
+            "minutes": {
+              "success": 12,
+              "fail": 7
+            },
+            "success_reward": {},
+            "first_reward": {},
+            "first_unlocks": [],
+            "cooldown_after_success": 0,
+            "is_goal": true
+          }
+        },
+        "supply": {
+          "enabled": false,
+          "on_first_clear": {
+            "training": {
+              "hanner": 3,
+              "common": 2
+            },
+            "zone_boss": {
+              "hanner": 3,
+              "common": 2
+            }
+          }
+        },
+        "journey": {
+          "xp_thresholds": [
+            20,
+            60,
+            120
+          ],
+          "points_per_threshold": 1,
+          "grant_points_from_xp": true
+        },
+        "abilities": {
+          "nodes": {
+            "shared_survival": {
+              "label": "공용 생존",
+              "scope": "account",
+              "stat": "survival",
+              "value": 1,
+              "repeatable": false
+            },
+            "exclusive_attack": {
+              "label": "전용 공격",
+              "scope": "character",
+              "stat": "attack",
+              "value": 1,
+              "repeatable": false
+            },
+            "stat_survival": {
+              "label": "생존 +1",
+              "scope": "account",
+              "stat": "survival",
+              "value": 1,
+              "repeatable": true
+            },
+            "stat_attack": {
+              "label": "공격 +1",
+              "scope": "account",
+              "stat": "attack",
+              "value": 1,
+              "repeatable": true
+            }
+          },
+          "allocation_order": [
+            "stat_survival",
+            "stat_attack",
+            "stat_attack"
+          ]
+        },
+        "weapon": {
+          "mode": "direct",
+          "blueprint": {
+            "craft_cost": {
+              "common": 4,
+              "hanner": 4
+            },
+            "craft_attack": 0,
+            "mastery_cost": {
+              "boss": 4,
+              "hanner": 2
+            },
+            "mastery_attack": 3
+          },
+          "direct": {
+            "acquisition": "hybrid",
+            "drop_source": "zone_boss",
+            "drop_chance": 0.2,
+            "craft_cost": {
+              "boss": 8
+            },
+            "attack": 3,
+            "duplicate_policy": "none"
+          }
+        },
+        "stat_gear": {
+          "label": "스탯 장비",
+          "cost": {
+            "common": 8
+          },
+          "survival": 2
+        },
+        "investment": {
+          "priority": [
+            "weapon_craft",
+            "stat_gear"
+          ],
+          "reserve_for_higher_priority": true
+        },
+        "combat": {
+          "per_stat_pp": 0.04,
+          "min_rate": 0.05,
+          "max_rate": 0.95,
+          "forced_rate": null
+        },
+        "skills": {
+          "novice": {
+            "label": "초보",
+            "base_rates": {
+              "training": 0.8,
+              "zone_boss": 0.5,
+              "final_boss": 0.25
+            }
+          },
+          "expert": {
+            "label": "숙련",
+            "base_rates": {
+              "training": 0.95,
+              "zone_boss": 0.75,
+              "final_boss": 0.5
+            }
+          }
+        },
+        "profiles": {
+          "novice_25": {
+            "label": "초보·25분",
+            "skill": "novice",
+            "session_minutes": 25
+          },
+          "expert_25": {
+            "label": "숙련·25분",
+            "skill": "expert",
+            "session_minutes": 25
+          },
+          "novice_50": {
+            "label": "초보·50분",
+            "skill": "novice",
+            "session_minutes": 50
+          },
+          "expert_50": {
+            "label": "숙련·50분",
+            "skill": "expert",
+            "session_minutes": 50
+          }
+        },
+        "policy": {
+          "try_final_on_unlock": true,
+          "final_retry_every_zone_attempts": 3,
+          "fallback_after_consecutive_fails": null
+        },
+        "batch": {
+          "runs": 5000,
+          "max_sessions": 10,
+          "seed": 20261208,
+          "minute_checkpoints": [
+            50,
+            100,
+            150,
+            200,
+            250,
+            300,
+            400,
+            500
+          ]
+        },
+        "scenario": {
+          "key": "control_hybrid",
+          "label": "대조군 A: 제작·드롭 병행",
+          "description": "보스 재료 2/성공 + 무기 확률 20%, 재료 8개로 제작"
+        }
+      },
       "profiles": [
         {
           "profile": "novice_25",
@@ -7482,7 +9493,10 @@
             }
           },
           "ledger_errors": 0,
-          "budget_violations": 0
+          "budget_violations": 0,
+          "sessions_checked": 14413,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
         },
         {
           "profile": "expert_25",
@@ -7798,7 +9812,10 @@
             }
           },
           "ledger_errors": 0,
-          "budget_violations": 0
+          "budget_violations": 0,
+          "sessions_checked": 9744,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
         },
         {
           "profile": "novice_50",
@@ -8110,7 +10127,10 @@
             }
           },
           "ledger_errors": 0,
-          "budget_violations": 0
+          "budget_violations": 0,
+          "sessions_checked": 7923,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
         },
         {
           "profile": "expert_50",
@@ -8420,7 +10440,10 @@
             }
           },
           "ledger_errors": 0,
-          "budget_violations": 0
+          "budget_violations": 0,
+          "sessions_checked": 6412,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
         }
       ]
     }
