@@ -1,0 +1,81 @@
+{
+  "tail_after": 5,
+  "rows": [
+    {
+      "policy": "craft",
+      "label": "확정 제작",
+      "drop_chance": 0.0,
+      "craft_cap": 3,
+      "theory": {
+        "mean": 3,
+        "p50": 3,
+        "p90": 3,
+        "tail": 0.0
+      },
+      "sample": {
+        "mean": 3.0,
+        "p50": 3,
+        "p90": 3,
+        "tail": 0.0,
+        "trials": 100000
+      },
+      "reference": {
+        "mean": 3.0,
+        "p50": 3,
+        "p90": 3,
+        "tail": 0.0
+      }
+    },
+    {
+      "policy": "drop",
+      "label": "희귀 드롭",
+      "drop_chance": 0.3333333333333333,
+      "craft_cap": null,
+      "theory": {
+        "mean": 3.0,
+        "p50": 2,
+        "p90": 6,
+        "tail": 0.13168724279835398
+      },
+      "sample": {
+        "mean": 2.9994,
+        "p50": 2,
+        "p90": 6,
+        "tail": 0.13061,
+        "trials": 100000
+      },
+      "reference": {
+        "mean": 3.0,
+        "p50": 2,
+        "p90": 6,
+        "tail": 0.1317
+      }
+    },
+    {
+      "policy": "hybrid",
+      "label": "제작·드롭 병행",
+      "drop_chance": 0.2,
+      "craft_cap": 4,
+      "theory": {
+        "mean": 2.9519999999999995,
+        "p50": 4,
+        "p90": 4,
+        "tail": 0.0
+      },
+      "sample": {
+        "mean": 2.95451,
+        "p50": 4,
+        "p90": 4,
+        "tail": 0.0,
+        "trials": 100000
+      },
+      "reference": {
+        "mean": 2.952,
+        "p50": 4,
+        "p90": 4,
+        "tail": 0.0
+      }
+    }
+  ],
+  "seed": 20261208
+}

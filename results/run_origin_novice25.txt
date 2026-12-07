@@ -1,0 +1,30 @@
+[원작 구조 반영(설계도→제작→숙련)] 프로필 초보·25분
+※ 모든 비용·확률·시간·성공률은 docs/03-balance-baseline.md의 포트폴리오용 가설값이다. 빈딕투스: 디파잉 페이트의 공식 수치가 아니다.
+#  1 회차 1 훈련전     성공 p=0.80  4분 누적   4분 | 보상 xp+20, common+2, hanner+2, ability_points+1 | 지출 ability:shared_survival(ability_points-1) | 공0/생1 Lv2 [common2 hanner2 boss0] ★training_first_clear,zone_boss_unlock,first_upgrade
+#  2 회차 1 구간 보스  실패 p=0.54  5분 누적   9분 | 보상 없음 | 공0/생1 Lv2 [common2 hanner2 boss0]
+#  3 회차 1 구간 보스  실패 p=0.54  5분 누적  14분 | 보상 없음 | 공0/생1 Lv2 [common2 hanner2 boss0]
+#  4 회차 1 구간 보스  실패 p=0.54  5분 누적  19분 | 보상 없음 | 공0/생1 Lv2 [common2 hanner2 boss0]
+#  5 회차 1 훈련전     성공 p=0.84  4분 누적  23분 | 보상 xp+10, common+2, hanner+2 | 공0/생1 Lv2 [common4 hanner4 boss0]
+  └ 회차 1 종료: 사용 23분, 미사용 2분(플레이 시간 미포함), 누적 23분
+#  6 회차 2 구간 보스  성공 p=0.54  8분 누적  31분 | 보상 xp+16, common+3, hanner+3, boss+2, ability_points+1, blueprint+1 | 지출 ability:exclusive_attack(ability_points-1); weapon_craft(common-4, hanner-4) | 공1/생1 Lv2 [common3 hanner3 boss2] ★blueprint,zone_boss_first_clear,final_boss_unlock,weapon
+#  7 회차 2 최종 보스  실패 p=0.33  7분 누적  38분 | 보상 없음 | 공1/생1 Lv2 [common3 hanner3 boss2]
+#  8 회차 2 구간 보스  성공 p=0.58  8분 누적  46분 | 보상 xp+16, common+1, hanner+3, boss+2 | 지출 mastery(boss-4, hanner-2) | 공4/생1 Lv3 [common4 hanner4 boss0] ★mastery_1
+  └ 회차 2 종료: 사용 23분, 미사용 2분(플레이 시간 미포함), 누적 46분
+#  9 회차 3 최종 보스  실패 p=0.45  7분 누적  53분 | 보상 없음 | 공4/생1 Lv3 [common4 hanner4 boss0]
+# 10 회차 3 최종 보스  성공 p=0.45 12분 누적  65분 | 보상 없음 | 공4/생1 Lv3 [common4 hanner4 boss0] ★final_boss_first_clear,final_clear
+  └ 회차 3 종료: 사용 19분, 미사용 6분(플레이 시간 미포함), 누적 65분
+
+마일스톤 (시도#, 회차, 누적 플레이 분):
+  training_first_clear     #1    회차 1   4분
+  zone_boss_unlock         #1    회차 1   4분
+  first_upgrade            #1    회차 1   4분
+  blueprint                #6    회차 2   31분
+  zone_boss_first_clear    #6    회차 2   31분
+  final_boss_unlock        #6    회차 2   31분
+  weapon                   #6    회차 2   31분
+  mastery_1                #8    회차 2   46분
+  final_boss_first_clear   #10   회차 3   65분
+  final_clear              #10   회차 3   65분
+누적 플레이 65분, 실패 소모 29분, 회차 3, 장부 일치 True, 최종 보스 달성 True
+
+JSON 저장: results/run_origin_novice25.json
