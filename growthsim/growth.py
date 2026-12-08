@@ -40,7 +40,10 @@ class _HypoView:
 
 
 class GrowthSim:
-    def __init__(self, pack, cohort, settings=None, seed=0, run_index=0, record=False):
+    def __init__(self, pack, cohort, settings=None, seed=0, run_index=0, record=False, carryover=None,
+                 horizon_minutes=None):
+        """carryover: 기존 유저의 이월 잔고(기초 보유량). 유입이 아니므로 누적 획득(earned)에는 넣지 않는다.
+        horizon_minutes: 관측 끝을 팩의 마지막 기한보다 늦게 잡을 때(여러 팩을 같은 기록으로 비교)."""
         self.pack = pack
         if cohort not in pack["cohorts"]:
             raise PackError(f"정의되지 않은 코호트: {cohort}")
@@ -69,8 +72,15 @@ class GrowthSim:
         self.record = record
         self.events = [] if record else None
         # 계정 상태
-        self.bal = Counter()
+        for cur in (carryover or {}):
+            if cur not in pack["currencies"]:
+                raise PackError(f"이월 잔고: 정의되지 않은 재화 {cur}")
+            if isinstance(carryover[cur], bool) or not isinstance(carryover[cur], int) or carryover[cur] < 0:
+                raise PackError(f"이월 잔고 {cur}: 0 이상의 정수여야 합니다")
+        self.opening = Counter({c: n for c, n in (carryover or {}).items() if n})
+        self.bal = Counter(self.opening)
         self.earned_total = Counter()
+        self.horizon_minutes = horizon_minutes
         self.items = {}                       # item -> 시각
         self.success_n = Counter()            # 콘텐츠별 성공 수(계정)
         self.first_clear = {}                 # 콘텐츠 -> 시각
@@ -95,7 +105,8 @@ class GrowthSim:
         self.content_stats = {c: {"attempts": 0, "successes": 0, "minutes": 0.0, "fail_minutes": 0.0}
                               for c in self.contents}
         self.choice_reasons = Counter()
-        self.log = []                         # 활동 기록 (콘텐츠, 성공, 회차) — 재생용
+        self.log = []                         # 활동 기록 (콘텐츠, 성공, 회차, 소요 분) — 재생용
+        self.mismatch = []                    # 고정 활동 재생에서 해금이 맞지 않은 슬롯 (번호, 콘텐츠, 사유)
         self.last_choice = None
         self._pending_event = None
         self.finished = None
@@ -182,7 +193,7 @@ class GrowthSim:
         ok = (roll < p) if success is None else bool(success)
         m = self.contents[content]["minutes"]["success" if ok else "fail"]
         self.attempt_no += 1
-        self.log.append((content, ok, self.session))
+        self.log.append((content, ok, self.session, m))
         self.play += m
         self.session_used += m
         cs = self.content_stats[content]
@@ -205,6 +216,46 @@ class GrowthSim:
         self._settle()
         self._pending_event = None
         return ok
+
+    def apply_slot(self, content, success, session, minutes):
+        """고정 활동 슬롯 하나. 전투 결과와 시간은 기록 그대로 쓰고 다시 굴리지 않는다.
+
+        이 팩의 해금 상태와 맞지 않는 슬롯(콘텐츠 없음·잠김)은 시간만 흐르고 보상을 주지 않는다.
+        """
+        while self.session < session:
+            self.start_session()
+        self.attempt_no += 1
+        self.log.append((content, success, session, minutes))
+        self.rng.random()                   # 난수 소비 위치를 연결 모드와 맞춘다(결과에는 쓰지 않음)
+        self.play += minutes
+        self.session_used += minutes
+        reason = None
+        if content not in self.contents:
+            reason = "콘텐츠 없음"
+        elif content not in self.unlocked:
+            reason = "잠김: " + ", ".join(describe(c, self.pack) for c in unmet(self.contents[content].get("unlock", []), self))
+        ev = None
+        if self.record:
+            ev = {"type": "attempt", "n": self.attempt_no, "session": session, "minutes_at": self.play,
+                  "content": content, "success": bool(success), "rate": None, "spent_minutes": minutes,
+                  "rewards": [], "unlocks": [], "claims": [], "investments": [], "goals": [], "choice": None,
+                  "mismatch": reason}
+            self.events.append(ev)
+        self._pending_event = ev
+        if reason:
+            self.mismatch.append((self.attempt_no, content, reason))
+        else:
+            cs = self.content_stats[content]
+            cs["attempts"] += 1
+            cs["minutes"] += minutes
+            if success:
+                cs["successes"] += 1
+                self._reward(content)
+            else:
+                cs["fail_minutes"] += minutes
+        self._settle()
+        self._pending_event = None
+        return reason
 
     def _grant(self, source, grant, items=(), kind="rewards"):
         t, s = self.now()
@@ -547,6 +598,8 @@ class GrowthSim:
     # ------------------------------------------------------------ 실행
     def horizon(self):
         mins = [g["deadline"]["value"] for g in self.goals.values() if g["deadline"]["unit"] == "play_minutes"]
+        if self.horizon_minutes:
+            mins.append(self.horizon_minutes)
         sess = [g["deadline"]["value"] for g in self.goals.values() if g["deadline"]["unit"] == "sessions"]
         return (max(mins) if mins else None), (max(sess) if sess else None)
 
@@ -606,6 +659,8 @@ class GrowthSim:
                                      if not self._within(cm.get(cond_key(c)), d)]
             elif not self._within(it["investable"], d):
                 reason = "material_short"
+                bal = self.balance_at(d["value"]) if d["unit"] == "play_minutes" else self.bal
+                res["short_by"] = {c: n - bal[c] for c, n in self.invs[first].get("cost", {}).items() if bal[c] < n}
             else:
                 reason = "withheld"
         res["investable"] = reason in ("achieved", "stat_short", "withheld")
@@ -622,6 +677,34 @@ class GrowthSim:
             "achieved": tr["achieved"],
         }
         return res
+
+    def balance_at(self, t):
+        """시각 t(포함)의 잔액 = 기초 보유량 + 유입 − 지출."""
+        b = Counter(self.opening)
+        for tt, _s, _src, cur, q in self.ledger_in:
+            if tt <= t + NEG_EPS:
+                b[cur] += q
+        for tt, _s, _i, cur, q in self.ledger_out:
+            if tt <= t + NEG_EPS:
+                b[cur] -= q
+        return b
+
+    def currency_totals(self, until):
+        """관측 끝(until 분, 포함)까지 재화별 기초·유입·지출·기말과 지급처·사용처. 재화끼리 합산하지 않는다."""
+        inflow, spend, src, snk = Counter(), Counter(), Counter(), Counter()
+        for t, _s, source, cur, q in self.ledger_in:
+            if t <= until + NEG_EPS:
+                inflow[cur] += q
+                src[f"{source}:{cur}"] += q
+        for t, _s, iid, cur, q in self.ledger_out:
+            if t <= until + NEG_EPS:
+                spend[cur] += q
+                snk[f"{iid}:{cur}"] += q
+        end = Counter(self.opening)
+        end.update(inflow)
+        end.subtract(spend)
+        return {"opening": dict(self.opening), "inflow": dict(inflow), "spend": dict(spend), "end": dict(end),
+                "sources": dict(src), "sinks": dict(snk)}
 
     # ------------------------------------------------------------ 요약
     def summary(self):
@@ -642,16 +725,8 @@ class GrowthSim:
             if k is not None:
                 spend[k][cur] += q
                 spend_inv[k][f"{iid}:{cur}"] += q
-        balance = []
-        for k, (_gid, d) in enumerate(edges):
-            b = Counter()
-            for t, _s, _src, cur, q in self.ledger_in:
-                if t <= d + NEG_EPS:
-                    b[cur] += q
-            for t, _s, _i, cur, q in self.ledger_out:
-                if t <= d + NEG_EPS:
-                    b[cur] -= q
-            balance.append(b)
+        balance = [self.balance_at(d) for _gid, d in edges]
+        hm, _hs = self.horizon()
         return {
             "goals": goals,
             "inflow": inflow, "inflow_by_source": inflow_src, "spend": spend, "spend_by_investment": spend_inv,
@@ -663,6 +738,8 @@ class GrowthSim:
             "play": self.play, "sessions": self.session, "attempts": self.attempt_no,
             "finished": self.finished,
             "choice_reasons": dict(self.choice_reasons),
+            "currency": self.currency_totals(hm if hm is not None else self.play),
+            "mismatch": Counter(r for _n, _c, r in self.mismatch),
         }
 
 
@@ -691,9 +768,23 @@ def replay(pack, log, plan, claims=True, cohort=None):
     cohort = cohort or next(iter(pack["cohorts"]))
     s = variant_settings(pack, plan=plan, timing="hold", claims=claims)
     sim = GrowthSim(pack, cohort, s, record=True)
-    for content, success, session in log:
+    for slot in log:
+        content, success, session = slot[:3]
         sim.attempt(content, success=success, session=session)
     return sim
 
 
-__all__ = ["GrowthSim", "EntryRejected", "replay", "stage_edges", "window_of", "check", "cond_key"]
+def replay_growth(pack, log, settings, cohort, carryover=None, finished=True, record=False):
+    """성장 비교: 같은 활동 기록에 이 팩의 보상·비용과 같은 투자 정책을 적용한다(전투·시간 재추첨 없음).
+
+    지급 감사용 replay와 달리 실제로 투자하고 성장 목표를 판정한다. finished는 원래 기록이 관측 끝까지
+    이어졌는지이며, 아니면 기한 전 미달은 추적 중단으로 분류된다.
+    """
+    sim = GrowthSim(pack, cohort, settings, carryover=carryover, record=record)
+    for content, success, session, minutes in log:
+        sim.apply_slot(content, success, session, minutes)
+    sim.finished = finished
+    return sim
+
+
+__all__ = ["GrowthSim", "EntryRejected", "replay", "replay_growth", "stage_edges", "window_of", "check", "cond_key"]

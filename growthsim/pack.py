@@ -8,6 +8,7 @@ from __future__ import annotations
 import copy
 import json
 import math
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from .config import ConfigError, deep_merge, parse_set, path_to_dict
@@ -27,15 +28,19 @@ TIMINGS = ("immediate", "reserve", "hold")
 DEADLINE_UNITS = ("play_minutes", "sessions")
 SCOPES = ("account", "character")
 TOP_KEYS = {"pack", "currencies", "items", "stats", "contents", "reward_rules", "claims", "investments", "goals",
-            "profiles", "cohorts", "combat", "observation", "policies", "reward_plans", "experiments"}
+            "profiles", "cohorts", "combat", "observation", "policies", "reward_plans", "experiments", "validation"}
 
 
 class PackError(ConfigError):
     pass
 
 
-def load_pack(path=None, overlays=(), sets=()):
-    """팩을 읽고 오버레이·덮어쓰기를 적용한 뒤 검증한다."""
+def load_pack(path=None, overlays=(), sets=(), allow_unsupplied=()):
+    """팩을 읽고 오버레이·덮어쓰기를 적용한 뒤 검증한다.
+
+    allow_unsupplied: 의도적 공급 부족 실험으로 허용할 재화 ID. 팩의 validation.allow_unsupplied에 기록되어
+    결과 스냅샷과 보고서에 남는다.
+    """
     p = Path(path) if path else DEFAULT_PACK
     try:
         pack = json.loads(p.read_text(encoding="utf-8"), parse_constant=_reject_constant)
@@ -49,6 +54,12 @@ def load_pack(path=None, overlays=(), sets=()):
     for expr in sets or ():
         k, v = parse_set(expr)
         pack = deep_merge(pack, path_to_dict(k, v))
+    if allow_unsupplied:
+        val = pack.setdefault("validation", {})
+        lst = list(val.get("allow_unsupplied", []))
+        have = {a.get("currency") for a in lst if isinstance(a, dict)}
+        lst += [{"currency": c, "reason": "명령행 --allow-unsupplied"} for c in allow_unsupplied if c not in have]
+        val["allow_unsupplied"] = lst
     validate_pack(pack)
     return pack
 
@@ -139,7 +150,7 @@ def validate_pack(p):
     if not v.obj(p, "pack"):
         raise PackError(v.errors[0])
     v.known(p, TOP_KEYS, "")
-    for k in TOP_KEYS - {"experiments", "claims", "items"}:
+    for k in TOP_KEYS - {"experiments", "claims", "items", "validation"}:
         if k not in p:
             v.err(k, "필수 항목이 없습니다")
     if v.errors:
@@ -319,8 +330,247 @@ def validate_pack(p):
         v.err("policies.defaults.priority", "정의되지 않은 우선순위")
     if d.get("timing") not in TIMINGS:
         v.err("policies.defaults.timing", f"{', '.join(TIMINGS)} 중 하나여야 합니다")
+    for i, a in enumerate(p.get("validation", {}).get("allow_unsupplied", [])):
+        if not isinstance(a, dict) or a.get("currency") not in cur:
+            v.err(f"validation.allow_unsupplied[{i}].currency", "정의된 재화 ID여야 합니다")
+    for i, gid in enumerate(p.get("validation", {}).get("allow_unreachable_goals", [])):
+        if gid not in p["goals"]:
+            v.err(f"validation.allow_unreachable_goals[{i}]", "정의된 목표 ID여야 합니다")
     if v.errors:
         raise PackError("팩 검증 실패:\n  " + "\n  ".join(v.errors))
+    errors, _warnings = supply_check(p)
+    if errors:
+        raise PackError("팩 검증 실패(해금·공급 도달성):\n  " + "\n  ".join(errors))
+
+
+# ---------------------------------------------------------------- 해금·공급 도달성
+
+def _clearable(pack, c):
+    return any(prof["success"].get(c, 0) > 0 for prof in pack["profiles"].values())
+
+
+def reachability(pack, plan, carryover=None):
+    """보상안 plan에서 도달 가능한 콘텐츠·재화·아이템·투자를 고정점으로 계산한다.
+
+    반복 지급(성공마다)은 무한 공급, 최초·조건부 1회·수령·이월은 유한 공급으로 본다(지출 경쟁은 무시).
+    """
+    contents = pack["contents"]
+    rules = {rid: r for rid, r in pack["reward_rules"].items() if "plans" not in r or plan in r["plans"]}
+    claims = pack.get("claims", {})
+    invs = pack["investments"]
+    carry = Counter(carryover or {})
+    st = {"contents": set(), "inf": set(), "fin": Counter(), "items": set(), "invs": set(), "used": set(),
+          "providers": defaultdict(list)}
+
+    def have(cur, n, earned=False):
+        return cur in st["inf"] or st["fin"][cur] + (0 if earned else carry[cur]) >= n
+
+    def sat(c):
+        t = c["type"]
+        if t == "cleared":
+            return c["content"] in st["contents"]
+        if t == "earned":
+            return have(c["currency"], c["min"], earned=True)
+        if t == "balance":
+            return have(c["currency"], c["min"])
+        if t == "item":
+            return c["item"] in st["items"]
+        return c["investment"] in st["invs"]
+
+    changed = True
+    while changed:
+        changed = False
+        for c, d in contents.items():
+            if c not in st["contents"] and _clearable(pack, c) and all(sat(x) for x in d.get("unlock", [])):
+                st["contents"].add(c)
+                changed = True
+        for rid, r in rules.items():
+            if r["content"] not in st["contents"]:
+                continue
+            if r["when"] == "success":
+                rep = r.get("then", {}) if "sequence" in r else r.get("grant", {})
+                for cur, n in rep.items():
+                    if n > 0 and cur not in st["inf"]:
+                        st["inf"].add(cur)
+                        st["providers"][cur].append(rid)
+                        changed = True
+                once = [g for g in r.get("sequence", [])]
+            elif r["when"] == "first_success" or (r["when"] == "success_count_after" and all(sat(x) for x in r.get("after", []))):
+                once = [r.get("grant", {})]
+            else:
+                once = []
+            if once and rid not in st["used"]:
+                st["used"].add(rid)
+                for g in once:
+                    for cur, n in g.items():
+                        if n > 0:
+                            st["fin"][cur] += n
+                            st["providers"][cur].append(rid)
+                changed = True
+            for it in r.get("items", []):
+                if it not in st["items"]:
+                    st["items"].add(it)
+                    changed = True
+        for cid, c in claims.items():
+            if cid not in st["used"] and all(sat(x) for x in c.get("requires", [])):
+                st["used"].add(cid)
+                for cur, n in c.get("grant", {}).items():
+                    if n > 0:
+                        st["fin"][cur] += n
+                        st["providers"][cur].append(cid)
+                changed = True
+        for iid, inv in invs.items():
+            if iid in st["invs"]:
+                continue
+            if all(sat(x) for x in inv.get("requires", [])) and all(have(cur, n) for cur, n in inv.get("cost", {}).items()):
+                st["invs"].add(iid)
+                changed = True
+    st["carry"] = carry
+    return st
+
+
+def _cycle_from(pack, start, unreachable):
+    """해금 조건의 cleared 관계에서 start가 속한 순환 경로를 찾는다."""
+    contents = pack["contents"]
+
+    def deps(c):
+        return [x["content"] for x in contents[c].get("unlock", []) if x["type"] == "cleared" and x["content"] in unreachable]
+
+    stack, onpath = [(start, iter(deps(start)))], [start]
+    while stack:
+        node, it = stack[-1]
+        nxt = next(it, None)
+        if nxt is None:
+            stack.pop()
+            onpath.pop()
+            continue
+        if nxt in onpath:
+            return onpath[onpath.index(nxt):] + [nxt]
+        if len(onpath) < len(contents) + 1:
+            stack.append((nxt, iter(deps(nxt))))
+            onpath.append(nxt)
+    return None
+
+
+def supply_check(pack, plans=None, carryover=None):
+    """필수 목표의 선행 조건과 보상안별 공급처 도달성. (오류, 경고) 목록.
+
+    의도적 공급 부족(validation.allow_unsupplied)에 해당하는 문제만 있는 경우는 경고로 내린다.
+    """
+    allowed = {a["currency"]: a.get("reason", "") for a in pack.get("validation", {}).get("allow_unsupplied", [])}
+    allowed_goals = set(pack.get("validation", {}).get("allow_unreachable_goals", []))
+    plans = plans or list(pack["reward_plans"])
+    msgs = defaultdict(list)          # (심각도, 문구) -> [보상안]
+    cur_name = lambda c: f"{c}({pack['currencies'][c]['name']})"
+    for plan in plans:
+        st = reachability(pack, plan, carryover)
+        unreachable = [c for c in pack["contents"] if c not in st["contents"]]
+
+        def missing_for_cond(cond, seen):
+            """조건이 안 되는 이유: (설명, 빠진 재화 집합)."""
+            t = cond["type"]
+            if t == "cleared":
+                c = cond["content"]
+                if c in st["contents"]:
+                    return None, set()
+                return content_reason(c, seen)
+            if t in ("earned", "balance"):
+                cu = cond["currency"]
+                if cu in st["inf"]:
+                    return None, set()
+                return (f"재화 {cur_name(cu)} 공급처 없음" if not st["fin"][cu] and not st["carry"][cu]
+                        else f"재화 {cur_name(cu)} 공급 총량 부족({st['fin'][cu] + st['carry'][cu]} < {cond['min']})"), {cu}
+            if t == "item":
+                it = cond["item"]
+                if it in st["items"]:
+                    return None, set()
+                srcs = [r["content"] for r in pack["reward_rules"].values()
+                        if it in r.get("items", []) and ("plans" not in r or plan in r["plans"])]
+                if not srcs:
+                    return f"아이템 {it} 지급처 없음", set()
+                why, miss = content_reason(srcs[0], seen)
+                return f"아이템 {it}({srcs[0]}) ← {why}", miss
+            return inv_reason(cond["investment"], seen)
+
+        def content_reason(c, seen):
+            if c in seen:
+                return "순환", set()
+            seen = seen | {c}
+            if not _clearable(pack, c):
+                return f"{c}: 모든 프로필 성공률 0", set()
+            cyc = _cycle_from(pack, c, set(unreachable))
+            if cyc:
+                return "해금 순환 " + " → ".join(cyc), set()
+            for cond in pack["contents"][c].get("unlock", []):
+                why, miss = missing_for_cond(cond, seen)
+                if why:
+                    return f"{c} ← {why}", miss
+            return f"{c} 도달 불가", set()
+
+        def inv_reason(iid, seen):
+            if iid in st["invs"]:
+                return None, set()
+            if iid in seen:
+                return "순환", set()
+            seen = seen | {iid}
+            inv = pack["investments"][iid]
+            for cond in inv.get("requires", []):
+                why, miss = missing_for_cond(cond, seen)
+                if why:
+                    return f"{iid} ← {why}", miss
+            for cu, n in inv.get("cost", {}).items():
+                if cu in st["inf"] or st["fin"][cu] + st["carry"][cu] >= n:
+                    continue
+                if not st["fin"][cu] and not st["carry"][cu]:
+                    return f"{iid} ← 재화 {cur_name(cu)} 공급처 없음 (사용처 investments.{iid}.cost.{cu})", {cu}
+                return (f"{iid} ← 재화 {cur_name(cu)} 공급 총량 부족({st['fin'][cu] + st['carry'][cu]} < {n}, "
+                        f"사용처 investments.{iid}.cost.{cu})"), {cu}
+            return f"{iid} 도달 불가", set()
+
+        def add(path, why, miss, goal=None):
+            sev = "warn" if miss and miss <= set(allowed) else "err"
+            if sev == "warn":
+                why += " — 의도적 공급 부족 허용: " + ", ".join(f"{c}({allowed[c] or '사유 없음'})" for c in sorted(miss))
+            elif goal in allowed_goals:
+                sev = "warn"
+                why += f" — 의도적 목표 도달 불가 허용: {goal}"
+            msgs[(sev, f"{path}: {why}")].append(plan)
+
+        for c in unreachable:
+            why, miss = content_reason(c, frozenset())
+            add(f"contents.{c}.unlock", why, miss)
+        for gid, g in pack["goals"].items():
+            for i, iid in enumerate(g["required_investments"]):
+                why, miss = inv_reason(iid, frozenset())
+                if why:
+                    add(f"goals.{gid}.required_investments[{i}]", why, miss, gid)
+            # 유한 공급 재화의 총량: 목표 필수 투자와 그 선행 투자 사슬 비용 합
+            chain, todo = [], list(g["required_investments"])
+            while todo:
+                x = todo.pop()
+                if x in chain:
+                    continue
+                chain.append(x)
+                todo += [c["investment"] for c in pack["investments"][x].get("requires", []) if c["type"] == "invested"]
+            need = Counter()
+            for x in chain:
+                need.update(pack["investments"][x].get("cost", {}))
+            for cu, n in need.items():
+                if cu in st["inf"] or not (st["fin"][cu] or st["carry"][cu]):
+                    continue
+                if st["fin"][cu] + st["carry"][cu] < n:
+                    add(f"goals.{gid}", f"재화 {cur_name(cu)} 반복 공급처 없음, 일회 공급 {st['fin'][cu] + st['carry'][cu]} < 필요 {n}", {cu}, gid)
+            t = g["target"]
+            best = sum(e["value"] for x in st["invs"] for e in pack["investments"][x].get("effects", [])
+                       if e["stat"] == t["stat"] and (not t.get("lines") or e["line"] in t["lines"]) and e["value"] > 0
+                       and (g["scope"] == "character" or pack["investments"][x]["scope"] == "account"))
+            if all(x in st["invs"] for x in g["required_investments"]) and best < t["min"]:
+                add(f"goals.{gid}.target", f"도달 가능한 투자로 얻는 최대 {best} < 목표 {t['min']}", set(), gid)
+    errors, warnings = [], []
+    for (sev, m), pl in msgs.items():
+        line = f"[보상안 {','.join(pl)}] {m}"
+        (warnings if sev == "warn" else errors).append(line)
+    return errors, warnings
 
 
 def variant_settings(pack, plan=None, priority=None, timing=None, claims=None):

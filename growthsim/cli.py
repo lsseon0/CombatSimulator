@@ -20,7 +20,10 @@ from .theory import run_acquisition
 from .growth import GrowthSim
 from .growth_batch import build_growth_metadata, run_linked, run_replay
 from .growth_report import format_linked, format_replay, format_run
-from .pack import TIMINGS, load_pack, variant_settings
+from .growth_compare import load_spec, run_compare
+from .growth_compare_report import format_compare
+from .growth_table import policy_rows, to_csv, to_markdown
+from .pack import TIMINGS, load_pack, supply_check, variant_settings
 
 
 def positive_int(text):
@@ -153,7 +156,18 @@ def cmd_validate(args, argv):
 
 
 def _pack(args):
-    return load_pack(args.pack, args.overlay, args.set)
+    return load_pack(args.pack, args.overlay, args.set, getattr(args, "allow_unsupplied", None) or ())
+
+
+def _carry(items):
+    out = {}
+    for it in items or ():
+        k, _, v = it.partition("=")
+        try:
+            out[k] = int(v)
+        except ValueError:
+            raise ValueError(f"--carryover는 재화=정수 형식입니다: {it!r}") from None
+    return out
 
 
 def _save_growth(args, argv, command, pack, res, seeds):
@@ -169,6 +183,8 @@ def cmd_growth_validate(args, argv):
     print(f"OK {pm['id']} {pm['version']} ({pm['schema']}): 콘텐츠 {len(pack['contents'])}, 보상 규칙 "
           f"{len(pack['reward_rules'])}, 수령 {len(pack.get('claims', {}))}, 투자 {len(pack['investments'])}, "
           f"목표 {len(pack['goals'])}")
+    for w in supply_check(pack)[1]:
+        print("경고(허용됨): " + w)
 
 
 def cmd_growth_run(args, argv):
@@ -188,6 +204,39 @@ def cmd_growth_replay(args, argv):
     res = run_replay(pack, args.runs, args.seeds, args.cohorts, args.workers)
     print(format_replay(res, pack))
     _save_growth(args, argv, "growth replay", pack, res, res["seeds"])
+
+
+def cmd_growth_compare(args, argv):
+    spec = load_spec(args.spec, args.acceptance)
+    out, packs = run_compare(spec, args.runs, args.seeds, args.cohorts, args.workers, args.modes,
+                             _carry(args.carryover), args.allow_unsupplied or ())
+    print(format_compare(out))
+    if args.json:
+        from .growth_batch import build_growth_metadata
+        meta = build_growth_metadata("growth compare", argv, packs[spec["baseline"]][1], None, [], [], out["seeds"])
+        meta["spec"] = {"path": out["spec_path"], "id": spec["id"]}
+        meta["packs"] = {k: {"sha256": out["pack_sha256"][k], "version": p["pack"]["version"],
+                             "snapshot": p} for k, (_l, p) in packs.items()}
+        _write_json(args.json, {"metadata": meta, **out})
+        print(f"\nJSON 저장: {args.json}")
+
+
+def cmd_growth_table(args, argv):
+    pack = _pack(args)
+    base = None
+    if args.base_overlay or args.base_set or args.base_pack:
+        base = load_pack(args.base_pack, args.base_overlay or (), args.base_set or (), args.allow_unsupplied or ())
+    rows = policy_rows(pack, base)
+    note = (f"팩 {pack['pack']['id']} {pack['pack']['version']}" +
+            (f" · 기준 {base['pack']['version']}" if base else "") +
+            ". 가상 검토 데이터(원작 수치 아님). 귀속·상한·리셋은 현재 엔진 미지원.")
+    text = to_csv(rows) if args.format == "csv" else to_markdown(rows, "지급 정책표", note)
+    if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.out).write_text(text, encoding="utf-8")
+        print(f"저장: {args.out} ({len(rows)}행)")
+    else:
+        print(text)
 
 
 def cmd_growth_batch(args, argv):
@@ -270,6 +319,8 @@ def build_parser():
         sp.add_argument("--overlay", action="append", metavar="FILE", help="팩 위에 병합할 JSON (콘텐츠 추가 등)")
         sp.add_argument("--set", action="append", metavar="PATH=JSON", help="팩 값 덮어쓰기")
         sp.add_argument("--json", metavar="FILE")
+        sp.add_argument("--allow-unsupplied", nargs="+", metavar="CUR",
+                        help="의도적 공급 부족 실험: 공급처가 없어도 검증을 통과시킬 재화 ID(결과에 표시)")
         if seeds:
             sp.add_argument("--runs", type=positive_int, help="안·코호트·시드별 인원")
             sp.add_argument("--seeds", type=int, nargs="+")
@@ -298,6 +349,26 @@ def build_parser():
     gb.add_argument("--priority", nargs="+")
     gb.add_argument("--timing", nargs="+", choices=TIMINGS)
     gb.set_defaults(func=cmd_growth_batch)
+    gc = gsub.add_parser("compare", help="기준 팩 고정, 비용·보상 후보를 고정 활동·연결 모드로 나란히 비교")
+    gc.add_argument("spec", help="비교 명세 JSON (예: packs/compare/t3_cost_supply.json)")
+    gc.add_argument("--runs", type=positive_int)
+    gc.add_argument("--seeds", type=int, nargs="+")
+    gc.add_argument("--cohorts", nargs="+")
+    gc.add_argument("--workers", type=positive_int, default=1)
+    gc.add_argument("--modes", nargs="+", choices=("fixed_activity", "linked"))
+    gc.add_argument("--carryover", nargs="+", metavar="CUR=N", help="모든 코호트의 기초 보유량(기존 유저 이월 잔고)")
+    gc.add_argument("--acceptance", help="허용 기준 JSON (명세의 acceptance 대신)")
+    gc.add_argument("--allow-unsupplied", nargs="+", metavar="CUR")
+    gc.add_argument("--json", metavar="FILE")
+    gc.set_defaults(func=cmd_growth_compare)
+    gt = gsub.add_parser("table", help="재화별 지급 정책표(Markdown·CSV), 기준 대비 변경값")
+    gcommon(gt, seeds=False)
+    gt.add_argument("--format", choices=("md", "csv"), default="md")
+    gt.add_argument("--out", help="저장 경로(없으면 출력)")
+    gt.add_argument("--base-pack")
+    gt.add_argument("--base-overlay", action="append")
+    gt.add_argument("--base-set", action="append")
+    gt.set_defaults(func=cmd_growth_table)
     return p
 
 

@@ -102,7 +102,8 @@ class GoalDefinition(unittest.TestCase):
             self.assertEqual(s.goal_result("G1")["achieved"], ok, dl)
 
     def test_weapon_target_not_substitutable(self):
-        pack = load_pack(sets=['investments.t1_mastery.effects=[{"stat":"attack","line":"weapon","value":1}]'])
+        pack = load_pack(sets=['investments.t1_mastery.effects=[{"stat":"attack","line":"weapon","value":1}]',
+                               'validation.allow_unreachable_goals=["G2"]'])
         s = fill(drive(mk(pack=pack, plan="B", timing="reserve"), G1_VIA_B), 100)
         self.assertIn("node_counter", s.done)
         self.assertEqual(s.stat("attack"), 2)             # 무기 1 + 전용 반격 노드 1
