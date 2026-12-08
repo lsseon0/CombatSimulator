@@ -1,0 +1,2036 @@
+{
+  "metadata": {
+    "command": "growth styles",
+    "argv": [
+      "growth",
+      "styles",
+      "results/styles_vdf.json",
+      "results/styles_mmo.json",
+      "--json",
+      "results/styles_compare.json"
+    ],
+    "inputs": [
+      "results/styles_vdf.json",
+      "results/styles_mmo.json"
+    ]
+  },
+  "schema": "styles/1",
+  "notice": "가상 수치 비교입니다. 원작 수치가 아닙니다. 동등하게 정의된 목표만 직접 비교하고 보스 클리어율은 쓰지 않습니다.",
+  "a": {
+    "pack": "vdf_solo",
+    "title": "디파잉 페이트 기본 성장 팩(솔로): 입문 → 지역 제작 → 상위 장비 → 반복 엔드게임",
+    "candidate": "base",
+    "label": "기본(제한 끔)",
+    "spec": "vdf_solo_options",
+    "pack_sha256": "bb32018d196dc6a18d50fcaf51c24f7f1deef7f16d09b66abe1cb43b33c18283"
+  },
+  "b": {
+    "pack": "vindictus_mmo",
+    "title": "마영전 비교 팩(MMO형): 레벨·스토리 출정, 퀘스트·시험 제작, 보급→제작→승급→연마",
+    "candidate": "base",
+    "label": "기본(확정·상한 없음)",
+    "spec": "vindictus_mmo_options",
+    "pack_sha256": "b68d60815f7d30f41c5e9d9db2f3c389c7cf7d9fa6deac9d2dfde76f1a217aee"
+  },
+  "same_samples": true,
+  "runs_per_seed": 1000,
+  "seeds": [
+    20261208,
+    20261209,
+    20261210
+  ],
+  "modes": [
+    "fixed_activity",
+    "linked"
+  ],
+  "cohorts": [
+    "novice_25",
+    "expert_25",
+    "novice_50",
+    "expert_50"
+  ],
+  "cohort_labels": {
+    "novice_25": "초보·25분",
+    "expert_25": "숙련·25분",
+    "novice_50": "초보·50분",
+    "expert_50": "숙련·50분"
+  },
+  "pairs": [
+    {
+      "compare_key": "craft_weapon_equipped",
+      "a": "X1",
+      "b": "X1",
+      "definition": {
+        "target": {
+          "type": "gear_tier",
+          "slot": "weapon",
+          "min": 1
+        },
+        "deadline": {
+          "unit": "play_minutes",
+          "value": 100
+        },
+        "scope": "character",
+        "population": "all"
+      }
+    },
+    {
+      "compare_key": "upper_weapon_equipped",
+      "a": "X2",
+      "b": "X2",
+      "definition": {
+        "target": {
+          "type": "gear_tier",
+          "slot": "weapon",
+          "min": 2
+        },
+        "deadline": {
+          "unit": "play_minutes",
+          "value": 200
+        },
+        "scope": "character",
+        "population": "all"
+      }
+    }
+  ],
+  "excluded": [
+    {
+      "style": "a",
+      "goal": "G0",
+      "reason": "스타일 전용 목표(compare_key 없음)"
+    },
+    {
+      "style": "a",
+      "goal": "G1",
+      "reason": "스타일 전용 목표(compare_key 없음)"
+    },
+    {
+      "style": "a",
+      "goal": "G2",
+      "reason": "스타일 전용 목표(compare_key 없음)"
+    },
+    {
+      "style": "a",
+      "goal": "G3",
+      "reason": "스타일 전용 목표(compare_key 없음)"
+    },
+    {
+      "style": "a",
+      "goal": "G4",
+      "reason": "스타일 전용 목표(compare_key 없음)"
+    },
+    {
+      "style": "b",
+      "goal": "M1",
+      "reason": "스타일 전용 목표(compare_key 없음)"
+    },
+    {
+      "style": "b",
+      "goal": "M2",
+      "reason": "스타일 전용 목표(compare_key 없음)"
+    },
+    {
+      "style": "b",
+      "goal": "M3",
+      "reason": "스타일 전용 목표(compare_key 없음)"
+    }
+  ],
+  "rows": [
+    {
+      "mode": "fixed_activity",
+      "cohort": "novice_25",
+      "compare_key": "craft_weapon_equipped",
+      "a": {
+        "goal": "X1",
+        "name": "첫 제작 무기 장착",
+        "required_investments": [
+          "t1_craft"
+        ],
+        "achievement_rate": 1.0,
+        "achieved": 3000,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 1.0,
+        "status": {
+          "achieved": 3000,
+          "prereq_locked": 0,
+          "material_short": 0,
+          "withheld": 0,
+          "stat_short": 0,
+          "censored": 0
+        },
+        "prereq_blocked_by": {},
+        "first_incomplete": {},
+        "times_p50": {
+          "unlock": 34.0,
+          "investable": 41.0,
+          "invested": 41.0,
+          "achieved": 41.0
+        },
+        "times_rate": {
+          "unlock": 1.0,
+          "investable": 1.0,
+          "invested": 1.0,
+          "achieved": 1.0
+        }
+      },
+      "b": {
+        "goal": "X1",
+        "name": "첫 제작 무기 장착",
+        "required_investments": [
+          "craft_sword"
+        ],
+        "achievement_rate": 0.9973333333333333,
+        "achieved": 2992,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 0.9973333333333333,
+        "status": {
+          "achieved": 2992,
+          "prereq_locked": 1,
+          "material_short": 7,
+          "withheld": 0,
+          "stat_short": 0,
+          "censored": 0
+        },
+        "prereq_blocked_by": {
+          "숙련 시험 클리어": 1
+        },
+        "first_incomplete": {
+          "craft_sword": 8
+        },
+        "times_p50": {
+          "unlock": 45.0,
+          "investable": 59.0,
+          "invested": 59.0,
+          "achieved": 59.0
+        },
+        "times_rate": {
+          "unlock": 0.9996666666666667,
+          "investable": 0.9973333333333333,
+          "invested": 0.9973333333333333,
+          "achieved": 0.9973333333333333
+        }
+      },
+      "diff_b_minus_a": -0.002666666666666706
+    },
+    {
+      "mode": "fixed_activity",
+      "cohort": "novice_25",
+      "compare_key": "upper_weapon_equipped",
+      "a": {
+        "goal": "X2",
+        "name": "상위 무기 장착",
+        "required_investments": [
+          "t2_craft"
+        ],
+        "achievement_rate": 0.4663333333333333,
+        "achieved": 1399,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 0.6253333333333333,
+        "status": {
+          "achieved": 1399,
+          "prereq_locked": 1124,
+          "material_short": 0,
+          "withheld": 0,
+          "stat_short": 477,
+          "censored": 0
+        },
+        "prereq_blocked_by": {
+          "T2 설계도": 1124
+        },
+        "first_incomplete": {
+          "t2_craft": 1124
+        },
+        "times_p50": {
+          "unlock": 174.0,
+          "investable": 174.0,
+          "invested": 174.0,
+          "achieved": 180.0
+        },
+        "times_rate": {
+          "unlock": 0.6253333333333333,
+          "investable": 0.6253333333333333,
+          "invested": 0.6253333333333333,
+          "achieved": 0.4663333333333333
+        }
+      },
+      "b": {
+        "goal": "X2",
+        "name": "상위 무기 장착",
+        "required_investments": [
+          "promote_sword"
+        ],
+        "achievement_rate": 0.6416666666666667,
+        "achieved": 1925,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 0.6416666666666667,
+        "status": {
+          "achieved": 1925,
+          "prereq_locked": 4,
+          "material_short": 1071,
+          "withheld": 0,
+          "stat_short": 0,
+          "censored": 0
+        },
+        "prereq_blocked_by": {
+          "출정: 지하 수로 클리어": 4
+        },
+        "first_incomplete": {
+          "promote_sword": 1075
+        },
+        "times_p50": {
+          "unlock": 85.0,
+          "investable": 173.0,
+          "invested": 173.0,
+          "achieved": 173.0
+        },
+        "times_rate": {
+          "unlock": 0.9986666666666667,
+          "investable": 0.6416666666666667,
+          "invested": 0.6416666666666667,
+          "achieved": 0.6416666666666667
+        }
+      },
+      "diff_b_minus_a": 0.1753333333333334
+    },
+    {
+      "mode": "fixed_activity",
+      "cohort": "expert_25",
+      "compare_key": "craft_weapon_equipped",
+      "a": {
+        "goal": "X1",
+        "name": "첫 제작 무기 장착",
+        "required_investments": [
+          "t1_craft"
+        ],
+        "achievement_rate": 1.0,
+        "achieved": 3000,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 1.0,
+        "status": {
+          "achieved": 3000,
+          "prereq_locked": 0,
+          "material_short": 0,
+          "withheld": 0,
+          "stat_short": 0,
+          "censored": 0
+        },
+        "prereq_blocked_by": {},
+        "first_incomplete": {},
+        "times_p50": {
+          "unlock": 24.0,
+          "investable": 31.0,
+          "invested": 31.0,
+          "achieved": 31.0
+        },
+        "times_rate": {
+          "unlock": 1.0,
+          "investable": 1.0,
+          "invested": 1.0,
+          "achieved": 1.0
+        }
+      },
+      "b": {
+        "goal": "X1",
+        "name": "첫 제작 무기 장착",
+        "required_investments": [
+          "craft_sword"
+        ],
+        "achievement_rate": 1.0,
+        "achieved": 3000,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 1.0,
+        "status": {
+          "achieved": 3000,
+          "prereq_locked": 0,
+          "material_short": 0,
+          "withheld": 0,
+          "stat_short": 0,
+          "censored": 0
+        },
+        "prereq_blocked_by": {},
+        "first_incomplete": {},
+        "times_p50": {
+          "unlock": 39.0,
+          "investable": 59.0,
+          "invested": 59.0,
+          "achieved": 59.0
+        },
+        "times_rate": {
+          "unlock": 1.0,
+          "investable": 1.0,
+          "invested": 1.0,
+          "achieved": 1.0
+        }
+      },
+      "diff_b_minus_a": 0.0
+    },
+    {
+      "mode": "fixed_activity",
+      "cohort": "expert_25",
+      "compare_key": "upper_weapon_equipped",
+      "a": {
+        "goal": "X2",
+        "name": "상위 무기 장착",
+        "required_investments": [
+          "t2_craft"
+        ],
+        "achievement_rate": 0.933,
+        "achieved": 2799,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 0.9546666666666667,
+        "status": {
+          "achieved": 2799,
+          "prereq_locked": 136,
+          "material_short": 0,
+          "withheld": 0,
+          "stat_short": 65,
+          "censored": 0
+        },
+        "prereq_blocked_by": {
+          "T2 설계도": 136
+        },
+        "first_incomplete": {
+          "t2_craft": 136
+        },
+        "times_p50": {
+          "unlock": 151.0,
+          "investable": 151.0,
+          "invested": 151.0,
+          "achieved": 159.0
+        },
+        "times_rate": {
+          "unlock": 0.9546666666666667,
+          "investable": 0.9546666666666667,
+          "invested": 0.9546666666666667,
+          "achieved": 0.933
+        }
+      },
+      "b": {
+        "goal": "X2",
+        "name": "상위 무기 장착",
+        "required_investments": [
+          "promote_sword"
+        ],
+        "achievement_rate": 0.965,
+        "achieved": 2895,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 0.965,
+        "status": {
+          "achieved": 2895,
+          "prereq_locked": 0,
+          "material_short": 105,
+          "withheld": 0,
+          "stat_short": 0,
+          "censored": 0
+        },
+        "prereq_blocked_by": {},
+        "first_incomplete": {
+          "promote_sword": 105
+        },
+        "times_p50": {
+          "unlock": 81.0,
+          "investable": 172.0,
+          "invested": 172.0,
+          "achieved": 172.0
+        },
+        "times_rate": {
+          "unlock": 1.0,
+          "investable": 0.965,
+          "invested": 0.965,
+          "achieved": 0.965
+        }
+      },
+      "diff_b_minus_a": 0.03199999999999992
+    },
+    {
+      "mode": "fixed_activity",
+      "cohort": "novice_50",
+      "compare_key": "craft_weapon_equipped",
+      "a": {
+        "goal": "X1",
+        "name": "첫 제작 무기 장착",
+        "required_investments": [
+          "t1_craft"
+        ],
+        "achievement_rate": 0.9993333333333333,
+        "achieved": 2998,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 0.9993333333333333,
+        "status": {
+          "achieved": 2998,
+          "prereq_locked": 1,
+          "material_short": 1,
+          "withheld": 0,
+          "stat_short": 0,
+          "censored": 0
+        },
+        "prereq_blocked_by": {
+          "T1 설계도": 1
+        },
+        "first_incomplete": {
+          "t1_craft": 2
+        },
+        "times_p50": {
+          "unlock": 31.0,
+          "investable": 38.0,
+          "invested": 38.0,
+          "achieved": 38.0
+        },
+        "times_rate": {
+          "unlock": 0.9996666666666667,
+          "investable": 0.9993333333333333,
+          "invested": 0.9993333333333333,
+          "achieved": 0.9993333333333333
+        }
+      },
+      "b": {
+        "goal": "X1",
+        "name": "첫 제작 무기 장착",
+        "required_investments": [
+          "craft_sword"
+        ],
+        "achievement_rate": 0.996,
+        "achieved": 2988,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 0.996,
+        "status": {
+          "achieved": 2988,
+          "prereq_locked": 2,
+          "material_short": 10,
+          "withheld": 0,
+          "stat_short": 0,
+          "censored": 0
+        },
+        "prereq_blocked_by": {
+          "숙련 시험 클리어": 2
+        },
+        "first_incomplete": {
+          "craft_sword": 12
+        },
+        "times_p50": {
+          "unlock": 45.0,
+          "investable": 58.0,
+          "invested": 58.0,
+          "achieved": 58.0
+        },
+        "times_rate": {
+          "unlock": 0.9993333333333333,
+          "investable": 0.996,
+          "invested": 0.996,
+          "achieved": 0.996
+        }
+      },
+      "diff_b_minus_a": -0.0033333333333332993
+    },
+    {
+      "mode": "fixed_activity",
+      "cohort": "novice_50",
+      "compare_key": "upper_weapon_equipped",
+      "a": {
+        "goal": "X2",
+        "name": "상위 무기 장착",
+        "required_investments": [
+          "t2_craft"
+        ],
+        "achievement_rate": 0.521,
+        "achieved": 1563,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 0.7616666666666667,
+        "status": {
+          "achieved": 1563,
+          "prereq_locked": 715,
+          "material_short": 0,
+          "withheld": 0,
+          "stat_short": 722,
+          "censored": 0
+        },
+        "prereq_blocked_by": {
+          "T2 설계도": 715
+        },
+        "first_incomplete": {
+          "t2_craft": 715
+        },
+        "times_p50": {
+          "unlock": 169.0,
+          "investable": 169.0,
+          "invested": 169.0,
+          "achieved": 180.0
+        },
+        "times_rate": {
+          "unlock": 0.7616666666666667,
+          "investable": 0.7616666666666667,
+          "invested": 0.7616666666666667,
+          "achieved": 0.521
+        }
+      },
+      "b": {
+        "goal": "X2",
+        "name": "상위 무기 장착",
+        "required_investments": [
+          "promote_sword"
+        ],
+        "achievement_rate": 0.8723333333333333,
+        "achieved": 2617,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 0.8723333333333333,
+        "status": {
+          "achieved": 2617,
+          "prereq_locked": 0,
+          "material_short": 383,
+          "withheld": 0,
+          "stat_short": 0,
+          "censored": 0
+        },
+        "prereq_blocked_by": {},
+        "first_incomplete": {
+          "promote_sword": 383
+        },
+        "times_p50": {
+          "unlock": 78.0,
+          "investable": 156.0,
+          "invested": 156.0,
+          "achieved": 156.0
+        },
+        "times_rate": {
+          "unlock": 1.0,
+          "investable": 0.8723333333333333,
+          "invested": 0.8723333333333333,
+          "achieved": 0.8723333333333333
+        }
+      },
+      "diff_b_minus_a": 0.3513333333333333
+    },
+    {
+      "mode": "fixed_activity",
+      "cohort": "expert_50",
+      "compare_key": "craft_weapon_equipped",
+      "a": {
+        "goal": "X1",
+        "name": "첫 제작 무기 장착",
+        "required_investments": [
+          "t1_craft"
+        ],
+        "achievement_rate": 1.0,
+        "achieved": 3000,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 1.0,
+        "status": {
+          "achieved": 3000,
+          "prereq_locked": 0,
+          "material_short": 0,
+          "withheld": 0,
+          "stat_short": 0,
+          "censored": 0
+        },
+        "prereq_blocked_by": {},
+        "first_incomplete": {},
+        "times_p50": {
+          "unlock": 24.0,
+          "investable": 31.0,
+          "invested": 31.0,
+          "achieved": 31.0
+        },
+        "times_rate": {
+          "unlock": 1.0,
+          "investable": 1.0,
+          "invested": 1.0,
+          "achieved": 1.0
+        }
+      },
+      "b": {
+        "goal": "X1",
+        "name": "첫 제작 무기 장착",
+        "required_investments": [
+          "craft_sword"
+        ],
+        "achievement_rate": 1.0,
+        "achieved": 3000,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 1.0,
+        "status": {
+          "achieved": 3000,
+          "prereq_locked": 0,
+          "material_short": 0,
+          "withheld": 0,
+          "stat_short": 0,
+          "censored": 0
+        },
+        "prereq_blocked_by": {},
+        "first_incomplete": {},
+        "times_p50": {
+          "unlock": 39.0,
+          "investable": 47.0,
+          "invested": 47.0,
+          "achieved": 47.0
+        },
+        "times_rate": {
+          "unlock": 1.0,
+          "investable": 1.0,
+          "invested": 1.0,
+          "achieved": 1.0
+        }
+      },
+      "diff_b_minus_a": 0.0
+    },
+    {
+      "mode": "fixed_activity",
+      "cohort": "expert_50",
+      "compare_key": "upper_weapon_equipped",
+      "a": {
+        "goal": "X2",
+        "name": "상위 무기 장착",
+        "required_investments": [
+          "t2_craft"
+        ],
+        "achievement_rate": 0.9766666666666667,
+        "achieved": 2930,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 0.995,
+        "status": {
+          "achieved": 2930,
+          "prereq_locked": 15,
+          "material_short": 0,
+          "withheld": 0,
+          "stat_short": 55,
+          "censored": 0
+        },
+        "prereq_blocked_by": {
+          "T2 설계도": 15
+        },
+        "first_incomplete": {
+          "t2_craft": 15
+        },
+        "times_p50": {
+          "unlock": 140.0,
+          "investable": 140.0,
+          "invested": 140.0,
+          "achieved": 160.0
+        },
+        "times_rate": {
+          "unlock": 0.995,
+          "investable": 0.995,
+          "invested": 0.995,
+          "achieved": 0.9766666666666667
+        }
+      },
+      "b": {
+        "goal": "X2",
+        "name": "상위 무기 장착",
+        "required_investments": [
+          "promote_sword"
+        ],
+        "achievement_rate": 0.9996666666666667,
+        "achieved": 2999,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 0.9996666666666667,
+        "status": {
+          "achieved": 2999,
+          "prereq_locked": 0,
+          "material_short": 1,
+          "withheld": 0,
+          "stat_short": 0,
+          "censored": 0
+        },
+        "prereq_blocked_by": {},
+        "first_incomplete": {
+          "promote_sword": 1
+        },
+        "times_p50": {
+          "unlock": 61.0,
+          "investable": 122.0,
+          "invested": 122.0,
+          "achieved": 122.0
+        },
+        "times_rate": {
+          "unlock": 1.0,
+          "investable": 0.9996666666666667,
+          "invested": 0.9996666666666667,
+          "achieved": 0.9996666666666667
+        }
+      },
+      "diff_b_minus_a": 0.02300000000000002
+    },
+    {
+      "mode": "linked",
+      "cohort": "novice_25",
+      "compare_key": "craft_weapon_equipped",
+      "a": {
+        "goal": "X1",
+        "name": "첫 제작 무기 장착",
+        "required_investments": [
+          "t1_craft"
+        ],
+        "achievement_rate": 1.0,
+        "achieved": 3000,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 1.0,
+        "status": {
+          "achieved": 3000,
+          "prereq_locked": 0,
+          "material_short": 0,
+          "withheld": 0,
+          "stat_short": 0,
+          "censored": 0
+        },
+        "prereq_blocked_by": {},
+        "first_incomplete": {},
+        "times_p50": {
+          "unlock": 34.0,
+          "investable": 41.0,
+          "invested": 41.0,
+          "achieved": 41.0
+        },
+        "times_rate": {
+          "unlock": 1.0,
+          "investable": 1.0,
+          "invested": 1.0,
+          "achieved": 1.0
+        }
+      },
+      "b": {
+        "goal": "X1",
+        "name": "첫 제작 무기 장착",
+        "required_investments": [
+          "craft_sword"
+        ],
+        "achievement_rate": 0.9973333333333333,
+        "achieved": 2992,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 0.9973333333333333,
+        "status": {
+          "achieved": 2992,
+          "prereq_locked": 1,
+          "material_short": 7,
+          "withheld": 0,
+          "stat_short": 0,
+          "censored": 0
+        },
+        "prereq_blocked_by": {
+          "숙련 시험 클리어": 1
+        },
+        "first_incomplete": {
+          "craft_sword": 8
+        },
+        "times_p50": {
+          "unlock": 45.0,
+          "investable": 59.0,
+          "invested": 59.0,
+          "achieved": 59.0
+        },
+        "times_rate": {
+          "unlock": 0.9996666666666667,
+          "investable": 0.9973333333333333,
+          "invested": 0.9973333333333333,
+          "achieved": 0.9973333333333333
+        }
+      },
+      "diff_b_minus_a": -0.002666666666666706
+    },
+    {
+      "mode": "linked",
+      "cohort": "novice_25",
+      "compare_key": "upper_weapon_equipped",
+      "a": {
+        "goal": "X2",
+        "name": "상위 무기 장착",
+        "required_investments": [
+          "t2_craft"
+        ],
+        "achievement_rate": 0.4663333333333333,
+        "achieved": 1399,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 0.6253333333333333,
+        "status": {
+          "achieved": 1399,
+          "prereq_locked": 1124,
+          "material_short": 0,
+          "withheld": 0,
+          "stat_short": 477,
+          "censored": 0
+        },
+        "prereq_blocked_by": {
+          "T2 설계도": 1124
+        },
+        "first_incomplete": {
+          "t2_craft": 1124
+        },
+        "times_p50": {
+          "unlock": 174.0,
+          "investable": 174.0,
+          "invested": 174.0,
+          "achieved": 180.0
+        },
+        "times_rate": {
+          "unlock": 0.6253333333333333,
+          "investable": 0.6253333333333333,
+          "invested": 0.6253333333333333,
+          "achieved": 0.4663333333333333
+        }
+      },
+      "b": {
+        "goal": "X2",
+        "name": "상위 무기 장착",
+        "required_investments": [
+          "promote_sword"
+        ],
+        "achievement_rate": 0.6416666666666667,
+        "achieved": 1925,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 0.6416666666666667,
+        "status": {
+          "achieved": 1925,
+          "prereq_locked": 4,
+          "material_short": 1071,
+          "withheld": 0,
+          "stat_short": 0,
+          "censored": 0
+        },
+        "prereq_blocked_by": {
+          "출정: 지하 수로 클리어": 4
+        },
+        "first_incomplete": {
+          "promote_sword": 1075
+        },
+        "times_p50": {
+          "unlock": 85.0,
+          "investable": 173.0,
+          "invested": 173.0,
+          "achieved": 173.0
+        },
+        "times_rate": {
+          "unlock": 0.9986666666666667,
+          "investable": 0.6416666666666667,
+          "invested": 0.6416666666666667,
+          "achieved": 0.6416666666666667
+        }
+      },
+      "diff_b_minus_a": 0.1753333333333334
+    },
+    {
+      "mode": "linked",
+      "cohort": "expert_25",
+      "compare_key": "craft_weapon_equipped",
+      "a": {
+        "goal": "X1",
+        "name": "첫 제작 무기 장착",
+        "required_investments": [
+          "t1_craft"
+        ],
+        "achievement_rate": 1.0,
+        "achieved": 3000,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 1.0,
+        "status": {
+          "achieved": 3000,
+          "prereq_locked": 0,
+          "material_short": 0,
+          "withheld": 0,
+          "stat_short": 0,
+          "censored": 0
+        },
+        "prereq_blocked_by": {},
+        "first_incomplete": {},
+        "times_p50": {
+          "unlock": 24.0,
+          "investable": 31.0,
+          "invested": 31.0,
+          "achieved": 31.0
+        },
+        "times_rate": {
+          "unlock": 1.0,
+          "investable": 1.0,
+          "invested": 1.0,
+          "achieved": 1.0
+        }
+      },
+      "b": {
+        "goal": "X1",
+        "name": "첫 제작 무기 장착",
+        "required_investments": [
+          "craft_sword"
+        ],
+        "achievement_rate": 1.0,
+        "achieved": 3000,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 1.0,
+        "status": {
+          "achieved": 3000,
+          "prereq_locked": 0,
+          "material_short": 0,
+          "withheld": 0,
+          "stat_short": 0,
+          "censored": 0
+        },
+        "prereq_blocked_by": {},
+        "first_incomplete": {},
+        "times_p50": {
+          "unlock": 39.0,
+          "investable": 59.0,
+          "invested": 59.0,
+          "achieved": 59.0
+        },
+        "times_rate": {
+          "unlock": 1.0,
+          "investable": 1.0,
+          "invested": 1.0,
+          "achieved": 1.0
+        }
+      },
+      "diff_b_minus_a": 0.0
+    },
+    {
+      "mode": "linked",
+      "cohort": "expert_25",
+      "compare_key": "upper_weapon_equipped",
+      "a": {
+        "goal": "X2",
+        "name": "상위 무기 장착",
+        "required_investments": [
+          "t2_craft"
+        ],
+        "achievement_rate": 0.933,
+        "achieved": 2799,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 0.9546666666666667,
+        "status": {
+          "achieved": 2799,
+          "prereq_locked": 136,
+          "material_short": 0,
+          "withheld": 0,
+          "stat_short": 65,
+          "censored": 0
+        },
+        "prereq_blocked_by": {
+          "T2 설계도": 136
+        },
+        "first_incomplete": {
+          "t2_craft": 136
+        },
+        "times_p50": {
+          "unlock": 151.0,
+          "investable": 151.0,
+          "invested": 151.0,
+          "achieved": 159.0
+        },
+        "times_rate": {
+          "unlock": 0.9546666666666667,
+          "investable": 0.9546666666666667,
+          "invested": 0.9546666666666667,
+          "achieved": 0.933
+        }
+      },
+      "b": {
+        "goal": "X2",
+        "name": "상위 무기 장착",
+        "required_investments": [
+          "promote_sword"
+        ],
+        "achievement_rate": 0.965,
+        "achieved": 2895,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 0.965,
+        "status": {
+          "achieved": 2895,
+          "prereq_locked": 0,
+          "material_short": 105,
+          "withheld": 0,
+          "stat_short": 0,
+          "censored": 0
+        },
+        "prereq_blocked_by": {},
+        "first_incomplete": {
+          "promote_sword": 105
+        },
+        "times_p50": {
+          "unlock": 81.0,
+          "investable": 172.0,
+          "invested": 172.0,
+          "achieved": 172.0
+        },
+        "times_rate": {
+          "unlock": 1.0,
+          "investable": 0.965,
+          "invested": 0.965,
+          "achieved": 0.965
+        }
+      },
+      "diff_b_minus_a": 0.03199999999999992
+    },
+    {
+      "mode": "linked",
+      "cohort": "novice_50",
+      "compare_key": "craft_weapon_equipped",
+      "a": {
+        "goal": "X1",
+        "name": "첫 제작 무기 장착",
+        "required_investments": [
+          "t1_craft"
+        ],
+        "achievement_rate": 0.9993333333333333,
+        "achieved": 2998,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 0.9993333333333333,
+        "status": {
+          "achieved": 2998,
+          "prereq_locked": 1,
+          "material_short": 1,
+          "withheld": 0,
+          "stat_short": 0,
+          "censored": 0
+        },
+        "prereq_blocked_by": {
+          "T1 설계도": 1
+        },
+        "first_incomplete": {
+          "t1_craft": 2
+        },
+        "times_p50": {
+          "unlock": 31.0,
+          "investable": 38.0,
+          "invested": 38.0,
+          "achieved": 38.0
+        },
+        "times_rate": {
+          "unlock": 0.9996666666666667,
+          "investable": 0.9993333333333333,
+          "invested": 0.9993333333333333,
+          "achieved": 0.9993333333333333
+        }
+      },
+      "b": {
+        "goal": "X1",
+        "name": "첫 제작 무기 장착",
+        "required_investments": [
+          "craft_sword"
+        ],
+        "achievement_rate": 0.996,
+        "achieved": 2988,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 0.996,
+        "status": {
+          "achieved": 2988,
+          "prereq_locked": 2,
+          "material_short": 10,
+          "withheld": 0,
+          "stat_short": 0,
+          "censored": 0
+        },
+        "prereq_blocked_by": {
+          "숙련 시험 클리어": 2
+        },
+        "first_incomplete": {
+          "craft_sword": 12
+        },
+        "times_p50": {
+          "unlock": 45.0,
+          "investable": 58.0,
+          "invested": 58.0,
+          "achieved": 58.0
+        },
+        "times_rate": {
+          "unlock": 0.9993333333333333,
+          "investable": 0.996,
+          "invested": 0.996,
+          "achieved": 0.996
+        }
+      },
+      "diff_b_minus_a": -0.0033333333333332993
+    },
+    {
+      "mode": "linked",
+      "cohort": "novice_50",
+      "compare_key": "upper_weapon_equipped",
+      "a": {
+        "goal": "X2",
+        "name": "상위 무기 장착",
+        "required_investments": [
+          "t2_craft"
+        ],
+        "achievement_rate": 0.521,
+        "achieved": 1563,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 0.7616666666666667,
+        "status": {
+          "achieved": 1563,
+          "prereq_locked": 715,
+          "material_short": 0,
+          "withheld": 0,
+          "stat_short": 722,
+          "censored": 0
+        },
+        "prereq_blocked_by": {
+          "T2 설계도": 715
+        },
+        "first_incomplete": {
+          "t2_craft": 715
+        },
+        "times_p50": {
+          "unlock": 169.0,
+          "investable": 169.0,
+          "invested": 169.0,
+          "achieved": 180.0
+        },
+        "times_rate": {
+          "unlock": 0.7616666666666667,
+          "investable": 0.7616666666666667,
+          "invested": 0.7616666666666667,
+          "achieved": 0.521
+        }
+      },
+      "b": {
+        "goal": "X2",
+        "name": "상위 무기 장착",
+        "required_investments": [
+          "promote_sword"
+        ],
+        "achievement_rate": 0.8723333333333333,
+        "achieved": 2617,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 0.8723333333333333,
+        "status": {
+          "achieved": 2617,
+          "prereq_locked": 0,
+          "material_short": 383,
+          "withheld": 0,
+          "stat_short": 0,
+          "censored": 0
+        },
+        "prereq_blocked_by": {},
+        "first_incomplete": {
+          "promote_sword": 383
+        },
+        "times_p50": {
+          "unlock": 78.0,
+          "investable": 156.0,
+          "invested": 156.0,
+          "achieved": 156.0
+        },
+        "times_rate": {
+          "unlock": 1.0,
+          "investable": 0.8723333333333333,
+          "invested": 0.8723333333333333,
+          "achieved": 0.8723333333333333
+        }
+      },
+      "diff_b_minus_a": 0.3513333333333333
+    },
+    {
+      "mode": "linked",
+      "cohort": "expert_50",
+      "compare_key": "craft_weapon_equipped",
+      "a": {
+        "goal": "X1",
+        "name": "첫 제작 무기 장착",
+        "required_investments": [
+          "t1_craft"
+        ],
+        "achievement_rate": 1.0,
+        "achieved": 3000,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 1.0,
+        "status": {
+          "achieved": 3000,
+          "prereq_locked": 0,
+          "material_short": 0,
+          "withheld": 0,
+          "stat_short": 0,
+          "censored": 0
+        },
+        "prereq_blocked_by": {},
+        "first_incomplete": {},
+        "times_p50": {
+          "unlock": 24.0,
+          "investable": 31.0,
+          "invested": 31.0,
+          "achieved": 31.0
+        },
+        "times_rate": {
+          "unlock": 1.0,
+          "investable": 1.0,
+          "invested": 1.0,
+          "achieved": 1.0
+        }
+      },
+      "b": {
+        "goal": "X1",
+        "name": "첫 제작 무기 장착",
+        "required_investments": [
+          "craft_sword"
+        ],
+        "achievement_rate": 1.0,
+        "achieved": 3000,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 1.0,
+        "status": {
+          "achieved": 3000,
+          "prereq_locked": 0,
+          "material_short": 0,
+          "withheld": 0,
+          "stat_short": 0,
+          "censored": 0
+        },
+        "prereq_blocked_by": {},
+        "first_incomplete": {},
+        "times_p50": {
+          "unlock": 39.0,
+          "investable": 47.0,
+          "invested": 47.0,
+          "achieved": 47.0
+        },
+        "times_rate": {
+          "unlock": 1.0,
+          "investable": 1.0,
+          "invested": 1.0,
+          "achieved": 1.0
+        }
+      },
+      "diff_b_minus_a": 0.0
+    },
+    {
+      "mode": "linked",
+      "cohort": "expert_50",
+      "compare_key": "upper_weapon_equipped",
+      "a": {
+        "goal": "X2",
+        "name": "상위 무기 장착",
+        "required_investments": [
+          "t2_craft"
+        ],
+        "achievement_rate": 0.9766666666666667,
+        "achieved": 2930,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 0.995,
+        "status": {
+          "achieved": 2930,
+          "prereq_locked": 15,
+          "material_short": 0,
+          "withheld": 0,
+          "stat_short": 55,
+          "censored": 0
+        },
+        "prereq_blocked_by": {
+          "T2 설계도": 15
+        },
+        "first_incomplete": {
+          "t2_craft": 15
+        },
+        "times_p50": {
+          "unlock": 140.0,
+          "investable": 140.0,
+          "invested": 140.0,
+          "achieved": 160.0
+        },
+        "times_rate": {
+          "unlock": 0.995,
+          "investable": 0.995,
+          "invested": 0.995,
+          "achieved": 0.9766666666666667
+        }
+      },
+      "b": {
+        "goal": "X2",
+        "name": "상위 무기 장착",
+        "required_investments": [
+          "promote_sword"
+        ],
+        "achievement_rate": 0.9996666666666667,
+        "achieved": 2999,
+        "population": 3000,
+        "censored": 0,
+        "investable_rate": 0.9996666666666667,
+        "status": {
+          "achieved": 2999,
+          "prereq_locked": 0,
+          "material_short": 1,
+          "withheld": 0,
+          "stat_short": 0,
+          "censored": 0
+        },
+        "prereq_blocked_by": {},
+        "first_incomplete": {
+          "promote_sword": 1
+        },
+        "times_p50": {
+          "unlock": 61.0,
+          "investable": 122.0,
+          "invested": 122.0,
+          "achieved": 122.0
+        },
+        "times_rate": {
+          "unlock": 1.0,
+          "investable": 0.9996666666666667,
+          "invested": 0.9996666666666667,
+          "achieved": 0.9996666666666667
+        }
+      },
+      "diff_b_minus_a": 0.02300000000000002
+    }
+  ],
+  "ledger": {
+    "a": {
+      "fixed_activity|novice_25": {
+        "ap": {
+          "inflow_mean": 14.528666666666666,
+          "spend_mean": 11.979,
+          "end_p50": 3,
+          "short_unique_rate": 0.12733333333333333
+        },
+        "ore": {
+          "inflow_mean": 37.9,
+          "spend_mean": 14.988333333333333,
+          "end_p50": 23,
+          "short_unique_rate": 0.0
+        },
+        "hanner": {
+          "inflow_mean": 103.523,
+          "spend_mean": 33.87833333333333,
+          "end_p50": 70,
+          "short_unique_rate": 0.0
+        },
+        "emblem": {
+          "inflow_mean": 5.596,
+          "spend_mean": 3.0,
+          "end_p50": 3,
+          "short_unique_rate": 0.12766666666666668
+        },
+        "frostcore": {
+          "inflow_mean": 3.1773333333333333,
+          "spend_mean": 2.993,
+          "end_p50": 0,
+          "short_unique_rate": 0.159
+        },
+        "char_mat": {
+          "inflow_mean": 8.986666666666666,
+          "spend_mean": 8.972,
+          "end_p50": 0,
+          "short_unique_rate": 0.465
+        },
+        "abyss": {
+          "inflow_mean": 8.967333333333332,
+          "spend_mean": 7.3646666666666665,
+          "end_p50": 2,
+          "short_unique_rate": 0.225
+        }
+      },
+      "fixed_activity|expert_25": {
+        "ap": {
+          "inflow_mean": 14.997333333333334,
+          "spend_mean": 12.0,
+          "end_p50": 3,
+          "short_unique_rate": 0.0016666666666666668
+        },
+        "ore": {
+          "inflow_mean": 44.513666666666666,
+          "spend_mean": 15.0,
+          "end_p50": 29,
+          "short_unique_rate": 0.0
+        },
+        "hanner": {
+          "inflow_mean": 130.10066666666665,
+          "spend_mean": 43.47233333333333,
+          "end_p50": 87,
+          "short_unique_rate": 0.0
+        },
+        "emblem": {
+          "inflow_mean": 4.0,
+          "spend_mean": 3.0,
+          "end_p50": 1,
+          "short_unique_rate": 0.001
+        },
+        "frostcore": {
+          "inflow_mean": 3.082666666666667,
+          "spend_mean": 3.0,
+          "end_p50": 0,
+          "short_unique_rate": 0.021666666666666667
+        },
+        "char_mat": {
+          "inflow_mean": 9.0,
+          "spend_mean": 9.0,
+          "end_p50": 0,
+          "short_unique_rate": 0.0033333333333333335
+        },
+        "abyss": {
+          "inflow_mean": 18.088666666666665,
+          "spend_mean": 15.479333333333333,
+          "end_p50": 2,
+          "short_unique_rate": 0.0003333333333333333
+        }
+      },
+      "fixed_activity|novice_50": {
+        "ap": {
+          "inflow_mean": 14.290333333333333,
+          "spend_mean": 11.999,
+          "end_p50": 2,
+          "short_unique_rate": 0.10033333333333333
+        },
+        "ore": {
+          "inflow_mean": 32.919333333333334,
+          "spend_mean": 15.0,
+          "end_p50": 18,
+          "short_unique_rate": 0.0003333333333333333
+        },
+        "hanner": {
+          "inflow_mean": 99.017,
+          "spend_mean": 36.637,
+          "end_p50": 62,
+          "short_unique_rate": 0.0003333333333333333
+        },
+        "emblem": {
+          "inflow_mean": 5.584,
+          "spend_mean": 3.0,
+          "end_p50": 3,
+          "short_unique_rate": 0.07733333333333334
+        },
+        "frostcore": {
+          "inflow_mean": 3.0,
+          "spend_mean": 3.0,
+          "end_p50": 0,
+          "short_unique_rate": 0.24066666666666667
+        },
+        "char_mat": {
+          "inflow_mean": 9.008666666666667,
+          "spend_mean": 8.998666666666667,
+          "end_p50": 0,
+          "short_unique_rate": 0.38466666666666666
+        },
+        "abyss": {
+          "inflow_mean": 11.371333333333334,
+          "spend_mean": 9.430333333333333,
+          "end_p50": 2,
+          "short_unique_rate": 0.13
+        }
+      },
+      "fixed_activity|expert_50": {
+        "ap": {
+          "inflow_mean": 14.993666666666666,
+          "spend_mean": 12.0,
+          "end_p50": 3,
+          "short_unique_rate": 0.0
+        },
+        "ore": {
+          "inflow_mean": 41.83833333333333,
+          "spend_mean": 15.0,
+          "end_p50": 27,
+          "short_unique_rate": 0.0
+        },
+        "hanner": {
+          "inflow_mean": 129.11333333333334,
+          "spend_mean": 47.016666666666666,
+          "end_p50": 82,
+          "short_unique_rate": 0.0
+        },
+        "emblem": {
+          "inflow_mean": 4.037,
+          "spend_mean": 3.0,
+          "end_p50": 1,
+          "short_unique_rate": 0.001
+        },
+        "frostcore": {
+          "inflow_mean": 3.0,
+          "spend_mean": 3.0,
+          "end_p50": 0,
+          "short_unique_rate": 0.018333333333333333
+        },
+        "char_mat": {
+          "inflow_mean": 9.03,
+          "spend_mean": 9.0,
+          "end_p50": 0,
+          "short_unique_rate": 0.0003333333333333333
+        },
+        "abyss": {
+          "inflow_mean": 19.66,
+          "spend_mean": 19.017,
+          "end_p50": 0,
+          "short_unique_rate": 0.0
+        }
+      },
+      "linked|novice_25": {
+        "ap": {
+          "inflow_mean": 14.528666666666666,
+          "spend_mean": 11.979,
+          "end_p50": 3,
+          "short_unique_rate": 0.12733333333333333
+        },
+        "ore": {
+          "inflow_mean": 37.9,
+          "spend_mean": 14.988333333333333,
+          "end_p50": 23,
+          "short_unique_rate": 0.0
+        },
+        "hanner": {
+          "inflow_mean": 103.523,
+          "spend_mean": 33.87833333333333,
+          "end_p50": 70,
+          "short_unique_rate": 0.0
+        },
+        "emblem": {
+          "inflow_mean": 5.596,
+          "spend_mean": 3.0,
+          "end_p50": 3,
+          "short_unique_rate": 0.12766666666666668
+        },
+        "frostcore": {
+          "inflow_mean": 3.1773333333333333,
+          "spend_mean": 2.993,
+          "end_p50": 0,
+          "short_unique_rate": 0.159
+        },
+        "char_mat": {
+          "inflow_mean": 8.986666666666666,
+          "spend_mean": 8.972,
+          "end_p50": 0,
+          "short_unique_rate": 0.465
+        },
+        "abyss": {
+          "inflow_mean": 8.967333333333332,
+          "spend_mean": 7.3646666666666665,
+          "end_p50": 2,
+          "short_unique_rate": 0.225
+        }
+      },
+      "linked|expert_25": {
+        "ap": {
+          "inflow_mean": 14.997333333333334,
+          "spend_mean": 12.0,
+          "end_p50": 3,
+          "short_unique_rate": 0.0016666666666666668
+        },
+        "ore": {
+          "inflow_mean": 44.513666666666666,
+          "spend_mean": 15.0,
+          "end_p50": 29,
+          "short_unique_rate": 0.0
+        },
+        "hanner": {
+          "inflow_mean": 130.10066666666665,
+          "spend_mean": 43.47233333333333,
+          "end_p50": 87,
+          "short_unique_rate": 0.0
+        },
+        "emblem": {
+          "inflow_mean": 4.0,
+          "spend_mean": 3.0,
+          "end_p50": 1,
+          "short_unique_rate": 0.001
+        },
+        "frostcore": {
+          "inflow_mean": 3.082666666666667,
+          "spend_mean": 3.0,
+          "end_p50": 0,
+          "short_unique_rate": 0.021666666666666667
+        },
+        "char_mat": {
+          "inflow_mean": 9.0,
+          "spend_mean": 9.0,
+          "end_p50": 0,
+          "short_unique_rate": 0.0033333333333333335
+        },
+        "abyss": {
+          "inflow_mean": 18.088666666666665,
+          "spend_mean": 15.479333333333333,
+          "end_p50": 2,
+          "short_unique_rate": 0.0003333333333333333
+        }
+      },
+      "linked|novice_50": {
+        "ap": {
+          "inflow_mean": 14.290333333333333,
+          "spend_mean": 11.999,
+          "end_p50": 2,
+          "short_unique_rate": 0.10033333333333333
+        },
+        "ore": {
+          "inflow_mean": 32.919333333333334,
+          "spend_mean": 15.0,
+          "end_p50": 18,
+          "short_unique_rate": 0.0003333333333333333
+        },
+        "hanner": {
+          "inflow_mean": 99.017,
+          "spend_mean": 36.637,
+          "end_p50": 62,
+          "short_unique_rate": 0.0003333333333333333
+        },
+        "emblem": {
+          "inflow_mean": 5.584,
+          "spend_mean": 3.0,
+          "end_p50": 3,
+          "short_unique_rate": 0.07733333333333334
+        },
+        "frostcore": {
+          "inflow_mean": 3.0,
+          "spend_mean": 3.0,
+          "end_p50": 0,
+          "short_unique_rate": 0.24066666666666667
+        },
+        "char_mat": {
+          "inflow_mean": 9.008666666666667,
+          "spend_mean": 8.998666666666667,
+          "end_p50": 0,
+          "short_unique_rate": 0.38466666666666666
+        },
+        "abyss": {
+          "inflow_mean": 11.371333333333334,
+          "spend_mean": 9.430333333333333,
+          "end_p50": 2,
+          "short_unique_rate": 0.13
+        }
+      },
+      "linked|expert_50": {
+        "ap": {
+          "inflow_mean": 14.993666666666666,
+          "spend_mean": 12.0,
+          "end_p50": 3,
+          "short_unique_rate": 0.0
+        },
+        "ore": {
+          "inflow_mean": 41.83833333333333,
+          "spend_mean": 15.0,
+          "end_p50": 27,
+          "short_unique_rate": 0.0
+        },
+        "hanner": {
+          "inflow_mean": 129.11333333333334,
+          "spend_mean": 47.016666666666666,
+          "end_p50": 82,
+          "short_unique_rate": 0.0
+        },
+        "emblem": {
+          "inflow_mean": 4.037,
+          "spend_mean": 3.0,
+          "end_p50": 1,
+          "short_unique_rate": 0.001
+        },
+        "frostcore": {
+          "inflow_mean": 3.0,
+          "spend_mean": 3.0,
+          "end_p50": 0,
+          "short_unique_rate": 0.018333333333333333
+        },
+        "char_mat": {
+          "inflow_mean": 9.03,
+          "spend_mean": 9.0,
+          "end_p50": 0,
+          "short_unique_rate": 0.0003333333333333333
+        },
+        "abyss": {
+          "inflow_mean": 19.66,
+          "spend_mean": 19.017,
+          "end_p50": 0,
+          "short_unique_rate": 0.0
+        }
+      }
+    },
+    "b": {
+      "fixed_activity|novice_25": {
+        "gold": {
+          "inflow_mean": 312.71566666666666,
+          "spend_mean": 256.625,
+          "end_p50": 57,
+          "short_unique_rate": 0.019333333333333334
+        },
+        "mat_rare": {
+          "inflow_mean": 12.789666666666667,
+          "spend_mean": 9.960333333333333,
+          "end_p50": 3,
+          "short_unique_rate": 0.357
+        },
+        "polish_stone": {
+          "inflow_mean": 23.585333333333335,
+          "spend_mean": 21.119,
+          "end_p50": 2,
+          "short_unique_rate": 0.5396666666666666
+        },
+        "acc_stone": {
+          "inflow_mean": 11.796666666666667,
+          "spend_mean": 5.969,
+          "end_p50": 6,
+          "short_unique_rate": 0.14033333333333334
+        },
+        "core": {
+          "inflow_mean": 10.789666666666667,
+          "spend_mean": 0.0,
+          "end_p50": 11,
+          "short_unique_rate": 0.0
+        }
+      },
+      "fixed_activity|expert_25": {
+        "gold": {
+          "inflow_mean": 385.81666666666666,
+          "spend_mean": 289.7083333333333,
+          "end_p50": 98,
+          "short_unique_rate": 0.08933333333333333
+        },
+        "mat_rare": {
+          "inflow_mean": 14.305666666666667,
+          "spend_mean": 10.0,
+          "end_p50": 4,
+          "short_unique_rate": 0.035
+        },
+        "polish_stone": {
+          "inflow_mean": 29.211666666666666,
+          "spend_mean": 28.93,
+          "end_p50": 0,
+          "short_unique_rate": 0.7266666666666667
+        },
+        "acc_stone": {
+          "inflow_mean": 15.301,
+          "spend_mean": 6.0,
+          "end_p50": 9,
+          "short_unique_rate": 0.0023333333333333335
+        },
+        "core": {
+          "inflow_mean": 12.305666666666667,
+          "spend_mean": 0.0,
+          "end_p50": 12,
+          "short_unique_rate": 0.0
+        }
+      },
+      "fixed_activity|novice_50": {
+        "gold": {
+          "inflow_mean": 326.255,
+          "spend_mean": 267.74333333333334,
+          "end_p50": 57,
+          "short_unique_rate": 0.028
+        },
+        "mat_rare": {
+          "inflow_mean": 14.157333333333334,
+          "spend_mean": 9.991,
+          "end_p50": 4,
+          "short_unique_rate": 0.12766666666666668
+        },
+        "polish_stone": {
+          "inflow_mean": 26.398333333333333,
+          "spend_mean": 23.667333333333332,
+          "end_p50": 3,
+          "short_unique_rate": 0.7713333333333333
+        },
+        "acc_stone": {
+          "inflow_mean": 13.322666666666667,
+          "spend_mean": 5.996,
+          "end_p50": 7,
+          "short_unique_rate": 0.03333333333333333
+        },
+        "core": {
+          "inflow_mean": 12.157333333333334,
+          "spend_mean": 0.0,
+          "end_p50": 12,
+          "short_unique_rate": 0.0
+        }
+      },
+      "fixed_activity|expert_50": {
+        "gold": {
+          "inflow_mean": 401.5826666666667,
+          "spend_mean": 289.9583333333333,
+          "end_p50": 112,
+          "short_unique_rate": 0.0
+        },
+        "mat_rare": {
+          "inflow_mean": 14.285333333333334,
+          "spend_mean": 10.0,
+          "end_p50": 4,
+          "short_unique_rate": 0.0003333333333333333
+        },
+        "polish_stone": {
+          "inflow_mean": 29.165333333333333,
+          "spend_mean": 28.99,
+          "end_p50": 0,
+          "short_unique_rate": 0.09933333333333333
+        },
+        "acc_stone": {
+          "inflow_mean": 15.284666666666666,
+          "spend_mean": 6.0,
+          "end_p50": 9,
+          "short_unique_rate": 0.0
+        },
+        "core": {
+          "inflow_mean": 12.285333333333334,
+          "spend_mean": 0.0,
+          "end_p50": 12,
+          "short_unique_rate": 0.0
+        }
+      },
+      "linked|novice_25": {
+        "gold": {
+          "inflow_mean": 312.71566666666666,
+          "spend_mean": 256.625,
+          "end_p50": 57,
+          "short_unique_rate": 0.019333333333333334
+        },
+        "mat_rare": {
+          "inflow_mean": 12.789666666666667,
+          "spend_mean": 9.960333333333333,
+          "end_p50": 3,
+          "short_unique_rate": 0.357
+        },
+        "polish_stone": {
+          "inflow_mean": 23.585333333333335,
+          "spend_mean": 21.119,
+          "end_p50": 2,
+          "short_unique_rate": 0.5396666666666666
+        },
+        "acc_stone": {
+          "inflow_mean": 11.796666666666667,
+          "spend_mean": 5.969,
+          "end_p50": 6,
+          "short_unique_rate": 0.14033333333333334
+        },
+        "core": {
+          "inflow_mean": 10.789666666666667,
+          "spend_mean": 0.0,
+          "end_p50": 11,
+          "short_unique_rate": 0.0
+        }
+      },
+      "linked|expert_25": {
+        "gold": {
+          "inflow_mean": 385.81666666666666,
+          "spend_mean": 289.7083333333333,
+          "end_p50": 98,
+          "short_unique_rate": 0.08933333333333333
+        },
+        "mat_rare": {
+          "inflow_mean": 14.305666666666667,
+          "spend_mean": 10.0,
+          "end_p50": 4,
+          "short_unique_rate": 0.035
+        },
+        "polish_stone": {
+          "inflow_mean": 29.211666666666666,
+          "spend_mean": 28.93,
+          "end_p50": 0,
+          "short_unique_rate": 0.7266666666666667
+        },
+        "acc_stone": {
+          "inflow_mean": 15.301,
+          "spend_mean": 6.0,
+          "end_p50": 9,
+          "short_unique_rate": 0.0023333333333333335
+        },
+        "core": {
+          "inflow_mean": 12.305666666666667,
+          "spend_mean": 0.0,
+          "end_p50": 12,
+          "short_unique_rate": 0.0
+        }
+      },
+      "linked|novice_50": {
+        "gold": {
+          "inflow_mean": 326.255,
+          "spend_mean": 267.74333333333334,
+          "end_p50": 57,
+          "short_unique_rate": 0.028
+        },
+        "mat_rare": {
+          "inflow_mean": 14.157333333333334,
+          "spend_mean": 9.991,
+          "end_p50": 4,
+          "short_unique_rate": 0.12766666666666668
+        },
+        "polish_stone": {
+          "inflow_mean": 26.398333333333333,
+          "spend_mean": 23.667333333333332,
+          "end_p50": 3,
+          "short_unique_rate": 0.7713333333333333
+        },
+        "acc_stone": {
+          "inflow_mean": 13.322666666666667,
+          "spend_mean": 5.996,
+          "end_p50": 7,
+          "short_unique_rate": 0.03333333333333333
+        },
+        "core": {
+          "inflow_mean": 12.157333333333334,
+          "spend_mean": 0.0,
+          "end_p50": 12,
+          "short_unique_rate": 0.0
+        }
+      },
+      "linked|expert_50": {
+        "gold": {
+          "inflow_mean": 401.5826666666667,
+          "spend_mean": 289.9583333333333,
+          "end_p50": 112,
+          "short_unique_rate": 0.0
+        },
+        "mat_rare": {
+          "inflow_mean": 14.285333333333334,
+          "spend_mean": 10.0,
+          "end_p50": 4,
+          "short_unique_rate": 0.0003333333333333333
+        },
+        "polish_stone": {
+          "inflow_mean": 29.165333333333333,
+          "spend_mean": 28.99,
+          "end_p50": 0,
+          "short_unique_rate": 0.09933333333333333
+        },
+        "acc_stone": {
+          "inflow_mean": 15.284666666666666,
+          "spend_mean": 6.0,
+          "end_p50": 9,
+          "short_unique_rate": 0.0
+        },
+        "core": {
+          "inflow_mean": 12.285333333333334,
+          "spend_mean": 0.0,
+          "end_p50": 12,
+          "short_unique_rate": 0.0
+        }
+      }
+    }
+  },
+  "currency_names": {
+    "a": {
+      "xp": "여정 XP",
+      "ap": "AP(어빌리티 포인트)",
+      "ore": "광석",
+      "hanner": "Hanner",
+      "emblem": "휘장",
+      "frostcore": "서리핵",
+      "char_mat": "전용 재료",
+      "credit": "보급 크레딧",
+      "abyss": "심연 조각"
+    },
+    "b": {
+      "xp": "경험치",
+      "gold": "골드",
+      "mat_common": "일반 재료",
+      "mat_rare": "출정 재료",
+      "polish_stone": "연마석",
+      "acc_stone": "액세서리 강화석",
+      "core": "코어"
+    }
+  }
+}

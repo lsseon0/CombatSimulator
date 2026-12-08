@@ -723,7 +723,7 @@ async function viewStyles() {
     ${rows.map((r) => `<tr><td>${esc(r.compare_key)}<div class="small muted">A ${esc(r.a.goal)} ${esc(r.a.name)} · B ${esc(r.b.goal)}</div></td><td>${esc(res.cohort_labels[r.cohort])}</td>
       <td class="barcell"><div class="barlabel"><b>${pct(r.a.achievement_rate)}</b><span class="small muted">${r.a.achieved}/${r.a.population}</span></div>${bar(r.a.achievement_rate)}<div class="small muted">필수: ${r.a.required_investments.map(esc).join(' AND ')}</div></td>
       <td class="barcell"><div class="barlabel"><b>${pct(r.b.achievement_rate)}</b><span class="small muted">${r.b.achieved}/${r.b.population}</span></div>${bar(r.b.achievement_rate)}<div class="small muted">필수: ${r.b.required_investments.map(esc).join(' AND ')}</div></td>
-      <td class="num">${(r.diff_b_minus_a * 100).toFixed(1)}%p</td><td class="small">${t(r.a)}</td><td class="small">${t(r.b)}</td></tr>`).join('')}</tbody></table>
+      <td class="num">${r.diff_b_minus_a > 0 ? '+' : ''}${(r.diff_b_minus_a * 100).toFixed(1)}%p</td><td class="small">${t(r.a)}</td><td class="small">${t(r.b)}</td></tr>`).join('')}</tbody></table>
     <h2>직접 비교하지 않는 목표</h2><ul class="small">${res.excluded.map((e) => `<li>${e.style === 'a' ? 'A' : 'B'} ${esc(e.goal)}: ${esc(e.reason)}</li>`).join('')}</ul>
     <div class="small muted">재화 장부는 스타일마다 재화가 달라 각 스타일 결과(결과 비교 → 재화 장부)에서 따로 봅니다.</div>`;
   $('#s-mode').onchange = (e) => { R.smode = e.target.value; viewStyles(); };
