@@ -29,7 +29,7 @@ def git_info():
                               timeout=5, check=True).stdout.strip()
     try:
         commit = git("rev-parse", "HEAD")
-        dirty = bool(git("status", "--porcelain", "--", "growthsim", "config"))
+        dirty = bool(git("status", "--porcelain", "--", "growthsim", "config", "packs"))
         return {"commit": commit, "dirty": dirty}
     except (OSError, subprocess.SubprocessError):
         return {"commit": None, "dirty": None}

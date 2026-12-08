@@ -1,0 +1,699 @@
+"""성장 팩 엔진: 콘텐츠 해금·선택, 보상 규칙, 수령, 투자, 성장 목표 판정.
+
+같은 시각의 처리 순서는 고정이다: 보상·해금 → 수령 → 투자 가능 기록 → 투자 → 목표 판정.
+보스 첫 성공으로 관측을 끝내지 않는다. 관측은 누적 플레이 시간이 가장 늦은 목표 기한에 닿을 때까지 이어진다.
+"""
+from __future__ import annotations
+
+import random
+from collections import Counter
+
+from .pack import PackError, check, check_all, cond_key, describe, unmet, variant_settings
+
+NEG_EPS = 1e-12
+
+
+class EntryRejected(PackError):
+    pass
+
+
+class _HypoView:
+    """보상을 받은 뒤의 상태를 가정한 조건 판정용 보기."""
+
+    def __init__(self, sim, content, grant, items):
+        self.sim, self.content, self.grant, self.items = sim, content, grant, items
+
+    def cleared(self, c):
+        return c == self.content or self.sim.cleared(c)
+
+    def earned(self, cur):
+        return self.sim.earned_total[cur] + self.grant.get(cur, 0)
+
+    def balance(self, cur):
+        return self.sim.bal[cur] + self.grant.get(cur, 0)
+
+    def has_item(self, it):
+        return it in self.items or self.sim.has_item(it)
+
+    def invested(self, iid):
+        return self.sim.invested(iid)
+
+
+class GrowthSim:
+    def __init__(self, pack, cohort, settings=None, seed=0, run_index=0, record=False):
+        self.pack = pack
+        if cohort not in pack["cohorts"]:
+            raise PackError(f"정의되지 않은 코호트: {cohort}")
+        self.cohort_id = cohort
+        self.cohort = pack["cohorts"][cohort]
+        self.profile = pack["profiles"][self.cohort["profile"]]
+        self.settings = settings or variant_settings(pack)
+        self.plan = self.settings["plan"]
+        self.priority = list(pack["policies"]["investment_priority"][self.settings["priority"]])
+        self.timing = self.settings["timing"]
+        self.auto_claims = self.settings["claims"]
+        self.rng = random.Random(f"{seed}|{run_index}|combat")
+        self.contents = pack["contents"]
+        self.order = list(self.contents)
+        self.rules = {rid: r for rid, r in pack["reward_rules"].items()
+                      if "plans" not in r or self.plan in r["plans"]}
+        self.rules_by_content = {c: [(rid, r) for rid, r in self.rules.items() if r["content"] == c]
+                                 for c in self.contents}
+        self.claims = pack.get("claims", {})
+        self.invs = pack["investments"]
+        self.goals = pack["goals"]
+        self.goal_of = {}
+        for gid, g in self.goals.items():
+            for iid in g["required_investments"]:
+                self.goal_of.setdefault(iid, gid)
+        self.record = record
+        self.events = [] if record else None
+        # 계정 상태
+        self.bal = Counter()
+        self.earned_total = Counter()
+        self.items = {}                       # item -> 시각
+        self.success_n = Counter()            # 콘텐츠별 성공 수(계정)
+        self.first_clear = {}                 # 콘텐츠 -> 시각
+        self.unlocked = {}                    # 콘텐츠 -> 시각
+        self.count_after = Counter()          # success_count_after 규칙 카운터
+        self.rule_once = set()
+        self.claimed = {}                     # 수령 ID -> 시각
+        self.done = {}                        # 투자 ID -> 시각 (계정·주 캐릭터 단일 배치)
+        self.lines = Counter()                # (stat, line, scope) -> 값
+        # 시간
+        self.play = 0.0
+        self.session = 0
+        self.session_used = 0.0
+        self.attempt_no = 0
+        # 기록
+        self.ledger_in = []                   # (분, 회차, 출처 ID, 재화, 수량)
+        self.ledger_items = []                # (분, 출처 ID, 아이템)
+        self.ledger_out = []                  # (분, 회차, 투자 ID, 재화, 수량)
+        self.inv_track = {i: {"prereq_met": None, "investable": None, "invested": None} for i in self.invs}
+        self.cond_met = {i: {} for i in self.invs}   # 투자 ID -> {조건 키: 처음 충족 시각}
+        self.goal_track = {g: {"target_met": None, "achieved": None} for g in self.goals}
+        self.content_stats = {c: {"attempts": 0, "successes": 0, "minutes": 0.0, "fail_minutes": 0.0}
+                              for c in self.contents}
+        self.choice_reasons = Counter()
+        self.log = []                         # 활동 기록 (콘텐츠, 성공, 회차) — 재생용
+        self.last_choice = None
+        self._pending_event = None
+        self.finished = None
+        self._settle()
+
+    # ------------------------------------------------------------ 조건 보기
+    def cleared(self, c):
+        return c in self.first_clear
+
+    def earned(self, cur):
+        return self.earned_total[cur]
+
+    def balance(self, cur):
+        return self.bal[cur]
+
+    def has_item(self, it):
+        return it in self.items
+
+    def invested(self, iid):
+        return iid in self.done
+
+    def now(self):
+        return (self.play, self.session)
+
+    # ------------------------------------------------------------ 능력치
+    def stat(self, stat, lines=None, scope="character"):
+        tot = 0
+        for (s, ln, sc), v in self.lines.items():
+            if s != stat or (lines is not None and ln not in lines):
+                continue
+            if scope == "account" and sc != "account":
+                continue
+            tot += v
+        return tot
+
+    def success_rate(self, content):
+        base = self.profile["success"][content]
+        cb = self.pack["combat"]
+        k = cb["stat_bonus_per_point"]
+        if not k:
+            return base
+        pts = self.stat("attack") + self.stat("survival")
+        return min(cb["max_rate"], max(cb["min_rate"], base + k * pts))
+
+    def expected_minutes(self, content):
+        p = self.success_rate(content)
+        m = self.contents[content]["minutes"]
+        return p * m["success"] + (1 - p) * m["fail"]
+
+    # ------------------------------------------------------------ 입장
+    def remaining(self):
+        return self.cohort["session_minutes"] - self.session_used
+
+    def fits(self, content):
+        m = self.contents[content]["minutes"]
+        return max(m["success"], m["fail"]) <= self.remaining() + NEG_EPS
+
+    def open_contents(self):
+        return [c for c in self.order if c in self.unlocked and self.fits(c)]
+
+    def start_session(self):
+        self.session += 1
+        self.session_used = 0.0
+
+    # ------------------------------------------------------------ 시도
+    def attempt(self, content, success=None, session=None):
+        """콘텐츠 한 번 도전. success로 결과를 강제할 수 있다(검증·재생용).
+
+        session을 주면 그 회차로 넘어간다. 시간이 모자라면 다음 회차를 연다.
+        """
+        if content not in self.contents:
+            raise EntryRejected(f"정의되지 않은 콘텐츠: {content}")
+        if content not in self.unlocked:
+            raise EntryRejected(f"{content}: 아직 해금되지 않았습니다")
+        if session is not None:
+            while self.session < session:
+                self.start_session()
+        if self.session == 0 or not self.fits(content):
+            self.start_session()
+            if not self.fits(content):
+                raise EntryRejected(f"{content}: 회차 시간({self.cohort['session_minutes']}분)보다 깁니다")
+        p = self.success_rate(content)
+        roll = self.rng.random()            # 강제 결과여도 난수 1회 소비
+        ok = (roll < p) if success is None else bool(success)
+        m = self.contents[content]["minutes"]["success" if ok else "fail"]
+        self.attempt_no += 1
+        self.log.append((content, ok, self.session))
+        self.play += m
+        self.session_used += m
+        cs = self.content_stats[content]
+        cs["attempts"] += 1
+        cs["minutes"] += m
+        ev = None
+        if self.record:
+            ev = {"type": "attempt", "n": self.attempt_no, "session": self.session, "minutes_at": self.play,
+                  "content": content, "success": ok, "rate": round(p, 4), "spent_minutes": m,
+                  "rewards": [], "unlocks": [], "claims": [], "investments": [], "goals": [],
+                  "choice": self.last_choice}
+            self.events.append(ev)
+        self.last_choice = None
+        self._pending_event = ev
+        if ok:
+            cs["successes"] += 1
+            self._reward(content)
+        else:
+            cs["fail_minutes"] += m
+        self._settle()
+        self._pending_event = None
+        return ok
+
+    def _grant(self, source, grant, items=(), kind="rewards"):
+        t, s = self.now()
+        out = {}
+        for cur, n in grant.items():
+            if n <= 0:
+                continue
+            self.bal[cur] += n
+            self.earned_total[cur] += n
+            self.ledger_in.append((t, s, source, cur, n))
+            out[cur] = n
+        for it in items:
+            if it not in self.items:
+                self.items[it] = t
+                self.ledger_items.append((t, source, it))
+        if self._pending_event is not None:
+            self._pending_event[kind].append(
+                {"id": source, "grant": out, "items": list(items)})
+        return out
+
+    def _rule_grant(self, rid, r, n_after):
+        """규칙이 이번 성공(누적 n_after번째)에 줄 보상. 상태는 바꾸지 않는다."""
+        when = r["when"]
+        if when == "first_success":
+            return (r.get("grant", {}), r.get("items", [])) if n_after == 1 else None
+        if when == "success":
+            if "sequence" in r:
+                seq = r["sequence"]
+                g = seq[n_after - 1] if n_after <= len(seq) else r.get("then", {})
+                return g, r.get("items", [])
+            return r.get("grant", {}), r.get("items", [])
+        if when == "success_count_after":
+            if rid in self.rule_once or not check_all(r.get("after", []), self):
+                return None
+            if self.count_after[rid] + 1 == r["at_count"]:
+                return r.get("grant", {}), r.get("items", [])
+        return None
+
+    def _reward(self, content):
+        # 조건(대장 첫 성공 이후 등)은 이번 보상을 주기 전 상태로 판정한다.
+        counted = [rid for rid, r in self.rules_by_content[content]
+                   if r["when"] == "success_count_after" and rid not in self.rule_once
+                   and check_all(r.get("after", []), self)]
+        self.success_n[content] += 1
+        n = self.success_n[content]
+        for rid, r in self.rules_by_content[content]:
+            if r["when"] == "success_count_after":
+                if rid not in counted:
+                    continue
+                self.count_after[rid] += 1
+                if self.count_after[rid] == r["at_count"]:
+                    self.rule_once.add(rid)
+                    self._grant(rid, r.get("grant", {}), r.get("items", []))
+                continue
+            got = self._rule_grant(rid, r, n)
+            if got is not None:
+                self._grant(rid, *got)
+        if n == 1:
+            self.first_clear[content] = self.play
+
+    # ------------------------------------------------------------ 같은 시각 정리
+    def _settle(self):
+        t = self.now()
+        # 1) 해금
+        for c in self.order:
+            if c not in self.unlocked and check_all(self.contents[c].get("unlock", []), self):
+                self.unlocked[c] = t[0]
+                if self._pending_event is not None:
+                    self._pending_event["unlocks"].append(c)
+        # 2) 수령
+        if self.auto_claims:
+            for cid in self.claims:
+                self.claim(cid)
+        # 3) 투자 가능 기록
+        self._note_all()
+        # 4) 투자
+        if self.timing != "hold":
+            while True:
+                pick = self._next_purchase()
+                if pick is None:
+                    break
+                self.invest(pick)
+        # 5) 목표 판정
+        self._check_goals()
+
+    def claimable(self, cid):
+        c = self.claims[cid]
+        return cid not in self.claimed and check_all(c.get("requires", []), self)
+
+    def claim(self, cid):
+        """일회 수령. 이미 받았거나 조건이 안 되면 False(중복 지급 없음)."""
+        if cid not in self.claims:
+            raise PackError(f"정의되지 않은 수령: {cid}")
+        if not self.claimable(cid):
+            return False
+        self.claimed[cid] = self.play
+        self._grant(cid, self.claims[cid].get("grant", {}), kind="claims")
+        return True
+
+    # ------------------------------------------------------------ 투자
+    def prereq_met(self, iid):
+        return check_all(self.invs[iid].get("requires", []), self)
+
+    def affordable(self, iid):
+        return all(self.bal[c] >= n for c, n in self.invs[iid].get("cost", {}).items())
+
+    def investable(self, iid):
+        return iid not in self.done and self.prereq_met(iid) and self.affordable(iid)
+
+    def _note(self, iid):
+        tr = self.inv_track[iid]
+        t = self.now()
+        cm = self.cond_met[iid]
+        for c in self.invs[iid].get("requires", []):
+            k = cond_key(c)
+            if k not in cm and check(c, self):
+                cm[k] = t
+        if tr["prereq_met"] is None and self.prereq_met(iid):
+            tr["prereq_met"] = t
+        if tr["investable"] is None and self.prereq_met(iid) and self.affordable(iid):
+            tr["investable"] = t
+
+    def _note_all(self):
+        for iid in self.invs:
+            if iid not in self.done:
+                self._note(iid)
+
+    def _protected_cost(self, iid):
+        """iid보다 우선순위가 높은 미완료 항목 중, 선행 조건이 충족됐거나 그 사슬에 있는 항목의 비용 합."""
+        prot, need = set(), Counter()
+        for h in self.priority:
+            if h == iid:
+                break
+            if h in self.done:
+                continue
+            miss = unmet(self.invs[h].get("requires", []), self)
+            if all(c["type"] == "invested" and c["investment"] in prot for c in miss):
+                prot.add(h)
+                need.update(self.invs[h].get("cost", {}))
+        return need
+
+    def _next_purchase(self):
+        for iid in self.priority:
+            if not self.investable(iid):
+                continue
+            if self.timing == "reserve":
+                prot = self._protected_cost(iid)
+                cost = self.invs[iid].get("cost", {})
+                if any(self.bal[c] - cost.get(c, 0) < n for c, n in prot.items()):
+                    continue
+            return iid
+        return None
+
+    def invest(self, iid):
+        """비용 차감 직전에도 투자 가능 여부를 기록한다(즉시 구매도 누락되지 않게)."""
+        if iid in self.done:
+            raise PackError(f"{iid}: 이미 투자했습니다")
+        self._note(iid)
+        if not self.investable(iid):
+            raise PackError(f"{iid}: 선행 조건 또는 비용이 부족합니다")
+        t, s = self.now()
+        inv = self.invs[iid]
+        for c, n in inv.get("cost", {}).items():
+            if n <= 0:
+                continue
+            self.bal[c] -= n
+            self.ledger_out.append((t, s, iid, c, n))
+        for e in inv.get("effects", []):
+            self.lines[(e["stat"], e["line"], inv["scope"])] += e["value"]
+        self.done[iid] = (t, s)
+        self.inv_track[iid]["invested"] = (t, s)
+        if self._pending_event is not None:
+            self._pending_event["investments"].append({"id": iid, "cost": dict(inv.get("cost", {}))})
+        elif self.record:
+            self.events.append({"type": "invest", "minutes_at": t, "session": s, "id": iid})
+        self._note_all()
+
+    # ------------------------------------------------------------ 목표
+    def goal_value(self, gid):
+        tg = self.goals[gid]["target"]
+        return self.stat(tg["stat"], tg.get("lines"), self.goals[gid]["scope"])
+
+    def _check_goals(self):
+        t = self.now()
+        for gid, g in self.goals.items():
+            tr = self.goal_track[gid]
+            met = self.goal_value(gid) >= g["target"]["min"]
+            if met and tr["target_met"] is None:
+                tr["target_met"] = t
+            if tr["achieved"] is None and met and all(i in self.done for i in g["required_investments"]):
+                tr["achieved"] = t
+                if self._pending_event is not None:
+                    self._pending_event["goals"].append(gid)
+
+    # ------------------------------------------------------------ 선택 정책
+    def _preview(self, content):
+        """이번 콘텐츠를 성공하면 받을 보상(수령 포함). 상태는 바꾸지 않는다."""
+        n = self.success_n[content] + 1
+        grant, items = Counter(), set()
+        for rid, r in self.rules_by_content[content]:
+            got = self._rule_grant(rid, r, n)
+            if got:
+                grant.update(got[0])
+                items.update(got[1])
+        if self.auto_claims and self.claims:
+            view = _HypoView(self, content, grant, items)
+            for cid, c in self.claims.items():
+                if cid not in self.claimed and not check_all(c.get("requires", []), self) \
+                        and check_all(c.get("requires", []), view):
+                    grant.update(c.get("grant", {}))
+        return grant, items
+
+    def pending(self):
+        return [i for i in self.priority if i not in self.done]
+
+    def needs(self):
+        """현재 목표 묶음의 부족 재화·아이템. 묶음 = 우선순위 첫 미완료 항목(목표 소속이면 그 목표의 미완료 필수 투자)."""
+        pend = self.pending()
+        if not pend:
+            return {}, set(), []
+        first = pend[0]
+        gid = self.goal_of.get(first)
+        bundle = [i for i in pend if gid and self.goal_of.get(i) == gid] if gid else [first]
+        if first not in bundle:
+            bundle.insert(0, first)
+        cost = Counter()
+        for i in bundle:
+            cost.update(self.invs[i].get("cost", {}))
+        need = {c: n - self.bal[c] for c, n in cost.items() if n - self.bal[c] > 0}
+        items, conds = set(), []
+        for i in bundle:
+            for c in unmet(self.invs[i].get("requires", []), self):
+                if c["type"] == "invested" and c["investment"] in bundle:
+                    continue
+                if c["type"] == "item":
+                    items.add(c["item"])
+                elif c["type"] in ("earned", "balance"):
+                    have = self.earned_total[c["currency"]] if c["type"] == "earned" else self.bal[c["currency"]]
+                    need[c["currency"]] = max(need.get(c["currency"], 0), c["min"] - have)
+                else:
+                    conds.append(c)
+        return need, items, conds
+
+    def _providers(self, what, kind):
+        out = []
+        for c in self.order:
+            for rid, r in self.rules_by_content[c]:
+                if r["when"] == "first_success" and self.success_n[c] > 0:
+                    continue
+                if rid in self.rule_once:
+                    continue
+                if kind == "item" and what in r.get("items", []):
+                    out.append(c)
+                    break
+                if kind == "cur":
+                    gs = [r.get("grant", {})] + r.get("sequence", []) + [r.get("then", {})]
+                    if any(g.get(what, 0) > 0 for g in gs):
+                        out.append(c)
+                        break
+        return out
+
+    def _unlock_frontier(self, targets):
+        """잠긴 공급처로 가는 길에서 지금 도전할 수 있는(해금됐지만 미클리어) 콘텐츠와 필요한 누적 재화."""
+        frontier, cur_need, seen = [], {}, set()
+        stack = list(targets)
+        while stack:
+            c = stack.pop(0)
+            if c in seen:
+                continue
+            seen.add(c)
+            for cond in unmet(self.contents[c].get("unlock", []), self):
+                if cond["type"] == "cleared":
+                    x = cond["content"]
+                    if x in self.unlocked:
+                        if x not in frontier:
+                            frontier.append(x)
+                    else:
+                        stack.append(x)
+                elif cond["type"] in ("earned", "balance"):
+                    have = self.earned_total[cond["currency"]] if cond["type"] == "earned" else self.bal[cond["currency"]]
+                    cur_need[cond["currency"]] = max(cur_need.get(cond["currency"], 0), cond["min"] - have)
+        return frontier, cur_need
+
+    def _score(self, c, need, items):
+        grant, its = self._preview(c)
+        units = sum(min(grant.get(cur, 0), n) for cur, n in need.items())
+        units += self.pack["policies"]["choice"].get("item_weight", 1000) * len(its & items)
+        return self.success_rate(c) * units / self.expected_minutes(c)
+
+    def _best(self, cands, score):
+        scores = {c: score(c) for c in cands}
+        best = max(scores.values(), default=0.0)
+        if best <= 0:
+            return None, scores, 0
+        tied = [c for c in cands if best - scores[c] <= 1e-12]
+        return tied[0], scores, len(tied)
+
+    def choose(self):
+        """목표 지향 선택. 입장 가능한(해금·회차 남은 시간) 콘텐츠만 후보로 쓴다."""
+        open_ = self.open_contents()
+        if not open_:
+            return None
+        need, items, conds = self.needs()
+        reason, scores, pick = None, None, None
+        # 지금 열린 콘텐츠로 얻을 수 없는 필요(아이템·재화)는 잠긴 공급처로 가는 해금 경로를 먼저 연다.
+        blocked = [("item", i) for i in items if not any(c in self.unlocked for c in self._providers(i, "item"))]
+        blocked += [("cur", c) for c in need if not any(x in self.unlocked for x in self._providers(c, "cur"))]
+        targets = []
+        for kind, w in blocked:
+            targets += [c for c in self._providers(w, kind) if c not in self.unlocked]
+        targets += [cd["content"] for cd in conds if cd["type"] == "cleared" and cd["content"] not in self.unlocked]
+        frontier = [cd["content"] for cd in conds if cd["type"] == "cleared" and cd["content"] in self.unlocked]
+        if targets or frontier:
+            fr, cur_need = self._unlock_frontier(targets)
+            frontier = [c for c in frontier + fr if c in open_]
+            if frontier:
+                pick, scores, n = self._best(frontier, lambda c: self.success_rate(c) / self.expected_minutes(c))
+                reason = "unlock_path" if n == 1 else "unlock_path:tie_pack_order"
+            elif cur_need:
+                pick, scores, n = self._best(open_, lambda c: self._score(c, cur_need, set()))
+                reason = "unlock_path:earn" if pick else None
+        if pick is None and (need or items):
+            pick, scores, n = self._best(open_, lambda c: self._score(c, need, items))
+            if pick:
+                reason = "need:best" if n == 1 else "need:tie_pack_order"
+        if pick is None:
+            unclear = [c for c in open_ if not self.cleared(c)]
+            if unclear:
+                pick, reason = unclear[0], "explore:first_uncleared"
+            else:
+                pick, scores, n = self._best(open_, lambda c: self._score(c, {"xp": 10 ** 9}, set()))
+                pick = pick or open_[0]
+                reason = "idle:xp_per_minute"
+        self.choice_reasons[reason] += 1
+        if self.record:
+            self.last_choice = {"reason": reason, "open": open_, "need": dict(need), "need_items": sorted(items),
+                                "scores": {k: round(v, 4) for k, v in (scores or {}).items()}}
+        return pick
+
+    # ------------------------------------------------------------ 실행
+    def horizon(self):
+        mins = [g["deadline"]["value"] for g in self.goals.values() if g["deadline"]["unit"] == "play_minutes"]
+        sess = [g["deadline"]["value"] for g in self.goals.values() if g["deadline"]["unit"] == "sessions"]
+        return (max(mins) if mins else None), (max(sess) if sess else None)
+
+    def run(self):
+        hm, hs = self.horizon()
+        max_s = self.pack["observation"]["max_sessions"]
+        finished = False
+        while self.session < max_s and not finished:
+            self.start_session()
+            while True:
+                c = self.choose()
+                if c is None:
+                    break
+                self.attempt(c)
+                if (hm is None or self.play >= hm) and (hs is None or self.session > hs):
+                    finished = True
+                    break
+            if (hm is None or self.play >= hm) and (hs is None or self.session >= hs):
+                finished = True
+        self.finished = finished
+        return self
+
+    # ------------------------------------------------------------ 판정
+    @staticmethod
+    def _within(t, deadline):
+        if t is None:
+            return False
+        v = deadline["value"]
+        return (t[0] <= v + NEG_EPS) if deadline["unit"] == "play_minutes" else (t[1] <= v)
+
+    def observed_until(self, deadline):
+        """관측이 기한까지 이어졌는지."""
+        if deadline["unit"] == "play_minutes":
+            return self.play >= deadline["value"] - NEG_EPS
+        return self.session >= deadline["value"]
+
+    def goal_result(self, gid):
+        """목표 하나의 판정. status: achieved / prereq_locked / material_short / withheld / stat_short / censored."""
+        g = self.goals[gid]
+        d = g["deadline"]
+        tr = self.goal_track[gid]
+        req = g["required_investments"]
+        res = {"goal": gid, "achieved": self._within(tr["achieved"], d), "blocked_by": [], "first_incomplete": None}
+        completed = all(self._within(self.inv_track[i]["invested"], d) for i in req)
+        first = next((i for i in req if not self._within(self.inv_track[i]["invested"], d)), None)
+        res["first_incomplete"] = first
+        if res["achieved"]:
+            reason = "achieved"
+        elif completed:
+            reason = "stat_short"
+        else:
+            it = self.inv_track[first]
+            if not self._within(it["prereq_met"], d):
+                reason = "prereq_locked"
+                cm = self.cond_met[first]
+                res["blocked_by"] = [describe(c, self.pack) for c in self.invs[first].get("requires", [])
+                                     if not self._within(cm.get(cond_key(c)), d)]
+            elif not self._within(it["investable"], d):
+                reason = "material_short"
+            else:
+                reason = "withheld"
+        res["investable"] = reason in ("achieved", "stat_short", "withheld")
+        res["completed"] = completed
+        res["target_met"] = self._within(tr["target_met"], d)
+        res["censored"] = not res["achieved"] and not self.observed_until(d)
+        res["status"] = "censored" if res["censored"] else reason
+        res["reason"] = reason
+        res["times"] = {
+            "unlock": self.inv_track[req[0]]["prereq_met"],
+            "investable": _max_time([self.inv_track[i]["investable"] for i in req]),
+            "invested": _max_time([self.inv_track[i]["invested"] for i in req]),
+            "target_met": tr["target_met"],
+            "achieved": tr["achieved"],
+        }
+        return res
+
+    # ------------------------------------------------------------ 요약
+    def summary(self):
+        goals = {gid: self.goal_result(gid) for gid in self.goals}
+        edges = stage_edges(self.pack)
+        n = len(edges)
+        inflow = [Counter() for _ in range(n)]
+        inflow_src = [Counter() for _ in range(n)]
+        spend = [Counter() for _ in range(n)]
+        spend_inv = [Counter() for _ in range(n)]
+        for t, _s, src, cur, q in self.ledger_in:
+            k = window_of(t, edges)
+            if k is not None:
+                inflow[k][cur] += q
+                inflow_src[k][f"{src}:{cur}"] += q
+        for t, _s, iid, cur, q in self.ledger_out:
+            k = window_of(t, edges)
+            if k is not None:
+                spend[k][cur] += q
+                spend_inv[k][f"{iid}:{cur}"] += q
+        balance = []
+        for k, (_gid, d) in enumerate(edges):
+            b = Counter()
+            for t, _s, _src, cur, q in self.ledger_in:
+                if t <= d + NEG_EPS:
+                    b[cur] += q
+            for t, _s, _i, cur, q in self.ledger_out:
+                if t <= d + NEG_EPS:
+                    b[cur] -= q
+            balance.append(b)
+        return {
+            "goals": goals,
+            "inflow": inflow, "inflow_by_source": inflow_src, "spend": spend, "spend_by_investment": spend_inv,
+            "balance_at_deadline": balance,
+            "investments": {i: dict(t) for i, t in self.inv_track.items()},
+            "claims": dict(self.claimed),
+            "first_clear": dict(self.first_clear),
+            "contents": self.content_stats,
+            "play": self.play, "sessions": self.session, "attempts": self.attempt_no,
+            "finished": self.finished,
+            "choice_reasons": dict(self.choice_reasons),
+        }
+
+
+def _max_time(ts):
+    if any(t is None for t in ts):
+        return None
+    return max(ts)
+
+
+def stage_edges(pack):
+    """누적 플레이 분 기한을 가진 목표의 구간 경계 [(목표, 기한)], 기한 순."""
+    gs = [(gid, g["deadline"]["value"]) for gid, g in pack["goals"].items() if g["deadline"]["unit"] == "play_minutes"]
+    return sorted(gs, key=lambda x: x[1])
+
+
+def window_of(t, edges):
+    """시각 t가 속한 단계 구간 번호. 구간 k = (앞 기한, 기한 k]. 첫 구간은 0분을 포함한다. 마지막 기한 뒤는 None."""
+    for k, (_g, d) in enumerate(edges):
+        if t <= d + NEG_EPS:
+            return k
+    return None
+
+
+def replay(pack, log, plan, claims=True, cohort=None):
+    """같은 활동 기록(콘텐츠·성공·회차)을 보상안 plan으로 다시 지급한다. 투자는 하지 않는다(지급표 비교용)."""
+    cohort = cohort or next(iter(pack["cohorts"]))
+    s = variant_settings(pack, plan=plan, timing="hold", claims=claims)
+    sim = GrowthSim(pack, cohort, s, record=True)
+    for content, success, session in log:
+        sim.attempt(content, success=success, session=session)
+    return sim
+
+
+__all__ = ["GrowthSim", "EntryRejected", "replay", "stage_edges", "window_of", "check", "cond_key"]

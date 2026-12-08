@@ -17,6 +17,10 @@ from .meta import build_metadata
 from .report import format_acquisition, format_batch, format_experiment, format_single
 from .stats import run_batch
 from .theory import run_acquisition
+from .growth import GrowthSim
+from .growth_batch import build_growth_metadata, run_linked, run_replay
+from .growth_report import format_linked, format_replay, format_run
+from .pack import TIMINGS, load_pack, variant_settings
 
 
 def positive_int(text):
@@ -148,6 +152,51 @@ def cmd_validate(args, argv):
         print(f"OK {k}")
 
 
+def _pack(args):
+    return load_pack(args.pack, args.overlay, args.set)
+
+
+def _save_growth(args, argv, command, pack, res, seeds):
+    if args.json:
+        meta = build_growth_metadata(command, argv, pack, args.pack, args.overlay, args.set, seeds)
+        _write_json(args.json, {"metadata": meta, **res})
+        print(f"\nJSON 저장: {args.json}")
+
+
+def cmd_growth_validate(args, argv):
+    pack = _pack(args)
+    pm = pack["pack"]
+    print(f"OK {pm['id']} {pm['version']} ({pm['schema']}): 콘텐츠 {len(pack['contents'])}, 보상 규칙 "
+          f"{len(pack['reward_rules'])}, 수령 {len(pack.get('claims', {}))}, 투자 {len(pack['investments'])}, "
+          f"목표 {len(pack['goals'])}")
+
+
+def cmd_growth_run(args, argv):
+    pack = _pack(args)
+    s = variant_settings(pack, args.plan, args.priority, args.timing, None if args.claims is None else args.claims == "on")
+    seed = args.seed if args.seed is not None else pack["experiments"]["linked"]["seeds"][0]
+    sim = GrowthSim(pack, args.cohort, s, seed=seed, run_index=args.run_index, record=True).run()
+    print(format_run(sim))
+    if args.json:
+        res = {"settings": s, "cohort": args.cohort, "run_index": args.run_index, "events": sim.events,
+               "goals": {g: sim.goal_result(g) for g in pack["goals"]}}
+        _save_growth(args, argv, "growth run", pack, res, [seed])
+
+
+def cmd_growth_replay(args, argv):
+    pack = _pack(args)
+    res = run_replay(pack, args.runs, args.seeds, args.cohorts, args.workers)
+    print(format_replay(res, pack))
+    _save_growth(args, argv, "growth replay", pack, res, res["seeds"])
+
+
+def cmd_growth_batch(args, argv):
+    pack = _pack(args)
+    res = run_linked(pack, args.runs, args.seeds, args.cohorts, args.workers, args.inflow, args.priority, args.timing)
+    print(format_linked(res, pack))
+    _save_growth(args, argv, "growth batch", pack, res, res["seeds"])
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="growthsim", description="성장·보상 밸런스 시뮬레이터 (가상 수치)")
     p.add_argument("--config", help="설정 JSON 경로 (기본: config/default.json)")
@@ -212,6 +261,43 @@ def build_parser():
     v = sub.add_parser("validate", help="모든 시나리오 설정 검증 (--set 포함)")
     sets(v)
     v.set_defaults(func=cmd_validate)
+
+    g = sub.add_parser("growth", help="성장 팩: 성장 목표 달성률, 보상안 지급표 재생, 교차 실험")
+    gsub = g.add_subparsers(dest="growth_cmd", required=True)
+
+    def gcommon(sp, seeds=True):
+        sp.add_argument("--pack", help="팩 JSON (기본 packs/frontier_v1.json)")
+        sp.add_argument("--overlay", action="append", metavar="FILE", help="팩 위에 병합할 JSON (콘텐츠 추가 등)")
+        sp.add_argument("--set", action="append", metavar="PATH=JSON", help="팩 값 덮어쓰기")
+        sp.add_argument("--json", metavar="FILE")
+        if seeds:
+            sp.add_argument("--runs", type=positive_int, help="안·코호트·시드별 인원")
+            sp.add_argument("--seeds", type=int, nargs="+")
+            sp.add_argument("--cohorts", nargs="+")
+            sp.add_argument("--workers", type=positive_int, default=1)
+
+    gv = gsub.add_parser("validate", help="팩 검증")
+    gcommon(gv, seeds=False)
+    gv.set_defaults(func=cmd_growth_validate)
+    gr = gsub.add_parser("run", help="한 명의 진행 로그와 목표 판정")
+    gcommon(gr, seeds=False)
+    gr.add_argument("--cohort", default="novice_25")
+    gr.add_argument("--plan")
+    gr.add_argument("--priority")
+    gr.add_argument("--timing", choices=TIMINGS)
+    gr.add_argument("--claims", choices=("on", "off"))
+    gr.add_argument("--seed", type=int)
+    gr.add_argument("--run-index", type=int, default=0)
+    gr.set_defaults(func=cmd_growth_run)
+    gp = gsub.add_parser("replay", help="같은 활동 기록에 보상안 A/B/C를 재생해 지급표만 비교")
+    gcommon(gp)
+    gp.set_defaults(func=cmd_growth_replay)
+    gb = gsub.add_parser("batch", help="연결 모드 교차 실험: 유입 × 투자 우선 × 투자 시점 × 코호트 × 시드")
+    gcommon(gb)
+    gb.add_argument("--inflow", nargs="+", help="유입안 키 (기본: 팩의 전체)")
+    gb.add_argument("--priority", nargs="+")
+    gb.add_argument("--timing", nargs="+", choices=TIMINGS)
+    gb.set_defaults(func=cmd_growth_batch)
     return p
 
 
