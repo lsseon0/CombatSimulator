@@ -71,6 +71,18 @@ class WebTest(unittest.TestCase):
         self.assertEqual(doc["web"]["purpose"]["kind"], "representative")
         self.assertNotIn("snapshot", json.dumps(doc["metadata"]))
 
+    def test_style_studies_show_provenance_and_validate(self):
+        for sid in ("vdf", "mmo"):
+            code, s = self.req("GET", f"/api/studies/{sid}")
+            self.assertEqual(code, 200, sid)
+            self.assertEqual(s["pack"]["pack"]["schema"], "growth-pack/2")
+            self.assertTrue(s["pack_info"]["provenance"]["official_rules"])
+            code, v = self.req("POST", "/api/validate", {"study": sid, "pack": s["pack"]})
+            self.assertEqual(code, 200, sid)
+            self.assertEqual(v["errors"], [], sid)
+        code, _ = self.req("GET", "/api/styles")
+        self.assertIn(code, (200, 404))
+
     # ---------------------------------------------------------------- 검증
     def test_validate_missing_supplier_located(self):
         p = self.pack("t1")

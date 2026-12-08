@@ -87,8 +87,12 @@ def format_compare(out):
                 cens = stt["censored"] if stt else "-"
                 L.append(_pad(_lab(out, k), W) + _pad(out["cohort_labels"][co], 12) + cells + f"{reasons or '-'} / {cens}")
         L.append("")
-        L.append("[기존 목표 영향: T3 등 신규 성장 미도입(참조) 대비 %p]")
-        for k in out["keys"]:
+        v2 = any("records" in r for r in rows.values())
+        if v2 and "@reference" not in out["keys"]:
+            L += _records_lines(out, mode, rows, W)
+        else:
+            L.append("[기존 목표 영향: T3 등 신규 성장 미도입(참조) 대비 %p]")
+        for k in out["keys"] if not (v2 and "@reference" not in out["keys"]) else []:
             if k == "@reference":
                 continue
             cells = []
@@ -231,3 +235,28 @@ def format_compare(out):
                     miss.setdefault(m["why"], set()).add(m["rule"])
                 L.append("      못 한 검사: " + "; ".join(f"{w} → {', '.join(sorted(rs))}" for w, rs in miss.items()))
     return "\n".join(L)
+
+
+def _records_lines(out, mode, rows, W):
+    """growth-pack/2: 목표별 첫 해금·첫 투자 가능·실제 투자 P50(기한 안 도달자), 장착, 확률 강화, 주기 상한."""
+    L = ["[목표 단계 기록 P50 분: 첫 해금 / 첫 투자 가능 / 실제 투자 / 달성 (기한 안, 도달 비율)]"]
+    f = lambda t: "-" if t["p50"] is None else f"{t['p50']:.0f}"
+    for k in out["keys"]:
+        for co in out["cohorts"]:
+            a = rows[f"{k}|{co}"]
+            cells = []
+            for g in out["goals"]:
+                t = a["goals"][g]["times"]
+                cells.append(f"{g} {f(t['unlock'])}/{f(t['investable'])}/{f(t['invested'])}/{f(t['achieved'])}")
+            L.append("  " + _pad(_lab(out, k), W) + _pad(out["cohort_labels"][co], 12) + "  ".join(cells))
+    L.append("")
+    L.append("[확률 강화(시도 평균·실패율) · 주기 상한으로 못 받은 성공 수(평균) · 장비 첫 장착 P50]")
+    for k in out["keys"]:
+        for co in out["cohorts"]:
+            rec = rows[f"{k}|{co}"].get("records", {})
+            enh = ", ".join(f"{i} {e['attempts_mean']:.2f}회/{e['fail_rate'] * 100:.0f}%" for i, e in rec.get("enhance", {}).items())
+            cap = ", ".join(f"{r} {v:.1f}" for r, v in rec.get("capped_mean", {}).items())
+            eq = ", ".join(f"{g} {e['p50']:.0f}" for g, e in rec.get("equips", {}).items() if e["p50"] is not None)
+            L.append("  " + _pad(_lab(out, k), W) + _pad(out["cohort_labels"][co], 12)
+                     + f"강화 {enh or '-'} | 상한 {cap or '-'} | 장착 {eq or '-'}")
+    return L

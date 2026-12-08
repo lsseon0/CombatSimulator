@@ -84,9 +84,10 @@ async function viewResults(rid) {
         ${acc.complete === false ? '<div class="warn" id="r-incomplete"><b>요구한 검사를 모두 실행하지 않았습니다.</b> 누락된 모드·코호트가 있어 합격을 표시하지 않습니다. 후보를 눌러 「못 한 검사」를 확인하세요.</div>' : ''}
         <div class="small muted">판정 배지는 엔진이 허용 기준의 모든 요구 모드·코호트로 낸 결과를 그대로 보여 줍니다. 아래 코호트·목표·모드 필터로 다시 판정하지 않습니다.</div></div>` : '<div class="muted">허용 기준 없음</div>'}
     </div>
+    ${packCard(w.pack)}
     <div class="row">
       <label class="f">코호트<select id="r-co">${doc.cohorts.map((c) => `<option value="${c}" ${c === R.cohort ? 'selected' : ''}>${esc(doc.cohort_labels[c])}</option>`).join('')}</select></label>
-      <label class="f">성장 목표<select id="r-goal">${doc.goals.map((g) => `<option value="${g}" ${g === R.goal ? 'selected' : ''}>${g} ${esc(doc.goal_labels[g])}</option>`).join('')}</select></label>
+      <label class="f">성장 목표<select id="r-goal">${doc.goals.map((g) => `<option value="${g}" ${g === R.goal ? 'selected' : ''}>${g} ${esc(doc.goal_labels[g])}${(w.goal_defs || {})[g] && w.goal_defs[g].compare_key ? ' ⇄' : ''}</option>`).join('')}</select></label>
       <label class="f">활동 모드<select id="r-view">
         ${doc.modes.length > 1 ? `<option value="both" ${R.view === 'both' ? 'selected' : ''}>나란히: 동일 활동 유지 | 경로 선택 허용</option>` : ''}
         ${doc.modes.map((m) => `<option value="${m}" ${R.view === m ? 'selected' : ''}>${MODE_LABEL[m]}</option>`).join('')}</select></label>
@@ -162,12 +163,15 @@ function detailPanel() {
         <div>기한 내 성장 달성률</div><div><b>${pct(ga.achievement_rate)}</b> (달성 <b data-k="achieved">${ga.achieved.toLocaleString()}</b>명 / 분모 <b data-k="population">${ga.population.toLocaleString()}</b>명)</div>
         <div>기한</div><div>${ga.deadline.unit === 'play_minutes' ? `누적 ${ga.deadline.value}분` : `${ga.deadline.value}회차`}까지(경계 포함)</div>
         <div>투자 가능률</div><div data-k="investable_rate">${pct(ga.investable_rate)} (${ga.investable.toLocaleString()}명)</div>
+        <div>목표 정의</div><div class="small">${esc(targetText(ga.target))} · 필수 투자 ${ga.required_investments.map(esc).join(' AND ')}</div>
+        <div>단계 기록(기한 안 P50)</div><div data-k="stages" class="small">${['unlock', 'investable', 'invested', 'achieved'].map((k) => `${STAGE_LABEL[k]} ${num(ga.times[k].p50, 0)}분 <span class="muted">(${pct(ga.times[k].rate, 0)})</span>`).join(' → ')}</div>
         <div>달성자 달성 시각</div><div data-k="p50p90">P50 ${num(t.p50, 0)}분 / P90 ${num(t.p90, 0)}분 (n=${t.n})</div>
         <div>미달 사유</div><div>${fails.length ? fails.map(([s, n]) => `${STATUS_LABEL[s]} ${n.toLocaleString()}명`).join(' · ') : '없음'}
           ${Object.keys(ga.first_incomplete || {}).length ? `<div class="small muted">첫 미완료 투자: ${Object.entries(ga.first_incomplete).map(([i, n]) => `${esc(i)} ${n}명`).join(', ')}</div>` : ''}
-          ${Object.keys(ga.prereq_blocked_by || {}).length ? `<div class="small muted">선행 미해금 원인: ${Object.entries(ga.prereq_blocked_by).map(([i, n]) => `${esc(i)} ${n}명`).join(', ')}</div>` : ''}</div>
+          ${Object.keys(ga.prereq_blocked_by || {}).length ? `<div class="small" data-k="blocked">해금이 막힌 이유(기한 시점 미충족 조건): ${Object.entries(ga.prereq_blocked_by).map(([i, n]) => `<b>${esc(i)}</b> ${n}명`).join(', ')}</div>` : ''}</div>
         <div>관측 중단</div><div>${(st.censored || 0).toLocaleString()}명${Object.keys(ga.censored_by_reason || {}).length ? ' (' + Object.entries(ga.censored_by_reason).map(([r, n]) => `${STATUS_LABEL[r] || esc(r)} ${n}`).join(', ') + ')' : ''} <span class="small muted">미달과 따로 셉니다</span></div>
         <div class="small">보조 정보</div><div class="small muted">보스 첫 성공 비율(이 목표 기한까지, 판정에 쓰지 않음): ${boss.map((b) => `${esc(b.name)} ${pct(b['by_' + g])}`).join(' · ') || '-'}</div>
+        ${a.records ? recordsRows(a.records) : ''}
       </div></div>`;
   }).join('');
   const acc = d.acceptance && d.acceptance.candidates[k];
@@ -261,6 +265,7 @@ async function viewDesign(sid, draftId) {
       ${D.draftId ? '<button id="d-del">초안 삭제</button>' : ''}
       <button id="d-reset">기준안으로 되돌리기</button></div>
     <div class="small muted">왼쪽은 기준안(${esc(sp.baseline)} ${esc(sp.baseline_label || '')}, 수정 불가), 오른쪽은 후보안입니다. 기준 팩 파일은 바뀌지 않고, 후보는 기준안 대비 변경분(초안)으로 저장됩니다. 입력할 때마다 엔진이 검증합니다.</div>
+    ${packCard(sp.pack_info)}
     <div id="d-val"></div>
     <div class="tabs">${[['design', '성장 설계'], ['policy', '지급 정책표']].map(([k, l]) => `<button data-dtab="${k}" class="${(D.tab || 'design') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div id="d-body"></div>`;
@@ -292,11 +297,21 @@ function inp(path, v, type = 'number', extra = '') {
   return `<input type="${type}" data-path="${esc(path)}" value="${esc(v ?? '')}" class="${changed ? 'chg' : ''}" ${type === 'number' ? 'min="0" step="1"' : ''} ${extra}>`;
 }
 const costText = (cost) => Object.entries(cost || {}).map(([c, n]) => `${esc(c)} ${n}`).join(', ') || '-';
-const effText = (p, effs) => (effs || []).map((e) => `${esc(p.stats[e.stat]?.name || e.stat)}(${esc(p.stats[e.stat]?.lines?.[e.line] || e.line)}) +${e.value}`).join(', ') || '-';
+const effText = (p, effs) => (effs || []).map((e) => `${esc(p.stats[e.stat]?.name || e.stat)}(${esc(p.stats[e.stat]?.lines?.[e.line] || e.line)}) +${e.value}${e.gear ? ` @${esc(p.gear?.[e.gear]?.name || e.gear)}` : ''}`).join(', ') || '-';
 const grantText = (r, cur) => ('sequence' in r ? `${r.sequence.map((g) => g[cur] || 0).join('·')}, 이후 ${(r.then || {})[cur] || 0}` : (r.grant || {})[cur]);
-function condText(p, cs) {
-  return (cs || []).map((c) => (c.type === 'cleared' ? `${p.contents[c.content]?.name || c.content} 클리어` : c.type === 'invested' ? `${p.investments[c.investment]?.name || c.investment} 완료` : c.type === 'item' ? `${p.items[c.item]?.name || c.item}` : `${p.currencies[c.currency]?.name || c.currency} ${c.type === 'earned' ? '누적' : '보유'} ${c.min}`)).join(', ');
+function condOne(p, c) {
+  switch (c.type) {
+    case 'cleared': return `${p.contents[c.content]?.name || c.content} 클리어`;
+    case 'invested': return `${p.investments[c.investment]?.name || c.investment} 완료`;
+    case 'item': return `${p.items?.[c.item]?.name || c.item}`;
+    case 'level': return `${p.levels?.name || '레벨'} ${c.min}`;
+    case 'any': return `(${c.of.map((x) => condOne(p, x)).join(' 또는 ')})`;
+    case 'gear': return `장비 ${p.gear?.[c.gear]?.name || c.gear} 보유`;
+    case 'item_level': return `${p.slots?.[c.slot]?.name || c.slot} 아이템 레벨 ${c.min}`;
+    default: return `${p.currencies[c.currency]?.name || c.currency} ${c.type === 'earned' ? '누적' : '보유'} ${c.min}`;
+  }
 }
+function condText(p, cs) { return (cs || []).map((c) => condOne(p, c)).join(' AND '); }
 
 function renderDesignBody() {
   const el = $('#d-body');
@@ -325,7 +340,7 @@ function renderDesignBody() {
   <h2>투자(비용·효과)</h2>
   <table id="inv-table"><thead><tr><th>투자</th><th>선행</th><th>기준안 비용</th><th>후보안 비용</th><th>기준안 효과</th><th>후보안 효과</th></tr></thead><tbody>
   ${invIds.map((id) => { const bx = b.investments[id], cx = c.investments[id]; if (!cx) return `<tr class="deleted"><td>${esc(id)}</td><td colspan="5">삭제됨</td></tr>`;
-    return `<tr class="${!bx ? 'newrow' : ''}" data-inv="${esc(id)}"><td>${esc(id)}<div class="small muted">${esc(cx.name)} · ${cx.scope === 'account' ? '계정' : '캐릭터'}</div></td>
+    return `<tr class="${!bx ? 'newrow' : ''}" data-inv="${esc(id)}"><td>${esc(id)}<div class="small muted">${esc(cx.name)} · ${cx.scope === 'account' ? '계정' : '캐릭터'}${cx.makes_gear ? ` · 장비 ${esc(cx.makes_gear)} 생성` : ''}${cx.consumes_gear ? ` · ${esc(cx.consumes_gear)} 소모` : ''}${cx.chance ? ` · 확률 ${pct(cx.chance.rate, 0)}(옵션)` : ''}</div></td>
     <td class="small">${condText(c, cx.requires) || '-'}</td>
     <td class="small">${bx ? costText(bx.cost) : '-'}</td>
     <td><div class="costs">${Object.entries(cx.cost || {}).map(([cu, n]) => `<span class="cur">${esc(cu)}</span>${inp(`investments.${id}.cost.${cu}`, n)}<button class="link" title="이 비용 빼기" data-act="del-cost" data-id="${esc(id)}" data-cur="${esc(cu)}">×</button>`).join('')}
@@ -371,13 +386,14 @@ function renderDesignBody() {
   <table><thead><tr><th>수령 ID</th><th>조건</th><th>기준안</th><th>후보안</th><th></th></tr></thead><tbody>
   ${claimIds.map((id) => { const bx = (b.claims || {})[id], cx = (c.claims || {})[id];
     if (!cx) return `<tr class="deleted"><td>${esc(id)}</td><td>${condText(b, bx.requires)}</td><td colspan="2">삭제됨</td><td><button class="link" data-act="restore-claim" data-id="${esc(id)}">되살리기</button></td></tr>`;
-    return `<tr><td>${esc(id)}<div class="small muted">${esc(cx.name || '')}</div></td><td class="small">${condText(c, cx.requires)}</td><td class="small">${bx ? costText(bx.grant) : '-'}</td>
-    <td><div class="costs">${Object.entries(cx.grant).map(([cu, n]) => `<span class="cur">${esc(cu)}</span>${inp(`claims.${id}.grant.${cu}`, n)}`).join('')}</div></td><td><button class="link" data-act="del-claim" data-id="${esc(id)}">삭제</button></td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">없음</td></tr>'}
+    return `<tr><td>${esc(id)}<div class="small muted">${esc(cx.name || '')} · ${esc(cx.limit || 'account_once')}${cx.option ? ` · 옵션 ${esc(cx.option)}` : ''}</div></td><td class="small">${condText(c, cx.requires)}</td><td class="small">${bx ? costText(bx.grant) : '-'}</td>
+    <td><div class="costs">${Object.entries(cx.grant || {}).map(([cu, n]) => `<span class="cur">${esc(cu)}</span>${inp(`claims.${id}.grant.${cu}`, n)}`).join('')}${(cx.gear || []).length ? `<span class="small">장비: ${cx.gear.map((g) => esc(c.gear?.[g]?.name || g)).join(', ')}</span>` : ''}${(cx.choose || []).length ? `<span class="small">택1: ${cx.choose.map((g) => costText(g)).join(' / ')}</span>` : ''}</div></td><td><button class="link" data-act="del-claim" data-id="${esc(id)}">삭제</button></td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">없음</td></tr>'}
   </tbody></table>
 
+  ${c.policies.defaults.options ? `<h2>옵션(팩 기본값)</h2><div class="card row">${Object.entries(c.policies.defaults.options).map(([k, v]) => `<label><input type="checkbox" data-opt="${esc(k)}" ${v ? 'checked' : ''}> ${esc(OPTION_LABEL[k] || k)}</label>`).join(' ')}<span class="small muted">켜고 끈 상태가 후보 초안에 저장됩니다(엔진이 같은 활동 재생·경로 선택 허용 모두에 적용).</span></div>` : ''}
   <h2>성장 목표(비교 동안 고정)</h2>
   <table><thead><tr><th>목표</th><th>필수 투자</th><th>목표 수치</th><th>기한</th></tr></thead><tbody>
-  ${Object.entries(c.goals).map(([g, x]) => `<tr><td>${g} ${esc(x.name)}</td><td>${x.required_investments.map(esc).join(', ')}</td><td>${esc(x.target.stat)}(${(x.target.lines || []).map(esc).join(', ')}) ≥ ${x.target.min}</td><td>${x.deadline.unit === 'play_minutes' ? `누적 ${x.deadline.value}분` : `${x.deadline.value}회차`}</td></tr>`).join('')}
+  ${Object.entries(c.goals).map(([g, x]) => `<tr><td>${g} ${esc(x.name)}</td><td>${x.required_investments.map(esc).join(', ')}</td><td>${esc(targetText(x.target))}${x.compare_key ? ` <span class="tag">스타일 공통 ${esc(x.compare_key)}</span>` : ''}</td><td>${x.deadline.unit === 'play_minutes' ? `누적 ${x.deadline.value}분` : `${x.deadline.value}회차`}</td></tr>`).join('')}
   </tbody></table>`;
   bindDesign(el);
   showValidation();
@@ -391,6 +407,7 @@ function bindDesign(el) {
     i.classList.toggle('chg', JSON.stringify(getPath(D.base, i.dataset.path)) !== JSON.stringify(v));
     validateSoon();
   }));
+  $$('input[data-opt]', el).forEach((i) => (i.onchange = () => { c.policies.defaults.options[i.dataset.opt] = i.checked; validateSoon(); }));
   $$('input[data-plan]', el).forEach((i) => (i.onchange = () => {
     const id = i.dataset.plan; const all = Object.keys(D.base.reward_plans);
     const sel = $$(`input[data-plan="${CSS.escape(id)}"]`, el).filter((x) => x.checked).map((x) => x.value);
@@ -496,7 +513,13 @@ async function viewNew(sid) {
   }
   const p = sp.pack;
   const drafts = await api('GET', `/api/drafts?study=${sid}`);
-  const def = sid === 't3' ? { inv: 't3_mastery', cc: 'rift_shard', rule: 'R/snow_chase/rift_shard', gc: 'rift_shard', cv: '3,4,5', gv: '1,2' } : { inv: 't1_mastery', cc: 'emblem', rule: 'R/outpost_captain/emblem_A', gc: 'emblem', cv: '3,4', gv: '1' };
+  const DEFS = {
+    t3: { inv: 't3_mastery', cc: 'rift_shard', rule: 'R/snow_chase/rift_shard', gc: 'rift_shard', cv: '3,4,5', gv: '1,2' },
+    t1: { inv: 't1_mastery', cc: 'emblem', rule: 'R/outpost_captain/emblem_A', gc: 'emblem', cv: '3,4', gv: '1' },
+    vdf: { inv: 't1_mastery', cc: 'emblem', rule: 'R/region_boss/repeat', gc: 'emblem', cv: '3,4', gv: '1,2' },
+    mmo: { inv: 'promote_sword', cc: 'mat_rare', rule: 'R/raid_1/repeat', gc: 'mat_rare', cv: '4,6', gv: '1,2' },
+  };
+  const def = DEFS[sid] || DEFS.t1;
   const invOpts = (sel) => Object.entries(p.investments).map(([i, x]) => `<option value="${i}" ${i === sel ? 'selected' : ''}>${esc(i)} ${esc(x.name)}</option>`).join('');
   const ruleOpts = (sel) => Object.entries(p.reward_rules).filter(([, r]) => !('sequence' in r)).map(([i]) => `<option value="${esc(i)}" ${i === sel ? 'selected' : ''}>${esc(i)}</option>`).join('');
   const acc = st.acceptance;
@@ -657,6 +680,55 @@ function runDetail(d) {
     ${Object.entries(d.labels).map(([k, l]) => `<tr><td>${esc(k)}${k === d.baseline ? '<span class="tag">기준</span>' : ''}</td><td>${esc(l)}</td><td class="small">${esc(patchText((d.changes || {})[k] || {})) || '<span class="muted">변경 없음</span>'}</td><td>${d.verdicts ? verdictBadge(d.verdicts[k]) : ''}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
+// ============================================================ 팩 출처·기록·스타일 비교
+const STAGE_LABEL = { unlock: '첫 해금', investable: '첫 투자 가능', invested: '실제 투자', achieved: '달성' };
+const OPTION_LABEL = { limits: '일일·주간 제한', chance: '확률 강화', pity: '실패 보정', core_boost: '코어 부스트', weekly_choice: '주간 선택 수령' };
+const BASIS_LABEL = { official_rule: '공식 확인 구조', requested_spec: '요청 사양(가상 수치)', virtual: '가상' };
+function targetText(t) {
+  if (!t) return '-';
+  if (t.type === 'gear_tier') return `${t.slot} 장착 장비 단계 ≥ ${t.min}`;
+  return `${t.stat}(${(t.lines || []).join(', ')}) ≥ ${t.min}`;
+}
+function packCard(pk) {
+  if (!pk || !pk.provenance) return '';
+  const pv = pk.provenance;
+  const opts = Object.entries(pk.options || {});
+  return `<details class="card" id="pack-card"><summary><b>팩 ${esc(pk.id)} ${esc(pk.version)}</b> <span class="small muted">${esc(pk.title || '')}</span> — 공식 확인 규칙과 가상 수치</summary>
+    <div class="warn small">${esc(pk.data_notice || '')}</div>
+    <div class="grid2"><div><b>공식 자료로 확인한 구조 규칙(수치 아님)</b><ul class="small">${(pv.official_rules || []).map((r) => `<li>${esc(r.rule)} <span class="muted">— ${esc(r.source)}</span></li>`).join('')}</ul></div>
+    <div><b>요청 사양 구조·가상 수치</b><ul class="small">${(pv.requested_structure || []).map((x) => `<li>${esc(x)}</li>`).join('') || '<li>비용·보상·시간·성공률·레벨 곡선·기한: 가상</li>'}</ul>
+    <b>미지원</b><ul class="small">${(pv.unsupported || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></div>
+    ${opts.length ? `<div class="small">기본 옵션: ${opts.map(([k, v]) => `${esc(OPTION_LABEL[k] || k)} ${v ? '켬' : '끔'}`).join(' · ')}</div>` : ''}
+    ${Object.keys(pk.characters || {}).length ? `<div class="small">캐릭터: ${Object.values(pk.characters).map(esc).join(', ')} (첫 캐릭터 기준으로 목표 판정)</div>` : ''}</details>`;
+}
+function recordsRows(rec) {
+  const eq = Object.entries(rec.equips || {}).filter(([, x]) => x.n).map(([g, x]) => `${esc(g)} ${num(x.p50, 0)}분(${pct(x.rate_ever, 0)})`).join(', ');
+  const enh = Object.entries(rec.enhance || {}).map(([i, e]) => `${esc(i)} 평균 ${num(e.attempts_mean, 2)}회·실패 ${pct(e.fail_rate, 0)}`).join(', ');
+  const cap = Object.entries(rec.capped_mean || {}).map(([r, v]) => `${esc(r)} ${num(v, 2)}`).join(', ');
+  const lv = Object.entries(rec.levels || {}).map(([l, x]) => `${l}: ${num(x.p50, 0)}분`).join(' · ');
+  return `<div class="small">장착·강화 기록</div><div class="small muted" data-k="records">첫 장착 P50: ${eq || '-'}<br>확률 강화: ${enh || '-'}<br>주기 상한으로 못 받은 성공(평균): ${cap || '-'}<br>레벨 도달 P50: ${lv || '-'}</div>`;
+}
+async function viewStyles() {
+  let res;
+  try { res = await api('GET', '/api/styles'); } catch (e) { app().innerHTML = `<div class="errbox">${esc(e.message)}</div>`; return; }
+  const modeSel = R.smode || 'linked';
+  const rows = res.rows.filter((r) => r.mode === modeSel);
+  const t = (r) => ['unlock', 'investable', 'invested', 'achieved'].map((k) => num(r.times_p50[k], 0)).join(' / ');
+  const bar = (v) => `<div class="bar"><div class="fill" style="width:${v * 100}%"></div></div>`;
+  app().innerHTML = `<div class="row"><h1>두 스타일 비교</h1>
+    <label class="f">활동 모드<select id="s-mode">${res.modes.map((m) => `<option value="${m}" ${m === modeSel ? 'selected' : ''}>${MODE_LABEL[m]}</option>`).join('')}</select></label></div>
+    <div class="card"><b>A</b> ${esc(res.a.title)} <span class="muted small">(${esc(res.a.label)})</span><br><b>B</b> ${esc(res.b.title)} <span class="muted small">(${esc(res.b.label)})</span>
+      <div class="small muted">${esc(res.notice)} 셀마다 ${res.runs_per_seed}명 × 시드 ${res.seeds.length}개. 정의(목표 수치·기한·범위·모집단)가 같은 목표만 직접 비교합니다. 필수 투자는 스타일마다 다릅니다.</div></div>
+    <table id="styles-table"><thead><tr><th>공통 목표</th><th>코호트</th><th>A 달성률</th><th>B 달성률</th><th class="num">B−A</th><th>A P50: 해금/투자 가능/투자/달성</th><th>B P50</th></tr></thead><tbody>
+    ${rows.map((r) => `<tr><td>${esc(r.compare_key)}<div class="small muted">A ${esc(r.a.goal)} ${esc(r.a.name)} · B ${esc(r.b.goal)}</div></td><td>${esc(res.cohort_labels[r.cohort])}</td>
+      <td class="barcell"><div class="barlabel"><b>${pct(r.a.achievement_rate)}</b><span class="small muted">${r.a.achieved}/${r.a.population}</span></div>${bar(r.a.achievement_rate)}<div class="small muted">필수: ${r.a.required_investments.map(esc).join(' AND ')}</div></td>
+      <td class="barcell"><div class="barlabel"><b>${pct(r.b.achievement_rate)}</b><span class="small muted">${r.b.achieved}/${r.b.population}</span></div>${bar(r.b.achievement_rate)}<div class="small muted">필수: ${r.b.required_investments.map(esc).join(' AND ')}</div></td>
+      <td class="num">${(r.diff_b_minus_a * 100).toFixed(1)}%p</td><td class="small">${t(r.a)}</td><td class="small">${t(r.b)}</td></tr>`).join('')}</tbody></table>
+    <h2>직접 비교하지 않는 목표</h2><ul class="small">${res.excluded.map((e) => `<li>${e.style === 'a' ? 'A' : 'B'} ${esc(e.goal)}: ${esc(e.reason)}</li>`).join('')}</ul>
+    <div class="small muted">재화 장부는 스타일마다 재화가 달라 각 스타일 결과(결과 비교 → 재화 장부)에서 따로 봅니다.</div>`;
+  $('#s-mode').onchange = (e) => { R.smode = e.target.value; viewStyles(); };
+}
+
 // ============================================================ 라우팅
 async function route() {
   const [, page = 'results', a, b] = (location.hash || '#/results').split('/');
@@ -667,6 +739,7 @@ async function route() {
     else if (page === 'design') await viewDesign(a, b);
     else if (page === 'new') await viewNew(a);
     else if (page === 'runs') await viewRuns(a);
+    else if (page === 'styles') await viewStyles();
     else location.hash = '#/results';
   } catch (e) {
     app().innerHTML = `<div class="errbox"><b>${esc(e.message)}</b></div>`;

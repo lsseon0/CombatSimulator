@@ -35,7 +35,21 @@ STUDIES = {
            "label": "T3 숙련: 균열 파편 비용 × 설원 추격 지급량"},
     "t1": {"spec": "packs/compare/t1_emblem_cost.json", "example": "results/compare_t1.json",
            "label": "T1 숙련: 휘장 비용"},
+    "vdf": {"spec": "packs/compare/vdf_solo_options.json", "example": "results/styles_vdf.json",
+            "label": "디파잉 페이트 기본 팩(vdf_solo): 기본·제한·동료 전환"},
+    "mmo": {"spec": "packs/compare/vindictus_mmo_options.json", "example": "results/styles_mmo.json",
+            "label": "마영전 비교 팩(vindictus_mmo): 확정·주간 상한·확률 옵션"},
 }
+STYLES_RESULT = "results/styles_compare.json"          # 두 스타일 직접 비교(서버 고정 경로)
+
+
+def pack_info(pack):
+    """팩 출처 표시: 공식 확인 구조 규칙과 가상 수치를 나눠 보인다."""
+    meta = pack["pack"]
+    return {"id": meta["id"], "version": meta["version"], "schema": meta["schema"], "title": meta.get("title"),
+            "data_notice": meta.get("data_notice"), "provenance": pack.get("provenance"),
+            "options": pack["policies"]["defaults"].get("options"),
+            "characters": {c: d["name"] for c, d in (pack.get("characters") or {}).items()}}
 ID_RE = re.compile(r"^[a-f0-9]{12}$")                 # 서버가 만든 초안·실행 ID
 KEY_RE = re.compile(r"^[A-Za-z0-9_]{1,24}$")          # 후보 키
 MAX_BODY = 4_000_000
@@ -120,7 +134,8 @@ class Studies:
                 "settings": spec["settings"],
                 "acceptance": {k: v for k, v in (spec.get("acceptance") or {}).items() if k != "_path"} or None,
                 "reference_label": (spec.get("reference") or {}).get("label"),
-                "example": STUDIES[sid]["example"] if (ROOT / STUDIES[sid]["example"]).exists() else None}
+                "example": STUDIES[sid]["example"] if (ROOT / STUDIES[sid]["example"]).exists() else None,
+                "pack_info": pack_info(bp)}
 
 
 # ------------------------------------------------------------------ 저장소
@@ -310,7 +325,10 @@ class App:
         out["metadata"] = meta
         n = doc["runs_per_seed"] * len(doc["seeds"])
         req = {"runs": doc["runs_per_seed"], "seeds": doc["seeds"], "cohorts": doc["cohorts"], "modes": doc["modes"]}
-        out["web"] = {**info, "purpose": _purpose(req, self.studies.summary(info["study"])), "samples_per_cell": n}
+        out["web"] = {**info, "purpose": _purpose(req, self.studies.summary(info["study"])), "samples_per_cell": n,
+                      "pack": pack_info(doc["metadata"]["packs"][doc["baseline"]]["snapshot"]),
+                      "goal_defs": {g: {k: d.get(k) for k in ("target", "required_investments", "compare_key", "basis")}
+                                    for g, d in doc["metadata"]["packs"][doc["baseline"]]["snapshot"]["goals"].items()}}
         return out
 
     def result_policy(self, rid, cand):
@@ -569,6 +587,11 @@ def make_handler(app: App):
                     if m:
                         st = app.studies.get(m.group(1))
                         return self._json({**app.studies.summary(m.group(1)), "pack": st["baseline_pack"]})
+                    if path == "/api/styles":
+                        f = ROOT / STYLES_RESULT
+                        if not f.exists():
+                            raise ApiError(404, "두 스타일 비교 결과가 없습니다(results/styles_compare.json)")
+                        return self._json(_read_json(f))
                     if path == "/api/results":
                         return self._json(app.list_results())
                     m = re.fullmatch(r"/api/results/((?:example|run):\w+)", path)

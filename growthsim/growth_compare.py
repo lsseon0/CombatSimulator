@@ -195,14 +195,16 @@ def run_compare(spec, runs=None, seeds=None, cohorts=None, workers=1, modes=None
     seeds = seeds or spec.get("seeds", [20261208])
     cohorts = cohorts or spec.get("cohorts") or list(bp["cohorts"])
     modes = modes or spec.get("modes", list(MODES))
-    horizon = max(g["deadline"]["value"] for _l, p in packs.values() for g in p["goals"].values()
-                  if g["deadline"]["unit"] == "play_minutes")
+    horizon = max([g["deadline"]["value"] for _l, p in packs.values() for g in p["goals"].values()
+                   if g["deadline"]["unit"] == "play_minutes"]
+                  + [p["observation"]["min_minutes"] for _l, p in packs.values() if p["observation"].get("min_minutes")])
     for co in cohorts:
         for cur in carry_for(spec, co, carryover):
             if not any(cur in p["currencies"] for _l, p in packs.values()):
                 raise PackError(f"이월 잔고: 어느 후보에도 정의되지 않은 재화 {cur}")
     st = spec["settings"]
-    settings = {k: variant_settings(p, st.get("plan"), st.get("priority"), st.get("timing"), st.get("claims"))
+    settings = {k: variant_settings(p, st.get("plan"), st.get("priority"), st.get("timing"), st.get("claims"),
+                                    st.get("options"))
                 for k, (_l, p) in packs.items()}
     step = max(1, min(250, runs))
     # 1) 연결 실행(기준은 활동 기록 보관)

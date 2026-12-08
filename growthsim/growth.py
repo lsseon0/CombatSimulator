@@ -8,7 +8,7 @@ from __future__ import annotations
 import random
 from collections import Counter
 
-from .pack import PackError, check, check_all, cond_key, describe, unmet, variant_settings
+from .pack import PackError, check, check_all, cond_key, describe, level_of, level_need, options_of, unmet, variant_settings
 
 NEG_EPS = 1e-12
 
@@ -38,6 +38,16 @@ class _HypoView:
     def invested(self, iid):
         return self.sim.invested(iid)
 
+    def level(self):
+        lv = self.sim.pack.get("levels")
+        return level_of(self.sim.pack, self.earned(lv["currency"])) if lv else 1
+
+    def has_gear(self, g):
+        return self.sim.has_gear(g)
+
+    def item_level(self, slot):
+        return self.sim.item_level(slot)
+
 
 class GrowthSim:
     def __init__(self, pack, cohort, settings=None, seed=0, run_index=0, record=False, carryover=None,
@@ -56,13 +66,40 @@ class GrowthSim:
         self.timing = self.settings["timing"]
         self.auto_claims = self.settings["claims"]
         self.rng = random.Random(f"{seed}|{run_index}|combat")
+        self.v2 = pack["pack"].get("schema") == "growth-pack/2"
+        self.options = options_of(pack, self.settings) if self.v2 else set()
+        on = lambda x: "option" not in x or x["option"] in self.options
+        # 확률 강화는 전투와 다른 난수열을 쓴다(고정 활동 재생에서도 전투 기록이 흔들리지 않게).
+        self.rng_enh = random.Random(f"{seed}|{run_index}|enhance")
         self.contents = pack["contents"]
         self.order = list(self.contents)
         self.rules = {rid: r for rid, r in pack["reward_rules"].items()
-                      if "plans" not in r or self.plan in r["plans"]}
+                      if ("plans" not in r or self.plan in r["plans"]) and on(r)}
         self.rules_by_content = {c: [(rid, r) for rid, r in self.rules.items() if r["content"] == c]
                                  for c in self.contents}
-        self.claims = pack.get("claims", {})
+        self.claims = {cid: c for cid, c in pack.get("claims", {}).items() if on(c)}
+        # 캐릭터: 첫 캐릭터가 주 캐릭터(목표 판정 대상). 계정 범위 상태는 공유, 캐릭터 범위는 캐릭터별.
+        self.char_defs = pack.get("characters") or {"main": {"name": "주 캐릭터"}}
+        self.main = next(iter(self.char_defs))
+        self.active = self.main
+        self.char = {c: {"done": {}, "lines": Counter(), "gear": {}, "bonus": Counter(), "equipped": {}}
+                     for c in self.char_defs}
+        self.acc_done = {}
+        self.acc_lines = Counter()
+        self.gear_defs = pack.get("gear", {})
+        self.schedule = {}
+        for e in pack["policies"].get("character_schedule", []):
+            self.schedule[e["session"]] = e["character"]
+        self.limit_n = Counter()               # (범위 키, 규칙 ID, 주기 번호) -> 지급 횟수
+        self.capped = Counter()                # 규칙 ID -> 상한으로 지급하지 않은 성공 수
+        self.claim_keys = set()                # 캐릭터·주기 수령 키
+        self.claim_n = Counter()
+        self.equip_track = {}                  # 장비 -> 주 캐릭터 첫 장착 시각
+        self.gear_track = {}                   # 장비 -> 주 캐릭터 첫 획득 시각
+        self.level_times = {}                  # 레벨 -> 도달 시각
+        self.enh = {}                          # 투자 ID -> {"attempts", "fails"}(주 캐릭터)
+        self.enh_fails = Counter()             # (캐릭터, 투자 ID) -> 현재 연속 실패(실패 보정)
+        self.switches = 0
         self.invs = pack["investments"]
         self.goals = pack["goals"]
         self.goal_of = {}
@@ -88,8 +125,8 @@ class GrowthSim:
         self.count_after = Counter()          # success_count_after 규칙 카운터
         self.rule_once = set()
         self.claimed = {}                     # 수령 ID -> 시각
-        self.done = {}                        # 투자 ID -> 시각 (계정·주 캐릭터 단일 배치)
-        self.lines = Counter()                # (stat, line, scope) -> 값
+        self.done = {}                        # 투자 ID -> 시각 (조작 캐릭터 보기: 계정 + 그 캐릭터)
+        self.lines = Counter()                # (stat, line, scope) -> 값 (조작 캐릭터 보기)
         # 시간
         self.play = 0.0
         self.session = 0
@@ -110,6 +147,7 @@ class GrowthSim:
         self.last_choice = None
         self._pending_event = None
         self.finished = None
+        self._sync()
         self._settle()
 
     # ------------------------------------------------------------ 조건 보기
@@ -128,6 +166,114 @@ class GrowthSim:
     def invested(self, iid):
         return iid in self.done
 
+    def level(self):
+        lv = self.pack.get("levels")
+        return level_of(self.pack, self.earned_total[lv["currency"]]) if lv else 1
+
+    def has_gear(self, g):
+        return g in self.char[self.active]["gear"]
+
+    def item_level(self, slot):
+        g = self.char[self.active]["equipped"].get(slot)
+        return self.gear_defs[g]["ilvl"] if g else 0
+
+    # ------------------------------------------------------------ 캐릭터
+    def _sync(self):
+        """조작 캐릭터 보기(done·lines)를 계정 상태 + 그 캐릭터 상태로 다시 만든다."""
+        ch = self.char[self.active]
+        self.done = {**self.acc_done, **ch["done"]}
+        lines = Counter()
+        for src in (self.acc_lines, ch["lines"]):
+            for k, val in src.items():
+                lines[k] += val
+        self.lines = lines
+
+    def switch_character(self, cid):
+        """조작 캐릭터 전환. 계정 상태(여정·공용·설계도·재화·클리어)는 그대로, 캐릭터 상태는 각자 유지된다."""
+        if cid not in self.char:
+            raise PackError(f"정의되지 않은 캐릭터: {cid}")
+        if cid == self.active:
+            return
+        self.active = cid
+        self.switches += 1
+        self._sync()
+        if self.record:
+            self.events.append({"type": "switch", "minutes_at": self.play, "session": self.session, "character": cid})
+
+    def on_main(self):
+        return self.active == self.main
+
+    def _tracked(self, iid):
+        """주 캐릭터 기준 기록 대상인지(계정 범위는 언제나)."""
+        return self.invs[iid]["scope"] == "account" or self.on_main()
+
+    # ------------------------------------------------------------ 장비
+    def gear_power(self, g, ch=None):
+        ch = ch or self.char[self.active]
+        base = sum(e["value"] for e in self.gear_defs[g].get("effects", []))
+        return base + sum(val for (gg, _s, _l), val in ch["bonus"].items() if gg == g)
+
+    def _give_gear(self, g, source):
+        ch = self.char[self.active]
+        if g in ch["gear"]:
+            return False
+        ch["gear"][g] = self.play
+        if self.on_main() and g not in self.gear_track:
+            self.gear_track[g] = self.play
+        if self._pending_event is not None:
+            self._pending_event.setdefault("gear", []).append({"gear": g, "source": source})
+        self._equip_update()
+        return True
+
+    def _take_gear(self, g):
+        ch = self.char[self.active]
+        ch["gear"].pop(g, None)
+        for k in [k for k in ch["bonus"] if k[0] == g]:
+            del ch["bonus"][k]
+        slot = self.gear_defs[g]["slot"]
+        if ch["equipped"].get(slot) == g:
+            del ch["equipped"][slot]
+        self._equip_update()
+
+    def _equip_update(self):
+        """부위마다 가장 센 장비를 장착한다(교체: 효과를 더하지 않는다). 같으면 아이템 레벨, 그다음 현재 장비."""
+        ch = self.char[self.active]
+        by_slot = {}
+        for g in ch["gear"]:
+            by_slot.setdefault(self.gear_defs[g]["slot"], []).append(g)
+        for slot, gs in by_slot.items():
+            cur = ch["equipped"].get(slot)
+            best = max(gs, key=lambda g: (self.gear_power(g, ch), self.gear_defs[g]["ilvl"], g == cur))
+            if best != cur:
+                ch["equipped"][slot] = best
+                if self.on_main() and best not in self.equip_track:
+                    self.equip_track[best] = self.play
+                if self._pending_event is not None:
+                    self._pending_event.setdefault("equips", []).append({"slot": slot, "gear": best, "from": cur})
+                elif self.record:
+                    self.events.append({"type": "equip", "minutes_at": self.play, "session": self.session,
+                                        "character": self.active, "slot": slot, "gear": best, "from": cur})
+
+    # ------------------------------------------------------------ 주기 제한
+    def period(self, kind):
+        cal = self.pack["calendar"]
+        day = max(0, self.session - 1) // cal["sessions_per_day"]
+        return day if kind == "day" else day // cal["days_per_week"]
+
+    def scope_key(self, scope):
+        if scope == "share_group":
+            return "group:" + (self.char_defs[self.active].get("share_group") or self.active)
+        return "account"
+
+    def _limit_key(self, rid, lim):
+        return (self.scope_key(lim.get("scope", "account")), rid, lim["period"], self.period(lim["period"]))
+
+    def _capped(self, rid, r):
+        lim = r.get("limit")
+        if not lim or "limits" not in self.options:
+            return False
+        return self.limit_n[self._limit_key(rid, lim)] >= lim["count"]
+
     def now(self):
         return (self.play, self.session)
 
@@ -140,6 +286,15 @@ class GrowthSim:
             if scope == "account" and sc != "account":
                 continue
             tot += v
+        if scope == "character" and self.gear_defs:
+            ch = self.char[self.active]
+            for g in ch["equipped"].values():
+                for e in self.gear_defs[g].get("effects", []):
+                    if e["stat"] == stat and (lines is None or e["line"] in lines):
+                        tot += e["value"]
+                for (gg, s, ln), v in ch["bonus"].items():
+                    if gg == g and s == stat and (lines is None or ln in lines):
+                        tot += v
         return tot
 
     def success_rate(self, content):
@@ -170,6 +325,9 @@ class GrowthSim:
     def start_session(self):
         self.session += 1
         self.session_used = 0.0
+        if self.session in self.schedule:
+            self.switch_character(self.schedule[self.session])
+            self._settle()
 
     # ------------------------------------------------------------ 시도
     def attempt(self, content, success=None, session=None):
@@ -260,6 +418,8 @@ class GrowthSim:
     def _grant(self, source, grant, items=(), kind="rewards"):
         t, s = self.now()
         out = {}
+        lv = self.pack.get("levels")
+        before = self.level() if lv else None
         for cur, n in grant.items():
             if n <= 0:
                 continue
@@ -267,6 +427,11 @@ class GrowthSim:
             self.earned_total[cur] += n
             self.ledger_in.append((t, s, source, cur, n))
             out[cur] = n
+        if lv:
+            for L in range(before + 1, self.level() + 1):
+                self.level_times[L] = t
+                if self._pending_event is not None:
+                    self._pending_event.setdefault("levels", []).append(L)
         for it in items:
             if it not in self.items:
                 self.items[it] = t
@@ -277,7 +442,9 @@ class GrowthSim:
         return out
 
     def _rule_grant(self, rid, r, n_after):
-        """규칙이 이번 성공(누적 n_after번째)에 줄 보상. 상태는 바꾸지 않는다."""
+        """규칙이 이번 성공(누적 n_after번째)에 줄 보상. 상태는 바꾸지 않는다. 주기 상한에 닿았으면 None."""
+        if self._capped(rid, r):
+            return None
         when = r["when"]
         if when == "first_success":
             return (r.get("grant", {}), r.get("items", [])) if n_after == 1 else None
@@ -310,11 +477,21 @@ class GrowthSim:
                     self.rule_once.add(rid)
                     self._grant(rid, r.get("grant", {}), r.get("items", []))
                 continue
+            if self._capped(rid, r) and self._rule_grant_uncapped(rid, r, n) is not None:
+                self.capped[rid] += 1
+                continue
             got = self._rule_grant(rid, r, n)
             if got is not None:
+                if r.get("limit") and "limits" in self.options:
+                    self.limit_n[self._limit_key(rid, r["limit"])] += 1
                 self._grant(rid, *got)
         if n == 1:
             self.first_clear[content] = self.play
+
+    def _rule_grant_uncapped(self, rid, r, n):
+        lim, r2 = r.get("limit"), dict(r)
+        r2.pop("limit", None)
+        return self._rule_grant(rid, r2, n) if lim else None
 
     # ------------------------------------------------------------ 같은 시각 정리
     def _settle(self):
@@ -341,18 +518,49 @@ class GrowthSim:
         # 5) 목표 판정
         self._check_goals()
 
+    def _claim_key(self, cid):
+        """수령 한도 키. account_once는 None(claimed로 판정)."""
+        c = self.claims[cid]
+        lim = c.get("limit", "account_once")
+        if lim == "character_once":
+            return (cid, "char", self.active)
+        if lim == "period":
+            return (cid, self.scope_key(c.get("scope", "account")), c["period"], self.period(c["period"]))
+        return None
+
+    def claim_open(self, cid):
+        k = self._claim_key(cid)
+        return (cid not in self.claimed) if k is None else (k not in self.claim_keys)
+
     def claimable(self, cid):
         c = self.claims[cid]
-        return cid not in self.claimed and check_all(c.get("requires", []), self)
+        return self.claim_open(cid) and check_all(c.get("requires", []), self)
+
+    def _choose_grant(self, c):
+        """선택 수령: 지금 부족한 재화를 가장 많이 메우는 묶음(같으면 앞의 것)."""
+        need = self.needs()[0]
+        return max(c["choose"], key=lambda g: (sum(min(g.get(cu, 0), n) for cu, n in need.items()),
+                                               -c["choose"].index(g)))
 
     def claim(self, cid):
-        """일회 수령. 이미 받았거나 조건이 안 되면 False(중복 지급 없음)."""
+        """수령. 한도(계정 1회·캐릭터 1회·주기)를 이미 썼거나 조건이 안 되면 False(중복 지급 없음)."""
         if cid not in self.claims:
             raise PackError(f"정의되지 않은 수령: {cid}")
         if not self.claimable(cid):
             return False
-        self.claimed[cid] = self.play
-        self._grant(cid, self.claims[cid].get("grant", {}), kind="claims")
+        c = self.claims[cid]
+        k = self._claim_key(cid)
+        if k is not None:
+            self.claim_keys.add(k)
+        self.claim_n[cid] += 1
+        self.claimed.setdefault(cid, self.play)
+        grant = dict(c.get("grant", {}))
+        if "choose" in c:
+            for cu, n in self._choose_grant(c).items():
+                grant[cu] = grant.get(cu, 0) + n
+        self._grant(cid, grant, kind="claims")
+        for g in c.get("gear", []):
+            self._give_gear(g, cid)
         return True
 
     # ------------------------------------------------------------ 투자
@@ -366,6 +574,8 @@ class GrowthSim:
         return iid not in self.done and self.prereq_met(iid) and self.affordable(iid)
 
     def _note(self, iid):
+        if not self._tracked(iid):
+            return
         tr = self.inv_track[iid]
         t = self.now()
         cm = self.cond_met[iid]
@@ -423,24 +633,74 @@ class GrowthSim:
                 continue
             self.bal[c] -= n
             self.ledger_out.append((t, s, iid, c, n))
+        if "chance" in inv and "chance" in self.options and not self._roll(iid, inv):
+            return False
+        ch = self.char[self.active]
         for e in inv.get("effects", []):
-            self.lines[(e["stat"], e["line"], inv["scope"])] += e["value"]
+            if "gear" in e:
+                ch["bonus"][(e["gear"], e["stat"], e["line"])] += e["value"]
+            else:
+                key = (e["stat"], e["line"], inv["scope"])
+                self.lines[key] += e["value"]
+                (self.acc_lines if inv["scope"] == "account" else ch["lines"])[key] += e["value"]
         self.done[iid] = (t, s)
-        self.inv_track[iid]["invested"] = (t, s)
+        (self.acc_done if inv["scope"] == "account" else ch["done"])[iid] = (t, s)
+        if self._tracked(iid):
+            self.inv_track[iid]["invested"] = (t, s)
         if self._pending_event is not None:
             self._pending_event["investments"].append({"id": iid, "cost": dict(inv.get("cost", {}))})
         elif self.record:
             self.events.append({"type": "invest", "minutes_at": t, "session": s, "id": iid})
+        if inv.get("consumes_gear"):
+            self._take_gear(inv["consumes_gear"])
+        if inv.get("makes_gear"):
+            self._give_gear(inv["makes_gear"], iid)
+        elif any("gear" in e for e in inv.get("effects", [])):
+            self._equip_update()
         self._note_all()
+        return True
+
+    def _roll(self, iid, inv):
+        """확률 강화 1회(비용은 이미 냄). 실패 보정(pity)·코어 부스트는 옵션이 켜졌을 때만."""
+        ch_def = inv["chance"]
+        key = (self.active, iid)
+        rate = ch_def["rate"]
+        if "pity" in self.options and ch_def.get("pity_step"):
+            rate += ch_def["pity_step"] * self.enh_fails[key]
+        b = ch_def.get("boost")
+        boosted = False
+        if b and "core_boost" in self.options and self.bal[b["currency"]] >= 1:
+            t, s = self.now()
+            self.bal[b["currency"]] -= 1
+            self.ledger_out.append((t, s, iid, b["currency"], 1))
+            rate += b["bonus"]
+            boosted = True
+        rate = min(1.0, rate)
+        ok = self.rng_enh.random() < rate
+        if self._tracked(iid):
+            e = self.enh.setdefault(iid, {"attempts": 0, "fails": 0, "boosted": 0})
+            e["attempts"] += 1
+            e["fails"] += 0 if ok else 1
+            e["boosted"] += boosted
+        self.enh_fails[key] = 0 if ok else self.enh_fails[key] + 1
+        if self._pending_event is not None:
+            self._pending_event.setdefault("enhance", []).append(
+                {"id": iid, "rate": round(rate, 4), "success": ok, "boosted": boosted})
+        return ok
 
     # ------------------------------------------------------------ 목표
     def goal_value(self, gid):
         tg = self.goals[gid]["target"]
+        if tg.get("type") == "gear_tier":
+            g = self.char[self.active]["equipped"].get(tg["slot"])
+            return self.gear_defs[g]["tier"] if g else 0
         return self.stat(tg["stat"], tg.get("lines"), self.goals[gid]["scope"])
 
     def _check_goals(self):
         t = self.now()
         for gid, g in self.goals.items():
+            if g["scope"] == "character" and not self.on_main():
+                continue                      # 목표는 주 캐릭터 기준
             tr = self.goal_track[gid]
             met = self.goal_value(gid) >= g["target"]["min"]
             if met and tr["target_met"] is None:
@@ -463,7 +723,7 @@ class GrowthSim:
         if self.auto_claims and self.claims:
             view = _HypoView(self, content, grant, items)
             for cid, c in self.claims.items():
-                if cid not in self.claimed and not check_all(c.get("requires", []), self) \
+                if self.claim_open(cid) and not check_all(c.get("requires", []), self) \
                         and check_all(c.get("requires", []), view):
                     grant.update(c.get("grant", {}))
         return grant, items
@@ -487,7 +747,7 @@ class GrowthSim:
         need = {c: n - self.bal[c] for c, n in cost.items() if n - self.bal[c] > 0}
         items, conds = set(), []
         for i in bundle:
-            for c in unmet(self.invs[i].get("requires", []), self):
+            for c in self._primitive(unmet(self.invs[i].get("requires", []), self)):
                 if c["type"] == "invested" and c["investment"] in bundle:
                     continue
                 if c["type"] == "item":
@@ -498,6 +758,24 @@ class GrowthSim:
                 else:
                     conds.append(c)
         return need, items, conds
+
+    def _primitive(self, conds):
+        """선택 정책용으로 조건을 기본형으로 펼친다: 레벨 → 누적 재화, 대체 경로(OR) → 가장 가까운 하위 조건 하나."""
+        out = []
+        for c in conds:
+            t = c["type"]
+            if t == "level":
+                lv = self.pack["levels"]
+                out.append({"type": "earned", "currency": lv["currency"], "min": level_need(self.pack, c["min"])})
+            elif t == "any":
+                subs = [x for x in c["of"] if not check(x, self)]
+                if subs:
+                    # 이미 해금된 콘텐츠로 이어지는 하위 조건을 먼저(가장 가까운 경로), 아니면 첫 하위 조건
+                    near = [x for x in subs if x["type"] == "cleared" and x["content"] in self.unlocked]
+                    out += self._primitive([(near or subs)[0]])
+            else:
+                out.append(c)
+        return out
 
     def _providers(self, what, kind):
         out = []
@@ -526,7 +804,7 @@ class GrowthSim:
             if c in seen:
                 continue
             seen.add(c)
-            for cond in unmet(self.contents[c].get("unlock", []), self):
+            for cond in self._primitive(unmet(self.contents[c].get("unlock", []), self)):
                 if cond["type"] == "cleared":
                     x = cond["content"]
                     if x in self.unlocked:
@@ -598,6 +876,8 @@ class GrowthSim:
     # ------------------------------------------------------------ 실행
     def horizon(self):
         mins = [g["deadline"]["value"] for g in self.goals.values() if g["deadline"]["unit"] == "play_minutes"]
+        if self.pack["observation"].get("min_minutes"):
+            mins.append(self.pack["observation"]["min_minutes"])
         if self.horizon_minutes:
             mins.append(self.horizon_minutes)
         sess = [g["deadline"]["value"] for g in self.goals.values() if g["deadline"]["unit"] == "sessions"]
@@ -742,7 +1022,7 @@ class GrowthSim:
                 spend_inv[k][f"{iid}:{cur}"] += q
         balance = [self.balance_at(d) for _gid, d in edges]
         hm, _hs = self.horizon()
-        return {
+        out = {
             "goals": goals,
             "inflow": inflow, "inflow_by_source": inflow_src, "spend": spend, "spend_by_investment": spend_inv,
             "balance_at_deadline": balance,
@@ -756,6 +1036,19 @@ class GrowthSim:
             "currency": self.currency_totals(hm if hm is not None else self.play),
             "mismatch": Counter(r for _n, _c, r in self.mismatch),
         }
+        if self.v2:
+            # 해금, 설계도·재료 획득, 투자 가능, 실제 투자·장착, 목표 달성을 따로 남긴다(주 캐릭터 기준).
+            first_cur = {}
+            for t, _s, _src, cur, _q in self.ledger_in:
+                first_cur.setdefault(cur, t)
+            out["records"] = {
+                "unlocks": dict(self.unlocked), "items": dict(self.items), "first_currency": first_cur,
+                "gear": dict(self.gear_track), "equips": dict(self.equip_track),
+                "levels": {str(k): v for k, v in self.level_times.items()},
+                "enhance": {k: dict(v) for k, v in self.enh.items()},
+                "capped": dict(self.capped), "claims_n": dict(self.claim_n), "switches": self.switches,
+            }
+        return out
 
 
 def _max_time(ts):

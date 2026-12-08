@@ -261,6 +261,21 @@ def cmd_growth_batch(args, argv):
     _save_growth(args, argv, "growth batch", pack, res, res["seeds"])
 
 
+def cmd_growth_styles(args, argv):
+    from .style_compare import compare_styles, format_styles
+    docs = []
+    for f in (args.a, args.b):
+        try:
+            docs.append(json.loads(Path(f).read_text(encoding="utf-8")))
+        except FileNotFoundError:
+            raise ConfigError(f"결과 파일이 없습니다: {f}") from None
+    res = compare_styles(docs[0], docs[1], args.candidate_a, args.candidate_b)
+    print(format_styles(res))
+    if args.json:
+        _write_json(args.json, {"metadata": {"command": "growth styles", "argv": argv, "inputs": [args.a, args.b]}, **res})
+        print(f"\nJSON 저장: {args.json}")
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="growthsim", description="성장·보상 밸런스 시뮬레이터 (가상 수치)")
     p.add_argument("--config", help="설정 JSON 경로 (기본: config/default.json)")
@@ -383,6 +398,13 @@ def build_parser():
     gc.add_argument("--allow-unsupplied", nargs="+", metavar="CUR")
     gc.add_argument("--json", metavar="FILE")
     gc.set_defaults(func=cmd_growth_compare)
+    gs = gsub.add_parser("styles", help="두 스타일의 growth compare 결과에서 동등하게 정의된 목표만 직접 비교")
+    gs.add_argument("a", help="스타일 A 결과 JSON (예: results/styles_vdf.json)")
+    gs.add_argument("b", help="스타일 B 결과 JSON (예: results/styles_mmo.json)")
+    gs.add_argument("--candidate-a", help="A 후보 키(기본: 기준 후보)")
+    gs.add_argument("--candidate-b", help="B 후보 키(기본: 기준 후보)")
+    gs.add_argument("--json", metavar="FILE")
+    gs.set_defaults(func=cmd_growth_styles)
     gt = gsub.add_parser("table", help="재화별 지급 정책표(Markdown·CSV), 기준 대비 변경값")
     gcommon(gt, seeds=False)
     gt.add_argument("--format", choices=("md", "csv"), default="md")

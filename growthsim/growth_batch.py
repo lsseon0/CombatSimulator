@@ -153,10 +153,46 @@ def aggregate(pack, results, seeds_results=None):
             vals = [r["investments"][iid][k][0] for r in results if r["investments"][iid][k] is not None]
             row[k] = {"rate_ever": len(vals) / n, **_dist(vals)}
         out["investments"][iid] = row
+    if results and "records" in results[0]:
+        out["records"] = aggregate_records(pack, results)
     out["choice_reasons_mean"] = _mean_counter([Counter(r["choice_reasons"]) for r in results], n)
     out["observation"] = {"play": _dist([r["play"] for r in results]), "sessions": _dist([r["sessions"] for r in results]),
                           "unfinished": sum(1 for r in results if not r["finished"])}
     return out
+
+
+def aggregate_records(pack, results):
+    """growth-pack/2 기록: 콘텐츠 해금, 아이템·재화 첫 획득, 장비 획득·장착, 레벨, 확률 강화, 주기 상한, 수령 횟수."""
+    n = len(results)
+
+    def times(key, ids):
+        out = {}
+        for i in ids:
+            vals = [r["records"][key][i] for r in results if i in r["records"][key]]
+            out[i] = {"rate_ever": len(vals) / n if n else 0.0, **_dist(vals)}
+        return out
+    rec = {
+        "unlocks": times("unlocks", pack["contents"]),
+        "items": times("items", pack.get("items", {})),
+        "first_currency": times("first_currency", pack["currencies"]),
+        "gear": times("gear", pack.get("gear", {})),
+        "equips": times("equips", pack.get("gear", {})),
+        "levels": times("levels", sorted({k for r in results for k in r["records"]["levels"]}, key=int)),
+        "capped_mean": _mean_counter([Counter(r["records"]["capped"]) for r in results], n),
+        "claims_n_mean": _mean_counter([Counter(r["records"]["claims_n"]) for r in results], n),
+        "switches_mean": sum(r["records"]["switches"] for r in results) / n if n else 0.0,
+    }
+    enh = {}
+    for iid in pack["investments"]:
+        rows = [r["records"]["enhance"][iid] for r in results if iid in r["records"]["enhance"]]
+        if rows:
+            att = sum(x["attempts"] for x in rows)
+            enh[iid] = {"runs": len(rows), "attempts_mean": att / len(rows),
+                        "fail_rate": sum(x["fails"] for x in rows) / att if att else 0.0,
+                        "boosted_mean": sum(x.get("boosted", 0) for x in rows) / len(rows),
+                        "attempts": _dist([x["attempts"] for x in rows])}
+    rec["enhance"] = enh
+    return rec
 
 
 # ---------------------------------------------------------------- 연결 모드 교차 실험
