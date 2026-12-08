@@ -659,7 +659,8 @@ class GrowthSim:
                                      if not self._within(cm.get(cond_key(c)), d)]
             elif not self._within(it["investable"], d):
                 reason = "material_short"
-                bal = self.balance_at(d["value"]) if d["unit"] == "play_minutes" else self.bal
+                # 그 목표 기한 시점의 잔액으로 계산(분 기한: 그 분까지, 회차 기한: 그 회차 끝까지)
+                bal = self.balance_at(d["value"]) if d["unit"] == "play_minutes" else self.balance_at_session(d["value"])
                 res["short_by"] = {c: n - bal[c] for c, n in self.invs[first].get("cost", {}).items() if bal[c] < n}
             else:
                 reason = "withheld"
@@ -668,6 +669,9 @@ class GrowthSim:
         res["target_met"] = self._within(tr["target_met"], d)
         res["censored"] = not res["achieved"] and not self.observed_until(d)
         res["status"] = "censored" if res["censored"] else reason
+        if res["censored"] and "short_by" in res:
+            # 관측이 기한 전에 끝난 표본: 확정 부족이 아니다. 관측 끝 시점의 잔액 기준 값만 따로 둔다.
+            res["short_by_unconfirmed"] = res.pop("short_by")
         res["reason"] = reason
         res["times"] = {
             "unlock": self.inv_track[req[0]]["prereq_met"],
@@ -686,6 +690,17 @@ class GrowthSim:
                 b[cur] += q
         for tt, _s, _i, cur, q in self.ledger_out:
             if tt <= t + NEG_EPS:
+                b[cur] -= q
+        return b
+
+    def balance_at_session(self, sess):
+        """회차 sess(포함)가 끝난 시점의 잔액."""
+        b = Counter(self.opening)
+        for _t, ss, _src, cur, q in self.ledger_in:
+            if ss <= sess:
+                b[cur] += q
+        for _t, ss, _i, cur, q in self.ledger_out:
+            if ss <= sess:
                 b[cur] -= q
         return b
 

@@ -42,6 +42,10 @@ def format_compare(out):
             if w not in seen:
                 seen.add(w)
                 L.append("검증 경고(허용됨): " + w)
+    acc = out.get("acceptance")
+    if acc:
+        L.append(f"허용 기준 판정 요약: 합격 {', '.join(acc['passed']) or '없음'} · 판정 유보 {', '.join(acc['held']) or '없음'}"
+                 + ("" if acc["complete"] else " · !! 요구한 모드·코호트 일부 미실행(맨 아래 「못 한 검사」 참고)"))
     L.append("")
     L.append("[후보]")
     for k in out["keys"]:
@@ -58,7 +62,10 @@ def format_compare(out):
                      "공급은 고정된 활동의 부산물로만 들어온다(외생 공급).")
         L.append("")
         L.append("[성장 달성률 (기준 대비 %p)] " + " · ".join(f"{g} {out['goal_labels'][g]}" for g in goals))
-        L.append(_pad("후보", W) + _pad("코호트", 12) + "".join(_pad(g, 18) for g in goals) + "마지막 목표 미달: 사유별 / 추적 중단")
+        GW = 30 if any(r["goals"][g]["status"].get("censored", 0) for r in rows.values() for g in r["goals"]) else 18
+        if GW > 18:
+            L.append("관측 중단 표본이 있습니다: 달성률을 「확인된 달성 ~ 관측 중단을 모두 달성으로 칠 때」 범위로 표시합니다.")
+        L.append(_pad("후보", W) + _pad("코호트", 12) + "".join(_pad(g, GW) for g in goals) + "마지막 목표 미달: 사유별 / 추적 중단")
         last = goals[-1]
         for k in out["keys"]:
             for co in out["cohorts"]:
@@ -67,11 +74,13 @@ def format_compare(out):
                 cells = ""
                 for g in goals:
                     if g not in a["goals"]:
-                        cells += _pad("-", 18)
+                        cells += _pad("-", GW)
                         continue
                     dv = d[g]["vs_baseline"]
-                    cells += _pad(f"{_pct(a['goals'][g]['achievement_rate'])}" +
-                                  (f" ({dv * 100:+.1f})" if dv is not None and k != out["baseline"] else ""), 18)
+                    ga = a["goals"][g]
+                    cz = ga["status"].get("censored", 0)
+                    rate = _pct(ga["achievement_rate"]) + (f"~{_pct(ga['achievement_rate'] + cz / ga['population'])}" if cz else "")
+                    cells += _pad(rate + (f" ({dv * 100:+.1f})" if dv is not None and k != out["baseline"] else ""), GW)
                 stt = a["goals"].get(last, {}).get("status")
                 reasons = " ".join(f"{REASON_LABELS[r]} {stt[r]}" for r in ("prereq_locked", "material_short", "withheld",
                                                                             "stat_short") if stt and stt[r]) if stt else "-"
@@ -112,8 +121,9 @@ def format_compare(out):
         for cur in curs:
             L.append("")
             L.append(f"[재화 {cur} {out['currency_names'].get(cur, cur)}] 1인 평균(P10/P50/P90). 기초 = 이월 잔고, 기말 = {out['horizon']}분 시점. "
-                     "부족 = 목표 미달 시 첫 미완료 투자의 비용 대비 기한 시점 잔액이 모자란 인원·양")
-            L.append(_pad("후보", W) + _pad("코호트", 12) + _pad("기초", 7) + _pad("유입", 22) + _pad("지출", 22) + _pad("기말", 22) + "부족 인원(부족량 평균)")
+                     "부족 = 목표마다 그 기한 시점 잔액이 첫 미완료 투자의 비용에 모자란 확정 인원(관측 중단 제외). "
+                     "기한이 다른 부족량은 더하지 않는다. 고유 = 어느 기한에서든 한 번이라도 부족했던 인원")
+            L.append(_pad("후보", W) + _pad("코호트", 12) + _pad("기초", 7) + _pad("유입", 22) + _pad("지출", 22) + _pad("기말", 22) + "고유 부족 인원")
             for k in out["keys"]:
                 for co in out["cohorts"]:
                     cs = rows[f"{k}|{co}"]["currency_stats"].get(cur)
@@ -123,7 +133,24 @@ def format_compare(out):
                     q = lambda x: f"{_n(x['mean'], 2)} ({_n(x['p10'], 0)}/{_n(x['p50'], 0)}/{_n(x['p90'], 0)})"
                     L.append(_pad(_lab(out, k), W) + _pad(out["cohort_labels"][co], 12) + _pad(_n(cs["opening"]["mean"], 1), 7) +
                              _pad(q(cs["inflow"]), 22) + _pad(q(cs["spend"]), 22) + _pad(q(cs["end"]), 22) +
-                             f"{cs['short_count']} ({_n(cs['short_amount']['mean'], 2)})")
+                             f"{cs['short_unique_count']}")
+            L.append("  목표·기한별 확정 부족 인원(부족량 평균, P50/P90) [관측 중단으로 미확정인 인원]:")
+            for k in out["keys"]:
+                for co in out["cohorts"]:
+                    cs = rows[f"{k}|{co}"]["currency_stats"].get(cur)
+                    if cs is None:
+                        continue
+                    cells = []
+                    for gid, b in cs["short_by_goal"].items():
+                        if not b["count"] and not b["censored_unconfirmed"]:
+                            continue
+                        dl = b["deadline"]
+                        a = b["amount"]
+                        cells.append(f"{gid}(≤{dl['value']}{'분' if dl['unit'] == 'play_minutes' else '회차'}) "
+                                     f"{b['count']}명({_n(a['mean'], 2)}, {_n(a['p50'], 0)}/{_n(a['p90'], 0)})"
+                                     + (f" [{b['censored_unconfirmed']}]" if b["censored_unconfirmed"] else ""))
+                    if cells:
+                        L.append("    " + _pad(_lab(out, k), W) + _pad(out["cohort_labels"][co], 12) + "; ".join(cells))
             L.append("  지급처·사용처(코호트 평균, 1인 평균):")
             for k in out["keys"]:
                 src, snk = {}, {}
@@ -162,18 +189,45 @@ def format_compare(out):
             L.append(acc["note"])
         for r in acc["rules"]:
             L.append(f"  - {r['id']}: {r.get('label', '')}" + (f" — {r['why']}" if r.get("why") else ""))
-        passed = [k for k, v in acc["candidates"].items() if v["pass"]]
-        L.append("합격: " + (", ".join(passed) if passed else "없음"))
-        for k, v in acc["candidates"].items():
-            if v["pass"]:
-                L.append(f"  {_lab(out, k)}: 합격")
-                continue
+        L.append(f"실행한 모드: {', '.join(acc['run_modes'])} · 실행한 코호트: {', '.join(out['cohort_labels'][c] for c in acc['run_cohorts'])}")
+        L.append("판정: 합격 = 요구한 모드·코호트·규칙을 모두 평가했고 모두 기준 안 · 탈락 = 하나라도 기준 밖 · "
+                 "판정 유보 = 검사 누락·측정 불가·관측 중단 때문에 가능한 범위가 기준을 가로지름. 검사 0건은 합격이 아님.")
+        if not acc["complete"]:
+            L.append("!! 요구한 검사를 모두 실행하지 않았습니다. 이 실행의 합격 표시는 없으며, 누락 검사는 후보별로 아래에 표시합니다.")
+        L.append("합격: " + (", ".join(acc["passed"]) if acc["passed"] else "없음") +
+                 (" · 판정 유보: " + ", ".join(acc["held"]) if acc["held"] else ""))
+
+        def fmt(f):
+            if f.get("range") is None:
+                return f"{out['cohort_labels'][f['cohort']]} 측정 불가"
+            lo, hi = f["range"]
+            delta = f["metric"].startswith("achievement_delta")
+            pct = f["metric"] in PCT_METRICS
+            one = lambda v: f"{v * 100:+.1f}%p" if delta else (f"{v * 100:.1f}%" if pct else _n(v, 1))
+            txt = one(lo) if abs(hi - lo) < 1e-12 else f"{one(lo)}~{one(hi)}"
+            return f"{out['cohort_labels'][f['cohort']]} {txt}" + (" (가로지름)" if f["state"] == "straddle" else "")
+
+        def group(items):
             by = {}
-            for f in v["fails"]:
-                val = f["value"]
-                pct = f["metric"] in PCT_METRICS
-                s = "-" if val is None else (f"{val * 100:+.1f}%p" if f["metric"].startswith("achievement_delta")
-                                             else f"{val * 100:.1f}%" if pct else _n(val, 1))
-                by.setdefault(f["rule"], []).append(f"{out['cohort_labels'][f['cohort']]} {s}")
-            L.append(f"  {_lab(out, k)}: 탈락 — " + "; ".join(f"{r}({', '.join(xs)})" for r, xs in by.items()))
+            for f in items:
+                by.setdefault(f"{f['rule']}[{f['mode']}]" if len(acc["modes"]) > 1 else f["rule"], []).append(fmt(f))
+            return "; ".join(f"{r}({', '.join(xs)})" for r, xs in by.items())
+
+        for k, v in acc["candidates"].items():
+            head = f"  {_lab(out, k)}: "
+            cnt = f" [검사 {v['evaluated']}/{v['required']}건]"
+            if v["verdict"] == "pass":
+                L.append(head + "합격" + cnt)
+                continue
+            if v["verdict"] == "fail":
+                L.append(head + "탈락" + cnt + " — " + group(v["fails"]))
+            else:
+                L.append(head + "판정 유보" + cnt)
+            if v["holds"]:
+                L.append("      유보 사유: " + group(v["holds"]))
+            if v["missing"]:
+                miss = {}
+                for m in v["missing"]:
+                    miss.setdefault(m["why"], set()).add(m["rule"])
+                L.append("      못 한 검사: " + "; ".join(f"{w} → {', '.join(sorted(rs))}" for w, rs in miss.items()))
     return "\n".join(L)

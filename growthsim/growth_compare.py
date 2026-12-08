@@ -187,6 +187,7 @@ def run_compare(spec, runs=None, seeds=None, cohorts=None, workers=1, modes=None
                 allow_unsupplied=()):
     packs = build_packs(spec, allow_unsupplied)
     warn_fixed, incompatible = check_fixed(spec, packs)
+    check_acceptance_inputs(spec, packs)
     base_key = spec["baseline"]
     bp = packs[base_key][1]
     runs = runs or spec.get("runs", 1000)
@@ -271,7 +272,7 @@ def run_compare(spec, runs=None, seeds=None, cohorts=None, workers=1, modes=None
            "content_names": {c: d["name"] for _l, p in packs.values() for c, d in p["contents"].items()},
            "results": {m: {f"{k}|{co}": v for (k, co), v in rows.items()} for m, rows in results.items()}}
     out["deltas"] = deltas(out)
-    out["acceptance"] = evaluate_acceptance(out, spec.get("acceptance"))
+    out["acceptance"] = evaluate_acceptance(out, spec.get("acceptance"), spec, bp)
     return out, packs
 
 
@@ -290,13 +291,18 @@ def currency_stats(pack, results):
     out = {}
     for cur in pack["currencies"]:
         ct = [r["currency"] for r in results]
-        short = [sum(g.get("short_by", {}).get(cur, 0) for g in r["goals"].values()) for r in results]
-        by_goal = {gid: sum(1 for r in results if cur in r["goals"][gid].get("short_by", {})) for gid in pack["goals"]}
+        # 부족은 목표(=기한)별로 따로 본다. 서로 다른 기한의 부족량을 더하지 않는다.
+        by_goal = {}
+        for gid, g in pack["goals"].items():
+            amt = [r["goals"][gid]["short_by"][cur] for r in results if cur in r["goals"][gid].get("short_by", {})]
+            unconf = sum(1 for r in results if cur in r["goals"][gid].get("short_by_unconfirmed", {}))
+            by_goal[gid] = {"deadline": g["deadline"], "count": len(amt), "rate": len(amt) / n if n else 0.0,
+                            "amount": _q(amt), "censored_unconfirmed": unconf}
+        short_n = sum(1 for r in results if any(cur in r["goals"][gid].get("short_by", {}) for gid in pack["goals"]))
         src, snk = Counter(), Counter()
         for c in ct:
             src.update({k.rsplit(":", 1)[0]: v for k, v in c["sources"].items() if k.endswith(f":{cur}")})
             snk.update({k.rsplit(":", 1)[0]: v for k, v in c["sinks"].items() if k.endswith(f":{cur}")})
-        short_n = sum(1 for x in short if x > 0)
         end_if = {gid: _q([r["currency"]["end"].get(cur, 0) for r in results if r["goals"][gid]["achieved"]])
                   for gid in pack["goals"]}
         out[cur] = {
@@ -304,8 +310,8 @@ def currency_stats(pack, results):
             "inflow": _q([c["inflow"].get(cur, 0) for c in ct]),
             "spend": _q([c["spend"].get(cur, 0) for c in ct]),
             "end": _q([c["end"].get(cur, 0) for c in ct]),
-            "short_count": short_n, "short_rate": short_n / n if n else 0.0,
-            "short_amount": _q([x for x in short if x > 0]),
+            # 한 번이라도(어느 목표 기한에서든) 확정 부족이었던 고유 인원. 부족량은 목표별(short_by_goal)로만 본다.
+            "short_unique_count": short_n, "short_unique_rate": short_n / n if n else 0.0,
             "short_by_goal": by_goal,
             "end_if_achieved": end_if,
             "sources": {k: v / n for k, v in sorted(src.items())},
@@ -365,63 +371,162 @@ def deltas(out):
     return d
 
 
+def _rate_interval(goal_agg):
+    """확인된 달성 비율(하한)과 관측 중단 표본이 모두 달성했다고 볼 때의 비율(상한)."""
+    n = goal_agg["population"]
+    if not n:
+        return None
+    lo = goal_agg["achieved"] / n
+    return lo, lo + goal_agg["status"].get("censored", 0) / n
+
+
 def _metric(out, mode, k, co, rule):
+    """규칙 지표의 가능한 범위 (하한, 상한). 측정할 수 없으면 None.
+
+    관측 중단이 없으면 하한 = 상한. 달성률·달성률 차이는 관측 중단 표본을 불명으로 두고 범위로 낸다.
+    """
     agg = out["results"][mode].get(f"{k}|{co}")
     if agg is None:
         return None
     m = rule["metric"]
     if m == "achievement_rate":
-        return agg["goals"][rule["goal"]]["achievement_rate"]
+        g = agg["goals"].get(rule["goal"])
+        return _rate_interval(g) if g else None
     if m in ("achievement_delta_vs_baseline", "achievement_delta_vs_reference"):
-        vals = [out["deltas"][f"{mode}|{k}|{co}"][g]["vs_" + m.rsplit("_", 1)[1]]
-                for g in rule.get("goals", [rule.get("goal")])]
-        vals = [v for v in vals if v is not None]
-        return min(vals) if vals else None
+        other = out["baseline"] if m.endswith("baseline") else "@reference"
+        oagg = out["results"][mode].get(f"{other}|{co}")
+        if oagg is None:
+            return None
+        los, his = [], []
+        for gid in rule.get("goals", [rule.get("goal")]):
+            if gid not in agg["goals"] or gid not in oagg["goals"]:
+                continue
+            a, b = _rate_interval(agg["goals"][gid]), _rate_interval(oagg["goals"][gid])
+            if a is None or b is None:
+                return None
+            los.append(a[0] - b[1])
+            his.append(a[1] - b[0])
+        return (min(los), min(his)) if los else None
     if m == "goal_gap_p50":
-        return agg["goal_gaps"].get(f"{rule['from']}->{rule['to']}", {}).get("p50")
-    if m == "time_share":
-        return agg["concentration"]["share"].get(rule["content"], 0.0)
-    if m == "top_time_share":
-        return agg["concentration"]["top_share"]
-    cs = agg["currency_stats"].get(rule.get("currency"))
-    if cs is None:
-        return None
-    if m in ("end_balance_p50", "end_balance_p90"):
-        q = m.rsplit("_", 1)[1]
-        src = cs["end_if_achieved"][rule["among_achieved"]] if rule.get("among_achieved") else cs["end"]
-        return src[q]
-    if m == "shortage_rate":
-        return cs["short_rate"]
-    if m == "inflow_mean":
-        return cs["inflow"]["mean"]
-    if m == "mismatch_slots":
-        return agg["mismatch"]["slots_per_run"]
-    return None
+        v = agg["goal_gaps"].get(f"{rule['from']}->{rule['to']}", {}).get("p50")
+    elif m == "time_share":
+        v = agg["concentration"]["share"].get(rule["content"], 0.0)
+    elif m == "top_time_share":
+        v = agg["concentration"]["top_share"]
+    elif m == "mismatch_slots":
+        v = agg["mismatch"]["slots_per_run"]
+    else:
+        cs = agg["currency_stats"].get(rule.get("currency"))
+        if cs is None:
+            return None
+        if m in ("end_balance_p50", "end_balance_p90"):
+            q = m.rsplit("_", 1)[1]
+            src = cs["end_if_achieved"][rule["among_achieved"]] if rule.get("among_achieved") else cs["end"]
+            v = src[q]
+        elif m == "shortage_rate":
+            v = cs["short_by_goal"][rule["goal"]]["rate"] if rule.get("goal") else cs["short_unique_rate"]
+        elif m == "inflow_mean":
+            v = cs["inflow"]["mean"]
+        else:
+            v = None
+    return None if v is None else (v, v)
 
 
-def evaluate_acceptance(out, acc):
-    """허용 기준(설정). 후보별 합격 여부와 탈락 사유. 합격 조합이 없어도 된다."""
+def required_cohorts(spec, pack, rule):
+    """규칙이 요구하는 코호트. all = 명세의 코호트 목록(없으면 팩의 모든 코호트). 실행 인자로 줄여도 요구는 그대로."""
+    c = rule.get("cohorts", "all")
+    return list(spec.get("cohorts") or pack["cohorts"]) if c == "all" else list(c)
+
+
+def acceptance_modes(acc):
+    return acc.get("modes") or [acc.get("mode", "linked")]
+
+
+def check_acceptance_inputs(spec, packs):
+    """허용 기준 자체의 입력 오류(없는 목표·코호트·모드·콘텐츠·재화). 실행 전에 거절한다."""
+    acc = spec.get("acceptance")
+    if not acc:
+        return
+    bp = packs[spec["baseline"]][1]
+    goals = set().union(*(set(p["goals"]) for _l, p in packs.values()))
+    currencies = set().union(*(set(p["currencies"]) for _l, p in packs.values()))
+    contents = set().union(*(set(p["contents"]) for _l, p in packs.values()))
+    for m in acceptance_modes(acc):
+        if m not in MODES:
+            raise PackError(f"허용 기준 modes: 알 수 없는 모드 {m} ({', '.join(MODES)})")
+    if not acc.get("rules"):
+        raise PackError("허용 기준 rules: 규칙이 하나도 없습니다(검사 0건은 합격이 될 수 없음)")
+    for i, r in enumerate(acc["rules"]):
+        path = f"허용 기준 rules[{i}]({r.get('id', '?')})"
+        for co in required_cohorts(spec, bp, r):
+            if co not in bp["cohorts"]:
+                raise PackError(f"{path}.cohorts: 정의되지 않은 코호트 {co}")
+        need = {"achievement_rate": ["goal"], "goal_gap_p50": ["from", "to"], "time_share": ["content"],
+                "end_balance_p50": ["currency"], "end_balance_p90": ["currency"], "inflow_mean": ["currency"],
+                "shortage_rate": ["currency"]}.get(r["metric"], [])
+        for k in need:
+            if k not in r:
+                raise PackError(f"{path}.{k}: 지표 {r['metric']}에 필요합니다")
+        for k in ("goal", "from", "to", "among_achieved"):
+            if k in r and r[k] not in goals:
+                raise PackError(f"{path}.{k}: 정의되지 않은 목표 {r[k]}")
+        for gid in r.get("goals", []):
+            if gid not in goals:
+                raise PackError(f"{path}.goals: 정의되지 않은 목표 {gid}")
+        if "currency" in r and r["currency"] not in currencies:
+            raise PackError(f"{path}.currency: 정의되지 않은 재화 {r['currency']}")
+        if "content" in r and r["content"] not in contents:
+            raise PackError(f"{path}.content: 정의되지 않은 콘텐츠 {r['content']}")
+
+
+def evaluate_acceptance(out, acc, spec=None, pack=None):
+    """허용 기준 판정. 후보마다 verdict = pass / fail / hold.
+
+    - pass: 요구한 모드 × 코호트 × 규칙을 모두 평가했고, 모든 값의 가능한 범위가 기준 안.
+    - fail: 하나라도 범위 전체가 기준 밖(관측 중단 표본을 모두 달성으로 쳐도 미달 등).
+    - hold(판정 유보): 실패는 없지만 검사 누락(모드·코호트 미실행), 측정 불가, 또는 범위가 기준을 가로지름.
+    검사 0건은 언제나 hold. 합격 조합이 없어도 된다.
+    """
     if not acc:
         return None
-    modes = acc.get("modes") or [acc.get("mode", "linked")]
-    res = {"id": acc.get("id"), "note": acc.get("note"), "modes": modes, "rules": acc.get("rules", []), "candidates": {}}
+    spec = spec or out["spec"]
+    modes = acceptance_modes(acc)
+    res = {"id": acc.get("id"), "note": acc.get("note"), "modes": modes, "rules": acc.get("rules", []),
+           "candidates": {}, "run_modes": out["modes"], "run_cohorts": out["cohorts"]}
     for k in out["keys"]:
         if k == "@reference":
             continue
-        fails, checks = [], []
+        fails, holds, missing, checks = [], [], [], []
         for mode in modes:
-            if mode not in out["results"]:
-                continue
             for rule in acc.get("rules", []):
-                cos = out["cohorts"] if rule.get("cohorts", "all") == "all" else [c for c in rule["cohorts"] if c in out["cohorts"]]
-                for co in cos:
-                    v = _metric(out, mode, k, co, rule)
-                    ok = v is not None and ("min" not in rule or v >= rule["min"] - 1e-12) and \
-                        ("max" not in rule or v <= rule["max"] + 1e-12)
-                    item = {"rule": rule["id"], "metric": rule["metric"], "mode": mode, "cohort": co, "value": v, "ok": ok}
+                for co in required_cohorts(spec, pack, rule) if pack else (
+                        out["cohorts"] if rule.get("cohorts", "all") == "all" else rule["cohorts"]):
+                    base = {"rule": rule["id"], "metric": rule["metric"], "mode": mode, "cohort": co}
+                    if mode not in out["results"]:
+                        missing.append({**base, "why": f"모드 {mode} 미실행"})
+                        continue
+                    if co not in out["cohorts"]:
+                        missing.append({**base, "why": f"코호트 {co} 미실행"})
+                        continue
+                    iv = _metric(out, mode, k, co, rule)
+                    item = {**base, "value": None if iv is None else iv[0], "range": iv}
+                    if iv is None:
+                        item["state"] = "unmeasurable"
+                        holds.append(item)
+                    else:
+                        lo, hi = iv
+                        mn, mx = rule.get("min"), rule.get("max")
+                        all_ok = (mn is None or lo >= mn - 1e-12) and (mx is None or hi <= mx + 1e-12)
+                        all_bad = (mn is not None and hi < mn - 1e-12) or (mx is not None and lo > mx + 1e-12)
+                        item["state"] = "ok" if all_ok else ("fail" if all_bad else "straddle")
+                        (fails if all_bad else holds if not all_ok else []).append(item)
+                    item["ok"] = item["state"] == "ok"
                     checks.append(item)
-                    if not ok:
-                        fails.append(item)
-        res["candidates"][k] = {"pass": not fails, "fails": fails, "checks": checks}
-    res["passed"] = [k for k, v in res["candidates"].items() if v["pass"]]
+        verdict = "fail" if fails else ("hold" if (holds or missing or not checks) else "pass")
+        res["candidates"][k] = {"verdict": verdict, "pass": verdict == "pass", "fails": fails, "holds": holds,
+                                "missing": missing, "checks": checks, "evaluated": len(checks),
+                                "required": len(checks) + len(missing)}
+    res["passed"] = [k for k, v in res["candidates"].items() if v["verdict"] == "pass"]
+    res["held"] = [k for k, v in res["candidates"].items() if v["verdict"] == "hold"]
+    res["complete"] = all(not v["missing"] for v in res["candidates"].values())
     return res

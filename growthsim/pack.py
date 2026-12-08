@@ -11,7 +11,7 @@ import math
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from .config import ConfigError, deep_merge, parse_set, path_to_dict
+from .config import ConfigError, parse_set, path_to_dict
 
 PACK_SCHEMA = "growth-pack/1"
 DEFAULT_PACK = Path(__file__).resolve().parent.parent / "packs" / "frontier_v1.json"
@@ -35,6 +35,22 @@ class PackError(ConfigError):
     pass
 
 
+def merge_patch(base, patch):
+    """팩 오버레이·덮어쓰기 병합(JSON Merge Patch). dict는 재귀 병합, null은 그 키를 삭제, 나머지는 교체.
+
+    예: --set 'claims.C/escort_supply=null' 은 일회 수령을 삭제한다.
+    """
+    out = copy.deepcopy(base)
+    for key, value in patch.items():
+        if value is None:
+            out.pop(key, None)
+        elif isinstance(value, dict) and isinstance(out.get(key), dict):
+            out[key] = merge_patch(out[key], value)
+        else:
+            out[key] = copy.deepcopy(value)
+    return out
+
+
 def load_pack(path=None, overlays=(), sets=(), allow_unsupplied=()):
     """팩을 읽고 오버레이·덮어쓰기를 적용한 뒤 검증한다.
 
@@ -48,12 +64,12 @@ def load_pack(path=None, overlays=(), sets=(), allow_unsupplied=()):
         raise PackError(f"팩 파일이 없습니다: {p}") from None
     for ov in overlays or ():
         try:
-            pack = deep_merge(pack, json.loads(Path(ov).read_text(encoding="utf-8"), parse_constant=_reject_constant))
+            pack = merge_patch(pack, json.loads(Path(ov).read_text(encoding="utf-8"), parse_constant=_reject_constant))
         except FileNotFoundError:
             raise PackError(f"오버레이 파일이 없습니다: {ov}") from None
     for expr in sets or ():
         k, v = parse_set(expr)
-        pack = deep_merge(pack, path_to_dict(k, v))
+        pack = merge_patch(pack, path_to_dict(k, v))
     if allow_unsupplied:
         val = pack.setdefault("validation", {})
         lst = list(val.get("allow_unsupplied", []))
@@ -236,6 +252,10 @@ def validate_pack(p):
         for i, pl in enumerate(r.get("plans", [])):
             if pl not in plans:
                 v.err(f"{path}.plans[{i}]", f"정의되지 않은 보상안: {pl}")
+        if r.get("when") != "success_count_after":
+            for k in ("after", "at_count"):
+                if k in r:
+                    v.err(f"{path}.{k}", "when=success_count_after에서만 씁니다(다른 지급 시점에서는 무시되므로 거절)")
         if r.get("when") == "success_count_after":
             conds(r.get("after", []), f"{path}.after")
             if isinstance(r.get("at_count"), bool) or not isinstance(r.get("at_count"), int) or r["at_count"] < 1:
@@ -377,6 +397,10 @@ def reachability(pack, plan, carryover=None):
             return c["item"] in st["items"]
         return c["investment"] in st["invs"]
 
+    def rule_active(r):
+        return r["content"] in st["contents"] and (
+            r["when"] != "success_count_after" or all(sat(x) for x in r.get("after", [])))
+
     changed = True
     while changed:
         changed = False
@@ -385,7 +409,9 @@ def reachability(pack, plan, carryover=None):
                 st["contents"].add(c)
                 changed = True
         for rid, r in rules.items():
-            if r["content"] not in st["contents"]:
+            # 재화와 아이템에 같은 지급 조건을 적용한다: 콘텐츠 도달 + (success_count_after면) after 조건 충족.
+            # 성공 횟수(at_count)는 콘텐츠가 반복 가능(성공률 > 0)하므로 도달 가능하다.
+            if not rule_active(r):
                 continue
             if r["when"] == "success":
                 rep = r.get("then", {}) if "sequence" in r else r.get("grant", {})
@@ -395,10 +421,8 @@ def reachability(pack, plan, carryover=None):
                         st["providers"][cur].append(rid)
                         changed = True
                 once = [g for g in r.get("sequence", [])]
-            elif r["when"] == "first_success" or (r["when"] == "success_count_after" and all(sat(x) for x in r.get("after", []))):
-                once = [r.get("grant", {})]
             else:
-                once = []
+                once = [r.get("grant", {})]
             if once and rid not in st["used"]:
                 st["used"].add(rid)
                 for g in once:
@@ -484,13 +508,31 @@ def supply_check(pack, plans=None, carryover=None):
                 it = cond["item"]
                 if it in st["items"]:
                     return None, set()
-                srcs = [r["content"] for r in pack["reward_rules"].values()
+                srcs = [(rid, r) for rid, r in pack["reward_rules"].items()
                         if it in r.get("items", []) and ("plans" not in r or plan in r["plans"])]
                 if not srcs:
-                    return f"아이템 {it} 지급처 없음", set()
-                why, miss = content_reason(srcs[0], seen)
-                return f"아이템 {it}({srcs[0]}) ← {why}", miss
+                    return f"아이템 {it} 지급처 없음(보상안 {plan}에 이 아이템을 주는 규칙 없음)", set()
+                return item_reason(it, srcs, seen)
             return inv_reason(cond["investment"], seen)
+
+        def item_reason(it, srcs, seen):
+            """아이템을 주는 규칙이 모두 막힌 이유. 첫 규칙 기준으로 지급 규칙·조건을 표시."""
+            parts, miss_all = [], set()
+            for rid, r in srcs:
+                c = r["content"]
+                if c not in st["contents"]:
+                    why, miss = content_reason(c, seen)
+                    parts.append(f"지급 규칙 reward_rules.{rid} ← {why}")
+                    miss_all |= miss
+                    continue
+                for cond in r.get("after", []) if r["when"] == "success_count_after" else []:
+                    why, miss = missing_for_cond(cond, seen)
+                    if why:
+                        parts.append(f"지급 규칙 reward_rules.{rid}({pack['contents'][c]['name']}, "
+                                     f"조건 「{describe(cond, pack)} 이후 {r['at_count']}번째 성공」) 조건 충족 불가: {why}")
+                        miss_all |= miss
+                        break
+            return f"아이템 {it}({pack['items'][it]['name']}) ← " + " / ".join(parts or ["도달 불가"]), miss_all
 
         def content_reason(c, seen):
             if c in seen:

@@ -211,7 +211,7 @@ class TestCompareRun(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.spec = load_spec(SPEC_T3)
-        cls.out, _ = run_compare(cls.spec, runs=40, seeds=[11], cohorts=["novice_25", "expert_50"])
+        cls.out, _ = run_compare(cls.spec, runs=40, seeds=[11])   # 명세의 4코호트 전부(허용 기준 완전 평가)
 
     def test_baseline_fixed_equals_linked(self):
         f = self.out["results"]["fixed_activity"]["c3_s1|novice_25"]
@@ -236,7 +236,10 @@ class TestCompareRun(unittest.TestCase):
 
     def test_acceptance(self):
         acc = self.out["acceptance"]
+        self.assertTrue(acc["complete"])
         self.assertEqual(acc["passed"], ["c4_s1"])
+        self.assertEqual(acc["candidates"]["c4_s1"]["evaluated"], 18)
+        self.assertEqual(acc["candidates"]["c4_s1"]["required"], 18)
         fails = {k: {f["rule"] for f in v["fails"]} for k, v in acc["candidates"].items()}
         self.assertIn("G3_needs_play", fails["c3_s1"])
         self.assertIn("shard_surplus", fails["c3_s2"])
