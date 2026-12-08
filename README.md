@@ -12,7 +12,7 @@
 ```bash
 python3 -m growthsim scenarios                      # 시나리오·프로필 목록
 python3 -m growthsim validate                       # 모든 시나리오 설정 검증
-python3 -m unittest -v                              # 테스트 129개
+python3 -m unittest -v                              # 테스트 150개
 python3 -m growthsim experiment --list              # 비교 실험 프리셋 B·C·D·P 목록
 python3 -m growthsim growth validate                # 성장 팩 검증 (아래 「성장 팩」)
 ```
@@ -319,6 +319,11 @@ python3 -m growthsim growth table --overlay packs/overlays/t3_mastery.json --ove
 - **공급처 없음:** 필수 목표의 투자 체인(선행 투자, 설계도 아이템 포함)에서 쓰는 재화가 선택 보상안으로 도달 가능한 지급처를 갖지 않으면 거절합니다. 예: `[보상안 A,B,C] goals.G3.required_investments[0]: t3_mastery ← 재화 rift_shard(균열 파편) 공급처 없음 (사용처 investments.t3_mastery.cost.rift_shard)`.
 - **유한 공급 총량:** 반복 지급이 없으면 최초·조건부 1회·수령·이월 잔고의 합을 체인 비용과 비교합니다.
 - **목표 수치 도달성:** 도달 가능한 투자로 얻는 최대치가 목표에 못 미치면 거절합니다.
+- **조건부 지급(아이템과 재화 공통):**
+  - 지급 규칙의 아이템(설계도)에도 재화와 같은 지급 조건을 적용합니다. 조건은 콘텐츠 도달, 그리고 `success_count_after`의 이후 조건(`after`)과 성공 횟수(`at_count`)입니다.
+  - 이후 조건을 충족할 수 없으면 목표 ID, 막힌 아이템, 지급 규칙과 조건을 표시하고 거절합니다. 예: `goals.G2.required_investments[0]: t2_craft ← 아이템 bp_t2(T2 설계도) ← 지급 규칙 reward_rules.R/snow_chase/first(설원 추격, 조건 「신뢰 누적 2 이후 1번째 성공」) 조건 충족 불가: 재화 trust(신뢰) 공급 총량 부족(1 < 2)`.
+  - 같은 규칙을 「신뢰 누적 1」로 바꾼 대조 사례는 통과하고, 실제로 설계도가 지급됩니다.
+  - `after`·`at_count`는 `success_count_after`에서만 동작하므로, 다른 지급 시점에 쓰면 무시되는 대신 입력 오류로 거절합니다.
 - **의도적 부족 실험:** 팩의 `validation.allow_unsupplied`([{"currency", "reason"}])나 `--allow-unsupplied CUR`, 또는 `validation.allow_unreachable_goals`로 허용합니다. 허용된 항목은 경고로 바뀌고 `validate`·`run`·`replay`·`batch`·`compare` 출력과 JSON(`validation_warnings`)에 표시됩니다([results/t3_unsupplied_run.txt](results/t3_unsupplied_run.txt), [results/t3_unsupplied_batch.txt](results/t3_unsupplied_batch.txt)).
 
 ### 두 모드: 고정 활동과 연결
@@ -338,7 +343,7 @@ python3 -m growthsim growth table --overlay packs/overlays/t3_mastery.json --ove
 
 초보·25분, 1,000명 × 시드 3개 = 3,000명 (숙련 두 코호트는 연결 모드에서 6후보 모두 G3 99.8~100%). 파편 열은 1인 평균 또는 P50/P90입니다. 다른 재화와 합산하지 않습니다.
 
-| 후보 | G3 고정 활동 | G3 연결 | G2→G3 간격 P50(분) | 설원 추격 시간 비중 | 파편 유입 평균 | G3 달성자 기말 파편 P50/P90 | 파편 부족 인원(평균 부족량) | 판정 |
+| 후보 | G3 고정 활동 | G3 연결 | G2→G3 간격 P50(분) | 설원 추격 시간 비중 | 파편 유입 평균 | G3 달성자 기말 파편 P50/P90 | G3 기한(260분) 파편 확정 부족 인원(평균 부족량) | 판정 |
 |---|---|---|---|---|---|---|---|---|
 | 기준 c3_s1 (3·1) | 98.7% | 98.7% | 0 | 24.1% | 2.99 | 0/0 | 0 | 탈락: G3_needs_play |
 | c3_s2 (3·2) | 98.7% | 98.7% | 0 | 24.1% | 5.97 | 3/3 | 0 | 탈락: G3_needs_play, shard_surplus |
@@ -395,24 +400,82 @@ python3 -m growthsim growth table --overlay packs/overlays/t3_mastery.json --ove
 - 지표: `achievement_rate`, `achievement_delta_vs_baseline`, `achievement_delta_vs_reference`, `time_share`, `top_time_share`, `end_balance_p50`/`p90`, `shortage_rate`, `inflow_mean`, `mismatch_slots`, `goal_gap_p50`.
 - 출력에는 규칙과 이유, 합격 후보, 후보별 탈락 규칙과 해당 코호트 값이 나옵니다.
 
+**판정 규칙.** 후보마다 `verdict`를 셋 중 하나로 냅니다.
+
+| 판정 | 조건 |
+|---|---|
+| 합격 `pass` | 허용 기준이 요구하는 모드(`modes`) × 코호트(규칙의 `cohorts`, `all`은 명세의 코호트 목록) × 규칙을 **모두** 평가했고, 모든 값의 가능한 범위가 기준 안 |
+| 탈락 `fail` | 어떤 검사든 가능한 범위 전체가 기준 밖. 다른 검사가 누락돼도 탈락은 확정 |
+| 판정 유보 `hold` | 탈락은 없지만 다음 중 하나: 모드·코호트 미실행(검사 누락), 측정 불가(예: 둘 다 달성한 표본이 없어 간격을 잴 수 없음), 관측 중단 때문에 범위가 기준을 가로지름. **검사 0건은 언제나 유보** |
+
+- **관측 중단과 달성률:** 달성률은 확인된 달성 비율(하한)부터 관측 중단 표본이 모두 달성했다고 칠 때의 비율(상한)까지의 범위로 평가합니다. 달성률 표에도 관측 중단이 있으면 `하한~상한`으로 표시합니다. 달성률 차이 지표도 두 범위의 차로 계산합니다.
+- **보스 클리어율:** 허용 기준 지표에 없습니다(테스트로 확인).
+- **입력 오류:** 허용 기준이 없는 목표·코호트·모드·콘텐츠·재화를 참조하거나, 지표에 필요한 항목이 빠졌거나, 규칙이 0개면 실행 전에 종료 코드 2로 거절합니다.
+- **누락 표시:** 출력 맨 위에 「허용 기준 판정 요약」을, 맨 아래에 후보별 `[검사 평가/요구 건]`과 「못 한 검사: 모드 linked 미실행 → 규칙 목록」을 표시합니다.
+
+재현 사례(허용 기준은 linked를 요구하는데 fixed_activity·초보·25분만 실행)의 결과는 [results/compare_t3_incomplete.txt](results/compare_t3_incomplete.txt)에 있습니다. 이전에는 여섯 후보 모두 「합격」이었지만, 이제는 「합격: 없음 · 판정 유보: 6후보, 검사 0/18건」입니다.
+
+```bash
+python3 -m growthsim growth compare packs/compare/t3_cost_supply.json --runs 3 --seeds 20261208 --cohorts novice_25 --modes fixed_activity
+```
+
 ### 재화별 장부
 
 후보·코호트마다 재화 하나씩 다음을 출력합니다. 서로 다른 재화는 합산하지 않습니다.
 
 - 기초(이월) 잔고.
 - 유입·지출·기말의 평균과 P10/P50/P90.
-- 부족 인원과 평균 부족량. 부족은 목표 미달 시 첫 미완료 투자의 비용 대비 기한 시점 잔액으로 계산합니다.
+- 목표·기한별 확정 부족 인원과 부족량 분포(평균, P50/P90).
+  - 목표마다 그 기한 시점의 잔액으로 계산합니다. 분 기한은 그 분까지, 회차 기한은 그 회차 끝까지의 잔액입니다. 비교 대상은 첫 미완료 투자의 비용입니다.
+  - 서로 다른 기한의 부족량은 더하지 않습니다.
+  - 관측이 기한 전에 끝난 표본은 확정 부족에서 빼고 「미확정」 인원으로 따로 셉니다.
+  - 전체 요약은 「고유 부족 인원」, 즉 어느 기한에서든 한 번이라도 부족했던 인원입니다.
 - 지급처(규칙·수령 ID)별, 사용처(투자 ID)별 1인 평균.
 
 ### 지급 정책표 (`growth table`)
 
 재화마다 지급 규칙·수령 한 줄씩 출력합니다. 열은 담당 티어·용도(목표의 필수 투자 체인에서 계산), 지급처, 구분(최초 / 반복 / 반복(순서별) / 조건부 1회 / 수령(계정 1회)), 조건(성공 + 해금 + 이후 조건), 회당 수량(순서별은 `2·1·0, 이후 1`), 보상안, 사용처와 비용, 기준 대비 변경입니다.
 
-- **기준 대비 변경:** 신규 지급, 신규 재화, 수량 a→b, 사용처 투자 a→b, 지급 삭제. 기준은 `--base-pack`·`--base-overlay`·`--base-set`으로 지정합니다.
+- **기준 대비 변경:** 같은 지급 규칙·수령 ID끼리 필드별로 `이전→이후`를 표시합니다. 기준은 `--base-pack`·`--base-overlay`·`--base-set`으로 지정합니다.
+  - 필드: 지급처, 구분, 성공 횟수(예: C안 `성공 횟수 2회→4회`), 조건, 수량, 보상안(예: `보상안 A,C→A,B,C`).
+  - 추가·삭제: 신규 지급, 신규 수령, 지급 삭제(이전: …), 수령 삭제(이전: …), 신규 재화·아이템, 사용처 투자 a→b.
+- **아이템 행:** 설계도 같은 아이템도 행으로 나옵니다(회당 수량 `1개(계정 보유)`, 사용처는 그 아이템을 선행 조건으로 쓰는 투자).
+- **삭제 입력:** 팩 오버레이와 `--set`은 JSON Merge Patch로 병합하므로, 값 `null`은 그 키를 삭제합니다. 예: `--set 'claims.C/escort_supply=null'`은 일회 수령을 삭제합니다.
+- **CSV와 Markdown:** 같은 행·같은 열이고, Markdown은 `|`만 이스케이프합니다(테스트로 확인).
 - **지급처 없음:** 지급처가 없는 재화는 「지급처 없음」 행으로 남깁니다.
 - **미지원 열:** 귀속·상한·리셋은 현재 엔진이 모델링하지 않으므로 「미지원」으로 표시합니다.
 
-예시: [results/policy_table_t3_c4_s1.md](results/policy_table_t3_c4_s1.md) (.csv), [results/policy_table_t3_c5_s2_vs_c3_s1.md](results/policy_table_t3_c5_s2_vs_c3_s1.md), [results/policy_table_t1_emblem4.md](results/policy_table_t1_emblem4.md).
+예시: [results/policy_table_t3_c4_s1.md](results/policy_table_t3_c4_s1.md) (.csv), [results/policy_table_t3_c5_s2_vs_c3_s1.md](results/policy_table_t3_c5_s2_vs_c3_s1.md), [results/policy_table_t1_emblem4.md](results/policy_table_t1_emblem4.md), [results/policy_table_c4count_noclaim.md](results/policy_table_c4count_noclaim.md) (.csv, C안 호위 성공 2→4회 + 일회 수령 삭제).
+
+```bash
+python3 -m growthsim growth table --set reward_rules.R/supply_escort/emblem_bonus_C.at_count=4 \
+  --set claims.C/escort_supply=null --base-pack packs/frontier_v1.json --format csv --out results/policy_table_c4count_noclaim.csv
+```
+
+### dc9ac00 대비 변경과 결과 스키마
+
+같은 입력으로 T3 6안, T1 2안, 이월 예시, 정책표를 다시 실행했습니다.
+
+- **수치:** 성장 달성률, 사유별 상태, 재화 장부(기초·유입·지출·기말·지급처·사용처), 집중도, 간격, 불일치 슬롯이 모두 dc9ac00과 같습니다.
+- **판정:** 모든 모드·코호트를 실행한 대표 비교의 판정은 그대로입니다.
+  - T3: 합격 c4_s1, 18/18건 평가.
+  - T1: 합격 휘장 3, 6/6건 평가.
+  - 이월 예시: 합격 c5_s1.
+  - 수치와 판정이 바뀌지 않은 이유: 대표 실행에는 관측 중단이 없고, 기본·T3·T1 팩에는 조건부 아이템이 없습니다. 또 이 실행들에서는 한 표본이 두 기한 이상에서 같은 재화가 부족한 경우가 없어, 기한별 부족 인원이 이전 값과 같습니다.
+- **정책표:** 바뀐 것은 세 가지입니다.
+  - 아이템(설계도) 행이 추가됐습니다.
+  - C안 성공 횟수가 「구분」 열에서 「조건」 열로 옮겨 갔습니다.
+  - 변경 문구가 필드별 `이전→이후`로 바뀌었습니다.
+- **결과 JSON 스키마 변경(`growth compare --json`, 하위 호환 아님):**
+
+| 위치 | 이전(dc9ac00) | 이후 |
+|---|---|---|
+| `results.*.*.currency_stats.<재화>` | `short_count`, `short_rate`, `short_amount`(여러 기한 부족량의 **합**), `short_by_goal`(목표별 인원 수) | `short_unique_count`, `short_unique_rate`(고유 부족 인원), `short_by_goal.<목표>` = `{deadline, count, rate, amount{mean,p10,p50,p90}, censored_unconfirmed}`. `short_amount`는 삭제 |
+| `acceptance.candidates.<후보>` | `pass`, `fails`, `checks` | `verdict`(pass/fail/hold), `pass`(= verdict가 pass), `fails`, `holds`, `missing`, `checks[].range`(하한·상한)·`state`(ok/fail/straddle/unmeasurable), `evaluated`, `required` |
+| `acceptance` | `passed` | `passed`, `held`, `complete`, `run_modes`, `run_cohorts` |
+| 성장 실행 요약 `goals.<목표>` | 관측 중단 표본에도 `short_by` | 관측 중단 표본은 `short_by_unconfirmed`(확정 부족 아님) |
+
+`acceptance.candidates.*.pass`만 읽던 곳은 그대로 동작하지만, 이제 판정 유보도 `false`입니다. 유보와 탈락을 구분하려면 `verdict`를 읽으세요. `shortage_rate` 지표는 `goal`을 주면 그 목표 기한의 확정 부족 비율, 없으면 고유 부족 비율입니다.
 
 ## 구성
 
@@ -438,6 +501,7 @@ python3 -m growthsim growth table --overlay packs/overlays/t3_mastery.json --ove
 | `tests/test_experiments.py` | 콘텐츠 ID 변경, 관측 곡선, 기대효율 정책, 성장 고정, 프리셋 테스트 |
 | `tests/test_growth.py` | 성장 달성률 정의, 같은 시각 처리 순서, 호위 보급, 보상안 재생, 데이터 콘텐츠 추가 |
 | `tests/test_compare.py` | 공급처 누락·해금 순환, 고정 활동 재생, 해금 불일치 슬롯, 이월 잔고·장부, 허용 기준, 정책표, CLI |
+| `tests/test_judgement.py` | dc9ac00 검토 결함 회귀: 검사 누락 시 판정 유보, 관측 중단 범위 판정, 조건부 설계도 도달성, 기한별 부족량, 지급 변경표 |
 | `tools/make_summary_chart.py` | 요약 그림 생성 |
 | `results/` | 아래 대표 실행의 텍스트·JSON 결과 |
 
@@ -488,7 +552,7 @@ python3 -m growthsim growth table --overlay packs/overlays/t3_mastery.json --ove
 
 ## 검증 결과
 
-`python3 -m unittest -v` 기준으로 129개 테스트(인수 조건 24 + 회귀 32 + 실험 21 + 성장 팩 30 + 비용·지급 비교 22)가 모두 통과합니다.
+`python3 -m unittest -v` 기준으로 150개 테스트(인수 조건 24 + 회귀 32 + 실험 21 + 성장 팩 30 + 비용·지급 비교 22 + 판정 결함 회귀 21)가 모두 통과합니다.
 
 | 요구 조건 | 테스트 |
 |---|---|
@@ -527,6 +591,10 @@ python3 -m growthsim growth table --overlay packs/overlays/t3_mastery.json --ove
 | 기준 후보 고정 = 연결, 성공당 2 세 후보는 달성률 같고 기말 파편 3·2·1, 재화별 분위수, 허용 기준 합격 c4_s1·탈락 사유, 참조 대비 차이 | `TestCompareRun` |
 | 정책표의 미지원 열, 신규 지급·신규 재화·수량·사용처 변경, 지급처 없음 행, CSV·Markdown | `TestPolicyTable` |
 | `growth compare`(이월·JSON), `growth table`, `growth validate` 오류·허용 경고 | `TestCli` |
+| 재현: linked 요구·fixed_activity만 실행 → 6후보 판정 유보(검사 0/18건, 누락 사유), 코호트 누락 → 유보(확정 실패는 탈락), CLI·JSON에 합격 없음, 관측 중단 범위가 기준을 가로지르면 유보·범위 밖이면 탈락·범위 안이면 합격, 허용 기준 입력 오류 거절, 보스 지표 없음 | `TestAcceptanceCompleteness` |
+| 재현: T2 설계도를 「신뢰 누적 2 이후 첫 성공」으로 → 목표·아이템·규칙·조건과 함께 거절, 신뢰 1 대조는 통과·지급, 명시적 부족 실험은 경고·실제 선행 미해금, 다른 지급 시점의 after 거절 | `TestConditionalItemReachability` |
+| 재현: 같은 재화가 세 목표에서 1개씩 부족 → 목표별 1개, 고유 인원 1(합계 3 없음), 관측 중단은 미확정, 기한별 잔액, 회차 기한 잔액 | `TestShortageByDeadline` |
+| 재현: C안 성공 2→4회, 일회 수령 삭제·추가·조건 변경, 지급처·보상안·수량·규칙 삭제, 변경 없는 팩은 빈칸, CLI CSV·Markdown 같은 행 | `TestPolicyChanges` |
 
 ## 대표 실행 결과
 
@@ -715,4 +783,8 @@ python3 -m growthsim growth table --overlay packs/overlays/t3_mastery.json --ove
 - 비용·지급 비교의 고정 활동 모드는 기준 기록의 활동을 그대로 쓰므로, 후보가 만들 추가 파밍은 연결 모드에서만 보입니다. 두 모드를 함께 읽어야 합니다.
 - 지급 정책표와 엔진은 귀속(계정/캐릭터 거래 제한)·보유 상한·주기 리셋을 모델링하지 않습니다(표에 「미지원」). 운영 달력도 없습니다.
 - 공급 도달성 검사는 정적 검사입니다. 성공률 0이 아닌 콘텐츠의 반복 지급은 무한 공급으로 보므로, 기한 안에 충분한지는 시뮬레이션 결과(부족 인원)로 판단합니다.
+- 허용 기준의 유보는 정보성 판정이므로 `growth compare`는 유보가 있어도 종료 코드 0입니다. 자동화에서는 JSON의 `verdict`·`complete`를 확인해야 합니다.
+- 관측 중단 범위는 달성률·달성률 차이에만 적용합니다. 간격·잔고·시간 비중은 관측된 값으로 평가합니다(비교 실행은 관측 끝을 마지막 기한까지 잡으므로 대표 실행에는 관측 중단이 없습니다).
+- 비교 명세의 참조(`reference`)는 기준 팩에 참조 오버레이·덮어쓰기만 적용합니다. `base.sets`에 공통 설정(예: 관측)을 넣었다면 참조에도 같은 덮어쓰기를 적어야 활동 호환 검사를 통과합니다.
+- 공급 도달성 검사는 정적 검사입니다. 이후 조건이 「언젠가」 충족되는지만 보고, 기한 안에 충족되는지는 시뮬레이션의 선행 미해금 인원으로 판단합니다.
 - 재현 메타데이터의 git 정보는 실행 환경에 git이 있을 때만 채워집니다. 없으면 `source_sha256`으로 코드 일치를 확인합니다.
