@@ -170,9 +170,19 @@ def _carry(items):
     return out
 
 
+def _allowed(pack):
+    """의도적 공급 부족·도달 불가 허용 실험이면 결과에 표시."""
+    ws = supply_check(pack)[1]
+    if ws:
+        print("\n[의도적 공급 부족 실험 — 검증 경고를 허용하고 실행함]")
+        for w in ws:
+            print("  " + w)
+
+
 def _save_growth(args, argv, command, pack, res, seeds):
     if args.json:
         meta = build_growth_metadata(command, argv, pack, args.pack, args.overlay, args.set, seeds)
+        meta["validation_warnings"] = supply_check(pack)[1]
         _write_json(args.json, {"metadata": meta, **res})
         print(f"\nJSON 저장: {args.json}")
 
@@ -193,6 +203,7 @@ def cmd_growth_run(args, argv):
     seed = args.seed if args.seed is not None else pack["experiments"]["linked"]["seeds"][0]
     sim = GrowthSim(pack, args.cohort, s, seed=seed, run_index=args.run_index, record=True).run()
     print(format_run(sim))
+    _allowed(pack)
     if args.json:
         res = {"settings": s, "cohort": args.cohort, "run_index": args.run_index, "events": sim.events,
                "goals": {g: sim.goal_result(g) for g in pack["goals"]}}
@@ -203,6 +214,7 @@ def cmd_growth_replay(args, argv):
     pack = _pack(args)
     res = run_replay(pack, args.runs, args.seeds, args.cohorts, args.workers)
     print(format_replay(res, pack))
+    _allowed(pack)
     _save_growth(args, argv, "growth replay", pack, res, res["seeds"])
 
 
@@ -243,6 +255,7 @@ def cmd_growth_batch(args, argv):
     pack = _pack(args)
     res = run_linked(pack, args.runs, args.seeds, args.cohorts, args.workers, args.inflow, args.priority, args.timing)
     print(format_linked(res, pack))
+    _allowed(pack)
     _save_growth(args, argv, "growth batch", pack, res, res["seeds"])
 
 

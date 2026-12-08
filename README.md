@@ -12,7 +12,7 @@
 ```bash
 python3 -m growthsim scenarios                      # 시나리오·프로필 목록
 python3 -m growthsim validate                       # 모든 시나리오 설정 검증
-python3 -m unittest -v                              # 테스트 107개
+python3 -m unittest -v                              # 테스트 129개
 python3 -m growthsim experiment --list              # 비교 실험 프리셋 B·C·D·P 목록
 python3 -m growthsim growth validate                # 성장 팩 검증 (아래 「성장 팩」)
 ```
@@ -277,6 +277,143 @@ python3 -m growthsim growth batch --set combat.stat_bonus_per_point=0.04 --runs 
 - 선택 정책은 다음 묶음의 부족분만 보는 근시안적 규칙입니다. 그래서 C처럼 「두 번 해야 받는」 보상을 계획적으로 노리지 않습니다. 다른 선택 정책을 쓰면 C의 효과가 달라질 수 있습니다.
 - 성공률을 고정했으므로 방호구 우선의 생존 이득은 반영되지 않습니다. `combat.stat_bonus_per_point`로 민감도를 볼 수 있습니다.
 
+## 신규 성장 비용·지급량 비교 (`growth compare`, `growth table`)
+
+질문: **기준 팩을 고정한 채 신규 성장의 비용과 재화 지급량 후보를 바꾸면, 성장 목표를 기한 안에 달성하는가? 놓친다면 어떤 재화와 어떤 지급 규칙 때문인가?** 모든 수치(팩, T3 숙련, 파편 지급량, 허용 기준)는 검토용 가상 데이터이며 원작 수치가 아닙니다.
+
+> `docs/07-live-balancing-readiness.md`는 저장소에 없어 docs/01~03, README와 이번 요청을 기준으로 삼았습니다. 운영 달력(기간 한정 지급, 리셋 일정)은 구현하지 않았습니다.
+
+### 실행
+
+```bash
+python3 -m growthsim growth validate --overlay packs/overlays/t3_mastery.json                  # 오류: 파편 공급처 없음(경로·재화 ID 표시)
+python3 -m growthsim growth validate --overlay packs/overlays/t3_mastery.json --allow-unsupplied rift_shard   # 의도적 부족 실험: 경고로 통과
+python3 -m growthsim growth compare packs/compare/t3_cost_supply.json --workers 4 --json results/compare_t3.json
+python3 -m growthsim growth compare packs/compare/t1_emblem_cost.json --workers 4 --json results/compare_t1.json
+python3 -m growthsim growth compare packs/compare/t3_cost_supply.json --carryover rift_shard=1 hanner=30   # 기존 유저 이월 잔고
+python3 -m growthsim growth table --overlay packs/overlays/t3_mastery.json --overlay packs/overlays/t3_shard_supply.json \
+  --set investments.t3_mastery.cost.rift_shard=4 --base-pack packs/frontier_v1.json --format md --out results/policy_table_t3_c4_s1.md
+```
+
+- `growth compare` 한 번에 기준 후보, 비용·지급 후보, 참조(신규 성장 미도입)를 나란히 출력합니다. 내용은 성장 달성률(G0~G3, 기준 대비 %p), 기존 목표(G1·G2) 영향(참조 대비), 목표 간 달성 간격, 파밍 집중도, 재화별 장부, 해금 불일치 슬롯, 허용 기준 판정입니다.
+- 대표 비교(7팩 × 4코호트 × 1,000명 × 시드 3개 × 2모드)는 4코어 `--workers 4`에서 약 3분 40초 걸립니다.
+- 공통 옵션은 `--runs`, `--seeds`, `--cohorts`, `--modes fixed_activity linked`, `--acceptance FILE`, `--allow-unsupplied CUR`, `--json`입니다. JSON에는 후보별 팩 해시·스냅샷, 명세, 시드, 코드 해시가 들어갑니다.
+
+### 비교 명세와 예시 데이터
+
+| 파일 | 내용 |
+|---|---|
+| [packs/overlays/t3_mastery.json](packs/overlays/t3_mastery.json) | 신규 재화 균열 파편(`rift_shard`), T2 숙련 뒤 T3 숙련(파편 3·Hanner 8, 무기 공격 +2), 목표 G3 = 260분 안에 T3 숙련 완료 + 무기 누적 공격 +6. 단독으로는 공급처가 없어 검증에서 거절됨 |
+| [packs/overlays/t3_shard_supply.json](packs/overlays/t3_shard_supply.json) | 설원 추격 성공마다 파편 지급(`R/snow_chase/rift_shard`) |
+| [packs/compare/t3_cost_supply.json](packs/compare/t3_cost_supply.json) | 파편 비용 3·4·5 × 성공당 1·2 = 6후보. 기준 `c3_s1`, 참조 = T3 미도입. 정책 A·무기 우선·즉시·수령 켬, 4코호트 × 1,000 × 3시드 |
+| [packs/compare/acceptance_t3.json](packs/compare/acceptance_t3.json) | 허용 기준(별도 설정). 규칙마다 지표·하한/상한·코호트·이유(`why`) |
+| [packs/overlays/t1_emblem_cost4.json](packs/overlays/t1_emblem_cost4.json), [packs/compare/t1_emblem_cost.json](packs/compare/t1_emblem_cost.json), [acceptance_t1.json](packs/compare/acceptance_t1.json) | 별도 예시: T1 숙련 휘장 3 → 4 |
+
+명세의 `candidates`는 기준 팩 위에 얹을 오버레이와 `--set`만 적습니다. 목표 수치·기한·필수 투자와 코호트는 고정 항목이라 후보가 바꾸면 실행을 거절합니다. 성장 달성률의 분모는 배정된 전체 표본입니다. 분자는 기한 안에 필수 투자를 모두 마치고 목표 수치에 도달한 표본입니다. 보스 클리어율은 판정에 쓰지 않습니다. 미달은 사유별(선행 미해금·재료 부족·보류·수치 부족)로, 관측 중단(추적 중단)은 따로 셉니다.
+
+### 팩 검증: 해금·공급 도달성
+
+팩을 읽을 때(모든 `growth` 명령) 보상안마다 다음을 검사하고, 실패하면 경로와 재화 ID를 붙여 거절합니다(종료 코드 2).
+
+- **해금 순환:** 예를 들어 설원 추격과 설원 결전이 서로의 클리어를 요구하면 `해금 순환 snow_chase → snow_final → snow_chase`로 거절합니다.
+- **공급처 없음:** 필수 목표의 투자 체인(선행 투자, 설계도 아이템 포함)에서 쓰는 재화가 선택 보상안으로 도달 가능한 지급처를 갖지 않으면 거절합니다. 예: `[보상안 A,B,C] goals.G3.required_investments[0]: t3_mastery ← 재화 rift_shard(균열 파편) 공급처 없음 (사용처 investments.t3_mastery.cost.rift_shard)`.
+- **유한 공급 총량:** 반복 지급이 없으면 최초·조건부 1회·수령·이월 잔고의 합을 체인 비용과 비교합니다.
+- **목표 수치 도달성:** 도달 가능한 투자로 얻는 최대치가 목표에 못 미치면 거절합니다.
+- **의도적 부족 실험:** 팩의 `validation.allow_unsupplied`([{"currency", "reason"}])나 `--allow-unsupplied CUR`, 또는 `validation.allow_unreachable_goals`로 허용합니다. 허용된 항목은 경고로 바뀌고 `validate`·`run`·`replay`·`batch`·`compare` 출력과 JSON(`validation_warnings`)에 표시됩니다([results/t3_unsupplied_run.txt](results/t3_unsupplied_run.txt), [results/t3_unsupplied_batch.txt](results/t3_unsupplied_batch.txt)).
+
+### 두 모드: 고정 활동과 연결
+
+| 모드 | 무엇을 고정하나 | 답하는 질문 |
+|---|---|---|
+| 고정 활동 `fixed_activity` | 기준 후보의 연결 실행 기록(콘텐츠·성공 여부·회차·소요 분)을 모든 후보에 그대로 적용합니다. 전투·시간을 다시 뽑지 않습니다. 후보의 지급·비용과 같은 투자 정책으로 실제 투자하고 목표를 판정합니다 | 「플레이어가 지금과 똑같이 놀 때」 바뀐 지급·비용만으로 목표를 채우는가 |
+| 연결 `linked` | 시드만 같습니다. 해금·콘텐츠 선택·투자를 후보 규칙으로 다시 실행합니다 | 부족한 재화를 플레이어가 더 파밍해서 메우는가, 그 대가로 시간이 어디로 쏠리는가 |
+
+- 기준 후보의 고정 활동 결과는 연결 결과와 같습니다(테스트로 확인). 두 모드의 차이는 후보에서만 생깁니다.
+- 기록 슬롯의 콘텐츠가 후보에 없거나 후보의 해금 상태에서 잠겨 있으면 그 슬롯은 시간만 흐르고 보상을 주지 않습니다. 후보별 슬롯 수와 사유(`잠김: XP 누적 400` 등)를 집계합니다.
+- `experiment_type`
+  - `exogenous_supply`(기본): 지급·비용만 바꾸는 실험입니다. 후보가 콘텐츠·해금·프로필·코호트·전투·관측(활동 서명)을 바꾸면 실행을 거절합니다.
+  - `linked_unlock`: 해금이 바뀌는 실험입니다. 실행은 하되 고정 활동 결과를 참고용으로 표시합니다.
+
+### 대표 결과: T3 파편 비용 × 설원 추격 성공당 지급 ([results/compare_t3.txt](results/compare_t3.txt))
+
+초보·25분, 1,000명 × 시드 3개 = 3,000명 (숙련 두 코호트는 연결 모드에서 6후보 모두 G3 99.8~100%). 파편 열은 1인 평균 또는 P50/P90입니다. 다른 재화와 합산하지 않습니다.
+
+| 후보 | G3 고정 활동 | G3 연결 | G2→G3 간격 P50(분) | 설원 추격 시간 비중 | 파편 유입 평균 | G3 달성자 기말 파편 P50/P90 | 파편 부족 인원(평균 부족량) | 판정 |
+|---|---|---|---|---|---|---|---|---|
+| 기준 c3_s1 (3·1) | 98.7% | 98.7% | 0 | 24.1% | 2.99 | 0/0 | 0 | 탈락: G3_needs_play |
+| c3_s2 (3·2) | 98.7% | 98.7% | 0 | 24.1% | 5.97 | 3/3 | 0 | 탈락: G3_needs_play, shard_surplus |
+| **c4_s1 (4·1)** | 0.0% | 94.5% | 23 | 31.7% | 3.93 | 0/0 | 124 (1.00) | **합격** |
+| c4_s2 (4·2) | 98.7% | 98.7% | 0 | 24.1% | 5.97 | 2/2 | 0 | 탈락: G3_needs_play |
+| c5_s1 (5·1) | 0.0% | 81.5% | 52 | 38.7% | 4.75 | 0/0 | 515 (1.24) | 탈락: snow_chase_share |
+| c5_s2 (5·2) | 98.7% | 98.7% | 0 | 24.1% | 5.97 | 1/1 | 0 | 탈락: G3_needs_play |
+| 참조 T3 미도입 | - | - | - | 24.1% | - | - | - | - |
+
+**판정 근거**
+
+1. **c3_s1은 G2 파밍만으로 T3가 끝납니다.**
+   - T2 숙련에는 서리핵 3개가 필요하고, 서리핵은 설원 추격에서만 반복으로 나옵니다. 그래서 G2를 마친 표본은 이미 설원 추격을 3번 성공했고 파편 3개를 갖고 있습니다.
+   - T3 숙련은 G2 직후 같은 시각에 완료됩니다. 간격 P50은 0분입니다.
+   - 달성률은 높지만 신규 성장이 새 플레이를 만들지 않습니다. 이를 걸러내는 기준이 `G3_needs_play`(간격 P50 ≥ 10분)입니다.
+   - c3_s1 G3(98.7%)가 G2(84.1%)보다 높은 것은 기한 차이 때문입니다. G2 기한은 200분, G3 기한은 260분입니다. 남은 1.3%(40명)는 260분까지 G2 체인을 못 마친 선행 미해금입니다.
+2. **성공당 2인 세 후보는 달성률이 같고 잔고만 다릅니다.**
+   - c3_s2·c4_s2·c5_s2의 G3 달성률은 98.7%, 고정 활동 결과는 연결 결과와 같고, 간격은 0분입니다.
+   - 서리핵 3개를 모으는 동안 파편이 6개 들어와서 비용 3·4·5를 모두 즉시 넘기기 때문입니다.
+   - 차이는 달성자의 기말 파편 3·2·1개뿐입니다. 쓸 곳 없는 신규 재화가 남는 정도이고, `shard_surplus`(P90 ≤ 2)는 c3_s2만 걸러냅니다.
+   - 따라서 달성률만으로는 세 후보를 구별할 수 없습니다. 공급이 비용을 얼마나 넘는지(유입 5.97 vs 지출 3/4/5)를 함께 봐야 합니다.
+3. **c4_s1과 c5_s1은 두 모드의 결과가 크게 다릅니다.**
+   - 고정 활동 모드에서는 G3가 0%이고 전원이 「재료 부족, 파편 1·2개」입니다. 기준 기록은 서리핵이 다 차면 설원 추격을 멈추므로 외생 공급이 3개에서 끝나기 때문입니다.
+   - 연결 모드에서는 플레이어가 파편을 더 파밍합니다. G3는 94.5%·81.5%이고 간격은 23·52분입니다.
+   - 그 대가로 설원 추격 시간 비중이 24.1%에서 31.7%·38.7%로 오릅니다. 용병 훈련·폐허 초소에서 들어오던 Hanner 유입은 줄어듭니다(기말 Hanner P50 40 → 38).
+   - c5_s1은 초보·25분 515명(17.2%)이 평균 1.24개 모자라 기한을 놓치고, 집중도 상한 35%도 넘습니다. c4_s1은 모든 규칙을 통과합니다.
+4. **기존 목표 영향은 없습니다.**
+   - 모든 후보에서 G1·G2 달성률은 참조(T3 미도입)와 같습니다(최대 차이 0.0%p).
+   - T3 숙련은 T2 숙련을 선행으로 요구하고, Hanner 8은 병목이 아니기 때문입니다.
+5. **이월 잔고에 따라 합격 후보가 달라집니다.**
+   - `--carryover rift_shard=1 hanner=30`(기존 유저가 파편 1개를 들고 시작한다고 가정, 300명 × 시드 1개)에서는 c4_s1도 G2 직후 즉시 완료되어 `G3_needs_play`에서 탈락합니다. 합격은 c5_s1로 바뀝니다([results/compare_t3_carryover.txt](results/compare_t3_carryover.txt)).
+   - 신규 재화라도 사전 지급이나 이월이 있으면 비용을 한 단계 올려야 플레이 간격이 유지된다는 뜻입니다.
+   - 이월 잔고는 기초 보유량입니다. 유입(`earned`)에 넣지 않으며, 기초 + 유입 − 지출 = 기말입니다(테스트로 확인).
+
+### 별도 예시: T1 숙련 휘장 3 → 4 ([results/compare_t1.txt](results/compare_t1.txt))
+
+| 코호트 | G1 기준(휘장 3) | G1 휘장 4: 고정 활동 | G1 휘장 4: 연결 | 초소 대장 시간 비중(연결) |
+|---|---|---|---|---|
+| 초보·25분 | 78.5% | 0.0% | 39.4% | 24.8% → 33.1% |
+| 초보·50분 | 86.3% | 0.0% | 53.7% | 24.6% → 32.7% |
+| 숙련·25분 | 99.5% | 0.0% | 91.4% | 18.7% → 25.1% |
+| 숙련·50분 | 99.7% | 0.0% | 96.6% | 18.8% → 25.1% |
+
+- 고정 활동 모드에서 0%인 이유는 기준 기록이 휘장 3개를 모으면 초소 대장을 그만두기 때문입니다.
+- 연결 모드에서는 대장을 한 번 더 깨러 가지만, 초보는 기한 안에 못 마칩니다(재료 부족 1,818명/3,000명).
+- 허용 기준 `G1_novice_floor`(초보 ≥ 75%)와 `captain_share`(≤ 30%)에서 탈락하고, 기준(휘장 3)만 합격합니다.
+- 비용 +1이 G2에도 번집니다. 초보·25분 G2는 84.1%에서 69.4%로 떨어집니다.
+
+### 허용 기준 (`acceptance`)
+
+허용 기준 파일은 명세와 분리돼 있고, 같은 비교에 `--acceptance`로 다른 기준을 댈 수 있습니다. 합격 조합이 없어도 정상 결과입니다.
+
+- 규칙 항목: `metric`, `min`/`max`, `cohorts`(전체 또는 목록), `goal`, 그리고 `content`, `currency`, `from`/`to`, `among_achieved` 중 필요한 것.
+- 지표: `achievement_rate`, `achievement_delta_vs_baseline`, `achievement_delta_vs_reference`, `time_share`, `top_time_share`, `end_balance_p50`/`p90`, `shortage_rate`, `inflow_mean`, `mismatch_slots`, `goal_gap_p50`.
+- 출력에는 규칙과 이유, 합격 후보, 후보별 탈락 규칙과 해당 코호트 값이 나옵니다.
+
+### 재화별 장부
+
+후보·코호트마다 재화 하나씩 다음을 출력합니다. 서로 다른 재화는 합산하지 않습니다.
+
+- 기초(이월) 잔고.
+- 유입·지출·기말의 평균과 P10/P50/P90.
+- 부족 인원과 평균 부족량. 부족은 목표 미달 시 첫 미완료 투자의 비용 대비 기한 시점 잔액으로 계산합니다.
+- 지급처(규칙·수령 ID)별, 사용처(투자 ID)별 1인 평균.
+
+### 지급 정책표 (`growth table`)
+
+재화마다 지급 규칙·수령 한 줄씩 출력합니다. 열은 담당 티어·용도(목표의 필수 투자 체인에서 계산), 지급처, 구분(최초 / 반복 / 반복(순서별) / 조건부 1회 / 수령(계정 1회)), 조건(성공 + 해금 + 이후 조건), 회당 수량(순서별은 `2·1·0, 이후 1`), 보상안, 사용처와 비용, 기준 대비 변경입니다.
+
+- **기준 대비 변경:** 신규 지급, 신규 재화, 수량 a→b, 사용처 투자 a→b, 지급 삭제. 기준은 `--base-pack`·`--base-overlay`·`--base-set`으로 지정합니다.
+- **지급처 없음:** 지급처가 없는 재화는 「지급처 없음」 행으로 남깁니다.
+- **미지원 열:** 귀속·상한·리셋은 현재 엔진이 모델링하지 않으므로 「미지원」으로 표시합니다.
+
+예시: [results/policy_table_t3_c4_s1.md](results/policy_table_t3_c4_s1.md) (.csv), [results/policy_table_t3_c5_s2_vs_c3_s1.md](results/policy_table_t3_c5_s2_vs_c3_s1.md), [results/policy_table_t1_emblem4.md](results/policy_table_t1_emblem4.md).
+
 ## 구성
 
 | 경로 | 역할 |
@@ -288,7 +425,10 @@ python3 -m growthsim growth batch --set combat.stat_bonus_per_point=0.04 --runs 
 | `growthsim/pack.py` | 성장 팩 읽기·오버레이·덮어쓰기·검증, 조건 판정 |
 | `growthsim/growth.py` | 성장 팩 엔진: 해금·선택·보상·수령·투자·목표 판정, 활동 기록 재생 |
 | `growthsim/growth_batch.py`, `growth_report.py` | 교차 실험·재생 배치, 성장 달성률 집계, 텍스트 출력 |
-| `packs/frontier_v1.json`, `packs/overlays/` | 성장 팩과 여덟 번째 콘텐츠 오버레이 예시 |
+| `packs/frontier_v1.json`, `packs/overlays/` | 성장 팩과 오버레이 예시(여덟 번째 콘텐츠, T3 숙련, 파편 지급, T1 휘장 비용) |
+| `growthsim/growth_compare.py`, `growth_compare_report.py` | 비용·지급 후보 비교(고정 활동·연결), 재화 장부 집계, 허용 기준 판정, 텍스트 출력 |
+| `growthsim/growth_table.py` | 재화별 지급 정책표(Markdown·CSV) |
+| `packs/compare/` | 비교 명세와 허용 기준 예시 |
 | `growthsim/theory.py` | 무기 획득 방식의 정확한 분포(이론값)와 엔진 표본값 |
 | `growthsim/config.py` | 설정 병합(기본 → 시나리오 → 사용자)과 스키마·콘텐츠 그래프 검증 |
 | `growthsim/meta.py` | 결과 JSON 재현 메타데이터 |
@@ -297,6 +437,7 @@ python3 -m growthsim growth batch --set combat.stat_bonus_per_point=0.04 --runs 
 | `tests/test_regressions.py` | 검토 결함 회귀 테스트 |
 | `tests/test_experiments.py` | 콘텐츠 ID 변경, 관측 곡선, 기대효율 정책, 성장 고정, 프리셋 테스트 |
 | `tests/test_growth.py` | 성장 달성률 정의, 같은 시각 처리 순서, 호위 보급, 보상안 재생, 데이터 콘텐츠 추가 |
+| `tests/test_compare.py` | 공급처 누락·해금 순환, 고정 활동 재생, 해금 불일치 슬롯, 이월 잔고·장부, 허용 기준, 정책표, CLI |
 | `tools/make_summary_chart.py` | 요약 그림 생성 |
 | `results/` | 아래 대표 실행의 텍스트·JSON 결과 |
 
@@ -347,7 +488,7 @@ python3 -m growthsim growth batch --set combat.stat_bonus_per_point=0.04 --runs 
 
 ## 검증 결과
 
-`python3 -m unittest -v` 기준으로 107개 테스트(인수 조건 24 + 회귀 32 + 실험 21 + 성장 팩 30)가 모두 통과합니다.
+`python3 -m unittest -v` 기준으로 129개 테스트(인수 조건 24 + 회귀 32 + 실험 21 + 성장 팩 30 + 비용·지급 비교 22)가 모두 통과합니다.
 
 | 요구 조건 | 테스트 |
 |---|---|
@@ -379,6 +520,13 @@ python3 -m growthsim growth batch --set combat.stat_bonus_per_point=0.04 --runs 
 | 여덟 번째 콘텐츠를 오버레이로 추가: 해금·보상·선택·집계, 엔진 코드에 콘텐츠 ID 없음 | `DataOnlyContent` |
 | 잘못된 참조·조건 종류·지출 불가 재화·없는 투자 ID·프로필 성공률 누락을 필드 경로와 함께 거절 | `PackValidation` |
 | 16안 구성, 워커 수와 무관한 결과, CLI와 JSON 메타데이터 | `BatchAndCli` |
+| 공급처 없는 필수 재화를 경로·재화 ID와 함께 거절, 허용 시 경고로 통과하고 실제로 재료 부족 판정, 해금 순환 경로, 유한 공급 총량 부족, 6후보 모두 통과 | `TestSupplyValidation` |
+| 기준 기록 재생 = 연결 결과(목표·장부), 같은 기록에서 후보가 실제로 T3에 투자해 공격 +6 달성, 비용 5·지급 1은 파편 2 부족 | `TestFixedActivity` |
+| 잠긴 슬롯은 보상·성공 통계 없이 시간만 흐름, 사유 기록, 외생 공급 실험은 해금 변경 후보 거절·해금 연동 실험은 실행하고 참고용 표시, 목표·코호트 변경 거절 | `TestMismatch` |
+| 기초 + 유입 − 지출 = 기말 = 잔액, 이월은 유입에 미포함, 지급처·사용처 합 = 유입·지출, 이월로 부족 해소, 잘못된 이월 거절 | `TestCarryover` |
+| 기준 후보 고정 = 연결, 성공당 2 세 후보는 달성률 같고 기말 파편 3·2·1, 재화별 분위수, 허용 기준 합격 c4_s1·탈락 사유, 참조 대비 차이 | `TestCompareRun` |
+| 정책표의 미지원 열, 신규 지급·신규 재화·수량·사용처 변경, 지급처 없음 행, CSV·Markdown | `TestPolicyTable` |
+| `growth compare`(이월·JSON), `growth table`, `growth validate` 오류·허용 경고 | `TestCli` |
 
 ## 대표 실행 결과
 
@@ -564,4 +712,7 @@ python3 -m growthsim growth batch --set combat.stat_bonus_per_point=0.04 --runs 
 - 캐릭터 전환은 엔진 API(`Simulation.switch_character`)와 테스트로만 제공합니다. 배치 정책에는 전환 시나리오가 없습니다.
 - 콘텐츠 구조는 3단 선형 체인만 지원합니다. 콘텐츠를 더하거나 분기하려면 엔진의 선택 정책을 확장해야 하며, 지금은 검증 단계에서 거절합니다.
 - 기본 `rule` 정책은 「부족 재화를 주는가」만 봅니다. `expected_efficiency`는 분당 기대 획득량을 보지만, 재화 종류의 가중치·드롭 확률·최종 보스 해금 시점에 대한 영향은 고려하지 않습니다.
+- 비용·지급 비교의 고정 활동 모드는 기준 기록의 활동을 그대로 쓰므로, 후보가 만들 추가 파밍은 연결 모드에서만 보입니다. 두 모드를 함께 읽어야 합니다.
+- 지급 정책표와 엔진은 귀속(계정/캐릭터 거래 제한)·보유 상한·주기 리셋을 모델링하지 않습니다(표에 「미지원」). 운영 달력도 없습니다.
+- 공급 도달성 검사는 정적 검사입니다. 성공률 0이 아닌 콘텐츠의 반복 지급은 무한 공급으로 보므로, 기한 안에 충분한지는 시뮬레이션 결과(부족 인원)로 판단합니다.
 - 재현 메타데이터의 git 정보는 실행 환경에 git이 있을 때만 채워집니다. 없으면 `source_sha256`으로 코드 일치를 확인합니다.
