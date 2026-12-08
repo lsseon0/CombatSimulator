@@ -192,12 +192,21 @@ def format_run(sim):
     out = [f"=== 단일 실행: {sim.cohort['label']} · 보상안 {sim.plan} · {PRIORITY_LABELS.get(sim.settings['priority'])} · "
            f"{TIMING_LABELS.get(sim.timing)} · 보급 수령 {'켬' if sim.auto_claims else '끔'} ==="]
     for e in sim.events:
+        if e["type"] == "switch":
+            out.append(f"    -- 회차{e['session']:>2} 조작 캐릭터 전환 → {e['character']}")
+            continue
         if e["type"] != "attempt":
             continue
         rew = "; ".join(f"{r['id']} {r['grant']}{(' ' + ','.join(r['items'])) if r['items'] else ''}" for r in e["rewards"])
         cl = "; ".join(f"수령 {c['id']} {c['grant']}" for c in e["claims"])
         inv = "; ".join(f"투자 {i['id']} -{i['cost']}" for i in e["investments"])
-        extra = " | ".join(x for x in (rew, cl, inv, ("해금 " + ",".join(e["unlocks"])) if e["unlocks"] else "",
+        enh = "; ".join(f"강화 {x['id']} {'성공' if x['success'] else '실패'}({x['rate']:.2f})" for x in e.get("enhance", []))
+        if enh:
+            inv = f"{inv} ({enh})" if inv else enh
+        v2 = "; ".join([f"장비 {g['gear']}" for g in e.get("gear", [])]
+                       + [f"장착 {q['slot']}={q['gear']}" for q in e.get("equips", [])]
+                       + [f"레벨 {lv}" for lv in e.get("levels", [])])
+        extra = " | ".join(x for x in (rew, cl, inv, v2, ("해금 " + ",".join(e["unlocks"])) if e["unlocks"] else "",
                                        ("★" + ",".join(e["goals"])) if e["goals"] else "") if x)
         why = e["choice"]["reason"] if e.get("choice") else "-"
         out.append(f"#{e['n']:>3} 회차{e['session']:>2} {e['minutes_at']:>6.1f}분 {_pad(pack['contents'][e['content']]['name'], 10)} "

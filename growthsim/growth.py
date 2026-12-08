@@ -432,13 +432,15 @@ class GrowthSim:
                 self.level_times[L] = t
                 if self._pending_event is not None:
                     self._pending_event.setdefault("levels", []).append(L)
+        new_items = []
         for it in items:
-            if it not in self.items:
+            if it not in self.items:          # 이미 가진 아이템(다른 경로의 설계도 등)은 다시 주지 않는다
                 self.items[it] = t
                 self.ledger_items.append((t, source, it))
+                new_items.append(it)
         if self._pending_event is not None:
             self._pending_event[kind].append(
-                {"id": source, "grant": out, "items": list(items)})
+                {"id": source, "grant": out, "items": new_items})
         return out
 
     def _rule_grant(self, rid, r, n_after):
