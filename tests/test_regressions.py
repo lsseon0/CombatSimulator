@@ -341,7 +341,7 @@ class RunArgsAndMetadata(unittest.TestCase):
             self.assertEqual(code, 0)
             rep = json.loads(out.read_text(encoding="utf-8"))
         meta = rep["metadata"]
-        self.assertEqual(meta["result_schema_version"], "2.0")
+        self.assertEqual(meta["result_schema_version"], "3.0")
         self.assertEqual(meta["seed"], 77)
         self.assertEqual(len(meta["code"]["source_sha256"]), 64)
         self.assertIn("commit", meta["code"])

@@ -171,6 +171,14 @@
     ],
     "reserve_for_higher_priority": true
   },
+  "growth": {
+    "frozen": false,
+    "initial_loadout": {
+      "weapon": false,
+      "mastery": 0,
+      "stat_gear": false
+    }
+  },
   "combat": {
     "per_stat_pp": 0.04,
     "min_rate": 0.05,
@@ -220,7 +228,8 @@
   "policy": {
     "try_final_on_unlock": true,
     "final_retry_every_zone_attempts": 3,
-    "fallback_after_consecutive_fails": null
+    "fallback_after_consecutive_fails": null,
+    "farming": "rule"
   },
   "batch": {
     "runs": 5000,
@@ -235,7 +244,15 @@
       300,
       400,
       500
-    ]
+    ],
+    "horizons": {
+      "sessions": [
+        2
+      ],
+      "minutes": [
+        50
+      ]
+    }
   },
   "default_scenario": "origin",
   "scenarios": {
@@ -455,6 +472,268 @@
         "p90": 4,
         "tail": 0.0
       }
+    }
+  },
+  "experiments": {
+    "B": {
+      "label": "B. 재료 병목",
+      "focus": "bottleneck",
+      "description": "제작 목표(무기 공용4·Hanner4, 숙련 보스4·Hanner2)와 난도를 고정하고, 훈련전·구간 보스 반복 보상의 공용/보스 재료 구성을 바꾼다. 최초 보상은 고정.",
+      "variants": [
+        {
+          "key": "B0",
+          "label": "기준(구간 공용1·보스2)",
+          "scenario": "origin"
+        },
+        {
+          "key": "B1",
+          "label": "보스 재료 중심(구간 공용0·보스3)",
+          "scenario": "origin",
+          "overrides": {
+            "contents": {
+              "zone_boss": {
+                "success_reward": {
+                  "common": 0,
+                  "boss": 3
+                }
+              }
+            }
+          }
+        },
+        {
+          "key": "B2",
+          "label": "공용 중심(구간 공용2·보스1)",
+          "scenario": "origin",
+          "overrides": {
+            "contents": {
+              "zone_boss": {
+                "success_reward": {
+                  "common": 2,
+                  "boss": 1
+                }
+              }
+            }
+          }
+        },
+        {
+          "key": "B3",
+          "label": "공용 희소(훈련 공용1, 구간 공용0·보스3)",
+          "scenario": "origin",
+          "overrides": {
+            "contents": {
+              "training": {
+                "success_reward": {
+                  "common": 1
+                }
+              },
+              "zone_boss": {
+                "success_reward": {
+                  "common": 0,
+                  "boss": 3
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "C": {
+      "label": "C. 장비와 숙련",
+      "focus": "gear_skill",
+      "description": "성장을 고정(growth.frozen)하고 시작 장비만 다르게 둔다. 같은 장비에서 숙련(초보/숙련)만 바꾸고, 같은 숙련에서 장비만 바꾼다. 어빌리티·제작·숙련·스탯 장비·드롭은 실험 중 생기지 않는다.",
+      "profiles": [
+        "novice_25",
+        "expert_25"
+      ],
+      "variants": [
+        {
+          "key": "C0",
+          "label": "장비 없음(공0/생0)",
+          "scenario": "origin",
+          "overrides": {
+            "growth": {
+              "frozen": true
+            }
+          }
+        },
+        {
+          "key": "C1",
+          "label": "무기+숙련1(공3/생0)",
+          "scenario": "origin",
+          "overrides": {
+            "growth": {
+              "frozen": true,
+              "initial_loadout": {
+                "weapon": true,
+                "mastery": 1
+              }
+            }
+          }
+        },
+        {
+          "key": "C2",
+          "label": "무기+숙련1+스탯 장비(공3/생2)",
+          "scenario": "origin",
+          "overrides": {
+            "growth": {
+              "frozen": true,
+              "initial_loadout": {
+                "weapon": true,
+                "mastery": 1,
+                "stat_gear": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    "D": {
+      "label": "D. 최초 보상 역할",
+      "focus": "first_reward",
+      "description": "구간 보스의 최초·반복 보상 배분만 바꾼다. 구간 보스 2회 클리어 시점의 총 지급량(XP·공용·Hanner·보스 재료·포인트)을 모든 변형에서 같게 맞춘다.",
+      "match_first_reward": {
+        "role": "farm",
+        "clears": 2
+      },
+      "variants": [
+        {
+          "key": "D0",
+          "label": "기준(최초 공용2)",
+          "scenario": "origin"
+        },
+        {
+          "key": "D1",
+          "label": "최초 집중(최초 공용4·Hanner4·보스4, 반복 Hanner1)",
+          "scenario": "origin",
+          "overrides": {
+            "contents": {
+              "zone_boss": {
+                "first_reward": {
+                  "common": 4,
+                  "hanner": 4,
+                  "boss": 4
+                },
+                "success_reward": {
+                  "common": 0,
+                  "hanner": 1,
+                  "boss": 0
+                }
+              }
+            }
+          }
+        },
+        {
+          "key": "D2",
+          "label": "반복으로 이전(최초 공용0)",
+          "scenario": "origin",
+          "overrides": {
+            "contents": {
+              "zone_boss": {
+                "first_reward": {
+                  "common": 0
+                },
+                "success_reward": {
+                  "common": 2
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "P": {
+      "label": "P. 파밍 정책 쌍(규칙 vs 기대효율)",
+      "focus": "policy",
+      "description": "같은 프로필·시드·초기 조건에서 파밍 선택 정책만 바꾼다.",
+      "variants": [
+        {
+          "key": "origin_rule",
+          "label": "원작 구조·규칙",
+          "scenario": "origin"
+        },
+        {
+          "key": "origin_eff",
+          "label": "원작 구조·기대효율",
+          "scenario": "origin",
+          "overrides": {
+            "policy": {
+              "farming": "expected_efficiency"
+            }
+          }
+        },
+        {
+          "key": "alpha_rule",
+          "label": "알파 대기·규칙",
+          "scenario": "origin_alpha_cooldown"
+        },
+        {
+          "key": "alpha_eff",
+          "label": "알파 대기·기대효율",
+          "scenario": "origin_alpha_cooldown",
+          "overrides": {
+            "policy": {
+              "farming": "expected_efficiency"
+            }
+          }
+        },
+        {
+          "key": "b3_rule",
+          "label": "B3 공용 희소·규칙",
+          "scenario": "origin",
+          "overrides": {
+            "contents": {
+              "training": {
+                "success_reward": {
+                  "common": 1
+                }
+              },
+              "zone_boss": {
+                "success_reward": {
+                  "common": 0,
+                  "boss": 3
+                }
+              }
+            }
+          }
+        },
+        {
+          "key": "b3_eff",
+          "label": "B3 공용 희소·기대효율",
+          "scenario": "origin",
+          "overrides": {
+            "policy": {
+              "farming": "expected_efficiency"
+            },
+            "contents": {
+              "training": {
+                "success_reward": {
+                  "common": 1
+                }
+              },
+              "zone_boss": {
+                "success_reward": {
+                  "common": 0,
+                  "boss": 3
+                }
+              }
+            }
+          }
+        }
+      ],
+      "pairs": [
+        [
+          "origin_rule",
+          "origin_eff"
+        ],
+        [
+          "alpha_rule",
+          "alpha_eff"
+        ],
+        [
+          "b3_rule",
+          "b3_eff"
+        ]
+      ]
     }
   }
 }

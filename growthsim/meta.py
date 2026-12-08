@@ -9,7 +9,7 @@ from pathlib import Path
 
 from . import __version__
 
-RESULT_SCHEMA_VERSION = "2.0"
+RESULT_SCHEMA_VERSION = "3.0"
 PKG_DIR = Path(__file__).resolve().parent
 REPO_DIR = PKG_DIR.parent
 

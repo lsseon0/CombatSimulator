@@ -13,13 +13,25 @@ MILESTONES = [
     ("mastery_1", "숙련 1단계"),
     ("final_clear", "최종 보스 첫 성공"),
 ]
+# 콘텐츠 ID가 아니라 역할(intro/farm/goal)로 기록한다. 라벨은 설정의 콘텐츠 라벨로 채운다.
 EXTRA_MILESTONES = [
     ("first_upgrade", "첫 업그레이드"),
-    ("zone_boss_unlock", "구간 보스 해금"),
-    ("zone_boss_first_clear", "구간 보스 첫 성공"),
-    ("final_boss_unlock", "최종 보스 해금"),
+    ("intro_first_clear", "{intro} 첫 성공"),
+    ("farm_unlock", "{farm} 해금"),
+    ("farm_first_clear", "{farm} 첫 성공"),
+    ("goal_unlock", "{goal} 해금"),
     ("stat_gear", "스탯 장비"),
 ]
+HORIZON_KEYS = ("weapon", "mastery_1", "farm_first_clear", "final_clear")
+INTERVALS = [("farm_unlock", "farm_first_clear", "{farm} 해금→첫 성공"),
+             ("goal_unlock", "final_clear", "{goal} 해금→첫 성공")]
+
+
+def role_labels(cfg):
+    from .config import content_chain, goal_content
+    chain = content_chain(cfg)
+    lab = {k: c["label"] for k, c in cfg["contents"].items()}
+    return {"intro": lab[chain[0]], "farm": lab[chain[1]], "goal": lab[goal_content(cfg)]}
 
 
 def percentile(sorted_values, q):
@@ -31,11 +43,42 @@ def percentile(sorted_values, q):
 
 
 def applicable_milestones(cfg):
-    keys = {"weapon", "final_clear", "first_upgrade", "zone_boss_unlock", "zone_boss_first_clear",
-            "final_boss_unlock", "stat_gear"}
+    keys = {"weapon", "final_clear", "first_upgrade", "intro_first_clear", "farm_unlock", "farm_first_clear",
+            "goal_unlock", "stat_gear"}
     if cfg["weapon"]["mode"] == "blueprint":
         keys |= {"blueprint", "mastery_1"}
+    if cfg["growth"]["frozen"]:  # 성장 고정 실험에서는 성장 마일스톤이 생기지 않는다.
+        keys -= {"weapon", "mastery_1", "stat_gear", "first_upgrade"}
     return keys
+
+
+def _within(m, horizon):
+    if m is None:
+        return False
+    if horizon is None:
+        return True
+    kind, limit = horizon
+    return (m["session"] if kind == "sessions" else m["minutes"]) <= limit
+
+
+def milestone_stats(results, key, horizon=None):
+    """관측 구간(전체 / N회차까지 / 누적 T분까지) 안에서의 도달 집계.
+    미도달자는 ① 구간 안에서 최종 보스를 먼저 깨 실행이 끝난 경우(선클리어)와 ② 구간 끝까지 진행 중이었거나
+    관측 기간이 끝난 경우(기간 만료)로 나눈다."""
+    n = len(results)
+    reached = [r["milestones"][key] for r in results if _within(r["milestones"].get(key), horizon)]
+    goal_first = sum(1 for r in results if not _within(r["milestones"].get(key), horizon)
+                     and _within(r["milestones"].get("final_clear"), horizon))
+    out = {"population": n, "reached": len(reached), "not_reached": n - len(reached),
+           "not_reached_goal_first": goal_first, "not_reached_timeout": n - len(reached) - goal_first,
+           "rate": len(reached) / n if n else 0,
+           "minutes": _dist([m["minutes"] for m in reached]),
+           "sessions": _dist([m["session"] for m in reached]),
+           "attempts": _dist([m["attempt"] for m in reached])}
+    if horizon and horizon[0] == "minutes":
+        # 누적 T분까지 관측 가능한 표본: T분 이상 플레이했거나 그 전에 최종 보스로 끝난 경우
+        out["observable"] = sum(1 for r in results if r["play_minutes"] >= horizon[1] or r["finished"])
+    return out
 
 
 def _run_chunk(args):
@@ -67,39 +110,90 @@ def aggregate(cfg, profile, results, max_sessions_limit):
     n = len(results)
     applicable = applicable_milestones(cfg)
     contents = list(cfg["contents"])
+    labels = role_labels(cfg)
     ms_out = {}
     for key, label in MILESTONES + EXTRA_MILESTONES:
+        label = label.format(**labels)
         if key not in applicable:
             ms_out[key] = {"label": label, "applicable": False}
             continue
-        reached = [r["milestones"][key] for r in results if key in r["milestones"]]
-        # 미도달자 중 목표(최종 보스)를 먼저 달성해 실험이 끝난 경우와 관측 기간이 끝난 경우를 나눈다.
-        ended_by_goal = sum(1 for r in results if key not in r["milestones"] and r["finished"])
-        ms_out[key] = {
-            "label": label, "applicable": True, "population": n,
-            "reached": len(reached), "not_reached": n - len(reached),
-            "not_reached_goal_first": ended_by_goal,
-            "not_reached_timeout": n - len(reached) - ended_by_goal,
-            "rate": len(reached) / n if n else 0,
-            "minutes": _dist([m["minutes"] for m in reached]),
-            "sessions": _dist([m["session"] for m in reached]),
-            "attempts": _dist([m["attempt"] for m in reached]),
-        }
-    max_sessions = max((r["sessions"] for r in results), default=0)
+        ms_out[key] = {"label": label, "applicable": True, **milestone_stats(results, key)}
+
+    # 누적 도달률 곡선: 일찍 끝난 표본이 있어도 설정한 관측 종료 회차까지 낸다.
     curves = {}
-    for key in ("weapon", "mastery_1", "final_clear"):
+    for key in ("weapon", "mastery_1", "farm_first_clear", "final_clear"):
         if key not in applicable:
             continue
-        ms = [r["milestones"].get(key) for r in results]
+        per = [milestone_stats(results, key, ("sessions", s_)) for s_ in range(1, max_sessions_limit + 1)]
         curves[key] = {
-            "by_session": [sum(1 for m in ms if m and m["session"] <= s) / n for s in range(1, max_sessions + 1)],
-            "by_minutes": {str(t): sum(1 for m in ms if m and m["minutes"] <= t) / n
+            "sessions": list(range(1, max_sessions_limit + 1)),
+            "by_session": [x["rate"] for x in per],
+            "by_session_goal_first": [x["not_reached_goal_first"] / n for x in per],
+            "by_session_open": [x["not_reached_timeout"] / n for x in per],
+            "by_minutes": {str(t): milestone_stats(results, key, ("minutes", t))["rate"]
                            for t in cfg["batch"]["minute_checkpoints"]},
         }
+
+    horizons = {"full": {"kind": "sessions", "limit": max_sessions_limit,
+                         "label": f"{max_sessions_limit}회차(관측 종료)", "milestones": {}}}
+    for t in cfg["batch"]["horizons"]["sessions"]:
+        if t < max_sessions_limit:
+            horizons[f"s{t}"] = {"kind": "sessions", "limit": t, "label": f"{t}회차", "milestones": {}}
+    for t in cfg["batch"]["horizons"]["minutes"]:
+        horizons[f"m{t}"] = {"kind": "minutes", "limit": t, "label": f"누적 {t}분", "milestones": {}}
+    for hk, h in horizons.items():
+        hz = None if hk == "full" else (h["kind"], h["limit"])
+        for key in HORIZON_KEYS:
+            if key in applicable:
+                h["milestones"][key] = milestone_stats(results, key, hz)
+
+    intervals = {}
+    for start, end, label in INTERVALS:
+        both = [r["milestones"][end]["minutes"] - r["milestones"][start]["minutes"] for r in results
+                if start in r["milestones"] and end in r["milestones"]]
+        both_att = [r["milestones"][end]["attempt"] - r["milestones"][start]["attempt"] for r in results
+                    if start in r["milestones"] and end in r["milestones"]]
+        intervals[f"{start}->{end}"] = {"label": label.format(**labels), "minutes": _dist(both),
+                                        "attempts": _dist(both_att)}
+
+    first_attempt = {}
+    for role in ("intro", "farm", "goal"):
+        fa = [r["first_attempt"][role] for r in results if role in r["first_attempt"]]
+        first_attempt[role] = {"label": labels[role], "n": len(fa),
+                               "model_rate_mean": sum(x["rate"] for x in fa) / len(fa) if fa else None,
+                               "success_rate": sum(1 for x in fa if x["success"]) / len(fa) if fa else None}
+
+    total_attempts = sum(sum(r["attempts"].values()) for r in results) or 1
+    target = "mastery_1" if cfg["weapon"]["mode"] == "blueprint" else "weapon"
+    not_target = [r for r in results if target not in r["milestones"]]
+    bottleneck: dict = {}
+    for r in results:
+        if r["goal_bottleneck"]:
+            bottleneck[r["goal_bottleneck"]] = bottleneck.get(r["goal_bottleneck"], 0) + 1
+    shortage = {
+        "target": target,
+        "attempt_share": {cur: sum(r["shortfall_attempts"].get(cur, 0) for r in results) / total_attempts
+                          for cur in cfg["currencies"]},
+        "bottleneck_at_target": bottleneck,
+        "end_shortfall_mean_not_reached": {cur: (sum(r["end_shortfall"].get(cur, 0) for r in not_target)
+                                                 / len(not_target)) if not_target else 0
+                                           for cur in cfg["currencies"]},
+        "not_reached": len(not_target),
+    }
+    reasons: dict = {}
+    for r in results:
+        for k, v in r["choice_reasons"].items():
+            reasons[k] = reasons.get(k, 0) + v
+
     total_minutes = sum(r["play_minutes"] for r in results) or 1
     out = {
         "profile": profile, "label": cfg["profiles"][profile]["label"], "runs": n,
-        "milestones": ms_out, "curves": curves,
+        "observation": {"max_sessions": max_sessions_limit,
+                        "session_minutes": cfg["profiles"][profile]["session_minutes"]},
+        "farming_policy": cfg["policy"]["farming"],
+        "milestones": ms_out, "curves": curves, "horizons": horizons, "intervals": intervals,
+        "first_attempt": first_attempt, "shortage": shortage,
+        "choice_reasons_mean": {k: v / n for k, v in sorted(reasons.items())},
         "play_minutes": _dist([r["play_minutes"] for r in results]),
         "sessions": _dist([r["sessions"] for r in results]),
         "fail_minutes": _dist([r["fail_minutes"] for r in results]),

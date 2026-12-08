@@ -13,7 +13,8 @@ from pathlib import Path
 DEFAULT_CONFIG_PATH = Path(__file__).resolve().parent.parent / "config" / "default.json"
 
 # 덮어쓰기 경로 중 시나리오 병합 전의 원본 설정에 적용하는 최상위 키
-RAW_LEVEL_KEYS = ("scenarios", "acquisition_experiment", "default_scenario")
+RAW_LEVEL_KEYS = ("scenarios", "acquisition_experiment", "default_scenario", "experiments")
+FARMING_POLICIES = ("rule", "expected_efficiency")
 CONTENT_ROLES = 3  # 현재 엔진: 입문(훈련전) → 파밍(구간 보스) → 목표(최종 보스) 3단 선형 체인
 DIRECT_ACQUISITIONS = ("craft", "drop", "hybrid")
 
@@ -203,13 +204,46 @@ def validate_raw(raw: dict) -> None:
             if v.keys(f"acquisition_experiment.policies.{pk}", p, ["label", "scenario"]):
                 if isinstance(sc, dict) and p["scenario"] not in sc:
                     v.err(f"acquisition_experiment.policies.{pk}.scenario", f"없는 시나리오 {p['scenario']!r}")
+    exps = raw.get("experiments", {})
+    if not isinstance(exps, dict):
+        v.err("experiments", "객체여야 합니다")
+        exps = {}
+    for ek, e in exps.items():
+        p = f"experiments.{ek}"
+        if not v.keys(p, e, ["label", "focus", "variants"], ["description", "profiles", "match_first_reward", "pairs"]):
+            continue
+        if e["focus"] not in ("bottleneck", "gear_skill", "first_reward", "policy"):
+            v.err(f"{p}.focus", "bottleneck / gear_skill / first_reward / policy 중 하나")
+        variants = e["variants"] if isinstance(e["variants"], list) else []
+        if len(variants) < 2:
+            v.err(f"{p}.variants", "비교할 변형이 두 개 이상 있어야 합니다")
+        keys = []
+        for i, var in enumerate(variants):
+            vp = f"{p}.variants[{i}]"
+            if v.keys(vp, var, ["key", "label", "scenario"], ["overrides", "profiles", "description"]):
+                keys.append(var["key"])
+                if isinstance(sc, dict) and var["scenario"] not in sc:
+                    v.err(f"{vp}.scenario", f"없는 시나리오 {var['scenario']!r}")
+                if not isinstance(var.get("overrides", {}), dict):
+                    v.err(f"{vp}.overrides", "객체여야 합니다")
+        if len(set(keys)) != len(keys):
+            v.err(f"{p}.variants", "key가 중복됩니다")
+        for i, pair in enumerate(e.get("pairs", [])):
+            if not (isinstance(pair, list) and len(pair) == 2 and all(k in keys for k in pair)):
+                v.err(f"{p}.pairs[{i}]", "변형 key 두 개의 목록이어야 합니다")
+        m = e.get("match_first_reward")
+        if m is not None and v.keys(f"{p}.match_first_reward", m, ["role", "clears"]):
+            if m["role"] not in ("intro", "farm"):
+                v.err(f"{p}.match_first_reward.role", "intro 또는 farm")
+            v.num(f"{p}.match_first_reward.clears", m["clears"], lo=1, integer=True)
+
     if v.errors:
         raise ConfigError("설정 검증 실패:\n- " + "\n- ".join(v.errors))
 
 
 # ---------------------------------------------------------------------- 실행 설정 검증
 TOP_KEYS = ["meta", "currencies", "currency_labels", "contents", "supply", "journey", "abilities", "weapon",
-            "stat_gear", "investment", "combat", "skills", "profiles", "policy", "batch"]
+            "stat_gear", "investment", "combat", "skills", "profiles", "policy", "batch", "growth"]
 
 
 def validate(cfg: dict) -> None:
@@ -388,16 +422,39 @@ def validate(cfg: dict) -> None:
                     v.err(f"{p}.session_minutes",
                           f"회차 {pr['session_minutes']}분으로 {ck}(최대 {need}분)에 입장할 수 없습니다")
 
+    g = cfg["growth"]
+    if v.keys("growth", g, ["frozen", "initial_loadout"]):
+        v.boolean("growth.frozen", g["frozen"])
+        lo = g["initial_loadout"]
+        if v.keys("growth.initial_loadout", lo, ["weapon", "mastery", "stat_gear"]):
+            v.boolean("growth.initial_loadout.weapon", lo["weapon"])
+            v.boolean("growth.initial_loadout.stat_gear", lo["stat_gear"])
+            if v.num("growth.initial_loadout.mastery", lo["mastery"], lo=0, hi=1, integer=True) \
+                    and lo["mastery"] and lo["weapon"] is not True:
+                v.err("growth.initial_loadout.mastery", "숙련은 무기가 있어야 합니다 (weapon=true)")
+
     pol = cfg["policy"]
     if v.keys("policy", pol, ["try_final_on_unlock", "final_retry_every_zone_attempts",
-                              "fallback_after_consecutive_fails"]):
+                              "fallback_after_consecutive_fails", "farming"]):
+        if pol["farming"] not in FARMING_POLICIES:
+            v.err("policy.farming", f"{' / '.join(FARMING_POLICIES)} 중 하나")
         v.boolean("policy.try_final_on_unlock", pol["try_final_on_unlock"])
         v.num("policy.final_retry_every_zone_attempts", pol["final_retry_every_zone_attempts"], lo=1, integer=True)
         if pol["fallback_after_consecutive_fails"] is not None:
             v.num("policy.fallback_after_consecutive_fails", pol["fallback_after_consecutive_fails"], lo=1, integer=True)
 
     bt = cfg["batch"]
-    if v.keys("batch", bt, ["runs", "max_sessions", "seed", "minute_checkpoints"]):
+    if v.keys("batch", bt, ["runs", "max_sessions", "seed", "minute_checkpoints", "horizons"]):
+        hz = bt["horizons"]
+        if v.keys("batch.horizons", hz, ["sessions", "minutes"]):
+            for k in ("sessions", "minutes"):
+                if not isinstance(hz[k], list):
+                    v.err(f"batch.horizons.{k}", "목록이어야 합니다")
+                    continue
+                for i, t in enumerate(hz[k]):
+                    if v.num(f"batch.horizons.{k}[{i}]", t, lo=1, integer=True) and k == "sessions" \
+                            and isinstance(bt["max_sessions"], int) and t > bt["max_sessions"]:
+                        v.err(f"batch.horizons.sessions[{i}]", f"관측 종료 회차 {bt['max_sessions']} 이하여야 합니다")
         v.num("batch.runs", bt["runs"], lo=1, integer=True)
         v.num("batch.max_sessions", bt["max_sessions"], lo=1, integer=True)
         v.num("batch.seed", bt["seed"], integer=True)

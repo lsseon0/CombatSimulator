@@ -9,10 +9,12 @@ import json
 import sys
 from pathlib import Path
 
-from .config import ConfigError, apply_raw_overrides, deep_merge, load_raw, resolve, split_overrides
+from .config import (FARMING_POLICIES, ConfigError, apply_raw_overrides, deep_merge, load_raw, resolve,
+                     split_overrides)
 from .engine import Simulation
+from .experiments import run_experiment
 from .meta import build_metadata
-from .report import format_acquisition, format_batch, format_single
+from .report import format_acquisition, format_batch, format_experiment, format_single
 from .stats import run_batch
 from .theory import run_acquisition
 
@@ -44,6 +46,8 @@ def _load(args):
     raw = apply_raw_overrides(raw, raw_ov)
     if getattr(args, "force_rate", None) is not None:
         user_ov = deep_merge(user_ov, {"combat": {"forced_rate": args.force_rate}})
+    if getattr(args, "farming_policy", None):
+        user_ov = deep_merge(user_ov, {"policy": {"farming": args.farming_policy}})
     return raw, user_ov
 
 
@@ -105,6 +109,23 @@ def cmd_acquisition(args, argv):
         print(f"\nJSON 저장: {args.json}")
 
 
+def cmd_experiment(args, argv):
+    raw, ov = _load(args)
+    if args.list or not args.preset:
+        for k, e in raw.get("experiments", {}).items():
+            print(f"{k}: {e['label']} — {e.get('description', '')}")
+            for v in e["variants"]:
+                print(f"    {v['key']:<14}{v['label']} (시나리오 {v['scenario']})")
+        return
+    res = run_experiment(raw, args.preset, args.runs, args.seed, args.max_sessions, args.workers, args.profiles, ov)
+    print(format_experiment(res))
+    if args.json:
+        seed = res["variants"][0]["seed"]
+        res = {"metadata": build_metadata("experiment", argv, raw, args.set, args.config, seed), **res}
+        _write_json(args.json, res)
+        print(f"\nJSON 저장: {args.json}")
+
+
 def cmd_config(args, argv):
     raw, ov = _load(args)
     _print_config(resolve(raw, args.scenario, ov))
@@ -149,6 +170,7 @@ def build_parser():
     r.add_argument("--max-sessions", type=positive_int)
     r.add_argument("--force-rate", type=probability, help="모든 전투의 성공률을 고정 (1=확정 성공, 0=확정 실패)")
     r.add_argument("--show-config", action="store_true", help="실제로 적용된 설정을 먼저 출력")
+    r.add_argument("--farming-policy", choices=FARMING_POLICIES, help="파밍 선택 정책 (기본 rule)")
     r.set_defaults(func=cmd_run)
 
     b = sub.add_parser("batch", help="여러 시나리오·프로필 배치 실행")
@@ -159,7 +181,19 @@ def build_parser():
     b.add_argument("--max-sessions", type=positive_int)
     b.add_argument("--workers", type=positive_int, default=1, help="프로세스 수 (결과는 워커 수와 무관하게 동일)")
     b.add_argument("--show-config", action="store_true", help="시나리오별 유효 설정을 먼저 출력")
+    b.add_argument("--farming-policy", choices=FARMING_POLICIES, help="파밍 선택 정책 (기본 rule)")
     b.set_defaults(func=cmd_batch)
+
+    e = sub.add_parser("experiment", help="비교 프리셋 실행 (B 재료 병목, C 장비·숙련, D 최초 보상, P 정책 쌍)")
+    common(e)
+    e.add_argument("preset", nargs="?", help="프리셋 키 (B, C, D, P)")
+    e.add_argument("--list", action="store_true", help="프리셋 목록")
+    e.add_argument("--profiles", nargs="+")
+    e.add_argument("--runs", type=positive_int)
+    e.add_argument("--max-sessions", type=positive_int)
+    e.add_argument("--workers", type=positive_int, default=1)
+    e.add_argument("--farming-policy", choices=FARMING_POLICIES, help="모든 변형의 파밍 정책을 덮어쓰기")
+    e.set_defaults(func=cmd_experiment)
 
     a = sub.add_parser("acquisition", help="무기 획득 방식 이론값·표본값 비교")
     common(a)

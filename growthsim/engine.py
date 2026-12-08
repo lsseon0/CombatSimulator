@@ -112,10 +112,19 @@ class Simulation:
         self.account = AccountState(cfg["currencies"])
         self.characters = {character: CharacterState(character)}
         self.current = character
+        lo = cfg["growth"]["initial_loadout"]
+        self.char.weapon = lo["weapon"]
+        self.char.mastery = lo["mastery"]
+        self.char.stat_gear = lo["stat_gear"]
 
         self.chain = content_chain(cfg)
         self.entry, self.farm = self.chain[0], self.chain[1]
         self.goal = goal_content(cfg)
+        # 콘텐츠 ID와 무관한 역할 이름. 마일스톤과 집계는 역할로 기록한다.
+        self.role = {self.entry: "intro", self.farm: "farm", self.goal: "goal"}
+        g = cfg["growth"]
+        self.frozen = g["frozen"]
+        self.farming_policy = cfg["policy"]["farming"]
         w = cfg["weapon"]
         self.weapon_mode = w["mode"]
         self.direct_acq = w["direct"]["acquisition"]
@@ -135,6 +144,11 @@ class Simulation:
         self.minutes_by_content: Counter = Counter()
         self.fail_minutes_by_content: Counter = Counter()
         self.choice_reasons: Counter = Counter()
+        self.last_choice: dict | None = None
+        self.first_attempt: dict[str, dict] = {}
+        self.shortfall_attempts: Counter = Counter()   # 시도 직전 해당 재화가 부족했던 시도 수
+        self.short_resolved_at: dict[str, int] = {}    # 재화별 부족이 마지막으로 해소된 시도 번호
+        self.goal_bottleneck = None
         self.milestones: dict[str, dict] = {}
         self.no_progress_streak = 0
         self.max_no_progress_streak = 0
@@ -204,6 +218,8 @@ class Simulation:
         return None
 
     def goal_reached(self):
+        if self.frozen:  # 성장 고정 실험: 더 얻을 성능이 없으므로 목표 도전 단계로 본다.
+            return True
         if self.farm_target == "mastery_1":
             return self.char.mastery >= 1
         return self.char.weapon
@@ -219,6 +235,8 @@ class Simulation:
                 need.update(w["blueprint"]["mastery_cost"])
         elif self.can_craft_direct and not self.char.weapon:
             need.update(w["direct"]["craft_cost"])
+        if self.frozen:
+            return {}
         bal = self.account.ledger.balance
         return {c: n - bal[c] for c, n in need.items() if n - bal[c] > 0}
 
@@ -276,6 +294,12 @@ class Simulation:
         rate = self.success_rate(content)
         roll = self.combat_rng.random()  # 강제 결과에서도 한 번 소비해 스트림 정렬을 유지한다.
         success = roll < rate if forced_success is None else bool(forced_success)
+        role = self.role[content]
+        if role not in self.first_attempt:
+            self.first_attempt[role] = {"rate": rate, "success": success, "session": self.session,
+                                        "minutes_before": self.play_minutes}
+        for cur in self.goal_shortfall():
+            self.shortfall_attempts[cur] += 1
         return self._resolve(content, success, rate, timed=True)
 
     def simulate_isolated_success(self, content):
@@ -316,10 +340,11 @@ class Simulation:
                         self.account.blueprint = True
                         rewards["blueprint"] = 1
                         self._milestone("blueprint", new_ms)
-                self._milestone(f"{content}_first_clear", new_ms)
+                if content != self.goal:
+                    self._milestone(f"{self.role[content]}_first_clear", new_ms)
                 for k, oc in self.cfg["contents"].items():
                     if oc.get("requires") == content:
-                        self._milestone(f"{k}_unlock", new_ms)
+                        self._milestone(f"{self.role[k]}_unlock", new_ms)
             drop = self._roll_drop(content)
             if drop:
                 rewards["weapon_drop"] = 1
@@ -350,7 +375,10 @@ class Simulation:
                 self.farm_attempts_since_final += 1
 
         after_stats = self.stats()
-        after_short = sum(self.goal_shortfall().values())
+        short_now = self.goal_shortfall()
+        after_short = sum(short_now.values())
+        if timed:
+            self._track_bottleneck(short_now)
         progress = bool(new_ms) or after_stats != before_stats or after_short < before_short
         if progress:
             self.no_progress_streak = 0
@@ -362,6 +390,7 @@ class Simulation:
         if self.record_events:
             event = {
                 "type": "attempt" if timed else "isolated_success", "attempt": self.attempt_no,
+                "choice": self.last_choice if timed else None,
                 "session": self.session, "character": self.current, "content": content, "success": success,
                 "rate": round(rate, 4), "minutes": minutes, "play_minutes": self.play_minutes,
                 "rewards": dict(rewards), "spends": spends, "milestones": new_ms,
@@ -370,6 +399,7 @@ class Simulation:
                 "progress": progress,
             }
             self.events.append(event)
+        self.last_choice = None
         return {"success": success, "minutes": minutes, "rewards": dict(rewards),
                 "spends": spends, "milestones": new_ms, "event": event}
 
@@ -385,8 +415,29 @@ class Simulation:
                 self.account.ledger.add(key, amount, source)
             collected[key] += amount
 
+    def _track_bottleneck(self, short_now):
+        """목표 비용의 재화마다 부족이 마지막으로 해소된 시점을 기록하고, 목표 도달 시 가장 늦게 풀린 재화를 병목으로 남긴다."""
+        for cur in self._goal_cost_currencies():
+            if cur not in short_now and cur not in self.short_resolved_at:
+                self.short_resolved_at[cur] = self.attempt_no
+            elif cur in short_now:
+                self.short_resolved_at.pop(cur, None)
+        if self.goal_bottleneck is None and self.goal_reached() and not self.frozen and self.short_resolved_at:
+            last = max(self.short_resolved_at.values())
+            self.goal_bottleneck = "+".join(sorted(c for c, t in self.short_resolved_at.items() if t == last))
+
+    def _goal_cost_currencies(self):
+        w = self.cfg["weapon"]
+        if self.weapon_mode == "blueprint":
+            return [c for c, n in {**w["blueprint"]["craft_cost"], **w["blueprint"]["mastery_cost"]}.items() if n > 0]
+        if self.can_craft_direct:
+            return [c for c, n in w["direct"]["craft_cost"].items() if n > 0]
+        return []
+
     def _roll_drop(self, content):
         d = self.cfg["weapon"]["direct"]
+        if self.frozen:
+            return False
         if not self.can_drop or content != d["drop_source"] or d["drop_chance"] <= 0:
             return False
         if self.char.weapon:  # 무기 획득 후 희귀 무기 판정은 중단한다.
@@ -444,6 +495,8 @@ class Simulation:
         return True
 
     def _invest(self, spends, new_ms):
+        if self.frozen:  # 고정 조건 실험: 어빌리티·제작·숙련·장비 투자를 하지 않는다.
+            return
         self._allocate_points(spends, new_ms)
         inv = self.cfg["investment"]
         bought = True
@@ -493,24 +546,63 @@ class Simulation:
             return "final_retry", [goal, farm, entry]
         return "farming", [farm, entry]
 
+    def expected_minutes(self, content):
+        p = self.success_rate(content)
+        m = self.cfg["contents"][content]["minutes"]
+        return p * m["success"] + (1 - p) * m["fail"]
+
+    def efficiency_scores(self, candidates, shortfall):
+        """기대효율 점수 = 성공률 × Σ min(다음 성공 보상, 부족량) ÷ 기대 소요 시간(성공·실패 반영).
+        부족량을 넘는 보상과 이미 받은 최초 보상은 세지 않는다(expected_success_reward가 첫 성공 전만 최초 보상 포함)."""
+        out = {}
+        for c in candidates:
+            reward = self.expected_success_reward(c)
+            units = sum(min(reward.get(cur, 0), need) for cur, need in shortfall.items())
+            out[c] = self.success_rate(c) * units / self.expected_minutes(c)
+        return out
+
     def choose(self):
+        """다음 콘텐츠를 고르고 이유를 last_choice에 남긴다. 입장 불가 콘텐츠는 후보에서 뺀다."""
         state, prefs = self.preferences()
         limit = self.cfg["policy"]["fallback_after_consecutive_fails"]
         if limit and self.consecutive_fails >= limit and prefs[0] != self.entry:
             prefs = [self.entry] + [p for p in prefs if p != self.entry]
         open_ = [p for p in prefs if self.entry_block(p) is None]
         if not open_:
+            self.last_choice = None
             return None
-        # 파밍 단계: 실제 부족 재화를 주는 콘텐츠를 우선한다(최종 보스 차례가 아닐 때만).
+        choice, reason, scores = open_[0], f"rule:{state}", None
+        # 파밍 단계(최종 보스 차례가 아님)에서만 보상 기반 선택을 한다. 최종 보스 우선권은 그대로다.
         if state == "farming":
             short = self.goal_shortfall()
-            if short:
+            farm_open = [p for p in open_ if p != self.goal]
+            if self.farming_policy == "expected_efficiency":
+                if not short:
+                    # 재화 목표가 없는 드롭 전용(또는 재화가 이미 충분): 드롭과 재화는 단위가 달라 점수를 매기지 않는다.
+                    reason = "efficiency:drop_only_fallback" if self.can_drop and not self.can_craft_direct \
+                        else "efficiency:no_shortfall_fallback"
+                else:
+                    scores = self.efficiency_scores(farm_open, short)
+                    best = max(scores.values(), default=0.0)
+                    if best <= 0:
+                        reason = "efficiency:no_useful_content_fallback"
+                    else:
+                        # 동점(1e-12 이내)은 규칙 정책의 선호 순서(파밍 → 입문)를 따른다.
+                        tied = [c for c in farm_open if best - scores[c] <= 1e-12]
+                        choice = tied[0]
+                        reason = "efficiency:best" if len(tied) == 1 else "efficiency:tie_rule_order"
+            elif short:
                 useful = [p for p in open_ if any(self.expected_success_reward(p).get(cur, 0) > 0 for cur in short)]
                 if useful:
-                    if useful[0] != open_[0]:
-                        self.choice_reasons["shortfall_redirect"] += 1
-                    return useful[0]
-        return open_[0]
+                    choice = useful[0]
+                    reason = "rule:shortfall_redirect" if useful[0] != open_[0] else "rule:farming"
+        if reason == "rule:shortfall_redirect":
+            self.choice_reasons["shortfall_redirect"] += 1
+        self.choice_reasons[reason] += 1
+        self.last_choice = {"policy": self.farming_policy, "state": state, "reason": reason, "content": choice,
+                            "open": open_, "shortfall": self.goal_shortfall() if state == "farming" else None,
+                            "scores": {k: round(v, 6) for k, v in scores.items()} if scores else None}
+        return choice
 
     def run(self, max_sessions):
         while self.session < max_sessions and not self.finished:
@@ -542,6 +634,11 @@ class Simulation:
             "minutes_by_content": dict(self.minutes_by_content),
             "fail_minutes_by_content": dict(self.fail_minutes_by_content),
             "choice_reasons": dict(self.choice_reasons),
+            "first_attempt": self.first_attempt,
+            "shortfall_attempts": dict(self.shortfall_attempts),
+            "end_shortfall": self.goal_shortfall(),
+            "goal_bottleneck": self.goal_bottleneck,
+            "farming_policy": self.farming_policy,
             "max_no_progress_streak": self.max_no_progress_streak,
             "ledger": self.account.ledger.summary(),
             "ledger_ok": self.account.ledger.consistent(),
