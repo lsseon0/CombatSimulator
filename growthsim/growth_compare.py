@@ -76,8 +76,9 @@ def load_spec(path, acceptance=None):
     return spec
 
 
-def _load(pack_path, overlays, sets, allow):
-    return load_pack(resolve(pack_path) if pack_path else None, [resolve(o) for o in overlays], sets, allow)
+def _load(pack_path, overlays, sets, allow, patch=None):
+    return load_pack(resolve(pack_path) if pack_path else None, [resolve(o) for o in overlays], sets, allow,
+                     [patch] if patch else ())
 
 
 def build_packs(spec, allow_unsupplied=()):
@@ -87,7 +88,7 @@ def build_packs(spec, allow_unsupplied=()):
     packs = {}
     for k, c in spec["candidates"].items():
         packs[k] = (c.get("label", k), _load(base.get("pack"), base.get("overlays", []) + c.get("overlays", []),
-                                             base.get("sets", []) + c.get("sets", []), allow))
+                                             base.get("sets", []) + c.get("sets", []), allow, c.get("patch")))
     ref = spec.get("reference")
     if ref:
         packs["@reference"] = (ref.get("label", "참조"), _load(base.get("pack"), ref.get("overlays", []),
@@ -477,6 +478,16 @@ def check_acceptance_inputs(spec, packs):
             raise PackError(f"{path}.currency: 정의되지 않은 재화 {r['currency']}")
         if "content" in r and r["content"] not in contents:
             raise PackError(f"{path}.content: 정의되지 않은 콘텐츠 {r['content']}")
+
+
+def compare_document(spec, out, packs, command, argv):
+    """growth compare 결과 JSON 문서(메타데이터 + 결과). CLI --json과 웹 실행이 같은 형식을 쓴다."""
+    from .growth_batch import build_growth_metadata
+    meta = build_growth_metadata(command, argv, packs[spec["baseline"]][1], None, [], [], out["seeds"])
+    meta["spec"] = {"path": out["spec_path"], "id": spec["id"]}
+    meta["packs"] = {k: {"sha256": out["pack_sha256"][k], "version": p["pack"]["version"],
+                         "snapshot": p} for k, (_l, p) in packs.items()}
+    return {"metadata": meta, **out}
 
 
 def evaluate_acceptance(out, acc, spec=None, pack=None):

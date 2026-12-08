@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import sys
 from pathlib import Path
@@ -218,18 +219,19 @@ def cmd_growth_replay(args, argv):
     _save_growth(args, argv, "growth replay", pack, res, res["seeds"])
 
 
+def cmd_serve(args, argv):
+    from .web.app import serve
+    serve(args.host, args.port, args.data_dir, args.workers)
+
+
 def cmd_growth_compare(args, argv):
     spec = load_spec(args.spec, args.acceptance)
     out, packs = run_compare(spec, args.runs, args.seeds, args.cohorts, args.workers, args.modes,
                              _carry(args.carryover), args.allow_unsupplied or ())
     print(format_compare(out))
     if args.json:
-        from .growth_batch import build_growth_metadata
-        meta = build_growth_metadata("growth compare", argv, packs[spec["baseline"]][1], None, [], [], out["seeds"])
-        meta["spec"] = {"path": out["spec_path"], "id": spec["id"]}
-        meta["packs"] = {k: {"sha256": out["pack_sha256"][k], "version": p["pack"]["version"],
-                             "snapshot": p} for k, (_l, p) in packs.items()}
-        _write_json(args.json, {"metadata": meta, **out})
+        from .growth_compare import compare_document
+        _write_json(args.json, compare_document(spec, out, packs, "growth compare", argv))
         print(f"\nJSON 저장: {args.json}")
 
 
@@ -323,6 +325,13 @@ def build_parser():
     v = sub.add_parser("validate", help="모든 시나리오 설정 검증 (--set 포함)")
     sets(v)
     v.set_defaults(func=cmd_validate)
+
+    w = sub.add_parser("serve", help="브라우저 분석 UI 서버(결과 조회·성장 설계·후보 비교 실행)")
+    w.add_argument("--host", default="127.0.0.1", help="바인드 주소(다른 PC에서 접속하려면 0.0.0.0)")
+    w.add_argument("--port", type=positive_int, default=8765)
+    w.add_argument("--data-dir", default="webdata", help="초안·실행 기록 저장 폴더")
+    w.add_argument("--workers", type=positive_int, default=min(4, os.cpu_count() or 1), help="비교 실행 병렬 프로세스 수")
+    w.set_defaults(func=cmd_serve)
 
     g = sub.add_parser("growth", help="성장 팩: 성장 목표 달성률, 보상안 지급표 재생, 교차 실험")
     gsub = g.add_subparsers(dest="growth_cmd", required=True)

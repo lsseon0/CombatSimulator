@@ -51,7 +51,25 @@ def merge_patch(base, patch):
     return out
 
 
-def load_pack(path=None, overlays=(), sets=(), allow_unsupplied=()):
+def make_patch(base, new):
+    """merge_patch(base, make_patch(base, new)) == new 이 되는 최소 패치(JSON Merge Patch). 목록은 통째로 교체."""
+    out = {}
+    for k in base:
+        if k not in new:
+            out[k] = None
+    for k, v in new.items():
+        if k not in base:
+            out[k] = copy.deepcopy(v)
+        elif isinstance(v, dict) and isinstance(base[k], dict):
+            d = make_patch(base[k], v)
+            if d:
+                out[k] = d
+        elif v != base[k]:
+            out[k] = copy.deepcopy(v)
+    return out
+
+
+def load_pack(path=None, overlays=(), sets=(), allow_unsupplied=(), patches=()):
     """팩을 읽고 오버레이·덮어쓰기를 적용한 뒤 검증한다.
 
     allow_unsupplied: 의도적 공급 부족 실험으로 허용할 재화 ID. 팩의 validation.allow_unsupplied에 기록되어
@@ -70,6 +88,10 @@ def load_pack(path=None, overlays=(), sets=(), allow_unsupplied=()):
     for expr in sets or ():
         k, v = parse_set(expr)
         pack = merge_patch(pack, path_to_dict(k, v))
+    for patch in patches or ():          # 메모리 패치(웹 후보 초안). 파일 경로가 아니라 dict만 받는다.
+        if not isinstance(patch, dict):
+            raise PackError("패치는 JSON 객체여야 합니다")
+        pack = merge_patch(pack, patch)
     if allow_unsupplied:
         val = pack.setdefault("validation", {})
         lst = list(val.get("allow_unsupplied", []))
@@ -581,6 +603,21 @@ def supply_check(pack, plans=None, carryover=None):
         for c in unreachable:
             why, miss = content_reason(c, frozenset())
             add(f"contents.{c}.unlock", why, miss)
+        in_goal = set()
+        for g in pack["goals"].values():
+            todo = list(g["required_investments"])
+            while todo:
+                x = todo.pop()
+                if x not in in_goal:
+                    in_goal.add(x)
+                    todo += [c["investment"] for c in pack["investments"][x].get("requires", []) if c["type"] == "invested"]
+        for iid, inv in pack["investments"].items():
+            # 목표 사슬 밖의 투자도, 지급처가 전혀 없는 재화를 비용으로 쓰면 그 입력 위치에서 거절한다.
+            if iid in in_goal:
+                continue
+            for cu in inv.get("cost", {}):
+                if cu not in st["inf"] and not st["fin"][cu] and not st["carry"][cu]:
+                    add(f"investments.{iid}.cost.{cu}", f"재화 {cur_name(cu)} 공급처 없음 (이 재화를 주는 지급 규칙·수령·이월 없음)", {cu})
         for gid, g in pack["goals"].items():
             for i, iid in enumerate(g["required_investments"]):
                 why, miss = inv_reason(iid, frozenset())

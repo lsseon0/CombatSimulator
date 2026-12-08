@@ -5,14 +5,14 @@
 > **데이터 주의.** `config/default.json`의 모든 비용·확률·시간·성공률은 [docs/03-balance-baseline.md](docs/03-balance-baseline.md)의 **포트폴리오용 가설값**입니다. 디파잉 페이트의 공식 수치가 아닙니다. 공식 자료에서 확인한 규칙과 미공개 항목은 [docs/01-progression-research.md](docs/01-progression-research.md)에 따로 정리되어 있습니다.
 
 - 기획: [01 조사](docs/01-progression-research.md) · [02 루프 사양](docs/02-growth-loop-spec.md) · [03 밸런스 기준안](docs/03-balance-baseline.md)
-- 기술 스택: Python 3.10+ 표준 라이브러리만 사용합니다(외부 패키지 없음). CLI와 JSON 설정으로 동작하며, 웹 UI는 없습니다.
+- 기술 스택: Python 3.10+ 표준 라이브러리만 사용합니다(외부 패키지 없음). CLI와 JSON 설정으로 동작하고, 성장·보상 비교는 브라우저 UI(아래 「브라우저 분석 UI」)로도 볼 수 있습니다.
 
 ## 빠른 실행
 
 ```bash
 python3 -m growthsim scenarios                      # 시나리오·프로필 목록
 python3 -m growthsim validate                       # 모든 시나리오 설정 검증
-python3 -m unittest -v                              # 테스트 150개
+python3 -m unittest -v                              # 테스트 160개
 python3 -m growthsim experiment --list              # 비교 실험 프리셋 B·C·D·P 목록
 python3 -m growthsim growth validate                # 성장 팩 검증 (아래 「성장 팩」)
 ```
@@ -477,6 +477,46 @@ python3 -m growthsim growth table --set reward_rules.R/supply_escort/emblem_bonu
 
 `acceptance.candidates.*.pass`만 읽던 곳은 그대로 동작하지만, 이제 판정 유보도 `false`입니다. 유보와 탈락을 구분하려면 `verdict`를 읽으세요. `shortage_rate` 지표는 `goal`을 주면 그 목표 기한의 확정 부족 비율, 없으면 고유 부족 비율입니다.
 
+## 브라우저 분석 UI
+
+Bash·Python 설치·JSON 편집 없이 브라우저 링크 하나로 결과 조회부터 후보 비교 실행까지 합니다. 화면은 표시와 입력만 하고 **검증·실행·판정·지급표는 모두 서버의 Python 엔진**(`pack.py`, `growth_compare.py`, `growth_table.py`)이 합니다. 모든 수치는 가상 데이터이며 원작 수치가 아닙니다.
+
+### 사용자: 접속과 클릭 순서
+
+운영자가 알려 준 주소(예: `http://<서버 주소>:8765/`)를 엽니다.
+
+1. **결과 비교**(첫 화면): 저장된 T3 대표 결과가 바로 열립니다. 위쪽 「T1 예시」로 T1 결과로 바꿉니다.
+   - 코호트·성장 목표·활동 모드를 고르면 후보별 **기한 내 성장 달성률** 막대(0~100%)가 보입니다. 「나란히」는 동일 활동 유지와 경로 선택 허용을 한 줄에 놓습니다. 빗금 구간은 관측 중단 표본(달성 여부 불명)입니다.
+   - 후보 행을 누르면 투자 가능률, 달성자·분모, 달성자 P50/P90, 미달 사유, 관측 중단 사유, 보조 정보(보스 첫 성공)와 엔진 판정 상세(기준 밖 검사·못 한 검사)가 나옵니다.
+   - 합격·탈락·판정 유보 배지는 엔진이 허용 기준의 전체 모드·코호트로 낸 결과 그대로입니다. 화면 필터로 다시 판정하지 않습니다.
+   - 「재화 장부」 탭: 재화 하나씩 기초·유입·지출·기말과 목표 기한별 확정 부족 인원. 「지급 정책표」 탭: 후보별 표와 CSV 내려받기.
+2. **성장 설계·지급 정책**: 비교 기준(T1/T3)을 고르면 왼쪽 기준안, 오른쪽 후보안이 나란히 보입니다.
+   - 비용·효과·지급량·조건(보상안, 조건부 성공 횟수)을 고치고, 신규 재화·투자·지급 규칙을 등록하고, 지급 규칙·수령을 삭제·복원합니다.
+   - 입력할 때마다 엔진이 검증해 오류를 해당 입력 옆에 붙입니다. 예: 신규 재화를 비용에 넣고 지급처가 없으면 그 비용 칸에 「공급처 없음」.
+   - 「후보 초안 저장」은 기준 팩을 바꾸지 않고 기준안 대비 변경분만 저장합니다. 「지급 정책표」 탭에서 변경·삭제 표시와 CSV를 받습니다.
+3. **새 비교**: 기준안이 첫 후보로 들어 있습니다.
+   - 「기준안 복제 + 비용 수정」: 예) T1 숙련·휘장·4 → 후보 추가.
+   - 「비용 × 지급량 후보 일괄 생성」: 예) T3 파편 비용 `3,4,5` × 설원 추격 성공당 `1,2` → 6개(3·1은 기준안과 같아 기준안으로 표시).
+   - 「저장된 후보 초안 추가」로 설계 화면의 초안을 넣습니다.
+   - 코호트·활동 모드·표본·시드를 검토합니다. 1,000명 × 시드 3개 × 전체 코호트·모드가 아니면 「빠른 확인용」 표시가 붙고, 허용 기준 검사가 빠지면 엔진이 「판정 유보」로 냅니다. 「실행」을 누릅니다.
+4. **실행 기록**: 대기·실행 중·완료·실패 상태와 용도, 소요 시간, 엔진 판정 요약이 보입니다. 긴 실행은 서버 백그라운드에서 돌고, 페이지를 새로고침하거나 다시 접속해도 상태와 결과가 남습니다. 완료되면 「결과 보기」로 1번 화면에서 열립니다.
+
+### 개발자: 서버 실행
+
+```bash
+python3 -m growthsim serve --host 0.0.0.0 --port 8765 --data-dir webdata --workers 4
+```
+
+- 표준 라이브러리 `http.server`만 씁니다. 기본 `--host 127.0.0.1`은 이 컴퓨터에서만 열립니다. 다른 사람이 쓰려면 `0.0.0.0`으로 열고 사내망·VPN이나 인증이 있는 역방향 프록시 뒤에 두세요(서버 자체에는 로그인 기능이 없습니다).
+- `--data-dir`(기본 `webdata/`, git 제외)에 후보 초안(`drafts/`)과 실행 기록(`runs/<id>/` 아래 `spec.json`·`request.json`·`status.json`·`result.json`·`report.txt`)이 저장됩니다. 서버를 다시 켜면 대기·실행 중이던 실행을 다시 대기열에 넣습니다. 실행은 한 번에 하나씩, 실행마다 `--workers`개 프로세스를 씁니다.
+- `result.json`은 `growth compare --json`과 같은 형식입니다. CLI로도 다시 읽을 수 있고, 같은 후보·시드면 CLI 결과와 수치가 같습니다(T1 휘장 3→4를 UI로 실행해 `results/compare_t1.json`과 48개 셀 전부 일치 확인).
+- 안전장치:
+  - 비교 기준은 서버 허용 목록(`t1`, `t3`)으로만 고릅니다. 팩·오버레이 경로는 서버의 명세에서만 오고, 사용자 입력은 JSON 데이터(기준안 대비 Merge Patch)로만 팩에 합쳐집니다. 명령 실행이나 파일 경로로 쓰이지 않습니다.
+  - 실행·초안 ID는 서버가 만든 12자리 16진수만 받고, 정적 파일은 정해진 세 파일만 냅니다.
+  - 요청 본문 4MB, 후보 12개, 시드당 10~2,000명, 시드 5개로 제한합니다. 응답에서 서버 절대 경로는 지웁니다.
+- API: `GET /api/studies`, `GET /api/results[/<id>[/policy?cand=&format=csv]]`, `POST /api/validate`, `POST /api/policy`, `POST|GET|DELETE /api/drafts`, `POST /api/grid`, `POST|GET /api/runs`, `GET /api/runs/<id>/report.txt`. 테스트는 `tests/test_web.py`.
+- 한계: 성장 목표(필수 투자·목표 수치·기한)와 코호트 정의는 비교 동안 고정이라 화면에서 바꾸지 않습니다. 순서별 지급(`sequence`)은 읽기 전용으로 보여 줍니다.
+
 ## 구성
 
 | 경로 | 역할 |
@@ -496,11 +536,13 @@ python3 -m growthsim growth table --set reward_rules.R/supply_escort/emblem_bonu
 | `growthsim/config.py` | 설정 병합(기본 → 시나리오 → 사용자)과 스키마·콘텐츠 그래프 검증 |
 | `growthsim/meta.py` | 결과 JSON 재현 메타데이터 |
 | `growthsim/report.py`, `cli.py` | 텍스트 출력과 명령행 |
+| `growthsim/web/app.py`, `growthsim/web/static/` | 브라우저 분석 UI 서버(API·백그라운드 실행)와 화면 |
 | `tests/test_engine.py` | 인수 조건 테스트 |
 | `tests/test_regressions.py` | 검토 결함 회귀 테스트 |
 | `tests/test_experiments.py` | 콘텐츠 ID 변경, 관측 곡선, 기대효율 정책, 성장 고정, 프리셋 테스트 |
 | `tests/test_growth.py` | 성장 달성률 정의, 같은 시각 처리 순서, 호위 보급, 보상안 재생, 데이터 콘텐츠 추가 |
 | `tests/test_compare.py` | 공급처 누락·해금 순환, 고정 활동 재생, 해금 불일치 슬롯, 이월 잔고·장부, 허용 기준, 정책표, CLI |
+| `tests/test_web.py` | 브라우저 UI API: 공급처 누락 위치, T3 후보 6개, 실행 수명주기·판정 유보, 경로·입력 거부, 지급표 CSV |
 | `tests/test_judgement.py` | dc9ac00 검토 결함 회귀: 검사 누락 시 판정 유보, 관측 중단 범위 판정, 조건부 설계도 도달성, 기한별 부족량, 지급 변경표 |
 | `tools/make_summary_chart.py` | 요약 그림 생성 |
 | `results/` | 아래 대표 실행의 텍스트·JSON 결과 |
@@ -552,7 +594,7 @@ python3 -m growthsim growth table --set reward_rules.R/supply_escort/emblem_bonu
 
 ## 검증 결과
 
-`python3 -m unittest -v` 기준으로 150개 테스트(인수 조건 24 + 회귀 32 + 실험 21 + 성장 팩 30 + 비용·지급 비교 22 + 판정 결함 회귀 21)가 모두 통과합니다.
+`python3 -m unittest -v` 기준으로 160개 테스트(인수 조건 24 + 회귀 32 + 실험 21 + 성장 팩 30 + 비용·지급 비교 22 + 판정 결함 회귀 21 + 웹 UI 10)가 모두 통과합니다.
 
 | 요구 조건 | 테스트 |
 |---|---|
