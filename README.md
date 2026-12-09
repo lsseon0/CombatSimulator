@@ -12,7 +12,7 @@
 ```bash
 python3 -m growthsim scenarios                      # 시나리오·프로필 목록
 python3 -m growthsim validate                       # 모든 시나리오 설정 검증
-python3 -m unittest -v                              # 테스트 160개
+python3 -m unittest -v                              # 테스트 203개
 python3 -m growthsim experiment --list              # 비교 실험 프리셋 B·C·D·P 목록
 python3 -m growthsim growth validate                # 성장 팩 검증 (아래 「성장 팩」)
 ```
@@ -477,6 +477,53 @@ python3 -m growthsim growth table --set reward_rules.R/supply_escort/emblem_bonu
 
 `acceptance.candidates.*.pass`만 읽던 곳은 그대로 동작하지만, 이제 판정 유보도 `false`입니다. 유보와 탈락을 구분하려면 `verdict`를 읽으세요. `shortage_rate` 지표는 `goal`을 주면 그 목표 기한의 확정 부족 비율, 없으면 고유 부족 비율입니다.
 
+## 디파잉 페이트 스타일 캠페인: 액션·수평 성장·다회차 (`vdf_campaign`, 기본)
+
+`docs/16-simulated-game-definition.md`와 `docs/17-vdf-action-and-cycle-growth.md`가 저장소에 없어서 요청 사양대로 만들었습니다. **새 팩과 웹 UI 기본 화면은 이 디파잉 페이트 스타일 캠페인만 씁니다.** 마영전 비교 팩(`vindictus_mmo`)과 이전 팩·결과(`vdf_solo`, `frontier_v1`, `results/compare_t1·t3`, `results/styles_*`)는 이전 결과 재현용으로 그대로 두었고, 웹에서는 `[이전 결과 재현용]`으로 표시됩니다.
+
+> **가상 데이터.** 액터 12명의 이름·대표 행동, 액션, 이정표, 다회차(NG+) 규칙과 모든 수치는 가상이며 **원작 공식 사양이 아닙니다.** 팩 `provenance`에 공식 확인 구조 규칙(수치 아님)·요청 사양·가상 수치를 나눠 적었습니다. 실시간 전투(프레임·히트박스·적 AI)는 범위 밖입니다.
+
+### 실행
+
+```bash
+python3 tools/gen_vdf_campaign.py                                   # 팩 재생성(packs/vdf_campaign.json)
+python3 -m growthsim growth validate --pack packs/vdf_campaign.json # 스키마·주 진행 조건·도달성 검증
+python3 -m growthsim growth run --pack packs/vdf_campaign.json --cohort novice_50 --seed 1   # 한 명: 세션·회차·이정표·액션 요약
+python3 -m growthsim growth compare packs/compare/vdf_campaign_options.json --workers 4 --json results/campaign_vdf.json > results/campaign_vdf.txt
+python3 -m unittest tests.test_campaign -v                          # 캠페인 검증 테스트 18개
+python3 -m growthsim serve --port 8765                              # 웹: 첫 화면이 캠페인 대표 결과
+```
+
+### 구조 (`growth-pack/3`)
+
+`growth-pack/3`을 선언한 팩에서만 `CampaignSim`(`growthsim/campaign.py`)이 켜집니다. `growth-pack/1·2` 팩과 기존 CLI·결과 형식은 바뀌지 않습니다(전체 회귀 테스트 통과). 엔진은 액터 수·이정표 수·최대 회차를 하드코딩하지 않고 팩에서 읽습니다(테스트 `NotHardcoded`: 액터 5명·이정표 11개·최대 3회차 팩도 실행).
+
+| 축 | 팩 키 | 내용 |
+|---|---|---|
+| 액터 | `actors` | 원형(`archetype`: 그룹·대표 행동)과 성장 상태를 분리. 계정 해금 권한(`actor_unlocks`)은 액터별 습득·노드·장비·로드아웃과 따로 저장. 시작 선택: 엄호검·섬격검·중격병 / 탐색·동료·보급: 장창가·쌍날객·결계술사 / 제작·상위 도전: 표식 사수·제압가·맥동술사·박자검 / 반복·선택 도전: 진지병·메아리검(장기 도전 「망각의 회랑」 또는 2회차 지역 복귀로 해금) |
+| 액션 | `actions`, `builds`, `party` | 액터마다 대표 액션 1, 액티브 4(초기 1·해금 3), 대표 액션 변형 2. 액티브 2개 장착, 변형은 하나만. 액션 = 발동 기회(`trigger`) → 선행 조건(`requires`: 같은 기회에서 앞 액션이 낸 태그) → 자원·재사용 대기 → 효과 → 실패·취소(`cancelable`, 콘텐츠 `interrupt`) |
+| 액션 기록 | (결과) | 미습득 · 미장착 · 기회 없음 · 기회 있었지만 미사용(선행 조건·점유·대기·자원) · 실제 사용(성공·실패·취소)을 따로 셉니다. 발동 기회는 `seed·표본·시도 번호`로 정해 액션 구성과 무관하고, 활동 기록에 함께 저장됩니다. 액션 습득·장착은 코호트 조작 숙련(`profiles.*.timing`)과 콘텐츠 성공률을 바꾸지 않습니다 |
+| 성장 축 | `investments` | 장비 성장(T1·T2 무기·숙련·정련, 스탯 장비)은 같은 액션의 성능만, 액션 성장(`teaches`: 액티브·변형 습득)은 새 방어·회피·반격·연계·자원 행동을, 수평 성장(액터·동료·빌드·탐색·보급·도전 경로)은 선택지를 넓힙니다 |
+| 이정표 | `milestones`, `regions` | P00 출발 → P01 첫 훈련 → P02 탐색·야영지 → P03 동료 배정 → P04 지역 보급 → P05 첫 제작 → P06 액션 변형 → P07 상위 장비 → P08 심화 액티브 → P09 결전 이후 반복 → P10 선택·장기 도전 → P11 회차 전환. 네 구역(입문·지역 제작·상위 장비·반복 엔드게임)은 지역·화면 분류이고, 해금·판정은 이정표로 합니다 |
+| 주 진행 검증 | (검증) | 스토리 해금·이정표·회차 완료 조건에 `invested`·`gear`·`learned`·`equipped_action`·`learned_count`·`actor_unlocked`·`companion_assigned` 같은 성장 조건을 쓰면 팩 검증이 거절합니다. 수평 성장 완성이나 특정 액터 육성은 주 진행 조건이 아닙니다 |
+| 회차 | `campaign` | 캠페인 회차는 플레이 세션·배치 표본과 다릅니다(텍스트 로그에서 「세션」과 「N회차」로 구분). 완료 자격(P11) 뒤 `start_next_cycle()`로 명시적으로 시작합니다. 계정 여정·액터·습득·노드·설계도·장비·재고는 유지, 그 회차 스토리(`cycle_reset`)와 회차 한정 보상 자격만 초기화. 계정 최초 보상은 다시 주지 않고, 회차 보상(`cycle_first_success`, 수령 `limit: "cycle"`)은 계정 + 회차 ID마다 한 번. 재고 상한(`inventory_cap`)과 회차 전환 환전(`exchange`)은 별도 비교 옵션(기본 끔) |
+| 회차 정책 | `policies.actor_plans`, `defaults` | 1회차 엄호검(동료 장창가): 성장 축 개방·완주 / 2회차 표식 사수 조작(동료 엄호검): 다른 액터의 첫 실용 빌드 / 3회차 엄호검 + 동료 표식 사수: 같은 장비에서 액션·동료 조합 / 4회차 이후: 선택 도전·재화 누적. 5회차도 같은 규칙·데이터. 다음 회차는 완료 자격 + (이번 회차 목표 달성 또는 자격 충족 후 240분 체류) 때 시작(가상 정책). 평가 액터는 엄호검으로 고정(조작을 바꿔도 유지) |
+| 목표 | `goals` | `cycle`(그 회차 시작 기준 `cycle_minutes` 기한)과 `actor`(평가 액터)를 갖는 회차 목표. 그 회차에 진입하지 못한 표본은 `cycle_not_entered`로 따로 셉니다 |
+
+조작/동료: 같은 액터를 조작자와 동료로 동시에 둘 수 없고(`switch_character`·`assign_companion`이 거절), 전환은 상태를 복제하지 않습니다. 동료는 장비 공격·생존 합의 `party.companion_weight`(0.5)만큼 성공률 보정에 더하고, 동료 쪽 발동 기회(`ally_incoming`·`ally_opening`)에서 자기 액션을 씁니다.
+
+### 결과 지표(성장 달성률은 보스 클리어율로 대신하지 않음)
+
+- **기한 내 성장 달성률**: 전체 시작 코호트 기준과 **그 회차 실제 진입자 기준**을 따로 냅니다(`achievement_rate`, `achievement_rate_entrants`, `entrants`).
+- **회차**: 회차별 진입률(전체 시작자 대비), 완료 자격률(진입자 대비), 다음 회차 실제 진입 인원.
+- **이정표**: 회차별 도달률(전체/진입자)과 회차 시작 기준 P50·P90.
+- **액터·빌드 / 수평 경로**: 해금률·조작/동료 사용률·습득 수, 회차별 조작·동료·빌드 분포, 선택·복귀 콘텐츠 클리어율, 인장 획득.
+- **액션 사용**: 회차·역할·액터별 1인 평균 기회·사용·성공과 표본별 상태 분포.
+- **재화 장부**: 회차별 진입자 평균 유입·지출·회차 말 잔액, 재고 상한 초과분, 환전량.
+- 웹 「결과 비교」에서 이정표·액터·회차·재화 필터로 같은 결과를 봅니다.
+
+<!-- CAMPAIGN_RESULTS -->
+
 ## 두 성장 스타일: 디파잉 페이트 기본 팩(`vdf_solo`)과 마영전 비교 팩(`vindictus_mmo`)
 
 `docs/14-two-style-implementation-spec.md`가 저장소에 없어서, 요청 사양의 수치를 그대로 쓰고 나머지는 가상 수치로 채웠습니다. 1차의 「입문 → 지역 제작 → 상위 장비 → 반복 엔드게임」 팩도 없어서 두 팩 모두 그 네 단계로 새로 만들었습니다. 기존 `frontier_v1`(`growth-pack/1`), CLI, 저장 결과(`results/compare_t1·t3`, 배치 결과)는 그대로이며, 새 기능은 `growth-pack/2`를 선언한 팩에서만 켜집니다.
@@ -629,7 +676,7 @@ Bash·Python 설치·JSON 편집 없이 브라우저 링크 하나로 결과 조
 
 운영자가 알려 준 주소(예: `http://<서버 주소>:8765/`)를 엽니다.
 
-1. **결과 비교**(첫 화면): 저장된 T3 대표 결과가 바로 열립니다. 위쪽 「T1 예시」로 T1 결과로 바꿉니다.
+1. **결과 비교**(첫 화면): 저장된 **디파잉 페이트 스타일 캠페인**(`vdf_campaign`) 대표 결과가 바로 열립니다. 「T3 예시」·「T1 예시」와 결과 목록의 `[이전 결과 재현용]` 항목(vdf_solo·마영전·T1·T3)은 이전 결과를 다시 보기 위해 남겨 둔 것입니다. 캠페인 결과에는 「이정표」「회차」「액터·빌드」「액션 사용」「수평 경로」 탭과 회차별 재화 장부가 추가로 나옵니다(아래 「디파잉 페이트 스타일 캠페인」).
    - 코호트·성장 목표·활동 모드를 고르면 후보별 **기한 내 성장 달성률** 막대(0~100%)가 보입니다. 「나란히」는 동일 활동 유지와 경로 선택 허용을 한 줄에 놓습니다. 빗금 구간은 관측 중단 표본(달성 여부 불명)입니다.
    - 후보 행을 누르면 투자 가능률, 달성자·분모, 달성자 P50/P90, 미달 사유, 관측 중단 사유, 보조 정보(보스 첫 성공)와 엔진 판정 상세(기준 밖 검사·못 한 검사)가 나옵니다.
    - 합격·탈락·판정 유보 배지는 엔진이 허용 기준의 전체 모드·코호트로 낸 결과 그대로입니다. 화면 필터로 다시 판정하지 않습니다.
@@ -655,7 +702,7 @@ python3 -m growthsim serve --host 0.0.0.0 --port 8765 --data-dir webdata --worke
 - `--data-dir`(기본 `webdata/`, git 제외)에 후보 초안(`drafts/`)과 실행 기록(`runs/<id>/` 아래 `spec.json`·`request.json`·`status.json`·`result.json`·`report.txt`)이 저장됩니다. 서버를 다시 켜면 대기·실행 중이던 실행을 다시 대기열에 넣습니다. 실행은 한 번에 하나씩, 실행마다 `--workers`개 프로세스를 씁니다.
 - `result.json`은 `growth compare --json`과 같은 형식입니다. CLI로도 다시 읽을 수 있고, 같은 후보·시드면 CLI 결과와 수치가 같습니다(T1 휘장 3→4를 UI로 실행해 `results/compare_t1.json`과 48개 셀 전부 일치 확인).
 - 안전장치:
-  - 비교 기준은 서버 허용 목록(`t1`, `t3`)으로만 고릅니다. 팩·오버레이 경로는 서버의 명세에서만 오고, 사용자 입력은 JSON 데이터(기준안 대비 Merge Patch)로만 팩에 합쳐집니다. 명령 실행이나 파일 경로로 쓰이지 않습니다.
+  - 비교 기준은 서버 허용 목록(`campaign`(기본), `vdf`, `t1`, `t3`, `mmo`)으로만 고릅니다. 팩·오버레이 경로는 서버의 명세에서만 오고, 사용자 입력은 JSON 데이터(기준안 대비 Merge Patch)로만 팩에 합쳐집니다. 명령 실행이나 파일 경로로 쓰이지 않습니다.
   - 실행·초안 ID는 서버가 만든 12자리 16진수만 받고, 정적 파일은 정해진 세 파일만 냅니다.
   - 요청 본문 4MB, 후보 12개, 시드당 10~2,000명, 시드 5개로 제한합니다. 응답에서 서버 절대 경로는 지웁니다.
 - API: `GET /api/studies`, `GET /api/results[/<id>[/policy?cand=&format=csv]]`, `POST /api/validate`, `POST /api/policy`, `POST|GET|DELETE /api/drafts`, `POST /api/grid`, `POST|GET /api/runs`, `GET /api/runs/<id>/report.txt`. 테스트는 `tests/test_web.py`.
