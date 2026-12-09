@@ -25,6 +25,7 @@ ACTION_STATUSES = ("used", "unused", "no_opportunity", "not_equipped", "not_lear
 ACTION_STATUS_LABELS = {"used": "실제 사용", "unused": "기회 있었지만 미사용", "no_opportunity": "기회 없음(미배치 포함)",
                         "not_equipped": "미장착", "not_learned": "미습득", "not_evaluated": "기회 기록 없음(평가 안 함)"}
 CYCLE_MARK = "@cycle"
+OPP_REF = "@opp"                              # 활동 기록의 발동 기회 참조 (OPP_REF, 시드, 표본 번호, 시도 번호)
 
 
 class _ActorView:
@@ -481,9 +482,11 @@ class CampaignSim(GrowthSim):
         return min(cb["max_rate"], max(cb["min_rate"], base + cb["stat_bonus_per_point"] * pts))
 
     # ------------------------------------------------------------ 발동 기회와 액션 기록
-    def opportunities(self, content, n):
-        """시도 n의 발동 기회. 시드·시도 번호·콘텐츠로만 정해진다(장착·습득과 무관)."""
-        rng = random.Random(f"{self.seed}|{self.run_index}|opp|{n}")
+    def opportunities(self, content, n, seed=None, run_index=None):
+        """시도 n의 발동 기회. 시드·표본 번호·시도 번호·콘텐츠로만 정해진다(장착·습득과 무관)."""
+        seed = self.seed if seed is None else seed
+        run_index = self.run_index if run_index is None else run_index
+        rng = random.Random(f"{seed}|{run_index}|opp|{n}")
         evs = []
         for t, mean in sorted((self.contents[content].get("opportunities") or {}).items()):
             k = int(mean) + (1 if rng.random() < mean - int(mean) else 0)
@@ -573,7 +576,9 @@ class CampaignSim(GrowthSim):
             self.events[-1]["cycle"] = cyc
         opps = self.opportunities(content, self.attempt_no)
         c, s_ok, sess, m = self.log[-1]
-        self.log[-1] = (c, s_ok, sess, m, opps)
+        # 기록에는 발동 기회 자체 대신 재생성 참조(시드·표본·시도 번호)를 둔다: 같은 콘텐츠 정의(고정 활동
+        # 비교에서 후보 간 동일함을 검사)에서 똑같은 기회가 다시 만들어진다. 대량 표본의 메모리를 줄인다.
+        self.log[-1] = (c, s_ok, sess, m, (OPP_REF, self.seed, self.run_index, self.attempt_no))
         self._simulate(content, opps, snap)
         return ok
 
@@ -593,6 +598,8 @@ class CampaignSim(GrowthSim):
         reason = super().apply_slot(content, success, session, minutes)
         if opps is not None:
             self.log[-1] = (*self.log[-1][:4], opps)
+            if isinstance(opps, tuple) and opps and opps[0] == OPP_REF:
+                opps = self.opportunities(content, opps[3], opps[1], opps[2])
         if reason is None:
             if opps is None:
                 self.slots_noopp[cyc] += 1

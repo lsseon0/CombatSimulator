@@ -207,59 +207,70 @@ def run_compare(spec, runs=None, seeds=None, cohorts=None, workers=1, modes=None
                                     st.get("options"))
                 for k, (_l, p) in packs.items()}
     step = max(1, min(250, runs))
-    # 1) 연결 실행(기준은 활동 기록 보관)
     keys = list(packs)
     need_linked = "linked" in modes
-    tasks, owners = [], []
-    for k in keys:
+
+    def cell_agg(k, co, per_seed):
+        allr = [r for sd in seeds for r in per_seed[sd]]
+        pk = packs[k][1]
+        agg = aggregate(pk, allr, per_seed)
+        agg["currency_stats"] = currency_stats(pk, allr)
+        agg["concentration"] = concentration(pk, allr, spec.get("focus_contents", []))
+        agg["mismatch"] = mismatch_stats(allr)
+        agg["status_by_goal"] = {g: agg["goals"][g]["status"] for g in agg["goals"]}
+        agg["goal_gaps"] = goal_gaps(pk, allr)
+        return agg
+
+    def run_cells(fn, tasks, owners):
+        raw = defaultdict(list)
+        for own, part in zip(owners, _pmap(fn, tasks, workers)):
+            raw[own].extend(part)
+        return raw
+
+    # 후보 하나씩 실행하고 그 후보의 코호트별 셀을 곧바로 집계한 뒤 원자료를 버린다(대량 표본 메모리 절약).
+    # 기준 후보의 활동 기록만 고정 활동 재생을 위해 남긴다. 셀 결과는 한꺼번에 실행할 때와 같다.
+    rows_by_mode = {"linked": {}, "fixed_activity": {}}
+    base_logs = {}
+    # 1) 연결 실행(기준 먼저: 활동 기록 보관)
+    for k in [base_key] + [x for x in keys if x != base_key]:
         if not need_linked and k != base_key:
             continue
         for co in cohorts:
             carry = _own(packs[k][1], carry_for(spec, co, carryover))
+            tasks, owners = [], []
             for sd in seeds:
                 for lo in range(0, runs, step):
                     tasks.append((k, packs[k][1], co, settings[k], sd, lo, min(runs, lo + step), carry, horizon,
                                   k == base_key))
                     owners.append((k, co, sd))
-    linked = defaultdict(list)
-    for own, part in zip(owners, _pmap(_linked_chunk, tasks, workers)):
-        linked[own].extend(part)
+            raw = run_cells(_linked_chunk, tasks, owners)
+            if k == base_key:
+                for sd in seeds:
+                    base_logs[(co, sd)] = [(r.pop("log"), r["finished"]) for r in raw[(k, co, sd)]]
+            if need_linked:
+                rows_by_mode["linked"][(k, co)] = cell_agg(k, co, {sd: raw[(k, co, sd)] for sd in seeds})
+            del raw
     # 2) 고정 활동: 기준의 기록을 모든 후보에 적용
-    fixed = defaultdict(list)
     if "fixed_activity" in modes:
-        tasks, owners = [], []
         for k in keys:
             for co in cohorts:
                 carry = _own(packs[k][1], carry_for(spec, co, carryover))
+                tasks, owners = [], []
                 for sd in seeds:
-                    logs = [(r["log"], r["finished"]) for r in linked[(base_key, co, sd)]]
+                    logs = base_logs[(co, sd)]
                     for lo in range(0, len(logs), step):
                         tasks.append((k, packs[k][1], co, settings[k], logs[lo:lo + step], carry))
                         owners.append((k, co, sd))
-        for own, part in zip(owners, _pmap(_fixed_chunk, tasks, workers)):
-            fixed[own].extend(part)
-    for rs in linked.values():
-        for r in rs:
-            r.pop("log", None)
-    # 3) 집계
+                raw = run_cells(_fixed_chunk, tasks, owners)
+                rows_by_mode["fixed_activity"][(k, co)] = cell_agg(k, co, {sd: raw[(k, co, sd)] for sd in seeds})
+                del raw
+    del base_logs
+    # 3) 집계(후보·코호트 순서 유지)
     results = {}
-    for mode, raw in (("linked", linked), ("fixed_activity", fixed)):
+    for mode in ("linked", "fixed_activity"):
         if mode not in modes:
             continue
-        rows = {}
-        for k in keys:
-            for co in cohorts:
-                per_seed = {sd: raw[(k, co, sd)] for sd in seeds}
-                allr = [r for sd in seeds for r in per_seed[sd]]
-                pk = packs[k][1]
-                agg = aggregate(pk, allr, per_seed)
-                agg["currency_stats"] = currency_stats(pk, allr)
-                agg["concentration"] = concentration(pk, allr, spec.get("focus_contents", []))
-                agg["mismatch"] = mismatch_stats(allr)
-                agg["status_by_goal"] = {g: agg["goals"][g]["status"] for g in agg["goals"]}
-                agg["goal_gaps"] = goal_gaps(pk, allr)
-                rows[(k, co)] = agg
-        results[mode] = rows
+        results[mode] = {(k, co): rows_by_mode[mode][(k, co)] for k in keys for co in cohorts}
     out = {"spec": {k: v for k, v in spec.items() if not k.startswith("_")}, "spec_path": spec.get("_path"),
            "baseline": base_key, "keys": keys, "labels": {k: packs[k][0] for k in keys},
            "changes": {k: (spec["candidates"].get(k) or spec.get("reference") or {}) for k in keys},
