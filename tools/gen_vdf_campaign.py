@@ -137,6 +137,11 @@ UNLOCK = {
 GROUP = {"start": "시작 선택", "explore": "탐색·동료·보급", "craft": "제작·상위 도전", "repeat": "반복·선택 도전"}
 
 
+def equip(aids, variant):
+    """실용 빌드 장착 요건: 무기 T1 이상, 핵심 액티브 둘(액티브 슬롯 수만큼), 그 빌드의 변형 하나."""
+    return {"gear": {"weapon": {"min_tier": 1}}, "actives": [aids[1], aids[0]], "variants": [variant]}
+
+
 def build_actions():
     actions, actors, builds = {}, {}, {}
     for (a, name, grp, rep, res, sig, variants, actives) in ACTORS:
@@ -169,11 +174,11 @@ def build_actions():
                      cond("learned_count", kind="variant", min=1)]
         builds[f"{a}.b1"] = {"name": f"{name} 기본(변형 {variants[0][1].split(' ')[0]})", "actor": a, "default": True,
                              "actives": [aids[1], aids[0], aids[2], aids[3]], "variants": vids,
-                             "practical": practical}
+                             "practical": practical, "equip": equip(aids, vids[0])}
         # 대안 빌드: 액티브는 기본과 같고 대표 액션 변형만 바꾼다(같은 장비·같은 기회에서 변형 차이만 비교)
         builds[f"{a}.b2"] = {"name": f"{name} 대안(변형 {variants[1][1].split(' ')[0]})", "actor": a,
                              "actives": [aids[1], aids[0], aids[2], aids[3]], "variants": list(reversed(vids)),
-                             "practical": practical}
+                             "practical": practical, "equip": equip(aids, vids[1])}
     return actors, actions, builds
 
 

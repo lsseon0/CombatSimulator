@@ -106,6 +106,26 @@ def aggregate_goal(pack, results, gid):
                  "purpose": g.get("purpose")}
     elif rs and "actor" in rs[0]:
         extra = {"actor": rs[0]["actor"], "purpose": g.get("purpose")}
+    if rs and "build_ready" in rs[0]:
+        # 빌드 목표: 빌드 준비(투자·습득)와 실용 빌드(준비 + 실제 장착)를 따로, 달성 뒤 장착 해제와
+        # 기회가 기록된 표본의 필수 액션 실제 사용을 별도 지표로 둔다.
+        ent = sum(1 for x in rs if x.get("entered", True))
+        ready = sum(1 for x in rs if x["build_ready"])
+        used_ev = [x for x in rs if x["status"] == "achieved" and x.get("used") is not None]
+        extra.update({
+            "build": rs[0]["build"],
+            "build_ready": ready, "build_ready_rate": ready / n if n else 0.0,
+            "build_ready_rate_entrants": ready / ent if ent else None,
+            "practical": sum(1 for x in rs if x["practical"]),
+            "ready_not_equipped": sum(1 for x in rs if x["build_ready"] and not x["practical"]),
+            "equip_unmet": dict(Counter(e for x in rs if x["build_ready"] and not x["practical"]
+                                        for e in x.get("equip_unmet", [])).most_common()),
+            "unequipped_after": sum(1 for x in rs if x.get("unequipped_after")),
+            "unequipped_after_rate": (sum(1 for x in rs if x.get("unequipped_after")) / achieved) if achieved else None,
+            "used_evaluated": len(used_ev),
+            "used_rate": (sum(1 for x in used_ev if x["used"]["all"]) / len(used_ev)) if used_ev else None,
+            "build_ready_minutes": _dist([x["times"]["build_ready"][0] for x in rs if x["build_ready"]]),
+        })
     status_keys = STATUSES + tuple(sorted(s for s in status if s not in STATUSES))
     return {
         "goal": gid, "stage": g["stage"], "name": g["name"], "scope": g["scope"],

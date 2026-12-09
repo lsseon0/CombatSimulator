@@ -71,3 +71,4 @@ button.link { white-space: nowrap; }
 td { vertical-align: top; }
 table.camp td.hl { background: #eaf1fb; }
 table.camp .bar { height: 8px; }
+.small.bad { color: var(--bad); }

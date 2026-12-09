@@ -173,6 +173,8 @@ function detailPanel() {
         <div>기한 내 성장 달성률</div><div><b>${pct(ga.achievement_rate)}</b> (달성 <b data-k="achieved">${ga.achieved.toLocaleString()}</b>명 / 분모 <b data-k="population">${ga.population.toLocaleString()}</b>명)</div>
         <div>기한</div><div>${ga.deadline.unit === 'play_minutes' ? `누적 ${ga.deadline.value}분` : ga.deadline.unit === 'cycle_minutes' ? `${ga.cycle}회차 시작 후 ${ga.deadline.value}분` : `${ga.deadline.value}세션`}까지(경계 포함)</div>
         ${ga.entrants != null ? `<div>회차 진입</div><div data-k="entrants-detail">전체 시작 ${ga.population.toLocaleString()}명 중 ${ga.cycle}회차 실제 진입 <b>${ga.entrants.toLocaleString()}</b>명(${pct(ga.entrant_rate)}) · 진입자 기준 달성률 <b>${pct(ga.achievement_rate_entrants)}</b>${ga.actor ? ` · 평가 액터 ${esc(actorName(ga.actor))}` : ''}</div>` : ''}
+        ${ga.build_ready != null ? buildRows(ga) : ''}
+        ${mismatchRows(a, m)}
         <div>투자 가능률</div><div data-k="investable_rate">${pct(ga.investable_rate)} (${ga.investable.toLocaleString()}명)</div>
         <div>목표 정의</div><div class="small">${esc(targetText(ga.target))} · 필수 투자 ${ga.required_investments.map(esc).join(' AND ')}</div>
         <div>단계 기록(기한 안 P50)</div><div data-k="stages" class="small">${['unlock', 'investable', 'invested', 'achieved'].map((k) => `${STAGE_LABEL[k]} ${num(ga.times[k].p50, 0)}분 <span class="muted">(${pct(ga.times[k].rate, 0)})</span>`).join(' → ')}</div>
@@ -772,6 +774,23 @@ const CAMP_TABS = {
   horizontal: { label: '수평 경로', filters: ['cyc'], render: () => campHorizontal() },
 };
 const ACTION_STATUS = [['used', '실제 사용'], ['unused', '기회 있었지만 미사용'], ['not_equipped', '미장착'], ['not_learned', '미습득'], ['no_opportunity', '기회 없음(미배치 포함)'], ['not_evaluated', '평가 안 함(기회 기록 없음)']];
+function buildRows(ga) {
+  const ent = ga.entrants != null ? ga.entrants : ga.population;
+  const eu = Object.entries(ga.equip_unmet || {});
+  return `<div>빌드 준비 / 실용 빌드</div><div data-k="build">
+    <div>빌드 준비(투자·습득 조건) <b data-k="build-ready">${pct(ga.build_ready_rate_entrants)}</b> <span class="muted small">(${ga.build_ready.toLocaleString()}/${ent.toLocaleString()}명 · P50 ${num(ga.build_ready_minutes.p50, 0)}분)</span></div>
+    <div>실용 빌드(준비 + 장비·필수 액션·허용 변형 실제 장착, 기한 내) <b data-k="build-practical">${pct(ent ? ga.achieved / ent : null)}</b> <span class="muted small">(${ga.achieved.toLocaleString()}/${ent.toLocaleString()}명)</span></div>
+    <div class="small">준비했지만 장착 요건 미충족 <b data-k="ready-not-equipped">${ga.ready_not_equipped.toLocaleString()}</b>명${eu.length ? ` <span class="muted">(${eu.slice(0, 4).map(([e, n]) => `${esc(e)} ${n}`).join(', ')})</span>` : ''} · 최초 달성 뒤 장착 해제 ${ga.unequipped_after.toLocaleString()}명${ga.unequipped_after_rate != null ? ` (${pct(ga.unequipped_after_rate)})` : ''}</div>
+    <div class="small">필수 액션 실제 사용(달성자 중 기회가 기록된 ${ga.used_evaluated.toLocaleString()}명) <b data-k="build-used">${ga.used_rate == null ? '판정 안 함' : pct(ga.used_rate)}</b> <span class="muted">— 달성 판정에는 쓰지 않는 별도 지표</span></div></div>`;
+}
+function mismatchRows(a, m) {
+  const mm = a.mismatch;
+  if (!mm || !mm.slots) return m === 'fixed_activity' ? '<div>불일치 슬롯</div><div class="small muted" data-k="mismatch">없음(기준 활동이 이 후보에서 모두 재생됨)</div>' : '';
+  const byc = (a.campaign && a.campaign.mismatch_by_cycle) || {};
+  return `<div>불일치 슬롯</div><div data-k="mismatch"><b>${num(mm.slots_per_run, 1)}</b>슬롯/인 · 겪은 표본 ${mm.runs_affected.toLocaleString()}명 · 사유 ${Object.entries(mm.reasons).slice(0, 6).map(([r, n]) => `${esc(r)} ${n.toLocaleString()}`).join(', ')}
+    ${Object.keys(byc).length ? `<div class="small">회차별(1인 평균): ${Object.entries(byc).map(([k, v]) => `${esc(k.replace('|', '회차 '))} ${num(v, 1)}`).join(', ')}</div>` : ''}
+    <div class="small muted">후보에 없는 콘텐츠·잠긴 슬롯은 시각과 사유만 남기고 보상·성공·액션 기회를 건너뜁니다.</div></div>`;
+}
 function campOf(doc) { const m = doc.modes[0]; const a = doc.results[m][`${doc.baseline}|${doc.cohorts[0]}`]; return a && a.campaign; }
 function resultTabs(doc) {
   const base = [['rate', '성장 달성률']];
@@ -842,10 +861,12 @@ function campHorizontal() {
 }
 function campLedger() {
   const d = R.doc, cur = R.cur, cycs = Object.keys(campOf(d).cycles);
-  return `<h2>회차별 재화 장부: ${esc(cur)} ${esc(d.currency_names[cur] || '')}</h2><div class="small muted">그 회차 진입자 1인 평균 유입 / 지출 / 회차 말 잔액. 재고 상한 초과·회차 전환 환전은 따로 표시합니다.</div>` +
-    modeBlocks((m) => `<table class="camp ledger" id="cyc-ledger" data-mode="${m}"><thead><tr><th>후보</th>${cycs.map((c) => `<th class="num">${c}회차 +유입 / −지출 / =잔액</th>`).join('')}<th class="num">상한 초과(버림)</th><th class="num">환전</th></tr></thead><tbody>${d.keys.map((k) => { const c = campCell(m, k); if (!c) return '';
+  return `<h2>회차별 재화 장부: ${esc(cur)} ${esc(d.currency_names[cur] || '')}</h2><div class="small muted">그 회차 진입자 1인 평균 기초 + 유입 − 지출 (± 환전) = 회차 말. 장부는 발생 시각이 아니라 발생 회차로 나눕니다: 회차 종료 보상은 그 회차 유입, 이미 가진 재고는 다음 회차 기초, 회차 전환 환전은 신규 생산과 따로. 재고 상한 초과는 따로 표시합니다.</div>` +
+    modeBlocks((m) => `<table class="camp ledger" id="cyc-ledger" data-mode="${m}"><thead><tr><th>후보</th>${cycs.map((c) => `<th class="num">${c}회차 기초 +유입 / −지출 =말</th>`).join('')}<th class="num">상한 초과(버림)</th><th class="num">환전</th></tr></thead><tbody>${d.keys.map((k) => { const c = campCell(m, k); if (!c) return '';
       const ov = Object.entries(c.overflow_mean).filter(([kk]) => kk.endsWith('|' + cur)).reduce((a, [, v]) => a + v, 0);
       const ex = Object.entries(c.exchanged_mean).filter(([kk]) => kk.includes('|' + cur + '|') || kk.endsWith('|' + cur)).map(([kk, v]) => `${esc(kk)} ${num(v, 1)}`).join(', ');
       return `<tr><td>${candLabel(k)}</td>${cycs.map((x) => { const r = c.currency_by_cycle[x]; const v = r.entrants ? r.currencies[cur] : null;
-        return `<td class="num">${v ? `+${num(v.inflow, 1)} / −${num(v.spend, 1)} / <b>${num(v.end, 1)}</b><div class="small muted">${r.entrants.toLocaleString()}명</div>` : '-'}</td>`; }).join('')}<td class="num">${ov ? num(ov, 1) : '-'}</td><td class="small">${ex || '-'}</td></tr>`; }).join('')}</tbody></table>`) + '<h2>목표 기한 기준 재화 장부</h2>';
+        const exc = v && (v.exchange_in || v.exchange_out) ? `<div class="small" data-k="exchange">환전 +${num(v.exchange_in || 0, 1)} / −${num(v.exchange_out || 0, 1)}</div>` : '';
+        const bal = r.balanced_rate != null && r.balanced_rate < 1 ? `<div class="small bad">장부 불일치 ${pct(1 - r.balanced_rate)}</div>` : '';
+        return `<td class="num">${v ? `${v.opening != null ? `<span class="muted" data-k="opening">${num(v.opening, 1)}</span> ` : ''}+${num(v.inflow, 1)} / −${num(v.spend, 1)} = <b>${num(v.end, 1)}</b>${exc}${bal}<div class="small muted">${r.entrants.toLocaleString()}명</div>` : '-'}</td>`; }).join('')}<td class="num">${ov ? num(ov, 1) : '-'}</td><td class="small">${ex || '-'}</td></tr>`; }).join('')}</tbody></table>`) + '<h2>목표 기한 기준 재화 장부</h2>';
 }

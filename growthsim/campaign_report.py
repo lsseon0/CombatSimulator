@@ -184,16 +184,28 @@ def aggregate_campaign(pack, results):
         ent = [r["campaign"]["currency_by_cycle"][str(k)] for r in results if str(k) in r["campaign"]["currency_by_cycle"]]
         m = len(ent)
         row = {}
+        avg = lambda key, c: (sum(e.get(key, {}).get(c, 0) for e in ent) / m) if m else None
         for c in pack["currencies"]:
-            row[c] = {"inflow": sum(e["inflow"].get(c, 0) for e in ent) / m if m else None,
-                      "spend": sum(e["spend"].get(c, 0) for e in ent) / m if m else None,
-                      "end": sum(e["end"].get(c, 0) for e in ent) / m if m else None}
-        cur[str(k)] = {"entrants": m, "currencies": row}
+            # 기초 + 유입 - 지출 + 환전 유입 - 환전 유출 = 회차 말. 회차 종료 보상은 그 회차 유입, 환전은 생산과 따로.
+            row[c] = {"opening": avg("opening", c), "inflow": avg("inflow", c), "spend": avg("spend", c),
+                      "exchange_in": avg("exchange_in", c), "exchange_out": avg("exchange_out", c),
+                      "end": avg("end", c)}
+        cur[str(k)] = {"entrants": m, "currencies": row,
+                       "balanced_rate": (sum(1 for e in ent if e.get("balanced", True)) / m) if m else None}
     out["currency_by_cycle"] = cur
     ov, ex = Counter(), Counter()
     for r in results:
         ov.update(r["campaign"]["overflow"])
         ex.update(r["campaign"]["exchanged"])
+    # 고정 활동 재생에서 후보와 맞지 않은 슬롯(회차·사유별 1인 평균, 겪은 표본 비율)
+    mm = Counter()
+    hit = 0
+    for r in results:
+        mc = r["campaign"].get("mismatch_by_cycle") or {}
+        hit += 1 if mc else 0
+        mm.update(mc)
+    out["mismatch_by_cycle"] = {k: v / n for k, v in sorted(mm.items())}
+    out["mismatch_runs_rate"] = hit / n
     out["overflow_mean"] = {k: v / n for k, v in sorted(ov.items())}
     out["exchanged_mean"] = {k: v / n for k, v in sorted(ex.items())}
     return _round(out)
@@ -259,13 +271,25 @@ def format_campaign(pack, agg, actor_filter=None):
                  f"기회 {mn.get('opp', 0):.1f} 사용 {mn.get('used', 0):.1f} 성공 {mn.get('success', 0):.1f} · "
                  + "/".join(str(st.get(k, 0)) for k in ("used", "unused", "not_equipped", "not_learned", "no_opportunity",
                                                          "not_evaluated")))
-    o.append("  [재화 장부] 회차별 진입자 평균 유입/지출/회차 말 잔액")
+    o.append("  [재화 장부] 회차별 진입자 평균 기초 +유입 -지출 (환전 +들어옴/-나감) = 회차 말. 회차 종료 보상은 그 회차 유입")
     for k, row in agg["currency_by_cycle"].items():
         if not row["entrants"]:
             continue
-        cs = [f"{pack['currencies'][c]['name']} +{v['inflow']:.1f}/-{v['spend']:.1f}/={v['end']:.1f}"
-              for c, v in row["currencies"].items() if v["inflow"] or v["spend"] or v["end"]]
-        o.append(f"    {k}회차({row['entrants']}명): " + ", ".join(cs))
+        cs = []
+        for c, v in row["currencies"].items():
+            if not any(v.get(x) for x in ("opening", "inflow", "spend", "exchange_in", "exchange_out", "end")):
+                continue
+            ex = (f" (환전 +{v.get('exchange_in') or 0:.1f}/-{v.get('exchange_out') or 0:.1f})"
+                  if v.get("exchange_in") or v.get("exchange_out") else "")
+            cs.append(f"{pack['currencies'][c]['name']} {v.get('opening') or 0:.1f} +{v['inflow']:.1f}/-{v['spend']:.1f}{ex}"
+                      f"={v['end']:.1f}")
+        bal = row.get("balanced_rate")
+        o.append(f"    {k}회차({row['entrants']}명): " + ", ".join(cs)
+                 + ("" if bal in (None, 1) else f" · 장부 불일치 표본 {_pct(1 - bal)}"))
+    if agg.get("mismatch_by_cycle"):
+        o.append(f"  [고정 활동 불일치] 후보에서 맞지 않아 보상·성공·기회를 건너뛴 슬롯(1인 평균), 겪은 표본 "
+                 f"{_pct(agg['mismatch_runs_rate'])}: " + ", ".join(f"{k.replace('|', '회차 ')} {v:.1f}"
+                                                               for k, v in agg["mismatch_by_cycle"].items()))
     if agg["overflow_mean"]:
         o.append("    재고 상한 초과로 버린 양(1인 평균): " + ", ".join(f"{k} {v:.1f}" for k, v in agg["overflow_mean"].items()))
     if agg["exchanged_mean"]:
@@ -297,6 +321,19 @@ def campaign_compare_lines(out, mode, rows, W, lab):
                     cells += _p(f"{_pct(ga['achievement_rate'])} / {_pct(ga.get('achievement_rate_entrants'))} "
                                 f"({ga.get('entrants', '-')})", 26)
                 L.append(_p(lab(k), W) + _p(out["cohort_labels"][co], 12) + cells)
+        L.append("")
+    bgoals = [g for g in goals if "build_ready" in next(iter(rows.values()))["goals"][g]]
+    for g in bgoals:
+        L.append(f"[{g} 빌드: 빌드 준비(투자·습득) / 실용 빌드(준비 + 장비·필수 액션·허용 변형 실제 장착), 진입자 기준 · "
+                 "준비했으나 미장착 · 달성 뒤 장착 해제 · 필수 액션 실제 사용(기회 기록 표본)]")
+        for k in out["keys"]:
+            for co in out["cohorts"]:
+                ga = rows[f"{k}|{co}"]["goals"][g]
+                ent = ga.get("entrants") or 0
+                L.append(_p(lab(k), W) + _p(out["cohort_labels"][co], 12)
+                         + f"준비 {_pct(ga.get('build_ready_rate_entrants'))} / 실용 "
+                         f"{_pct(ga['achieved'] / ent if ent else None)} · 미장착 {ga['ready_not_equipped']} · "
+                         f"해제 {ga['unequipped_after']} · 사용 {_pct(ga.get('used_rate'))}({ga['used_evaluated']})")
         L.append("")
     camp = {key: r["campaign"] for key, r in rows.items() if r.get("campaign")}
     if not camp:
@@ -334,7 +371,7 @@ def campaign_compare_lines(out, mode, rows, W, lab):
         L.append("")
     focus = out["spec"].get("focus_currencies") or []
     if focus:
-        L.append("[재화 장부: 회차별 진입자 평균 회차 말 잔액(유입)]")
+        L.append("[재화 장부: 회차별 진입자 평균 기초→회차 말 잔액(그 회차 유입). 회차 종료 보상은 그 회차, 환전은 유입과 따로]")
         for cur in focus:
             L.append(f"  {out['currency_names'].get(cur, cur)}")
             for k in out["keys"]:
@@ -344,7 +381,7 @@ def campaign_compare_lines(out, mode, rows, W, lab):
                     for x in cyc:
                         row = c["currency_by_cycle"][x]
                         v = row["currencies"].get(cur) if row["entrants"] else None
-                        cells.append("-" if not v else f"{v['end']:.1f}(+{v['inflow']:.1f})")
+                        cells.append("-" if not v else f"{v.get('opening') or 0:.0f}→{v['end']:.1f}(+{v['inflow']:.1f})")
                     over = sum(v for kk, v in c["overflow_mean"].items() if kk.endswith("|" + cur))
                     exch = sum(v for kk, v in c["exchanged_mean"].items() if f"|{cur}|" in kk or kk.endswith("|" + cur))
                     extra = (f" · 상한 초과 {over:.1f}" if over else "") + (f" · 환전 {exch:.1f}" if exch else "")

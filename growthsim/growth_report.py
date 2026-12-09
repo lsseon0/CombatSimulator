@@ -232,6 +232,18 @@ def format_run(sim):
         blk = f" ({', '.join(r['blocked_by'])})" if r["blocked_by"] else ""
         out.append(f"  {gid}: {reason}{blk} · 해금 {fmt(t['unlock'])} · 투자 가능 {fmt(t['investable'])} · "
                    f"투자 완료 {fmt(t['invested'])} · 목표 수치 {fmt(t['target_met'])}")
+        if "build_ready" in r:
+            u = r.get("used")
+            out.append(f"      빌드 {r['build']}: 빌드 준비 {fmt(t['build_ready'])} · 실용 빌드(실제 장착) "
+                       f"{fmt(t['target_met'])}" + (f" · 미장착: {', '.join(r['equip_unmet'])}" if r["equip_unmet"] else "")
+                       + (f" · 달성 뒤 해제 {r['lost_cycle']}회차" if r["unequipped_after"] else "")
+                       + " · 필수 액션 실제 사용 " + ("기회 기록 없음" if u is None else
+                                                  ("모두 사용" if u["all"] else "일부 미사용")
+                                                  + " " + str(u["by_action"])))
+    if getattr(sim, "mismatch", None):
+        from collections import Counter as _C
+        out.append("고정 활동 불일치 슬롯: " + ", ".join(f"{k} {v}" for k, v in _C(m.split(':')[0] for m in
+                                                                           _reasons(sim.mismatch)).items()))
     out.append("잔액: " + ", ".join(f"{pack['currencies'][c]['name']} {n}" for c, n in sorted(sim.bal.items()) if n))
     if camp:
         from .campaign_report import aggregate_campaign, format_campaign
@@ -244,3 +256,8 @@ def format_run(sim):
 
 
 __all__ = ["format_linked", "format_replay", "format_run", "format_plan_deltas", "describe"]
+
+
+def _reasons(mm):
+    """불일치 기록(문자열 또는 (슬롯, 사유) 튜플)에서 사유만."""
+    return [m[-1] if isinstance(m, tuple) else str(m) for m in mm]

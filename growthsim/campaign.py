@@ -25,6 +25,7 @@ ACTION_STATUSES = ("used", "unused", "no_opportunity", "not_equipped", "not_lear
 ACTION_STATUS_LABELS = {"used": "실제 사용", "unused": "기회 있었지만 미사용", "no_opportunity": "기회 없음(미배치 포함)",
                         "not_equipped": "미장착", "not_learned": "미습득", "not_evaluated": "기회 기록 없음(평가 안 함)"}
 CYCLE_MARK = "@cycle"
+EXCHANGE_SRC = "@exchange"                    # 회차 전환 환전 장부 행의 출처·사용처 ID
 OPP_REF = "@opp"                              # 활동 기록의 발동 기회 참조 (OPP_REF, 시드, 표본 번호, 시도 번호)
 
 
@@ -102,6 +103,12 @@ class CampaignSim(GrowthSim):
         self.horizontal = {"controls": [], "companions": [], "builds": [], "actor_unlocks": []}
         self.overflow = Counter()              # (회차, 재화) -> 재고 상한으로 받지 못한 양
         self.exchanged = Counter()             # (회차, from, to) -> 환전으로 만든 양
+        # 장부 행마다 그 행이 생긴 회차 ID(ledger_in/out과 같은 순서). 시각으로 회차를 추정하지 않는다:
+        # 회차 종료 활동과 다음 회차 시작이 같은 시각이어도 종료 보상은 그 회차 유입이다.
+        self.ledger_cyc_in, self.ledger_cyc_out = [], []
+        self.mismatch_by_cycle = Counter()     # (회차, 사유 종류) -> 고정 활동 재생에서 맞지 않은 슬롯 수
+        self.cycle_open = {1: Counter(self.opening)}   # 회차 -> 기초 잔고(전환 직전 재고, 환전 전)
+        self.cycle_close = {}                  # 회차 -> 기말 잔고(전환 직전)
         self.actions_by = {}
         kind_rank = {"signature": 0, "active": 1, "variant": 2}
         order = {x: i for i, x in enumerate(self.actions)}
@@ -290,6 +297,37 @@ class CampaignSim(GrowthSim):
             ch["equip_hist"].update(actives + ([variant] if variant else []))
             self._event({"type": "loadout", "actor": a, **new})
 
+    # ------------------------------------------------------------ 빌드 준비·실용 빌드
+    def build_ready(self, b):
+        """빌드 준비: 빌드 데이터의 practical 조건(투자·습득)을 그 빌드의 액터가 충족."""
+        bd = self.builds[b]
+        return check_all(bd.get("practical", []), self._view(bd["actor"]))
+
+    def equip_unmet(self, b):
+        """실용 빌드 장착 요건(빌드 데이터 equip) 중 지금 그 빌드의 액터가 충족하지 못한 항목.
+        다른 액터의 장비·장착은 보지 않는다. equip이 없는 빌드(이전 팩)는 장착 요건이 없다."""
+        bd = self.builds[b]
+        eq = bd.get("equip")
+        if not eq:
+            return []
+        ch = self.char[bd["actor"]]
+        out = []
+        for sl, rq in (eq.get("gear") or {}).items():
+            g = ch["equipped"].get(sl)
+            tier = self.gear_defs[g].get("tier", 0) if g else 0
+            if not g or tier < rq.get("min_tier", 0) or (rq.get("any_of") and g not in rq["any_of"]):
+                out.append(f"{sl} 장비 요건 미충족" + (f"(T{rq['min_tier']} 이상)" if rq.get("min_tier") else ""))
+        for x in eq.get("actives", []):
+            if not self.is_equipped(bd["actor"], x):
+                out.append(f"액티브 {self.actions[x]['name']} 미장착")
+        allowed = eq.get("variants") or []
+        if allowed and not any(self.is_equipped(bd["actor"], x) for x in allowed):
+            out.append("허용 변형(" + "/".join(self.actions[x]["name"] for x in allowed) + ") 미장착")
+        return out
+
+    def build_equipped(self, b):
+        return not self.equip_unmet(b)
+
     def _default_build(self, a):
         bs = [b for b, bd in self.builds.items() if bd["actor"] == a]
         return next((b for b in bs if self.builds[b].get("default")), bs[0] if bs else None)
@@ -432,7 +470,10 @@ class CampaignSim(GrowthSim):
             raise PackError(f"최대 회차({self.max_cycles})입니다")
         if not check_all(self.camp["complete_when"], self._view()):
             raise PackError("이번 회차의 완료 자격을 아직 충족하지 않았습니다")
+        self._tag_ledger()
+        self.cycle_close[self.cycle] = Counter({c: n for c, n in self.bal.items() if n})
         self.cycle += 1
+        self.cycle_open[self.cycle] = Counter({c: n for c, n in self.bal.items() if n})
         self.cycle_starts[self.cycle] = self.play
         self.ms[self.cycle] = {}
         self.cycle_clear = {}
@@ -444,14 +485,41 @@ class CampaignSim(GrowthSim):
         self._event({"type": "cycle_start", "cycle": self.cycle})
         self._settle()
 
+    def _tag_ledger(self):
+        """아직 회차가 붙지 않은 장부 행에 지금 회차 ID를 붙인다(행은 생긴 순서대로 쌓인다)."""
+        self.ledger_cyc_in.extend([self.cycle] * (len(self.ledger_in) - len(self.ledger_cyc_in)))
+        self.ledger_cyc_out.extend([self.cycle] * (len(self.ledger_out) - len(self.ledger_cyc_out)))
+
+    def cycle_ledger(self):
+        """회차별 장부: 기초 + 활동 유입 − 투자 지출 + 환전 유입 − 환전 지출 = 기말. 환전은 신규 생산이 아니다."""
+        self._tag_ledger()
+        out = {}
+        for c in sorted(self.cycle_starts):
+            inflow, spend, ex_in, ex_out = Counter(), Counter(), Counter(), Counter()
+            for (_t, _s, src, cur, q), cy in zip(self.ledger_in, self.ledger_cyc_in):
+                if cy == c:
+                    (ex_in if src == EXCHANGE_SRC else inflow)[cur] += q
+            for (_t, _s, iid, cur, q), cy in zip(self.ledger_out, self.ledger_cyc_out):
+                if cy == c:
+                    (ex_out if iid == EXCHANGE_SRC else spend)[cur] += q
+            opening = self.cycle_open[c]
+            end = self.cycle_close.get(c) or Counter({k: n for k, n in self.bal.items() if n})
+            curs = set(opening) | set(inflow) | set(spend) | set(ex_in) | set(ex_out) | set(end)
+            balanced = all(opening[k] + inflow[k] - spend[k] + ex_in[k] - ex_out[k] == end[k] for k in curs)
+            out[str(c)] = {"opening": dict(opening), "inflow": dict(inflow), "spend": dict(spend),
+                           "exchange_in": dict(ex_in), "exchange_out": dict(ex_out), "end": dict(end),
+                           "overflow": {cur: n for (cy, cur), n in self.overflow.items() if cy == c},
+                           "balanced": balanced}
+        return out
+
     def _exchange(self):
         t, s = self.now()
         for e in self.camp.get("exchange") or []:
             k = (self.bal[e["from"]] - e.get("keep", 0)) // e["rate"]
             if k > 0:
                 self.bal[e["from"]] -= k * e["rate"]
-                self.ledger_out.append((t, s, "@exchange", e["from"], k * e["rate"]))
-                self._grant("@exchange", {e["to"]: k}, kind="claims")
+                self.ledger_out.append((t, s, EXCHANGE_SRC, e["from"], k * e["rate"]))
+                self._grant(EXCHANGE_SRC, {e["to"]: k}, kind="claims")
                 self.exchanged[(self.cycle, e["from"], e["to"])] += k
 
     # ------------------------------------------------------------ 전투 성공률(동료 장비 기여)
@@ -598,13 +666,16 @@ class CampaignSim(GrowthSim):
         reason = super().apply_slot(content, success, session, minutes)
         if opps is not None:
             self.log[-1] = (*self.log[-1][:4], opps)
-            if isinstance(opps, tuple) and opps and opps[0] == OPP_REF:
-                opps = self.opportunities(content, opps[3], opps[1], opps[2])
-        if reason is None:
-            if opps is None:
-                self.slots_noopp[cyc] += 1
-            else:
-                self._simulate(content, opps, snap)
+        if reason is not None:
+            # 콘텐츠 없음·입장 불가 슬롯: 시간과 불일치 사유만 남긴다(보상·성공·액션 집계·발동 기회 생성 없음)
+            self.mismatch_by_cycle[(cyc, reason.split(":")[0])] += 1
+            return reason
+        if opps is None:
+            self.slots_noopp[cyc] += 1
+            return reason
+        if isinstance(opps, tuple) and opps and opps[0] == OPP_REF:
+            opps = self.opportunities(content, opps[3], opps[1], opps[2])
+        self._simulate(content, opps, snap)
         return reason
 
     # ------------------------------------------------------------ 선택·실행
@@ -669,7 +740,7 @@ class CampaignSim(GrowthSim):
         if typ == "conditions":
             return check_all(t["all"], view)
         if typ == "build":
-            return check_all(self.builds[t["build"]].get("practical", []), view)
+            return self.build_ready(t["build"]) and self.build_equipped(t["build"])
         if typ == "gear_tier":
             gg = self.char[a]["equipped"].get(t["slot"])
             return (self.gear_defs[gg]["tier"] if gg else 0) >= t["min"]
@@ -689,12 +760,21 @@ class CampaignSim(GrowthSim):
     def _check_goals(self):
         t = self.now()
         for gid, g in self.goals.items():
+            tr = self.goal_track[gid]
+            is_build = g["target"].get("type") == "build"
+            if is_build and tr["achieved"] is not None:
+                # 달성 뒤 장착 해제·변형 교체(이후 회차 포함): 최초 달성 시각은 그대로 두고 해제 시각·회차를 따로 남긴다
+                b = g["target"]["build"]
+                if tr.get("lost") is None and not (self.build_ready(b) and self.build_equipped(b)):
+                    tr["lost"], tr["lost_cycle"] = t, self.cycle
+                continue
             if "cycle" in g and g["cycle"] != self.cycle:
                 continue
-            tr = self.goal_track[gid]
+            a = self._goal_actor(g)
+            if is_build and tr.get("build_ready") is None and self.build_ready(g["target"]["build"]):
+                tr["build_ready"] = t
             if tr["achieved"] is not None:
                 continue
-            a = self._goal_actor(g)
             met = self._goal_met(g, a)
             if met and tr["target_met"] is None:
                 tr["target_met"] = t
@@ -773,34 +853,52 @@ class CampaignSim(GrowthSim):
             "target_met": self._rel(g, tr["target_met"]),
             "achieved": self._rel(g, tr["achieved"]),
         }
+        if g["target"].get("type") == "build":
+            self._build_goal_result(g, tr, res, within)
         return res
+
+    def _build_goal_result(self, g, tr, res, within):
+        """빌드 목표: 빌드 준비(투자·습득)와 실용 빌드(준비 + 장비·필수 액션·허용 변형 실제 장착)를 나눠 남긴다.
+        최초 달성 뒤의 장착 해제는 lost로 따로 기록하고 달성 시각은 바꾸지 않는다. 기회가 기록된 회차에서는
+        필수 액션의 실제 사용을 별도 지표로 남긴다(기회 기록이 없으면 None)."""
+        b = g["target"]["build"]
+        bd = self.builds[b]
+        res["build"] = b
+        res["build_ready"] = within(tr.get("build_ready"))
+        res["practical"] = within(tr["target_met"])
+        res["times"]["build_ready"] = self._rel(g, tr.get("build_ready"))
+        res["times"]["lost"] = self._rel(g, tr.get("lost"))
+        res["unequipped_after"] = tr["achieved"] is not None and tr.get("lost") is not None
+        res["lost_cycle"] = tr.get("lost_cycle")
+        res["equip_unmet"] = self.equip_unmet(b) if not res["practical"] else []
+        cyc = g.get("cycle") or self.cycle
+        eq = bd.get("equip") or {}
+        if not self.slots_eval.get(cyc):
+            res["used"] = None
+            return
+        a = bd["actor"]
+        used = {x: sum(st["used"] for (c, _r, aa, xx), st in self.act.items() if c == cyc and aa == a and xx == x)
+                for x in list(eq.get("actives", [])) + list(eq.get("variants", []))}
+        acts_ok = all(used[x] > 0 for x in eq.get("actives", []))
+        var_ok = not eq.get("variants") or any(used[x] > 0 for x in eq["variants"])
+        res["used"] = {"all": acts_ok and var_ok, "by_action": used}
 
     def _target_blockers(self, g, a):
         t = g["target"]
         if t.get("type") == "milestone":
             m = next(x for x in self.pack["milestones"] if x["id"] == t["milestone"])
             return [describe(c, self.pack) for c in unmet(m.get("when", []), self._view(a))] or [f"이정표 {t['milestone']}"]
-        conds = t.get("all") if t.get("type") == "conditions" else \
-            self.builds[t["build"]].get("practical", []) if t.get("type") == "build" else []
+        if t.get("type") == "build":
+            bd = self.builds[t["build"]]
+            return ([describe(c, self.pack) for c in unmet(bd.get("practical", []), self._view(bd["actor"]))]
+                    + self.equip_unmet(t["build"]))
+        conds = t.get("all") if t.get("type") == "conditions" else []
         return [describe(c, self.pack) for c in unmet(conds, self._view(a))]
 
     # ------------------------------------------------------------ 요약
     def summary(self):
         out = super().summary()
-        end = self.play
-        bounds = sorted(self.cycle_starts.items())
-        by_cycle = {}
-        for i, (c, st) in enumerate(bounds):
-            hi = bounds[i + 1][1] if i + 1 < len(bounds) else end + 1e9
-            inflow, spend = Counter(), Counter()
-            for t, _s, _src, cur, q in self.ledger_in:
-                if st - NEG_EPS <= t < hi - NEG_EPS or (i == 0 and t < hi - NEG_EPS):
-                    inflow[cur] += q
-            for t, _s, _i, cur, q in self.ledger_out:
-                if st - NEG_EPS <= t < hi - NEG_EPS or (i == 0 and t < hi - NEG_EPS):
-                    spend[cur] += q
-            by_cycle[str(c)] = {"inflow": dict(inflow), "spend": dict(spend),
-                                "end": dict(self.balance_at(min(hi, end) - (0 if hi > end else NEG_EPS * 2)))}
+        by_cycle = self.cycle_ledger()
         out["campaign"] = {
             "eval_actor": self.main, "plan": self.plan_id, "cycle_reached": self.cycle,
             "cycles": {str(c): {"start": self.cycle_starts[c], "ready": self.cycle_ready.get(c),
@@ -819,6 +917,7 @@ class CampaignSim(GrowthSim):
             "slots_eval": {str(k): v for k, v in self.slots_eval.items()},
             "slots_noopp": {str(k): v for k, v in self.slots_noopp.items()},
             "currency_by_cycle": by_cycle,
+            "mismatch_by_cycle": {f"{c}|{r}": v for (c, r), v in sorted(self.mismatch_by_cycle.items())},
             "overflow": {f"{c}|{cur}": n for (c, cur), n in self.overflow.items()},
             "exchanged": {f"{c}|{f}|{t}": n for (c, f, t), n in self.exchanged.items()},
             "companions_final": list(self.companions), "control_final": self.active,

@@ -1800,7 +1800,21 @@
      "kind": "variant",
      "min": 1
     }
-   ]
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "guard_sword.taunt",
+     "guard_sword.bash"
+    ],
+    "variants": [
+     "guard_sword.counter"
+    ]
+   }
   },
   "guard_sword.b2": {
    "name": "엄호검 대안(변형 보호)",
@@ -1830,7 +1844,21 @@
      "kind": "variant",
      "min": 1
     }
-   ]
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "guard_sword.taunt",
+     "guard_sword.bash"
+    ],
+    "variants": [
+     "guard_sword.protect"
+    ]
+   }
   },
   "flash_sword.b1": {
    "name": "섬격검 기본(변형 추격)",
@@ -1861,7 +1889,21 @@
      "kind": "variant",
      "min": 1
     }
-   ]
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "flash_sword.afterimage",
+     "flash_sword.quick"
+    ],
+    "variants": [
+     "flash_sword.pursue"
+    ]
+   }
   },
   "flash_sword.b2": {
    "name": "섬격검 대안(변형 재배치)",
@@ -1891,7 +1933,21 @@
      "kind": "variant",
      "min": 1
     }
-   ]
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "flash_sword.afterimage",
+     "flash_sword.quick"
+    ],
+    "variants": [
+     "flash_sword.reposition"
+    ]
+   }
   },
   "heavy.b1": {
    "name": "중격병 기본(변형 충격파)",
@@ -1922,7 +1978,21 @@
      "kind": "variant",
      "min": 1
     }
-   ]
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "heavy.slam",
+     "heavy.swing"
+    ],
+    "variants": [
+     "heavy.shockwave"
+    ]
+   }
   },
   "heavy.b2": {
    "name": "중격병 대안(변형 갑옷)",
@@ -1952,7 +2022,21 @@
      "kind": "variant",
      "min": 1
     }
-   ]
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "heavy.slam",
+     "heavy.swing"
+    ],
+    "variants": [
+     "heavy.armor_break"
+    ]
+   }
   },
   "lancer.b1": {
    "name": "장창가 기본(변형 돌입)",
@@ -1983,7 +2067,21 @@
      "kind": "variant",
      "min": 1
     }
-   ]
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "lancer.vault",
+     "lancer.thrust"
+    ],
+    "variants": [
+     "lancer.lunge"
+    ]
+   }
   },
   "lancer.b2": {
    "name": "장창가 대안(변형 쓸기)",
@@ -2013,7 +2111,21 @@
      "kind": "variant",
      "min": 1
     }
-   ]
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "lancer.vault",
+     "lancer.thrust"
+    ],
+    "variants": [
+     "lancer.sweep"
+    ]
+   }
   },
   "twin.b1": {
    "name": "쌍날객 기본(변형 난무)",
@@ -2044,7 +2156,21 @@
      "kind": "variant",
      "min": 1
     }
-   ]
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "twin.cross_guard",
+     "twin.twin_cut"
+    ],
+    "variants": [
+     "twin.flurry"
+    ]
+   }
   },
   "twin.b2": {
    "name": "쌍날객 대안(변형 받아넘기기)",
@@ -2074,7 +2200,21 @@
      "kind": "variant",
      "min": 1
     }
-   ]
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "twin.cross_guard",
+     "twin.twin_cut"
+    ],
+    "variants": [
+     "twin.parry_stance"
+    ]
+   }
   },
   "warder.b1": {
    "name": "결계술사 기본(변형 회수)",
@@ -2105,7 +2245,21 @@
      "kind": "variant",
      "min": 1
     }
-   ]
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "warder.barrier",
+     "warder.seal"
+    ],
+    "variants": [
+     "warder.recall_burst"
+    ]
+   }
   },
   "warder.b2": {
    "name": "결계술사 대안(변형 결계)",
@@ -2135,7 +2289,21 @@
      "kind": "variant",
      "min": 1
     }
-   ]
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "warder.barrier",
+     "warder.seal"
+    ],
+    "variants": [
+     "warder.ward_chain"
+    ]
+   }
   },
   "marksman.b1": {
    "name": "표식 사수 기본(변형 표식)",
@@ -2166,7 +2334,21 @@
      "kind": "variant",
      "min": 1
     }
-   ]
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "marksman.retreat",
+     "marksman.aimed"
+    ],
+    "variants": [
+     "marksman.transfer"
+    ]
+   }
   },
   "marksman.b2": {
    "name": "표식 사수 대안(변형 집중)",
@@ -2196,7 +2378,21 @@
      "kind": "variant",
      "min": 1
     }
-   ]
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "marksman.retreat",
+     "marksman.aimed"
+    ],
+    "variants": [
+     "marksman.focus_shot"
+    ]
+   }
   },
   "suppressor.b1": {
    "name": "제압가 기본(변형 분쇄)",
@@ -2227,7 +2423,21 @@
      "kind": "variant",
      "min": 1
     }
-   ]
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "suppressor.brace",
+     "suppressor.shove"
+    ],
+    "variants": [
+     "suppressor.crush"
+    ]
+   }
   },
   "suppressor.b2": {
    "name": "제압가 대안(변형 구속)",
@@ -2257,7 +2467,21 @@
      "kind": "variant",
      "min": 1
     }
-   ]
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "suppressor.brace",
+     "suppressor.shove"
+    ],
+    "variants": [
+     "suppressor.hold"
+    ]
+   }
   },
   "pulse.b1": {
    "name": "맥동술사 기본(변형 잔향)",
@@ -2288,7 +2512,21 @@
      "kind": "variant",
      "min": 1
     }
-   ]
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "pulse.phase",
+     "pulse.bolt"
+    ],
+    "variants": [
+     "pulse.echo_pulse"
+    ]
+   }
   },
   "pulse.b2": {
    "name": "맥동술사 대안(변형 보호막)",
@@ -2318,7 +2556,21 @@
      "kind": "variant",
      "min": 1
     }
-   ]
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "pulse.phase",
+     "pulse.bolt"
+    ],
+    "variants": [
+     "pulse.shield_pulse"
+    ]
+   }
   },
   "tempo.b1": {
    "name": "박자검 기본(변형 마무리)",
@@ -2349,7 +2601,21 @@
      "kind": "variant",
      "min": 1
     }
-   ]
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "tempo.syncopate",
+     "tempo.tap"
+    ],
+    "variants": [
+     "tempo.finisher"
+    ]
+   }
   },
   "tempo.b2": {
    "name": "박자검 대안(변형 박자)",
@@ -2379,7 +2645,21 @@
      "kind": "variant",
      "min": 1
     }
-   ]
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "tempo.syncopate",
+     "tempo.tap"
+    ],
+    "variants": [
+     "tempo.tempo_guard"
+    ]
+   }
   },
   "bastion.b1": {
    "name": "진지병 기본(변형 거점)",
@@ -2410,7 +2690,21 @@
      "kind": "variant",
      "min": 1
     }
-   ]
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "bastion.wall",
+     "bastion.volley_post"
+    ],
+    "variants": [
+     "bastion.relocate"
+    ]
+   }
   },
   "bastion.b2": {
    "name": "진지병 대안(변형 요새화)",
@@ -2440,7 +2734,21 @@
      "kind": "variant",
      "min": 1
     }
-   ]
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "bastion.wall",
+     "bastion.volley_post"
+    ],
+    "variants": [
+     "bastion.fortify"
+    ]
+   }
   },
   "echo.b1": {
    "name": "메아리검 기본(변형 재연)",
@@ -2471,7 +2779,21 @@
      "kind": "variant",
      "min": 1
     }
-   ]
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "echo.fade",
+     "echo.ring"
+    ],
+    "variants": [
+     "echo.replay"
+    ]
+   }
   },
   "echo.b2": {
    "name": "메아리검 대안(변형 연계)",
@@ -2501,7 +2823,21 @@
      "kind": "variant",
      "min": 1
     }
-   ]
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "echo.fade",
+     "echo.ring"
+    ],
+    "variants": [
+     "echo.swap_combo"
+    ]
+   }
   }
  },
  "party": {

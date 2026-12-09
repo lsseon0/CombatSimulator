@@ -147,7 +147,7 @@ def validate_v3(p, v):
         path = f"builds.{b}"
         if not v.obj(bd, path):
             continue
-        v.known(bd, {"name", "actor", "actives", "variants", "practical", "note", "default"}, path)
+        v.known(bd, {"name", "actor", "actives", "variants", "practical", "equip", "note", "default"}, path)
         a = bd.get("actor")
         if a not in actors:
             v.err(f"{path}.actor", "정의되지 않은 액터")
@@ -157,6 +157,40 @@ def validate_v3(p, v):
                 xd = (actions or {}).get(x)
                 if not xd or xd.get("actor") != a or xd.get("kind") != kind:
                     v.err(f"{path}.{k}[{i}]", f"{a}의 {kind} 액션이어야 합니다")
+        eq = bd.get("equip")
+        if eq is not None and v.obj(eq, f"{path}.equip"):
+            # 실용 빌드 장착 요건: 장착 슬롯의 장비, 필수 액티브(전부), 허용 변형(하나 이상 중 하나)
+            v.known(eq, {"gear", "actives", "variants", "note"}, f"{path}.equip")
+            slots = (party or {}).get("active_slots") if isinstance(party, dict) else None
+            req = eq.get("actives", [])
+            if not isinstance(req, list):
+                v.err(f"{path}.equip.actives", "목록이어야 합니다")
+                req = []
+            if isinstance(slots, int) and len(req) > slots:
+                v.err(f"{path}.equip.actives", f"액티브 슬롯({slots})보다 많은 액티브를 요구할 수 없습니다")
+            if len(set(req)) != len(req):
+                v.err(f"{path}.equip.actives", "같은 액티브를 두 번 요구할 수 없습니다")
+            for k, kind in (("actives", "active"), ("variants", "variant")):
+                xs = eq.get(k, [])
+                for i, x in enumerate(xs if isinstance(xs, list) else []):
+                    xd = (actions or {}).get(x)
+                    if not xd or xd.get("actor") != a or xd.get("kind") != kind:
+                        v.err(f"{path}.equip.{k}[{i}]", f"{a}의 {kind} 액션이어야 합니다")
+            gear = eq.get("gear", {})
+            if v.obj(gear, f"{path}.equip.gear"):
+                slot_names = {gd.get("slot") for gd in (p.get("gear") or {}).values() if isinstance(gd, dict)}
+                for sl, rq in gear.items():
+                    gp = f"{path}.equip.gear.{sl}"
+                    if sl not in slot_names:
+                        v.err(gp, "팩 장비에 없는 슬롯")
+                    if not v.obj(rq, gp):
+                        continue
+                    v.known(rq, {"min_tier", "any_of", "note"}, gp)
+                    if "min_tier" in rq:
+                        _int(v, rq["min_tier"], f"{gp}.min_tier", 1)
+                    for i, g in enumerate(rq.get("any_of", [])):
+                        if g not in (p.get("gear") or {}) or p["gear"][g].get("slot") != sl:
+                            v.err(f"{gp}.any_of[{i}]", "그 슬롯의 장비 ID여야 합니다")
     # 이정표
     ids = []
     for i, m in enumerate(p["milestones"]):
