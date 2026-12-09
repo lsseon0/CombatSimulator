@@ -700,6 +700,9 @@ const BASIS_LABEL = { official_rule: '공식 확인 구조', requested_spec: '�
 function targetText(t) {
   if (!t) return '-';
   if (t.type === 'gear_tier') return `${t.slot} 장착 장비 단계 ≥ ${t.min}`;
+  if (t.type === 'build') return `빌드 ${t.build}: 빌드 준비(투자·습득) + 장비·필수 액션·허용 변형 실제 장착`;
+  if (t.type === 'milestone') return `이정표 ${t.milestone} 도달`;
+  if (t.type === 'conditions') return `조건 ${(t.all || []).length}개 모두 충족`;
   return `${t.stat}(${(t.lines || []).join(', ')}) ≥ ${t.min}`;
 }
 function packCard(pk) {
@@ -864,7 +867,7 @@ function campLedger() {
   return `<h2>회차별 재화 장부: ${esc(cur)} ${esc(d.currency_names[cur] || '')}</h2><div class="small muted">그 회차 진입자 1인 평균 기초 + 유입 − 지출 (± 환전) = 회차 말. 장부는 발생 시각이 아니라 발생 회차로 나눕니다: 회차 종료 보상은 그 회차 유입, 이미 가진 재고는 다음 회차 기초, 회차 전환 환전은 신규 생산과 따로. 재고 상한 초과는 따로 표시합니다.</div>` +
     modeBlocks((m) => `<table class="camp ledger" id="cyc-ledger" data-mode="${m}"><thead><tr><th>후보</th>${cycs.map((c) => `<th class="num">${c}회차 기초 +유입 / −지출 =말</th>`).join('')}<th class="num">상한 초과(버림)</th><th class="num">환전</th></tr></thead><tbody>${d.keys.map((k) => { const c = campCell(m, k); if (!c) return '';
       const ov = Object.entries(c.overflow_mean).filter(([kk]) => kk.endsWith('|' + cur)).reduce((a, [, v]) => a + v, 0);
-      const ex = Object.entries(c.exchanged_mean).filter(([kk]) => kk.includes('|' + cur + '|') || kk.endsWith('|' + cur)).map(([kk, v]) => `${esc(kk)} ${num(v, 1)}`).join(', ');
+      const ex = Object.entries(c.exchanged_mean).filter(([kk]) => kk.includes('|' + cur + '|') || kk.endsWith('|' + cur)).map(([kk, v]) => { const [cy, fr, to] = kk.split('|'); return `${esc(cy)}회차 전환 ${esc(d.currency_names[fr] || fr)}→${esc(d.currency_names[to] || to)} ${num(v, 1)}`; }).join(', ');
       return `<tr><td>${candLabel(k)}</td>${cycs.map((x) => { const r = c.currency_by_cycle[x]; const v = r.entrants ? r.currencies[cur] : null;
         const exc = v && (v.exchange_in || v.exchange_out) ? `<div class="small" data-k="exchange">환전 +${num(v.exchange_in || 0, 1)} / −${num(v.exchange_out || 0, 1)}</div>` : '';
         const bal = r.balanced_rate != null && r.balanced_rate < 1 ? `<div class="small bad">장부 불일치 ${pct(1 - r.balanced_rate)}</div>` : '';
