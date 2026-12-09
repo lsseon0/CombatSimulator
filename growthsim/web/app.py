@@ -34,6 +34,8 @@ STUDIES = {
     # 기본(첫 항목): 디파잉 페이트 스타일 캠페인. 나머지는 이전 결과 재현용으로 보존한다.
     "campaign": {"spec": "packs/compare/vdf_campaign_options.json", "example": "results/campaign_vdf.json",
                  "label": "디파잉 페이트 스타일 캠페인(vdf_campaign): 액션·수평 성장·다회차", "group": "default"},
+    "campaign_drop": {"spec": "packs/compare/vdf_campaign_drop_long.json", "example": "results/campaign_drop_long.json",
+                      "label": "디파잉 페이트 스타일 캠페인: 장기 도전 제거(연결 실험·불일치 슬롯 확인)", "group": "default"},
     "vdf": {"spec": "packs/compare/vdf_solo_options.json", "example": "results/styles_vdf.json",
             "label": "[이전 결과 재현용] 디파잉 페이트 기본 팩(vdf_solo): 기본·제한·동료 전환", "group": "legacy"},
     "t3": {"spec": "packs/compare/t3_cost_supply.json", "example": "results/compare_t3.json",
