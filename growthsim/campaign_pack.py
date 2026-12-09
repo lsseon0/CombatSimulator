@@ -46,7 +46,7 @@ def main_path_conditions(p):
     return out
 
 
-def validate_v3(p, v):
+def validate_v3(p, v, conds=None):
     from .pack import GROWTH_CONDITIONS
     actors = p.get("actors")
     actions = p.get("actions")
@@ -254,6 +254,25 @@ def validate_v3(p, v):
             v.err(f"{path}.target.build", "정의되지 않은 빌드")
         if t.get("type") in GOAL_TARGETS and t.get("min", 1) != 1:
             v.err(f"{path}.target.min", "조건형 목표의 min은 1입니다")
+    # 캠페인 조건 목록의 형식·참조(콘텐츠·이정표·액션 등). 후보가 콘텐츠를 빼면 그 콘텐츠를 가리키는 이정표·해금 조건도
+    # 함께 바꿔야 한다. 실행 중 KeyError 대신 검증에서 경로와 함께 거절한다.
+    if conds is not None:
+        for i, m in enumerate(p["milestones"]):
+            if isinstance(m, dict) and "when" in m:
+                conds(m["when"], f"milestones[{i}].when")
+        if isinstance(camp, dict) and isinstance(camp.get("complete_when"), list):
+            conds(camp["complete_when"], "campaign.complete_when")
+        for a, ad in actors.items():
+            if isinstance(ad, dict) and isinstance(ad.get("unlock"), list):
+                conds(ad["unlock"], f"actors.{a}.unlock")
+        if isinstance(p.get("party"), dict) and "companion_requires" in p["party"]:
+            conds(p["party"]["companion_requires"], "party.companion_requires")
+        for b, bd in p["builds"].items():
+            if isinstance(bd, dict) and "practical" in bd:
+                conds(bd["practical"], f"builds.{b}.practical")
+        for gid, g in p["goals"].items():
+            if isinstance(g, dict) and isinstance(g.get("target"), dict) and "all" in g["target"]:
+                conds(g["target"]["all"], f"goals.{gid}.target.all")
     # 액터 배치 계획
     pol = p["policies"]
     plans = pol.get("actor_plans", {})

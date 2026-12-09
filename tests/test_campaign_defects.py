@@ -33,11 +33,24 @@ def full_run(cohort="expert_50", seed=8, run_index=0, pack=PACK, **kw):
     return GrowthSim(pack, cohort, settings(pack, **kw), seed=seed, run_index=run_index).run()
 
 
-def without_content(c):
-    """후보 패치: 콘텐츠 하나와 그 보상 규칙·성공률을 뺀다(해금·콘텐츠가 달라지는 연결 실험용)."""
-    return {"contents": {c: None},
-            "reward_rules": {k: None for k, v in RAW["reward_rules"].items() if v["content"] == c},
-            "profiles": {p: {"success": {c: None}} for p in RAW["profiles"]}}
+def without_content(c, fix_milestones=True):
+    """후보 패치: 콘텐츠 하나와 그 보상 규칙·성공률을 뺀다(해금·콘텐츠가 달라지는 연결 실험용).
+    fix_milestones: 그 콘텐츠를 대체 경로로 쓰는 이정표 조건에서 그 경로를 함께 뺀다."""
+    patch = {"contents": {c: None},
+             "reward_rules": {k: None for k, v in RAW["reward_rules"].items() if v["content"] == c},
+             "profiles": {p: {"success": {c: None}} for p in RAW["profiles"]}}
+    if fix_milestones:
+        ms = copy.deepcopy(RAW["milestones"])
+        for m in ms:
+            when = []
+            for cd in m.get("when", []):
+                if cd.get("type") == "any":
+                    rest = [x for x in cd["of"] if x.get("content") != c]
+                    cd = rest[0] if len(rest) == 1 else {**cd, "of": rest}
+                when.append(cd)
+            m["when"] = when
+        patch["milestones"] = ms
+    return patch
 
 
 class CycleLedger(unittest.TestCase):
@@ -213,6 +226,13 @@ class FixedReplayMissingContent(unittest.TestCase):
         self.assertFalse(any(row[2].startswith("R/o_long") for row in r.ledger_in))
         summ = r.summary()
         self.assertEqual(summ["mismatch"]["콘텐츠 없음"], reasons["콘텐츠 없음"])
+
+    def test_candidate_referencing_removed_content_is_rejected(self):
+        # 이정표가 빠진 콘텐츠를 가리키면 실행 중 KeyError가 아니라 검증에서 경로와 함께 거절
+        with self.assertRaises(PackError) as cm:
+            load_pack(CAMP, [], [], [], [without_content("o_long", fix_milestones=False)])
+        self.assertIn("milestones[", str(cm.exception))
+        self.assertIn("o_long", str(cm.exception))
 
     def test_linked_unlock_compare_reports_mismatch(self):
         from growthsim.growth_compare import load_spec, run_compare

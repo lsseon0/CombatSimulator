@@ -550,7 +550,7 @@ def validate_pack(p):
         _validate_v2(p, v)
     if v3:
         from .campaign_pack import validate_v3
-        validate_v3(p, v)
+        validate_v3(p, v, conds)
     pol = p["policies"]
     for name, lst in pol.get("investment_priority", {}).items():
         for i, iid in enumerate(lst):
