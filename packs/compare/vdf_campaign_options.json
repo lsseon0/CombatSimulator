@@ -20,7 +20,7 @@
  "focus_contents": ["b_region", "m_special", "o_select", "o_long", "f_return"],
  "settings": {"plan": "A", "priority": "balanced", "timing": "immediate", "claims": true},
  "cohorts": ["novice_25", "expert_25", "novice_50", "expert_50"],
- "runs": 300,
- "seeds": [20261209, 20261210],
+ "runs": 1000,
+ "seeds": [20261209, 20261210, 20261211],
  "modes": ["fixed_activity", "linked"]
 }
