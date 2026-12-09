@@ -31,14 +31,17 @@ from ..pack import PackError, load_pack, make_patch, merge_patch, supply_check
 
 STATIC = Path(__file__).resolve().parent / "static"
 STUDIES = {
-    "t3": {"spec": "packs/compare/t3_cost_supply.json", "example": "results/compare_t3.json",
-           "label": "T3 숙련: 균열 파편 비용 × 설원 추격 지급량"},
-    "t1": {"spec": "packs/compare/t1_emblem_cost.json", "example": "results/compare_t1.json",
-           "label": "T1 숙련: 휘장 비용"},
+    # 기본(첫 항목): 디파잉 페이트 스타일 캠페인. 나머지는 이전 결과 재현용으로 보존한다.
+    "campaign": {"spec": "packs/compare/vdf_campaign_options.json", "example": "results/campaign_vdf.json",
+                 "label": "디파잉 페이트 스타일 캠페인(vdf_campaign): 액션·수평 성장·다회차", "group": "default"},
     "vdf": {"spec": "packs/compare/vdf_solo_options.json", "example": "results/styles_vdf.json",
-            "label": "디파잉 페이트 기본 팩(vdf_solo): 기본·제한·동료 전환"},
+            "label": "[이전 결과 재현용] 디파잉 페이트 기본 팩(vdf_solo): 기본·제한·동료 전환", "group": "legacy"},
+    "t3": {"spec": "packs/compare/t3_cost_supply.json", "example": "results/compare_t3.json",
+           "label": "[이전 결과 재현용] T3 숙련: 균열 파편 비용 × 설원 추격 지급량", "group": "legacy"},
+    "t1": {"spec": "packs/compare/t1_emblem_cost.json", "example": "results/compare_t1.json",
+           "label": "[이전 결과 재현용] T1 숙련: 휘장 비용", "group": "legacy"},
     "mmo": {"spec": "packs/compare/vindictus_mmo_options.json", "example": "results/styles_mmo.json",
-            "label": "마영전 비교 팩(vindictus_mmo): 확정·주간 상한·확률 옵션"},
+            "label": "[이전 결과 재현용] 마영전 비교 팩(vindictus_mmo): 확정·주간 상한·확률 옵션", "group": "legacy"},
 }
 STYLES_RESULT = "results/styles_compare.json"          # 두 스타일 직접 비교(서버 고정 경로)
 
@@ -49,7 +52,13 @@ def pack_info(pack):
     return {"id": meta["id"], "version": meta["version"], "schema": meta["schema"], "title": meta.get("title"),
             "data_notice": meta.get("data_notice"), "provenance": pack.get("provenance"),
             "options": pack["policies"]["defaults"].get("options"),
-            "characters": {c: d["name"] for c, d in (pack.get("characters") or {}).items()}}
+            "characters": {c: d["name"] for c, d in (pack.get("characters") or {}).items()},
+            "actors": {a: {"name": d["name"], "group": d.get("group"), "representative": d["archetype"].get("representative")}
+                       for a, d in (pack.get("actors") or {}).items()},
+            "milestones": [{"id": m["id"], "name": m["name"], "region": m["region"]} for m in pack.get("milestones", [])],
+            "regions": {r: d["name"] for r, d in (pack.get("regions") or {}).items()},
+            "campaign": ({"max_cycles": pack["campaign"]["max_cycles"], "carry": pack["campaign"].get("carry"),
+                          "reset": pack["campaign"].get("reset")} if pack.get("campaign") else None)}
 ID_RE = re.compile(r"^[a-f0-9]{12}$")                 # 서버가 만든 초안·실행 ID
 KEY_RE = re.compile(r"^[A-Za-z0-9_]{1,24}$")          # 후보 키
 MAX_BODY = 4_000_000
@@ -125,7 +134,7 @@ class Studies:
     def summary(self, sid):
         st = self.get(sid)
         spec, bp = st["spec"], st["baseline_pack"]
-        return {"id": sid, "label": STUDIES[sid]["label"], "spec_label": spec.get("label"),
+        return {"id": sid, "label": STUDIES[sid]["label"], "group": STUDIES[sid].get("group"), "spec_label": spec.get("label"),
                 "baseline": spec["baseline"], "baseline_label": spec["candidates"][spec["baseline"]].get("label"),
                 "cohorts": spec.get("cohorts") or list(bp["cohorts"]),
                 "cohort_labels": {c: d["label"] for c, d in bp["cohorts"].items()},

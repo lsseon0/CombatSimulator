@@ -14,7 +14,7 @@ const MODE_SUB = {
   fixed_activity: '고정 활동: 기준안의 활동 기록(콘텐츠·성공·시간)을 그대로 두고 후보의 비용·지급만 적용',
   linked: '연결: 후보 규칙으로 해금·콘텐츠 선택·투자를 다시 실행(플레이어가 경로를 바꿀 수 있음)',
 };
-const STATUS_LABEL = { achieved: '달성', prereq_locked: '선행 미해금', material_short: '재료 부족', withheld: '투자 보류', stat_short: '목표 수치 부족', censored: '관측 중단' };
+const STATUS_LABEL = { achieved: '달성', prereq_locked: '선행 미해금', material_short: '재료 부족', withheld: '투자 보류', stat_short: '목표 수치 부족', censored: '관측 중단', cycle_not_entered: '그 회차 미진입' };
 const VERDICT = { pass: ['합격', '✓'], fail: ['탈락', '✕'], hold: ['판정 유보', '?'] };
 const RUN_STATUS = { queued: '대기', running: '실행 중', done: '완료', failed: '실패' };
 const WHEN_LABEL = { success: '반복(성공마다)', first_success: '최초 성공', success_count_after: '조건부 1회' };
@@ -54,12 +54,12 @@ const studyPacks = {};
 async function studyPack(sid) { if (!studyPacks[sid]) studyPacks[sid] = await api('GET', `/api/studies/${sid}`); return studyPacks[sid]; }
 
 // ============================================================ 결과 비교
-const R = { rid: null, doc: null, cohort: null, goal: null, view: 'both', sel: null, tab: 'rate', cur: null, polCand: null, polRows: null };
+const R = { rid: null, doc: null, cohort: null, goal: null, view: 'both', sel: null, tab: 'rate', cur: null, polCand: null, polRows: null, cyc: '1', ms: null, actor: null };
 const docCache = {};
 
 async function viewResults(rid) {
-  rid = rid || R.rid || 'example:t3';
   const list = await api('GET', '/api/results');
+  rid = rid || R.rid || (list.find((x) => x.id === 'example:campaign') ? 'example:campaign' : 'example:t3');
   if (!docCache[rid]) docCache[rid] = await api('GET', `/api/results/${rid}`);
   const doc = docCache[rid];
   if (R.rid !== rid) {
@@ -67,6 +67,12 @@ async function viewResults(rid) {
     R.cohort = doc.cohorts.includes(R.cohort) ? R.cohort : doc.cohorts[0];
     R.goal = doc.goals.includes(R.goal) ? R.goal : doc.goals[doc.goals.length - 1];
     R.cur = (doc.spec.focus_currencies || [])[0] || Object.keys(doc.currency_names)[0];
+    const c0 = campOf(doc);
+    if (c0) {
+      R.cyc = Object.keys(c0.cycles).includes(R.cyc) ? R.cyc : '1';
+      R.ms = (doc.web.pack.milestones || []).some((m) => m.id === R.ms) ? R.ms : (doc.web.pack.milestones || [{}])[0].id;
+      R.actor = (doc.web.pack.actors || {})[R.actor] ? R.actor : c0.eval_actor;
+    } else if (['milestones', 'cycles', 'actors', 'actions', 'horizontal'].includes(R.tab)) R.tab = 'rate';
   }
   R.doc = doc;
   const acc = doc.acceptance;
@@ -75,7 +81,7 @@ async function viewResults(rid) {
   app().innerHTML = `
     <div class="row"><h1>결과 비교</h1>
       <label class="f">결과<select id="r-src">${opts}</select></label>
-      <button id="r-t3">T3 예시</button><button id="r-t1">T1 예시</button></div>
+      <button id="r-camp">캠페인(기본)</button><button id="r-t3" title="이전 결과 재현용">T3 예시</button><button id="r-t1" title="이전 결과 재현용">T1 예시</button></div>
     <div class="card">
       <div><b>${esc(doc.spec.label || doc.spec.id)}</b> ${purposeBadge(w.purpose)}</div>
       <div class="small muted">후보·코호트별 ${w.samples_per_cell.toLocaleString()}명(${doc.runs_per_seed}명 × 시드 ${doc.seeds.length}개: ${doc.seeds.join(', ')}) · 실행 모드 ${doc.modes.map((m) => MODE_LABEL[m]).join(', ')} · 실행 코호트 ${doc.cohorts.map((c) => doc.cohort_labels[c]).join(', ')} · 실험 종류 ${esc(doc.experiment_type)} · 관측 누적 ${doc.horizon}분</div>
@@ -92,10 +98,11 @@ async function viewResults(rid) {
         ${doc.modes.length > 1 ? `<option value="both" ${R.view === 'both' ? 'selected' : ''}>나란히: 동일 활동 유지 | 경로 선택 허용</option>` : ''}
         ${doc.modes.map((m) => `<option value="${m}" ${R.view === m ? 'selected' : ''}>${MODE_LABEL[m]}</option>`).join('')}</select></label>
     </div>
-    <div class="tabs">${[['rate', '성장 달성률'], ['ledger', '재화 장부'], ['policy', '지급 정책표']].map(([k, l]) => `<button data-tab="${k}" class="${R.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="tabs">${resultTabs(doc).map(([k, l]) => `<button data-tab="${k}" class="${R.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div id="r-body"></div>`;
   $('#r-src').onchange = (e) => { location.hash = `#/results/${e.target.value}`; };
   $('#r-t3').onclick = () => { location.hash = '#/results/example:t3'; };
+  $('#r-camp').onclick = () => { location.hash = '#/results/example:campaign'; };
   $('#r-t1').onclick = () => { location.hash = '#/results/example:t1'; };
   $('#r-co').onchange = (e) => { R.cohort = e.target.value; renderResultBody(); };
   $('#r-goal').onchange = (e) => { R.goal = e.target.value; renderResultBody(); };
@@ -115,8 +122,10 @@ function candLabel(k) {
 function renderResultBody() {
   const el = $('#r-body');
   if (R.tab === 'rate') el.innerHTML = rateTab();
-  else if (R.tab === 'ledger') el.innerHTML = ledgerTab();
+  else if (R.tab === 'ledger') el.innerHTML = (campOf(R.doc) ? campLedger() : '') + ledgerTab();
+  else if (CAMP_TABS[R.tab]) el.innerHTML = campFilters(CAMP_TABS[R.tab].filters) + CAMP_TABS[R.tab].render();
   else { policyTab(el); return; }
+  [['#r-cyc', 'cyc'], ['#r-ms', 'ms'], ['#r-actor', 'actor']].forEach(([id, k]) => { const x = $(id, el); if (x) x.onchange = (e) => { R[k] = e.target.value; renderResultBody(); }; });
   $$('tr[data-cand]', el).forEach((tr) => (tr.onclick = () => { R.sel = tr.dataset.cand; renderResultBody(); }));
   const cs = $('#r-cur'); if (cs) cs.onchange = (e) => { R.cur = e.target.value; renderResultBody(); };
 }
@@ -132,8 +141,9 @@ function rateTab() {
       const lo = ga.achievement_rate, cz = ga.status.censored || 0, hi = lo + cz / ga.population;
       const dv = (d.deltas[`${m}|${k}|${co}`] || {})[g];
       const delta = dv && dv.vs_baseline != null && k !== d.baseline ? ` <span class="muted small">(${dv.vs_baseline >= 0 ? '+' : ''}${(dv.vs_baseline * 100).toFixed(1)}%p)</span>` : '';
-      return `<td class="barcell" data-mode="${m}" data-rate="${lo}"><div class="barlabel"><span><b>${pct(lo)}</b>${cz ? `~${pct(hi)}` : ''}${delta}</span><span class="muted small">${ga.achieved.toLocaleString()}/${ga.population.toLocaleString()}명</span></div>
-        <div class="bar" role="img" aria-label="${pct(lo)}"><div class="fill" style="width:${lo * 100}%"></div>${cz ? `<div class="range" style="left:${lo * 100}%;width:${(hi - lo) * 100}%"></div>` : ''}</div></td>`;
+      const ent = ga.entrants != null ? `<div class="small" data-k="entrants">${ga.cycle}회차 실제 진입자 기준 <b>${pct(ga.achievement_rate_entrants)}</b> <span class="muted">(${ga.achieved.toLocaleString()}/${ga.entrants.toLocaleString()}명 · 진입률 ${pct(ga.entrant_rate)})</span></div>` : '';
+      return `<td class="barcell" data-mode="${m}" data-rate="${lo}"><div class="barlabel"><span><b>${pct(lo)}</b>${cz ? `~${pct(hi)}` : ''}${delta}</span><span class="muted small">${ga.achieved.toLocaleString()}/${ga.population.toLocaleString()}명(전체 시작)</span></div>
+        <div class="bar" role="img" aria-label="${pct(lo)}"><div class="fill" style="width:${lo * 100}%"></div>${cz ? `<div class="range" style="left:${lo * 100}%;width:${(hi - lo) * 100}%"></div>` : ''}</div>${ent}</td>`;
     }).join('');
     const v = acc && acc.candidates[k] ? acc.candidates[k] : null;
     return `<tr class="click ${k === R.sel ? 'sel' : ''}" data-cand="${esc(k)}"><td>${candLabel(k)}</td><td>${k === '@reference' ? '<span class="muted small">-</span>' : verdictBadge(v && v.verdict)}${v ? `<div class="small muted">검사 ${v.evaluated}/${v.required}건</div>` : ''}</td>${cells}</tr>`;
@@ -161,7 +171,8 @@ function detailPanel() {
     return `<div class="card" data-detail-mode="${m}"><h3>${MODE_LABEL[m]} <span class="small muted">${esc(d.cohort_labels[co])} · ${g} ${esc(ga.name)}</span></h3>
       <div class="kv">
         <div>기한 내 성장 달성률</div><div><b>${pct(ga.achievement_rate)}</b> (달성 <b data-k="achieved">${ga.achieved.toLocaleString()}</b>명 / 분모 <b data-k="population">${ga.population.toLocaleString()}</b>명)</div>
-        <div>기한</div><div>${ga.deadline.unit === 'play_minutes' ? `누적 ${ga.deadline.value}분` : `${ga.deadline.value}회차`}까지(경계 포함)</div>
+        <div>기한</div><div>${ga.deadline.unit === 'play_minutes' ? `누적 ${ga.deadline.value}분` : ga.deadline.unit === 'cycle_minutes' ? `${ga.cycle}회차 시작 후 ${ga.deadline.value}분` : `${ga.deadline.value}세션`}까지(경계 포함)</div>
+        ${ga.entrants != null ? `<div>회차 진입</div><div data-k="entrants-detail">전체 시작 ${ga.population.toLocaleString()}명 중 ${ga.cycle}회차 실제 진입 <b>${ga.entrants.toLocaleString()}</b>명(${pct(ga.entrant_rate)}) · 진입자 기준 달성률 <b>${pct(ga.achievement_rate_entrants)}</b>${ga.actor ? ` · 평가 액터 ${esc(actorName(ga.actor))}` : ''}</div>` : ''}
         <div>투자 가능률</div><div data-k="investable_rate">${pct(ga.investable_rate)} (${ga.investable.toLocaleString()}명)</div>
         <div>목표 정의</div><div class="small">${esc(targetText(ga.target))} · 필수 투자 ${ga.required_investments.map(esc).join(' AND ')}</div>
         <div>단계 기록(기한 안 P50)</div><div data-k="stages" class="small">${['unlock', 'investable', 'invested', 'achieved'].map((k) => `${STAGE_LABEL[k]} ${num(ga.times[k].p50, 0)}분 <span class="muted">(${pct(ga.times[k].rate, 0)})</span>`).join(' → ')}</div>
@@ -248,7 +259,7 @@ function setPath(o, path, v) {
 
 async function viewDesign(sid, draftId) {
   const ss = await studies();
-  sid = sid || D.sid || 't1';
+  sid = sid || D.sid || ss[0].id;
   const sp = await studyPack(sid);
   if (D.sid !== sid || D.draftId !== (draftId || null) || !D.cand) {
     D.sid = sid; D.draftId = draftId || null; D.base = sp.pack; D.val = null; D.pol = null;
@@ -505,7 +516,7 @@ const N = { sid: null, cands: null, baseline: null, cohorts: null, modes: null, 
 
 async function viewNew(sid) {
   const ss = await studies();
-  sid = sid || N.sid || 't3';
+  sid = sid || N.sid || (await studies())[0].id;
   const st = ss.find((s) => s.id === sid);
   const sp = await studyPack(sid);
   if (N.sid !== sid || !N.cands) {
@@ -699,7 +710,10 @@ function packCard(pk) {
     <div><b>요청 사양 구조·가상 수치</b><ul class="small">${(pv.requested_structure || []).map((x) => `<li>${esc(x)}</li>`).join('') || '<li>비용·보상·시간·성공률·레벨 곡선·기한: 가상</li>'}</ul>
     <b>미지원</b><ul class="small">${(pv.unsupported || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></div>
     ${opts.length ? `<div class="small">기본 옵션: ${opts.map(([k, v]) => `${esc(OPTION_LABEL[k] || k)} ${v ? '켬' : '끔'}`).join(' · ')}</div>` : ''}
-    ${Object.keys(pk.characters || {}).length ? `<div class="small">캐릭터: ${Object.values(pk.characters).map(esc).join(', ')} (첫 캐릭터 기준으로 목표 판정)</div>` : ''}</details>`;
+    ${Object.keys(pk.characters || {}).length ? `<div class="small">캐릭터: ${Object.values(pk.characters).map(esc).join(', ')} (첫 캐릭터 기준으로 목표 판정)</div>` : ''}
+    ${Object.keys(pk.actors || {}).length ? `<div class="small" data-k="actors">가상 액터 ${Object.keys(pk.actors).length}명: ${Object.values(pk.actors).map((x) => `${esc(x.name)}(${esc(x.representative)})`).join(', ')}</div>
+      <div class="small">진행 이정표: ${(pk.milestones || []).map((m) => `${esc(m.id)} ${esc(m.name)}`).join(' → ')}</div>
+      ${pk.campaign ? `<div class="small">캠페인 회차(최대 ${pk.campaign.max_cycles}): 유지 — ${esc(pk.campaign.carry)} / 초기화 — ${esc(pk.campaign.reset)}</div>` : ''}` : ''}</details>`;
 }
 function recordsRows(rec) {
   const eq = Object.entries(rec.equips || {}).filter(([, x]) => x.n).map(([g, x]) => `${esc(g)} ${num(x.p50, 0)}분(${pct(x.rate_ever, 0)})`).join(', ');
@@ -747,3 +761,91 @@ async function route() {
 }
 window.addEventListener('hashchange', route);
 route();
+
+// ============================================================ 캠페인(growth-pack/3) 결과 탭
+// 엔진(campaign_report.aggregate_campaign)이 낸 집계를 표로만 보여 준다. 계산하지 않는다.
+const CAMP_TABS = {
+  milestones: { label: '이정표', filters: ['ms', 'cyc'], render: () => campMilestones() },
+  cycles: { label: '회차', filters: [], render: () => campCycles() },
+  actors: { label: '액터·빌드', filters: ['actor', 'cyc'], render: () => campActors() },
+  actions: { label: '액션 사용', filters: ['actor', 'cyc'], render: () => campActions() },
+  horizontal: { label: '수평 경로', filters: ['cyc'], render: () => campHorizontal() },
+};
+const ACTION_STATUS = [['used', '실제 사용'], ['unused', '기회 있었지만 미사용'], ['not_equipped', '미장착'], ['not_learned', '미습득'], ['no_opportunity', '기회 없음(미배치 포함)'], ['not_evaluated', '평가 안 함(기회 기록 없음)']];
+function campOf(doc) { const m = doc.modes[0]; const a = doc.results[m][`${doc.baseline}|${doc.cohorts[0]}`]; return a && a.campaign; }
+function resultTabs(doc) {
+  const base = [['rate', '성장 달성률']];
+  if (campOf(doc)) Object.entries(CAMP_TABS).forEach(([k, t]) => base.push([k, t.label]));
+  return base.concat([['ledger', '재화 장부'], ['policy', '지급 정책표']]);
+}
+function actorName(a) { const x = ((R.doc && R.doc.web.pack.actors) || {})[a]; return x ? x.name : a; }
+function msName(m) { const x = (R.doc.web.pack.milestones || []).find((y) => y.id === m); return x ? `${m} ${x.name}` : m; }
+function campCell(m, k) { const a = R.doc.results[m][`${k}|${R.cohort}`]; return a && a.campaign; }
+function campFilters(fs) {
+  const d = R.doc, c0 = campOf(d), pk = d.web.pack;
+  const sel = { cyc: `<label class="f">회차<select id="r-cyc">${Object.keys(c0.cycles).map((c) => `<option value="${c}" ${c === R.cyc ? 'selected' : ''}>${c}회차</option>`).join('')}</select></label>`,
+    ms: `<label class="f">이정표<select id="r-ms">${(pk.milestones || []).map((m) => `<option value="${m.id}" ${m.id === R.ms ? 'selected' : ''}>${esc(m.id)} ${esc(m.name)} (${esc((pk.regions || {})[m.region] || m.region)})</option>`).join('')}</select></label>`,
+    actor: `<label class="f">액터<select id="r-actor">${Object.entries(pk.actors || {}).map(([a, x]) => `<option value="${a}" ${a === R.actor ? 'selected' : ''}>${esc(x.name)} · ${esc(x.representative)}</option>`).join('')}</select></label>` };
+  return `<div class="row">${fs.map((f) => sel[f]).join('')}<span class="small muted">${esc(d.cohort_labels[R.cohort])} · 가상 액터·수치·회차 규칙(원작 사양 아님) · 전체 시작자와 그 회차 실제 진입자를 나눠 셉니다</span></div>`;
+}
+function modeBlocks(fn) { return shownModes().map((m) => `<h3>${MODE_LABEL[m]}</h3>${fn(m)}`).join(''); }
+const rateBar = (v) => `<div class="bar" role="img" aria-label="${pct(v)}"><div class="fill" style="width:${(v || 0) * 100}%"></div></div>`;
+
+function campMilestones() {
+  const d = R.doc, cycs = Object.keys(campOf(d).cycles);
+  const t1 = modeBlocks((m) => `<table class="camp" data-mode="${m}" id="ms-table"><thead><tr><th>후보</th>${cycs.map((c) => `<th>${c}회차: 전체 / 진입자 · P50</th>`).join('')}</tr></thead><tbody>${d.keys.map((k) => {
+    const c = campCell(m, k); if (!c) return '';
+    return `<tr><td>${candLabel(k)}</td>${cycs.map((x) => { const v = c.milestones[x][R.ms]; return `<td class="barcell"><div class="barlabel"><span><b>${pct(v.rate_all)}</b> / ${pct(v.rate_entrants)}</span><span class="small muted">${num(v.minutes.p50, 0)}분</span></div>${rateBar(v.rate_all)}</td>`; }).join('')}</tr>`;
+  }).join('')}</tbody></table>`);
+  const k = R.sel || d.baseline;
+  const t2 = modeBlocks((m) => { const c = campCell(m, k); if (!c) return ''; const row = c.milestones[R.cyc];
+    return `<table class="camp"><thead><tr><th>이정표</th><th>구역(화면 분류)</th><th class="num">도달(전체 시작자)</th><th class="num">도달(${R.cyc}회차 진입자)</th><th class="num">회차 시작 후 P50 / P90</th></tr></thead><tbody>${(d.web.pack.milestones || []).map((ms) => { const v = row[ms.id];
+      return `<tr><td>${esc(ms.id)} ${esc(ms.name)}</td><td class="small muted">${esc((d.web.pack.regions || {})[ms.region] || ms.region)}</td><td class="num">${pct(v.rate_all)}</td><td class="num">${pct(v.rate_entrants)}</td><td class="num">${num(v.minutes.p50, 0)} / ${num(v.minutes.p90, 0)}분</td></tr>`; }).join('')}</tbody></table>`; });
+  return `<h2>${esc(msName(R.ms))}: 회차별 도달률</h2><div class="small muted">도달 시각은 그 회차 시작 기준 상대 분. 실제 해금·판정은 이정표 P00~P11, 네 구역은 지역·화면 분류입니다.</div>${t1}
+    <h2>${R.cyc}회차 전체 이정표: ${candLabel(k)}</h2><div class="small muted">후보는 「성장 달성률」 표에서 행을 눌러 고릅니다.</div>${t2}`;
+}
+function campCycles() {
+  const d = R.doc, cycs = Object.keys(campOf(d).cycles);
+  return `<div class="small muted">진입률 = 전체 시작자 중 그 회차에 실제로 들어간 비율. 완료 자격률 = 그 회차 진입자 중 완료 조건(이정표)을 채운 비율. 다음 회차 진입 = 실제로 다음 회차를 시작한 인원(완료 자격과 다름: 관측 종료·체류 정책).</div>` +
+    modeBlocks((m) => `<table class="camp" data-mode="${m}" id="cyc-table"><thead><tr><th>후보</th>${cycs.map((c) => `<th>${c}회차</th>`).join('')}</tr></thead><tbody>${d.keys.map((k) => { const c = campCell(m, k); if (!c) return '';
+      return `<tr><td>${candLabel(k)}</td>${cycs.map((x) => { const v = c.cycles[x];
+        return `<td class="small"><div>진입 <b>${v.entrants.toLocaleString()}</b>명 (${pct(v.entrant_rate)})</div>${rateBar(v.entrant_rate)}<div>완료 자격 ${pct(v.ready_rate_entrants)} <span class="muted">(진입자 기준)</span></div><div>다음 회차 실제 진입 ${v.next_entrants.toLocaleString()}명 (${pct(v.next_rate_all)})</div><div class="muted">시작 P50 ${num(v.start.p50, 0)}분 · 완료까지 P50 ${num(v.to_ready.p50, 0)}분</div></td>`; }).join('')}</tr>`; }).join('')}</tbody></table>`);
+}
+function campActors() {
+  const d = R.doc, k = R.sel || d.baseline;
+  const t1 = modeBlocks((m) => { const c = campCell(m, k); if (!c) return '';
+    return `<table class="camp" id="actor-table"><thead><tr><th>액터</th><th>그룹</th><th class="num">해금률 · P50</th><th class="num">조작 사용</th><th class="num">동료 사용</th><th class="num">액티브 습득</th><th class="num">변형 습득</th><th class="num">무기 티어</th></tr></thead><tbody>${Object.entries(c.actors).map(([a, r]) => `<tr class="${a === R.actor ? 'sel' : ''}"><td>${esc(r.name)} <span class="small muted">${esc(r.representative)}</span></td><td class="small">${esc(r.group)}</td><td class="num">${pct(r.unlock_rate)} · ${num(r.unlock_minutes.p50, 0)}분</td><td class="num">${pct(r.control_rate)}</td><td class="num">${pct(r.companion_rate)}</td><td class="num">${num(r.actives_learned_mean, 2)}</td><td class="num">${num(r.variants_learned_mean, 2)}</td><td class="num">${num(r.weapon_tier_mean, 2)}</td></tr>`).join('')}</tbody></table>`; });
+  const t2 = modeBlocks((m) => `<table class="camp" id="build-table"><thead><tr><th>후보</th><th>${R.cyc}회차 조작 액터</th><th>조작 빌드</th><th>동료</th></tr></thead><tbody>${d.keys.map((kk) => { const c = campCell(m, kk); if (!c) return ''; const h = c.horizontal_by_cycle[R.cyc];
+    const dist = (o) => Object.entries(o).map(([x, n]) => `${esc(x.split('+').map(actorName).join('+'))} ${n}`).join(', ') || '-';
+    return `<tr><td>${candLabel(kk)}</td><td class="small">${dist(h.control)}</td><td class="small">${Object.entries(h.control_build).map(([b, n]) => `${esc(b)} ${n}`).join(', ') || '-'}</td><td class="small">${dist(h.companions)}</td></tr>`; }).join('')}</tbody></table>`);
+  return `<h2>액터별 상태: ${candLabel(k)}</h2><div class="small muted">계정 해금 권한과 액터별 기술·노드·장비·로드아웃은 따로 저장됩니다. 조작·동료 사용률 = 한 번이라도 그 역할로 배치된 표본 비율. 스킬 습득은 조작 숙련·기본 성공률을 올리지 않습니다.</div>${t1}<h2>${R.cyc}회차 액터·빌드 배치(진입자 수)</h2>${t2}`;
+}
+function campActions() {
+  const d = R.doc, cyc = R.cyc, actor = R.actor;
+  return `<div class="small muted">같은 회차·같은 역할의 1인 평균. 상태는 표본별로 하나: ${ACTION_STATUS.map(([, l]) => l).join(' > ')} 순으로 판정(그 회차 기록 기준). 동일 활동 유지 모드에서는 모든 후보가 같은 발동 기회·같은 장비를 받으므로 액션 구성 차이만 드러납니다.</div>` +
+    modeBlocks((m) => { const rows = [];
+      d.keys.forEach((k) => { const c = campCell(m, k); if (!c) return;
+        Object.values(c.actions).filter((r) => String(r.cycle) === cyc && r.actor === actor).sort((a, b) => (a.role > b.role ? -1 : a.role < b.role ? 1 : 0) || a.kind.localeCompare(b.kind) || a.action.localeCompare(b.action)).forEach((r) => rows.push([k, r])); });
+      if (!rows.length) return `<div class="muted small">이 회차에 ${esc(actorName(actor))}의 액션 기록이 없습니다(배치되지 않음).</div>`;
+      return `<table class="camp" data-mode="${m}" id="action-table"><thead><tr><th>후보</th><th>역할</th><th>액션</th><th class="num">기회</th><th class="num">사용</th><th class="num">성공</th>${ACTION_STATUS.map(([, l]) => `<th class="num">${l}</th>`).join('')}</tr></thead><tbody>${rows.map(([k, r]) => {
+        const mn = r.mean || {}; const tot = Object.values(r.status).reduce((a, b) => a + b, 0) || 1;
+        return `<tr><td class="small">${esc(k)}</td><td class="small">${r.role === 'player' ? '조작' : '동료'}</td><td>${esc(r.name)} <span class="tag">${{ signature: '대표', variant: '변형', active: '액티브' }[r.kind]}</span></td><td class="num">${num(mn.opp || 0)}</td><td class="num">${num(mn.used || 0)}</td><td class="num">${num(mn.success || 0)}</td>${ACTION_STATUS.map(([s]) => `<td class="num ${s === 'used' && r.status[s] ? 'hl' : ''}">${r.status[s] ? `${r.status[s].toLocaleString()} <span class="small muted">(${pct(r.status[s] / tot, 0)})</span>` : '<span class="muted">0</span>'}</td>`).join('')}</tr>`; }).join('')}</tbody></table>`; });
+}
+function campHorizontal() {
+  const d = R.doc, cyc = R.cyc;
+  return `<div class="small muted">수평 성장(액터·동료·빌드·탐색·보급·도전 경로) 선택. 주 진행(스토리·이정표·회차 완료)은 수평 성장 완성이나 특정 액터 육성을 요구하지 않습니다.</div>` +
+    modeBlocks((m) => { const c0 = campCell(m, d.baseline); if (!c0) return '';
+      const opt = Object.keys(c0.optional_names);
+      return `<table class="camp" id="horiz-table"><thead><tr><th>후보</th>${opt.map((o) => `<th class="num">${esc(c0.optional_names[o])}</th>`).join('')}<th>아이템 획득(전체)</th></tr></thead><tbody>${d.keys.map((k) => { const c = campCell(m, k); if (!c) return '';
+        return `<tr><td>${candLabel(k)}</td>${opt.map((o) => `<td class="num">${pct(c.optional_clears[cyc][o].rate_entrants)}</td>`).join('')}<td class="small">${Object.entries(c.items).map(([i, v]) => `${esc(i)} ${pct(v.rate, 0)}`).join(', ')}</td></tr>`; }).join('')}</tbody></table>
+        <div class="small muted">${cyc}회차 진입자 기준 클리어율.</div>`; });
+}
+function campLedger() {
+  const d = R.doc, cur = R.cur, cycs = Object.keys(campOf(d).cycles);
+  return `<h2>회차별 재화 장부: ${esc(cur)} ${esc(d.currency_names[cur] || '')}</h2><div class="small muted">그 회차 진입자 1인 평균 유입 / 지출 / 회차 말 잔액. 재고 상한 초과·회차 전환 환전은 따로 표시합니다.</div>` +
+    modeBlocks((m) => `<table class="camp ledger" id="cyc-ledger" data-mode="${m}"><thead><tr><th>후보</th>${cycs.map((c) => `<th class="num">${c}회차 +유입 / −지출 / =잔액</th>`).join('')}<th class="num">상한 초과(버림)</th><th class="num">환전</th></tr></thead><tbody>${d.keys.map((k) => { const c = campCell(m, k); if (!c) return '';
+      const ov = Object.entries(c.overflow_mean).filter(([kk]) => kk.endsWith('|' + cur)).reduce((a, [, v]) => a + v, 0);
+      const ex = Object.entries(c.exchanged_mean).filter(([kk]) => kk.includes('|' + cur + '|') || kk.endsWith('|' + cur)).map(([kk, v]) => `${esc(kk)} ${num(v, 1)}`).join(', ');
+      return `<tr><td>${candLabel(k)}</td>${cycs.map((x) => { const r = c.currency_by_cycle[x]; const v = r.entrants ? r.currencies[cur] : null;
+        return `<td class="num">${v ? `+${num(v.inflow, 1)} / −${num(v.spend, 1)} / <b>${num(v.end, 1)}</b><div class="small muted">${r.entrants.toLocaleString()}명</div>` : '-'}</td>`; }).join('')}<td class="num">${ov ? num(ov, 1) : '-'}</td><td class="small">${ex || '-'}</td></tr>`; }).join('')}</tbody></table>`) + '<h2>목표 기한 기준 재화 장부</h2>';
+}

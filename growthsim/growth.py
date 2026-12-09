@@ -48,8 +48,18 @@ class _HypoView:
     def item_level(self, slot):
         return self.sim.item_level(slot)
 
+    def __getattr__(self, name):               # growth-pack/3 조건(이정표·회차·액터·액션)은 현재 상태 그대로
+        return getattr(self.sim, name)
+
 
 class GrowthSim:
+    def __new__(cls, pack, *args, **kwargs):
+        # growth-pack/3(액터·액션·이정표·캠페인 회차)은 확장 엔진으로 만든다. 호출하는 쪽(배치·비교·웹)은 그대로.
+        if cls is GrowthSim and isinstance(pack, dict) and pack.get("pack", {}).get("schema") == "growth-pack/3":
+            from .campaign import CampaignSim
+            cls = CampaignSim
+        return object.__new__(cls)
+
     def __init__(self, pack, cohort, settings=None, seed=0, run_index=0, record=False, carryover=None,
                  horizon_minutes=None):
         """carryover: 기존 유저의 이월 잔고(기초 보유량). 유입이 아니므로 누적 획득(earned)에는 넣지 않는다.
@@ -66,7 +76,8 @@ class GrowthSim:
         self.timing = self.settings["timing"]
         self.auto_claims = self.settings["claims"]
         self.rng = random.Random(f"{seed}|{run_index}|combat")
-        self.v2 = pack["pack"].get("schema") == "growth-pack/2"
+        self.seed, self.run_index = seed, run_index
+        self.v2 = pack["pack"].get("schema") in ("growth-pack/2", "growth-pack/3")
         self.options = options_of(pack, self.settings) if self.v2 else set()
         on = lambda x: "option" not in x or x["option"] in self.options
         # 확률 강화는 전투와 다른 난수열을 쓴다(고정 활동 재생에서도 전투 기록이 흔들리지 않게).
@@ -79,7 +90,7 @@ class GrowthSim:
                                  for c in self.contents}
         self.claims = {cid: c for cid, c in pack.get("claims", {}).items() if on(c)}
         # 캐릭터: 첫 캐릭터가 주 캐릭터(목표 판정 대상). 계정 범위 상태는 공유, 캐릭터 범위는 캐릭터별.
-        self.char_defs = pack.get("characters") or {"main": {"name": "주 캐릭터"}}
+        self.char_defs = pack.get("characters") or pack.get("actors") or {"main": {"name": "주 캐릭터"}}
         self.main = next(iter(self.char_defs))
         self.active = self.main
         self.char = {c: {"done": {}, "lines": Counter(), "gear": {}, "bonus": Counter(), "equipped": {}}
@@ -147,8 +158,12 @@ class GrowthSim:
         self.last_choice = None
         self._pending_event = None
         self.finished = None
+        self._init_extra()
         self._sync()
         self._settle()
+
+    def _init_extra(self):
+        """확장 엔진이 첫 정리(_settle) 전에 상태를 더하는 자리. 기본 엔진은 아무것도 하지 않는다."""
 
     # ------------------------------------------------------------ 조건 보기
     def cleared(self, c):
@@ -1091,8 +1106,8 @@ def replay_growth(pack, log, settings, cohort, carryover=None, finished=True, re
     이어졌는지이며, 아니면 기한 전 미달은 추적 중단으로 분류된다.
     """
     sim = GrowthSim(pack, cohort, settings, carryover=carryover, record=record)
-    for content, success, session, minutes in log:
-        sim.apply_slot(content, success, session, minutes)
+    for slot in log:
+        sim.apply_slot(*slot)              # 캠페인 기록은 발동 기회·회차 전환 표시를 함께 담는다
     sim.finished = finished
     return sim
 

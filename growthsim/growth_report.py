@@ -6,7 +6,7 @@ from .pack import describe
 REASON_LABELS = {"prereq_locked": "선행 미해금", "material_short": "재료 부족", "withheld": "투자 보류",
                  "stat_short": "투자 후 수치 미달", "censored": "추적 중단"}
 TIMING_LABELS = {"immediate": "즉시", "reserve": "유보", "hold": "보류"}
-PRIORITY_LABELS = {"weapon_first": "무기 우선", "armor_first": "방호구 우선"}
+PRIORITY_LABELS = {"weapon_first": "무기 우선", "armor_first": "방호구 우선", "balanced": "균형(액션·장비 교대)", "action_first": "액션 우선"}
 KEY_CURRENCIES = ("ap", "ore", "hanner", "emblem", "frostcore")
 
 
@@ -147,7 +147,7 @@ def format_plan_deltas(res, pack):
                 if o:
                     dlt = (o["goals"][gid]["achievement_rate"] - r["goals"][gid]["achievement_rate"]) * 100
                     cells.append(f"{f} {dlt:+.1f}")
-            out.append("  " + _pad(f"{PRIORITY_LABELS.get(r['priority'])} / {TIMING_LABELS.get(r['timing'])}", 22) +
+            out.append("  " + _pad(f"{PRIORITY_LABELS.get(r['priority'], r['priority'])} / {TIMING_LABELS.get(r['timing'])}", 22) +
                        _pad(r["cohort_label"], 12) + f"{base} {_pct(r['goals'][gid]['achievement_rate'])}  " + "  ".join(cells))
     return "\n".join(out)
 
@@ -169,7 +169,7 @@ def format_replay(res, pack):
                    f"{'성공' if row['success'] else '실패'}  {cells}")
     src = res["source"]
     out.append("")
-    out.append(f"[시뮬레이션 활동 기록] 출처: 보상안 {src['plan']} · {PRIORITY_LABELS.get(src['priority'])} · "
+    out.append(f"[시뮬레이션 활동 기록] 출처: 보상안 {src['plan']} · {PRIORITY_LABELS.get(src['priority'], src['priority'])} · "
                f"{TIMING_LABELS.get(src['timing'])} 정책으로 만든 기록, 코호트별 {res['runs_per_seed']}명 × 시드 {len(res['seeds'])}개")
     cp = res["checkpoint"]
     for co, c in res["cohorts"].items():
@@ -189,11 +189,18 @@ def format_replay(res, pack):
 
 def format_run(sim):
     pack = sim.pack
-    out = [f"=== 단일 실행: {sim.cohort['label']} · 보상안 {sim.plan} · {PRIORITY_LABELS.get(sim.settings['priority'])} · "
+    out = [f"=== 단일 실행: {sim.cohort['label']} · 보상안 {sim.plan} · {PRIORITY_LABELS.get(sim.settings['priority'], sim.settings['priority'])} · "
            f"{TIMING_LABELS.get(sim.timing)} · 보급 수령 {'켬' if sim.auto_claims else '끔'} ==="]
+    camp = hasattr(sim, "cycle_starts")       # growth-pack/3: '세션'(플레이 단위)과 '캠페인 회차'를 구분해 표기
+    sl = "세션" if camp else "회차"
     for e in sim.events:
         if e["type"] == "switch":
-            out.append(f"    -- 회차{e['session']:>2} 조작 캐릭터 전환 → {e['character']}")
+            out.append(f"    -- {sl}{e['session']:>2} 조작 캐릭터 전환 → {e['character']}")
+            continue
+        if camp and e["type"] in ("cycle_start", "actor_unlock", "companion", "control"):
+            out.append(f"    -- [{e.get('cycle')}회차] 세션{e['session']:>2} {e['minutes_at']:.0f}분 " +
+                       ", ".join(f"{k}={v}" for k, v in e.items() if k not in ("type", "session", "minutes_at", "cycle"))
+                       + f" ({e['type']})")
             continue
         if e["type"] != "attempt":
             continue
@@ -209,7 +216,11 @@ def format_run(sim):
         extra = " | ".join(x for x in (rew, cl, inv, v2, ("해금 " + ",".join(e["unlocks"])) if e["unlocks"] else "",
                                        ("★" + ",".join(e["goals"])) if e["goals"] else "") if x)
         why = e["choice"]["reason"] if e.get("choice") else "-"
-        out.append(f"#{e['n']:>3} 회차{e['session']:>2} {e['minutes_at']:>6.1f}분 {_pad(pack['contents'][e['content']]['name'], 10)} "
+        if camp and e.get("campaign"):
+            extra = " | ".join(x for x in (extra, ", ".join(
+                f"{c['type']}:{c.get('milestone') or c.get('actor') or c.get('cycle')}" for c in e["campaign"])) if x)
+        cyc = f"[{e['cycle']}회차] " if camp and "cycle" in e else ""
+        out.append(f"#{e['n']:>3} {cyc}{sl}{e['session']:>2} {e['minutes_at']:>6.1f}분 {_pad(pack['contents'][e['content']]['name'], 10)} "
                    f"{'성공' if e['success'] else '실패'}({e['rate']:.2f}) [{why}] {extra}")
     out.append("")
     out.append("목표 판정:")
@@ -222,6 +233,10 @@ def format_run(sim):
         out.append(f"  {gid}: {reason}{blk} · 해금 {fmt(t['unlock'])} · 투자 가능 {fmt(t['investable'])} · "
                    f"투자 완료 {fmt(t['invested'])} · 목표 수치 {fmt(t['target_met'])}")
     out.append("잔액: " + ", ".join(f"{pack['currencies'][c]['name']} {n}" for c, n in sorted(sim.bal.items()) if n))
+    if camp:
+        from .campaign_report import aggregate_campaign, format_campaign
+        out.append("캠페인 요약(이 표본 1명, 평가 액터의 액션만):")
+        out.append(format_campaign(pack, aggregate_campaign(pack, [sim.summary()]), actor_filter={sim.main}))
     bosses = [c for c, d in pack["contents"].items() if d.get("kind") == "boss"]
     out.append("보조(보스 첫 성공): " + ", ".join(f"{pack['contents'][c]['name']} " +
                                          (f"{sim.first_clear[c]:.0f}분" if c in sim.first_clear else "미완료") for c in bosses))

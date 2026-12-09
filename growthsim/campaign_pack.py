@@ -1,0 +1,256 @@
+"""growth-pack/3 검증: 액터·액션·이정표·캠페인 회차·파티·빌드·액터 배치 계획.
+
+엔진은 액터 수, 이정표 수, 최대 회차를 데이터에서만 읽는다. 여기서는 참조와 형식, 그리고 다음 설계 규칙을 검사한다.
+- 메인 진행(스토리 입장, 이정표, 회차 완료 조건)은 성장·육성·수평 선택을 필수 조건으로 쓰지 않는다.
+- 같은 대표 액션의 변형은 한 번에 하나만 고른다(빌드 선호 목록은 같은 액션의 변형만 담는다).
+"""
+from __future__ import annotations
+
+ACTION_KINDS = ("signature", "variant", "active")
+GOAL_TARGETS = ("milestone", "conditions", "build")
+
+
+def _int(v, x, path, lo=0):
+    if isinstance(x, bool) or not isinstance(x, int) or x < lo:
+        v.err(path, f"{lo} 이상의 정수여야 합니다")
+
+
+def _num(v, x, path):
+    if isinstance(x, bool) or not isinstance(x, (int, float)) or x < 0:
+        v.err(path, "0 이상의 수여야 합니다")
+
+
+def main_path_conditions(p):
+    """메인 진행 조건 (경로, 조건) 목록: 스토리 콘텐츠 해금, 이정표, 회차 완료. 이정표 참조는 펼친다."""
+    ms = {m.get("id"): m for m in p.get("milestones", []) if isinstance(m, dict)}
+    out = []
+
+    def walk(cs, path, seen):
+        for i, c in enumerate(cs or []):
+            if not isinstance(c, dict):
+                continue
+            cp = f"{path}[{i}]"
+            out.append((cp, c))
+            if c.get("type") == "any":
+                walk(c.get("of"), f"{cp}.of", seen)
+            if c.get("type") == "milestone" and c.get("milestone") in ms and c["milestone"] not in seen:
+                walk(ms[c["milestone"]].get("when"), f"{cp}→milestones.{c['milestone']}.when", seen | {c["milestone"]})
+
+    for cid, c in p["contents"].items():
+        if isinstance(c, dict) and c.get("kind") == "story":
+            walk(c.get("unlock"), f"contents.{cid}.unlock", frozenset())
+    for m in p.get("milestones", []):
+        if isinstance(m, dict):
+            walk(m.get("when"), f"milestones.{m.get('id')}.when", frozenset({m.get("id")}))
+    walk((p.get("campaign") or {}).get("complete_when"), "campaign.complete_when", frozenset())
+    return out
+
+
+def validate_v3(p, v):
+    from .pack import GROWTH_CONDITIONS
+    actors = p.get("actors")
+    actions = p.get("actions")
+    for k in ("actors", "actions", "milestones", "regions", "campaign", "party", "builds", "opportunity_types"):
+        if k not in p:
+            v.err(k, "growth-pack/3 필수 항목이 없습니다")
+    if v.errors:
+        return
+    if "characters" in p:
+        v.err("characters", "growth-pack/3은 actors를 씁니다")
+    cur, contents = p["currencies"], p["contents"]
+    regions = p["regions"]
+    otypes = p["opportunity_types"]
+    for oid, o in otypes.items():
+        if not isinstance(o, dict) or not isinstance(o.get("name"), str):
+            v.err(f"opportunity_types.{oid}.name", "문자열이어야 합니다")
+        elif o.get("side") not in ("player", "ally"):
+            v.err(f"opportunity_types.{oid}.side", "player 또는 ally")
+    # 액터
+    if not isinstance(actors, dict) or not actors:
+        v.err("actors", "액터가 하나 이상 있어야 합니다")
+        return
+    for a, ad in actors.items():
+        path = f"actors.{a}"
+        if not v.obj(ad, path):
+            continue
+        v.known(ad, {"name", "archetype", "group", "start_choice", "unlock", "resources", "note", "basis",
+                     "share_group"}, path)
+        if not isinstance(ad.get("name"), str):
+            v.err(f"{path}.name", "문자열이어야 합니다")
+        arch = ad.get("archetype")
+        if v.obj(arch, f"{path}.archetype"):
+            v.known(arch, {"style", "representative", "role"}, f"{path}.archetype")
+            if not isinstance(arch.get("representative"), str):
+                v.err(f"{path}.archetype.representative", "대표 행동 설명(문자열)이 필요합니다")
+        for rn, r in (ad.get("resources") or {}).items():
+            if v.obj(r, f"{path}.resources.{rn}"):
+                v.known(r, {"max", "start", "regen", "name"}, f"{path}.resources.{rn}")
+                for k in ("max", "start", "regen"):
+                    _num(v, r.get(k), f"{path}.resources.{rn}.{k}")
+        if not isinstance(ad.get("unlock", []), list):
+            v.err(f"{path}.unlock", "조건 목록이어야 합니다")
+        for i, c in enumerate(ad.get("unlock", [])):
+            if isinstance(c, dict) and c.get("type") in ("learned", "equipped_action", "learned_count", "invested", "gear"):
+                v.err(f"{path}.unlock[{i}]", "액터 해금은 계정 진행 조건(스토리·이정표·수령·회차)으로만 정합니다")
+    if not any(isinstance(ad, dict) and ad.get("start_choice") for ad in actors.values()):
+        v.err("actors", "시작 선택(start_choice) 액터가 하나 이상 있어야 합니다")
+    # 액션
+    sig_of = {}
+    for x, xd in (actions or {}).items():
+        path = f"actions.{x}"
+        if not v.obj(xd, path):
+            continue
+        v.known(xd, {"name", "actor", "kind", "of", "initial", "category", "trigger", "requires", "cost", "cooldown",
+                     "produces", "gain", "difficulty", "cancelable", "effect", "note", "basis"}, path)
+        if xd.get("actor") not in actors:
+            v.err(f"{path}.actor", f"정의되지 않은 액터: {xd.get('actor')}")
+            continue
+        if xd.get("kind") not in ACTION_KINDS:
+            v.err(f"{path}.kind", f"{', '.join(ACTION_KINDS)} 중 하나여야 합니다")
+        if xd.get("trigger") not in otypes:
+            v.err(f"{path}.trigger", f"정의되지 않은 발동 기회: {xd.get('trigger')}")
+        if "requires" in xd and not isinstance(xd["requires"], str):
+            v.err(f"{path}.requires", "선행 결과 태그(문자열)여야 합니다")
+        res = actors[xd["actor"]].get("resources") or {}
+        for k in ("cost", "gain"):
+            for rn, n in (xd.get(k) or {}).items():
+                if rn not in res:
+                    v.err(f"{path}.{k}.{rn}", "그 액터의 자원이 아닙니다")
+                _num(v, n, f"{path}.{k}.{rn}")
+        _int(v, xd.get("cooldown", 0), f"{path}.cooldown")
+        if "difficulty" in xd:
+            v.prob(xd["difficulty"], f"{path}.difficulty")
+        if not isinstance(xd.get("produces", []), list):
+            v.err(f"{path}.produces", "결과 태그 목록이어야 합니다")
+        if xd.get("kind") == "signature":
+            if xd["actor"] in sig_of:
+                v.err(path, f"액터 {xd['actor']}의 대표 액션은 하나여야 합니다")
+            sig_of[xd["actor"]] = x
+            if not xd.get("initial"):
+                v.err(f"{path}.initial", "대표 액션은 액터 해금과 함께 습득합니다(initial=true)")
+    for x, xd in (actions or {}).items():
+        if isinstance(xd, dict) and xd.get("kind") == "variant":
+            if xd.get("of") != sig_of.get(xd.get("actor")):
+                v.err(f"actions.{x}.of", "같은 액터의 대표 액션 ID여야 합니다")
+    for a in actors:
+        if a not in sig_of:
+            v.err(f"actors.{a}", "대표 액션(kind=signature)이 없습니다")
+    # 파티·장착
+    party = p["party"]
+    if v.obj(party, "party"):
+        v.known(party, {"active_slots", "companion_slots", "companion_requires", "companion_weight", "note"}, "party")
+        _int(v, party.get("active_slots"), "party.active_slots", 1)
+        _int(v, party.get("companion_slots"), "party.companion_slots")
+        _num(v, party.get("companion_weight", 0), "party.companion_weight")
+    # 빌드
+    for b, bd in p["builds"].items():
+        path = f"builds.{b}"
+        if not v.obj(bd, path):
+            continue
+        v.known(bd, {"name", "actor", "actives", "variants", "practical", "note", "default"}, path)
+        a = bd.get("actor")
+        if a not in actors:
+            v.err(f"{path}.actor", "정의되지 않은 액터")
+            continue
+        for k, kind in (("actives", "active"), ("variants", "variant")):
+            for i, x in enumerate(bd.get(k, [])):
+                xd = (actions or {}).get(x)
+                if not xd or xd.get("actor") != a or xd.get("kind") != kind:
+                    v.err(f"{path}.{k}[{i}]", f"{a}의 {kind} 액션이어야 합니다")
+    # 이정표
+    ids = []
+    for i, m in enumerate(p["milestones"]):
+        path = f"milestones[{i}]"
+        if not v.obj(m, path):
+            continue
+        v.known(m, {"id", "name", "region", "when", "note"}, path)
+        if not isinstance(m.get("id"), str) or m.get("id") in ids:
+            v.err(f"{path}.id", "고유한 문자열이어야 합니다")
+        ids.append(m.get("id"))
+        if m.get("region") not in regions:
+            v.err(f"{path}.region", "정의되지 않은 구역")
+    for cid, c in contents.items():
+        if isinstance(c, dict):
+            if "region" in c and c["region"] not in regions:
+                v.err(f"contents.{cid}.region", "정의되지 않은 구역")
+            for oid, n in (c.get("opportunities") or {}).items():
+                if oid not in otypes:
+                    v.err(f"contents.{cid}.opportunities.{oid}", "정의되지 않은 발동 기회")
+                _num(v, n, f"contents.{cid}.opportunities.{oid}")
+            if "interrupt" in c:
+                v.prob(c["interrupt"], f"contents.{cid}.interrupt")
+    # 메인 진행에 성장 조건 금지
+    for path, c in main_path_conditions(p):
+        if c.get("type") in GROWTH_CONDITIONS:
+            v.err(path, f"메인 진행(스토리 입장·이정표·회차 완료)에 성장·육성 조건({c['type']})을 쓰지 않습니다")
+    # 캠페인
+    camp = p["campaign"]
+    if v.obj(camp, "campaign"):
+        v.known(camp, {"max_cycles", "complete_when", "cycles", "inventory_caps", "exchange", "note", "carry",
+                       "reset"}, "campaign")
+        _int(v, camp.get("max_cycles"), "campaign.max_cycles", 1)
+        if not camp.get("complete_when"):
+            v.err("campaign.complete_when", "회차 완료 자격 조건이 필요합니다")
+        for c, n in (camp.get("inventory_caps") or {}).items():
+            if c not in cur:
+                v.err(f"campaign.inventory_caps.{c}", "정의되지 않은 재화")
+            _int(v, n, f"campaign.inventory_caps.{c}", 1)
+        for i, e in enumerate(camp.get("exchange") or []):
+            if not isinstance(e, dict) or e.get("from") not in cur or e.get("to") not in cur:
+                v.err(f"campaign.exchange[{i}]", "from·to는 정의된 재화여야 합니다")
+            else:
+                _int(v, e.get("rate"), f"campaign.exchange[{i}].rate", 1)
+                _int(v, e.get("keep", 0), f"campaign.exchange[{i}].keep")
+    # 목표
+    maxc = camp.get("max_cycles", 1) if isinstance(camp, dict) else 1
+    for gid, g in p["goals"].items():
+        path = f"goals.{gid}"
+        if not isinstance(g, dict):
+            continue
+        if "actor" in g and g["actor"] not in actors:
+            v.err(f"{path}.actor", "정의되지 않은 액터")
+        if "cycle" in g:
+            _int(v, g["cycle"], f"{path}.cycle", 1)
+            if isinstance(g["cycle"], int) and g["cycle"] > maxc:
+                v.err(f"{path}.cycle", f"최대 회차({maxc})보다 큽니다")
+        t = g.get("target", {})
+        if t.get("type") == "milestone" and t.get("milestone") not in ids:
+            v.err(f"{path}.target.milestone", "정의되지 않은 이정표")
+        if t.get("type") == "build" and t.get("build") not in p["builds"]:
+            v.err(f"{path}.target.build", "정의되지 않은 빌드")
+        if t.get("type") in GOAL_TARGETS and t.get("min", 1) != 1:
+            v.err(f"{path}.target.min", "조건형 목표의 min은 1입니다")
+    # 액터 배치 계획
+    pol = p["policies"]
+    plans = pol.get("actor_plans", {})
+    if not plans:
+        v.err("policies.actor_plans", "액터 배치 계획이 하나 이상 있어야 합니다")
+    for pn, plan in plans.items():
+        for ck, e in plan.items():
+            path = f"policies.actor_plans.{pn}.{ck}"
+            if ck != "default" and not ck.isdigit():
+                v.err(path, "회차 번호 또는 default")
+            if not v.obj(e, path):
+                continue
+            v.known(e, {"control", "companions", "builds", "note"}, path)
+            if e.get("control") not in actors:
+                v.err(f"{path}.control", "정의되지 않은 액터")
+            for i, a in enumerate(e.get("companions", [])):
+                if a not in actors:
+                    v.err(f"{path}.companions[{i}]", "정의되지 않은 액터")
+                elif a == e.get("control"):
+                    v.err(f"{path}.companions[{i}]", "조작 액터를 동료로 동시에 배정할 수 없습니다")
+            for a, b in (e.get("builds") or {}).items():
+                if b not in p["builds"] or p["builds"][b].get("actor") != a:
+                    v.err(f"{path}.builds.{a}", "그 액터의 빌드 ID여야 합니다")
+    d = pol.get("defaults", {})
+    if d.get("actor_plan") not in plans:
+        v.err("policies.defaults.actor_plan", "정의되지 않은 액터 배치 계획")
+    if "evaluation_actor" in d and d["evaluation_actor"] not in actors:
+        v.err("policies.defaults.evaluation_actor", "정의되지 않은 액터")
+    if "max_cycles" in d:
+        _int(v, d["max_cycles"], "policies.defaults.max_cycles", 1)
+    if "cycle_linger_minutes" in d:
+        _int(v, d["cycle_linger_minutes"], "policies.defaults.cycle_linger_minutes", 0)
+    for pid, prof in p["profiles"].items():
+        v.prob(prof.get("timing"), f"profiles.{pid}.timing")

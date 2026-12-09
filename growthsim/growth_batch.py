@@ -91,10 +91,22 @@ def aggregate_goal(pack, results, gid):
     completed = sum(x["completed"] for x in rs)
     achieved = status["achieved"]
     times = {}
+    minutes_unit = d["unit"] in ("play_minutes", "cycle_minutes")   # cycle_minutes: 회차 시작 기준 상대 분
     for k in TIME_KEYS:
         vals = [x["times"][k][0] for x in rs if x["times"][k] is not None
-                and (x["times"][k][0] <= d["value"] + NEG_EPS if d["unit"] == "play_minutes" else x["times"][k][1] <= d["value"])]
+                and (x["times"][k][0] <= d["value"] + NEG_EPS if minutes_unit else x["times"][k][1] <= d["value"])]
         times[k] = {"rate": len(vals) / n if n else 0.0, **_dist(vals)}
+    extra = {}
+    if "cycle" in g:
+        # 캠페인 회차 목표: 전체 시작 코호트 기준 달성률과 그 회차 실제 진입자 기준 달성률을 따로 둔다.
+        ent = sum(1 for x in rs if x.get("entered"))
+        extra = {"cycle": g["cycle"], "actor": rs[0].get("actor") if rs else g.get("actor"),
+                 "entrants": ent, "entrant_rate": ent / n if n else 0.0,
+                 "achievement_rate_entrants": achieved / ent if ent else None,
+                 "purpose": g.get("purpose")}
+    elif rs and "actor" in rs[0]:
+        extra = {"actor": rs[0]["actor"], "purpose": g.get("purpose")}
+    status_keys = STATUSES + tuple(sorted(s for s in status if s not in STATUSES))
     return {
         "goal": gid, "stage": g["stage"], "name": g["name"], "scope": g["scope"],
         "required_investments": g["required_investments"], "target": g["target"], "deadline": d,
@@ -103,11 +115,12 @@ def aggregate_goal(pack, results, gid):
         "completed": completed, "invest_rate_among_investable": (completed / investable) if investable else None,
         "achieved": achieved, "achievement_rate": achieved / n if n else 0.0,
         "target_met_rate": sum(x["target_met"] for x in rs) / n if n else 0.0,
-        "status": {s: status.get(s, 0) for s in STATUSES},
+        "status": {s: status.get(s, 0) for s in status_keys},
         "censored_by_reason": dict(censored_reason),
         "prereq_blocked_by": dict(blocked.most_common()),
         "first_incomplete": dict(first_incomplete.most_common()),
         "times": times,
+        **extra,
     }
 
 
@@ -155,6 +168,9 @@ def aggregate(pack, results, seeds_results=None):
         out["investments"][iid] = row
     if results and "records" in results[0]:
         out["records"] = aggregate_records(pack, results)
+    if results and "campaign" in results[0]:
+        from .campaign_report import aggregate_campaign
+        out["campaign"] = aggregate_campaign(pack, results)
     out["choice_reasons_mean"] = _mean_counter([Counter(r["choice_reasons"]) for r in results], n)
     out["observation"] = {"play": _dist([r["play"] for r in results]), "sessions": _dist([r["sessions"] for r in results]),
                           "unfinished": sum(1 for r in results if not r["finished"])}

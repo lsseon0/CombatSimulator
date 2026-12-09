@@ -87,6 +87,9 @@ def format_compare(out):
                 cens = stt["censored"] if stt else "-"
                 L.append(_pad(_lab(out, k), W) + _pad(out["cohort_labels"][co], 12) + cells + f"{reasons or '-'} / {cens}")
         L.append("")
+        if any(r.get("campaign") for r in rows.values()):
+            from .campaign_report import campaign_compare_lines
+            L += campaign_compare_lines(out, mode, rows, W, lambda k: _lab(out, k))
         v2 = any("records" in r for r in rows.values())
         if v2 and "@reference" not in out["keys"]:
             L += _records_lines(out, mode, rows, W)

@@ -14,7 +14,8 @@ from pathlib import Path
 from .config import ConfigError, parse_set, path_to_dict
 
 PACK_SCHEMA = "growth-pack/1"
-PACK_SCHEMAS = ("growth-pack/1", "growth-pack/2")    # /2: 여정 레벨·캐릭터·장비·주기 제한·옵션(아래 V2_KEYS)
+PACK_SCHEMAS = ("growth-pack/1", "growth-pack/2", "growth-pack/3")
+# /2: 여정 레벨·캐릭터·장비·주기 제한·옵션(V2_KEYS). /3: /2 + 액터·액션·이정표·캠페인 회차(V3_KEYS, campaign_pack.py)
 DEFAULT_PACK = Path(__file__).resolve().parent.parent / "packs" / "frontier_v1.json"
 
 CONDITION_TYPES = {
@@ -28,18 +29,33 @@ CONDITION_TYPES = {
     "any": ("of",),                    # 대체 경로(OR): 하위 조건 중 하나. 목록의 조건끼리는 AND.
     "gear": ("gear",),                 # 조작 캐릭터가 이 장비를 보유
     "item_level": ("slot", "min"),     # 조작 캐릭터가 그 부위에 장착한 장비의 아이템 레벨 ≥ min
+    # growth-pack/3
+    "milestone": ("milestone",),       # 현재 캠페인 회차에서 이 진행 이정표에 도달
+    "cycle": ("min",),                 # 캠페인 회차 ≥ min
+    "actor_unlocked": ("actor",),      # 계정이 이 액터를 해금(선택·육성·동료 배정 권한)
+    "learned": ("action",),            # 판정 대상 액터가 이 액션을 습득
+    "equipped_action": ("action",),    # 판정 대상 액터가 이 액션을 장착(대표 액션은 습득 = 장착)
+    "learned_count": ("kind", "min"),  # 판정 대상 액터가 습득한 그 종류(active/variant) 액션 수 ≥ min
+    "claimed": ("claim",),             # 수령함(계정 1회 또는 이번 회차)
+    "companion_assigned": (),          # 동료가 한 명 이상 배정됨
 }
 V2_CONDITIONS = {"level", "any", "gear", "item_level"}
-RULE_WHEN = ("success", "first_success", "success_count_after")
+V3_CONDITIONS = {"milestone", "cycle", "actor_unlocked", "learned", "equipped_action", "learned_count", "claimed",
+                 "companion_assigned"}
+# 메인 진행(스토리 입장·이정표·회차 완료)에 쓰면 안 되는 조건: 성장·육성·수평 선택을 필수로 만들지 않는다.
+GROWTH_CONDITIONS = {"invested", "gear", "item_level", "learned", "equipped_action", "learned_count",
+                     "actor_unlocked", "companion_assigned"}
+RULE_WHEN = ("success", "first_success", "success_count_after", "cycle_first_success")
 TIMINGS = ("immediate", "reserve", "hold")
-DEADLINE_UNITS = ("play_minutes", "sessions")
+DEADLINE_UNITS = ("play_minutes", "sessions", "cycle_minutes")
 SCOPES = ("account", "character")
 TOP_KEYS = {"pack", "currencies", "items", "stats", "contents", "reward_rules", "claims", "investments", "goals",
             "profiles", "cohorts", "combat", "observation", "policies", "reward_plans", "experiments", "validation"}
 V2_KEYS = {"levels", "characters", "slots", "gear", "calendar", "provenance"}
+V3_KEYS = {"actors", "actions", "milestones", "regions", "campaign", "party", "builds", "opportunity_types"}
 PERIODS = ("day", "week")
 LIMIT_SCOPES = ("account", "share_group")
-CLAIM_LIMITS = ("account_once", "character_once", "period")
+CLAIM_LIMITS = ("account_once", "character_once", "period", "cycle")
 
 
 class PackError(ConfigError):
@@ -140,6 +156,22 @@ def check(cond, view):
         return view.has_gear(cond["gear"])
     if t == "item_level":
         return view.item_level(cond["slot"]) >= cond["min"]
+    if t == "milestone":
+        return view.milestone(cond["milestone"])
+    if t == "cycle":
+        return view.cycle_no() >= cond["min"]
+    if t == "actor_unlocked":
+        return view.actor_unlocked(cond["actor"])
+    if t == "learned":
+        return view.learned(cond["action"])
+    if t == "equipped_action":
+        return view.equipped_action(cond["action"])
+    if t == "learned_count":
+        return view.learned_count(cond["kind"]) >= cond["min"]
+    if t == "claimed":
+        return view.claimed_flag(cond["claim"])
+    if t == "companion_assigned":
+        return view.companion_assigned()
     raise PackError(f"알 수 없는 조건: {t}")
 
 
@@ -190,6 +222,21 @@ def describe(cond, pack):
         return f"장비 {pack['gear'][cond['gear']]['name']} 보유"
     if t == "item_level":
         return f"{pack['slots'][cond['slot']]['name']} 아이템 레벨 {cond['min']}"
+    if t == "milestone":
+        m = next((x for x in pack.get("milestones", []) if x.get("id") == cond["milestone"]), {})
+        return f"이정표 {cond['milestone']} {m.get('name', '')}".strip()
+    if t == "cycle":
+        return f"캠페인 {cond['min']}회차 이상"
+    if t == "actor_unlocked":
+        return f"액터 {pack['actors'][cond['actor']]['name']} 해금"
+    if t in ("learned", "equipped_action"):
+        return f"액션 {pack['actions'][cond['action']]['name']} {'습득' if t == 'learned' else '장착'}"
+    if t == "learned_count":
+        return f"{'액티브' if cond['kind'] == 'active' else '변형'} {cond['min']}개 습득"
+    if t == "claimed":
+        return f"수령 {pack['claims'][cond['claim']].get('name', cond['claim'])}"
+    if t == "companion_assigned":
+        return "동료 배정"
     return t
 
 
@@ -235,8 +282,10 @@ def validate_pack(p):
     v = _V()
     if not v.obj(p, "pack"):
         raise PackError(v.errors[0])
-    v2 = isinstance(p.get("pack"), dict) and p["pack"].get("schema") == "growth-pack/2"
-    v.known(p, TOP_KEYS | (V2_KEYS if v2 else set()), "")
+    schema = p["pack"].get("schema") if isinstance(p.get("pack"), dict) else None
+    v3 = schema == "growth-pack/3"
+    v2 = schema in ("growth-pack/2", "growth-pack/3")
+    v.known(p, TOP_KEYS | (V2_KEYS if v2 else set()) | (V3_KEYS if v3 else set()), "")
     for k in TOP_KEYS - {"experiments", "claims", "items", "validation"}:
         if k not in p:
             v.err(k, "필수 항목이 없습니다")
@@ -257,6 +306,7 @@ def validate_pack(p):
     slots = p.get("slots", {})
     chars = p.get("characters", {})
     v2keys = lambda *ks: set(ks) if v2 else set()
+    v3keys = lambda *ks: set(ks) if v3 else set()
 
     def grant(g, path):
         if v.obj(g, path):
@@ -274,20 +324,24 @@ def validate_pack(p):
             if not v.obj(c, cp):
                 continue
             t = c.get("type")
-            if t not in CONDITION_TYPES or (t in V2_CONDITIONS and not v2):
-                allowed = [x for x in CONDITION_TYPES if v2 or x not in V2_CONDITIONS]
+            if t not in CONDITION_TYPES or (t in V2_CONDITIONS and not v2) or (t in V3_CONDITIONS and not v3):
+                allowed = [x for x in CONDITION_TYPES if (v2 or x not in V2_CONDITIONS) and (v3 or x not in V3_CONDITIONS)]
                 v.err(f"{cp}.type", f"{', '.join(allowed)} 중 하나여야 합니다")
                 continue
             v.known(c, {"type", *CONDITION_TYPES[t]}, cp)
             for f in CONDITION_TYPES[t]:
                 if f not in c:
                     v.err(f"{cp}.{f}", "필수 항목이 없습니다")
-            ref = {"content": contents, "currency": cur, "item": items, "investment": invs, "gear": gear, "slot": slots}
+            ref = {"content": contents, "currency": cur, "item": items, "investment": invs, "gear": gear, "slot": slots,
+                   "actor": p.get("actors", {}), "action": p.get("actions", {}), "claim": p.get("claims", {}),
+                   "milestone": {m.get("id"): m for m in p.get("milestones", []) if isinstance(m, dict)}}
             for f, table in ref.items():
                 if f in c and c[f] not in table:
                     v.err(f"{cp}.{f}", f"정의되지 않은 참조: {c[f]}")
             if "min" in c:
                 v.nonneg_int(c["min"], f"{cp}.min")
+            if t == "learned_count" and c.get("kind") not in ("active", "variant"):
+                v.err(f"{cp}.kind", "active 또는 variant")
             if t == "level" and not p.get("levels"):
                 v.err(cp, "level 조건에는 levels 정의가 필요합니다")
             if t == "any":
@@ -300,7 +354,8 @@ def validate_pack(p):
         path = f"contents.{cid}"
         if not v.obj(c, path):
             continue
-        v.known(c, {"name", "kind", "minutes", "unlock", "note"}, path)
+        v.known(c, {"name", "kind", "minutes", "unlock", "note",
+                    *v3keys("region", "cycle_reset", "opportunities", "interrupt", "optional", "basis")}, path)
         if not isinstance(c.get("name"), str):
             v.err(f"{path}.name", "문자열이어야 합니다")
         m = c.get("minutes")
@@ -317,6 +372,8 @@ def validate_pack(p):
             continue
         v.known(r, {"content", "when", "grant", "items", "plans", "sequence", "then", "after", "at_count", "note",
                     *v2keys("limit", "option", "basis")}, path)
+        if r.get("when") == "cycle_first_success" and not v3:
+            v.err(f"{path}.when", "cycle_first_success는 growth-pack/3에서만 씁니다")
         if "limit" in r:
             lp = f"{path}.limit"
             if v.obj(r["limit"], lp):
@@ -362,8 +419,9 @@ def validate_pack(p):
             continue
         v.known(c, {"name", "limit", "requires", "grant", "note",
                     *v2keys("gear", "choose", "period", "scope", "option", "basis")}, path)
-        if c.get("limit") not in (CLAIM_LIMITS if v2 else ("account_once",)):
-            v.err(f"{path}.limit", f"{', '.join(CLAIM_LIMITS) if v2 else 'account_once'}만 지원합니다")
+        lims = CLAIM_LIMITS if v3 else CLAIM_LIMITS[:3] if v2 else ("account_once",)
+        if c.get("limit") not in lims:
+            v.err(f"{path}.limit", f"{', '.join(lims)}만 지원합니다")
         if c.get("limit") == "period":
             if c.get("period") not in PERIODS:
                 v.err(f"{path}.period", f"{', '.join(PERIODS)} 중 하나여야 합니다")
@@ -387,7 +445,7 @@ def validate_pack(p):
         if not v.obj(inv, path):
             continue
         v.known(inv, {"name", "scope", "requires", "cost", "effects", "note",
-                      *v2keys("makes_gear", "consumes_gear", "chance", "basis")}, path)
+                      *v2keys("makes_gear", "consumes_gear", "chance", "basis"), *v3keys("actor", "teaches")}, path)
         if inv.get("scope") not in SCOPES:
             v.err(f"{path}.scope", "account 또는 character")
         for k in ("makes_gear", "consumes_gear"):
@@ -434,20 +492,22 @@ def validate_pack(p):
         if not v.obj(g, path):
             continue
         v.known(g, {"stage", "name", "population", "scope", "required_investments", "target", "deadline", "note",
-                    *v2keys("compare_key", "basis")}, path)
+                    *v2keys("compare_key", "basis"), *v3keys("actor", "cycle", "purpose")}, path)
         if g.get("population") != "all":
             v.err(f"{path}.population", "all(배정된 전체 시작 인원)만 지원합니다")
         if g.get("scope") not in SCOPES:
             v.err(f"{path}.scope", "account 또는 character")
         req = g.get("required_investments")
-        if not isinstance(req, list) or not req:
+        if not isinstance(req, list) or (not req and not v3):
             v.err(f"{path}.required_investments", "투자 ID 목록이어야 합니다")
         else:
             for i, iid in enumerate(req):
                 if iid not in invs:
                     v.err(f"{path}.required_investments[{i}]", f"정의되지 않은 투자: {iid}")
         t = g.get("target", {})
-        if v2 and t.get("type") == "gear_tier":
+        if v3 and t.get("type") in ("milestone", "conditions", "build"):
+            pass                                   # campaign_pack.validate_v3에서 검사
+        elif v2 and t.get("type") == "gear_tier":
             v.known(t, {"type", "slot", "min"}, f"{path}.target")
             if t.get("slot") not in slots:
                 v.err(f"{path}.target.slot", "정의되지 않은 부위")
@@ -461,6 +521,8 @@ def validate_pack(p):
                     v.err(f"{path}.target.lines[{i}]", "정의되지 않은 계통")
         v.nonneg_int(t.get("min"), f"{path}.target.min")
         d = g.get("deadline", {})
+        if d.get("unit") == "cycle_minutes" and not (v3 and "cycle" in g):
+            v.err(f"{path}.deadline.unit", "cycle_minutes는 growth-pack/3에서 cycle이 있는 목표에만 씁니다")
         if d.get("unit") not in DEADLINE_UNITS:
             v.err(f"{path}.deadline.unit", f"{', '.join(DEADLINE_UNITS)} 중 하나여야 합니다")
         v.pos_num(d.get("value"), f"{path}.deadline.value")
@@ -486,6 +548,9 @@ def validate_pack(p):
         v.pos_num(p["observation"]["min_minutes"], "observation.min_minutes")
     if v2:
         _validate_v2(p, v)
+    if v3:
+        from .campaign_pack import validate_v3
+        validate_v3(p, v)
     pol = p["policies"]
     for name, lst in pol.get("investment_priority", {}).items():
         for i, iid in enumerate(lst):
@@ -547,7 +612,7 @@ def _validate_v2(p, v):
         elif c.get("share_group") is not None and not isinstance(c["share_group"], str):
             v.err(f"characters.{cid}.share_group", "문자열이어야 합니다")
     for i, e in enumerate(p["policies"].get("character_schedule", [])):
-        if not isinstance(e, dict) or e.get("character") not in chars:
+        if not isinstance(e, dict) or e.get("character") not in (chars or p.get("actors", {})):
             v.err(f"policies.character_schedule[{i}].character", "정의되지 않은 캐릭터")
         elif isinstance(e.get("session"), bool) or not isinstance(e.get("session"), int) or e["session"] < 1:
             v.err(f"policies.character_schedule[{i}].session", "1 이상의 정수여야 합니다")
@@ -581,8 +646,11 @@ def reachability(pack, plan, carryover=None, options=None):
     invs = pack["investments"]
     carry = Counter(carryover or {})
     st = {"contents": set(), "inf": set(), "fin": Counter(), "items": set(), "invs": set(), "used": set(),
-          "providers": defaultdict(list), "gear": set()}
+          "providers": defaultdict(list), "gear": set(), "milestones": set(), "actors": set(), "learned": set(),
+          "claims": set(), "cycle": 1}
     gear = pack.get("gear", {})
+    actions = pack.get("actions", {})
+    camp = pack.get("campaign") or {}
 
     def have(cur, n, earned=False):
         return cur in st["inf"] or st["fin"][cur] + (0 if earned else carry[cur]) >= n
@@ -605,6 +673,20 @@ def reachability(pack, plan, carryover=None, options=None):
             return c["gear"] in st["gear"]
         if t == "item_level":
             return any(gear[g]["slot"] == c["slot"] and gear[g]["ilvl"] >= c["min"] for g in st["gear"])
+        if t == "milestone":
+            return c["milestone"] in st["milestones"]
+        if t == "cycle":
+            return st["cycle"] >= c["min"]
+        if t == "actor_unlocked":
+            return c["actor"] in st["actors"]
+        if t in ("learned", "equipped_action"):
+            return c["action"] in st["learned"]
+        if t == "learned_count":
+            return True                        # 액터별 수는 도달성 검사에서 세지 않는다(습득 투자 도달성으로 검사)
+        if t == "claimed":
+            return c["claim"] in st["claims"]
+        if t == "companion_assigned":
+            return len(st["actors"]) >= 2
         return c["investment"] in st["invs"]
 
     def rule_active(r):
@@ -614,6 +696,18 @@ def reachability(pack, plan, carryover=None, options=None):
     changed = True
     while changed:
         changed = False
+        for m in pack.get("milestones", []):
+            if m["id"] not in st["milestones"] and all(sat(x) for x in m.get("when", [])):
+                st["milestones"].add(m["id"])
+                changed = True
+        if camp and st["cycle"] < camp.get("max_cycles", 1) and all(sat(x) for x in camp.get("complete_when", [])):
+            st["cycle"] = camp["max_cycles"]   # 완료 조건이 도달 가능하면 모든 회차에 도달 가능
+            changed = True
+        for a, ad in pack.get("actors", {}).items():
+            if a not in st["actors"] and (ad.get("start_choice") or all(sat(x) for x in ad.get("unlock", []))):
+                st["actors"].add(a)
+                st["learned"].update(x for x, xd in actions.items() if xd["actor"] == a and xd.get("initial"))
+                changed = True
         for c, d in contents.items():
             if c not in st["contents"] and _clearable(pack, c) and all(sat(x) for x in d.get("unlock", [])):
                 st["contents"].add(c)
@@ -648,12 +742,13 @@ def reachability(pack, plan, carryover=None, options=None):
         for cid, c in claims.items():
             if cid not in st["used"] and all(sat(x) for x in c.get("requires", [])):
                 st["used"].add(cid)
+                st["claims"].add(cid)
                 grants = [c.get("grant", {})] + list(c.get("choose", []))
                 for g in grants:
                     for cur, n in g.items():
                         if n <= 0:
                             continue
-                        if c.get("limit") == "period":
+                        if c.get("limit") in ("period", "cycle"):
                             st["inf"].add(cur)
                         elif "choose" not in c:
                             st["fin"][cur] += n
@@ -663,8 +758,11 @@ def reachability(pack, plan, carryover=None, options=None):
         for iid, inv in invs.items():
             if iid in st["invs"]:
                 continue
+            if inv.get("actor") and inv["actor"] not in st["actors"]:
+                continue
             if all(sat(x) for x in inv.get("requires", [])) and all(have(cur, n) for cur, n in inv.get("cost", {}).items()):
                 st["invs"].add(iid)
+                st["learned"].update(inv.get("teaches", []))
                 if inv.get("makes_gear"):
                     st["gear"].add(inv["makes_gear"])
                 changed = True
@@ -695,9 +793,19 @@ def _cycle_from(pack, start, unreachable):
     return None
 
 
+def _sat_v3(c, st):
+    t = c["type"]
+    return {"milestone": lambda: c["milestone"] in st["milestones"], "cycle": lambda: st["cycle"] >= c["min"],
+            "actor_unlocked": lambda: c["actor"] in st["actors"], "learned": lambda: c["action"] in st["learned"],
+            "equipped_action": lambda: c["action"] in st["learned"], "claimed": lambda: c["claim"] in st["claims"],
+            "companion_assigned": lambda: len(st["actors"]) >= 2}[t]()
+
+
 def best_value(pack, invs, target, scope="character"):
     """도달 가능한 투자 집합으로 얻는 목표 수치 최댓값. 장비 효과는 부위마다 가장 센 장비 하나만 센다(교체)."""
     gear = pack.get("gear", {})
+    if target.get("type") in ("milestone", "conditions", "build"):
+        return target.get("min", 1)            # 조건형 목표: 도달성은 campaign_pack에서 조건으로 검사
     if target.get("type") == "gear_tier":
         made = {pack["investments"][x].get("makes_gear") for x in invs}
         return max([gear[g]["tier"] for g in made if g and gear[g]["slot"] == target["slot"]], default=0)
@@ -775,6 +883,10 @@ def supply_check(pack, plans=None, carryover=None):
                 if check_reach_ilvl(cond):
                     return None, set()
                 return f"{describe(cond, pack)} 장비 도달 불가", set()
+            if t in V3_CONDITIONS:
+                if t == "learned_count" or _sat_v3(cond, st):
+                    return None, set()
+                return f"{describe(cond, pack)} 도달 불가", set()
             if t == "item":
                 it = cond["item"]
                 if it in st["items"]:

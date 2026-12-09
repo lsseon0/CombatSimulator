@@ -69,3 +69,5 @@ pre { background: var(--soft); padding: 8px; border-radius: 6px; overflow: auto;
 .costs .fielderr { flex-basis: 100%; order: 99; }
 button.link { white-space: nowrap; }
 td { vertical-align: top; }
+table.camp td.hl { background: #eaf1fb; }
+table.camp .bar { height: 8px; }
