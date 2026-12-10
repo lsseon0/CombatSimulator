@@ -668,9 +668,10 @@ class App:
             warnings.append("콘텐츠·해금 변경 실험: 판정은 연결 모드가 기본입니다. 동일 활동 재생은 불일치 슬롯 확인용입니다.")
         if etype == "exogenous_supply" and (incompatible or new_goals):
             warnings.append("콘텐츠·해금·목표가 바뀐 후보가 있습니다: 실험 종류를 「연결 실험」으로 바꾸세요.")
-        for k, why in incompatible.items():
-            warnings.append(f"{labels.get(k, k)}: 동일 활동 재생과 맞지 않음 — {why}")
-        warnings += warn_fixed
+        if "fixed_activity" in req["modes"]:                     # 동일 활동 재생을 돌릴 때만 불일치 경고
+            for k, why in incompatible.items():
+                warnings.append(f"{labels.get(k, k)}: 동일 활동 재생과 맞지 않음 — {why}")
+            warnings += warn_fixed
         if acc and set(acceptance_modes_of(acc)) - set(req["modes"]):
             warnings.append("허용 기준 모드 중 실행하지 않는 모드가 있어 판정이 보류됩니다.")
         if purpose["kind"] == "quick":
