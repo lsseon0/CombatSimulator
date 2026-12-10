@@ -304,6 +304,15 @@ class ScenarioResult(Api):
         self.assertEqual(s["web"]["reference_goals"].count("N1"), 0)
 
 
+class Purpose(unittest.TestCase):
+    def test_linked_unlock_linked_only_is_representative(self):
+        from growthsim.web.app import _purpose
+        st = {"cohorts": ["a", "b"]}
+        req = {"runs": 1000, "seeds": [1, 2, 3], "cohorts": ["a", "b"], "modes": ["linked"]}
+        self.assertEqual(_purpose({**req, "experiment_type": "linked_unlock"}, st)["kind"], "representative")
+        self.assertEqual(_purpose({**req, "experiment_type": "exogenous_supply"}, st)["kind"], "quick")
+
+
 class PartyInvestment(unittest.TestCase):
     """엔진: 동료(party) 투자와 미래 회차 조건 투자."""
 

@@ -325,7 +325,9 @@ def _purpose(req, study):
         reasons.append(f"시드 {len(req['seeds'])}개 < {REPRESENTATIVE['seeds']}개")
     if set(req["cohorts"]) != set(study["cohorts"]):
         reasons.append("코호트 일부만")
-    if set(req["modes"]) != set(MODES):
+    # 콘텐츠·해금이 바뀌는 연결 실험은 판정 모드가 연결뿐이라 연결만 돌려도 대표 표본이다
+    need = {"linked"} if req.get("experiment_type") == "linked_unlock" else set(MODES)
+    if not need <= set(req["modes"]):
         reasons.append("모드 일부만")
     return ({"kind": "quick", "label": "빠른 확인용", "reasons": reasons} if reasons
             else {"kind": "representative", "label": "대표 표본", "reasons": []})
@@ -385,7 +387,8 @@ class App:
         meta["packs"] = {k: {"sha256": v["sha256"], "version": v["version"]} for k, v in doc["metadata"]["packs"].items()}
         out["metadata"] = meta
         n = doc["runs_per_seed"] * len(doc["seeds"])
-        req = {"runs": doc["runs_per_seed"], "seeds": doc["seeds"], "cohorts": doc["cohorts"], "modes": doc["modes"]}
+        req = {"runs": doc["runs_per_seed"], "seeds": doc["seeds"], "cohorts": doc["cohorts"], "modes": doc["modes"],
+               "experiment_type": doc.get("experiment_type")}
         snaps = {k: v["snapshot"] for k, v in doc["metadata"]["packs"].items()}
         base_snap = snaps[doc["baseline"]]
         ents = {}
