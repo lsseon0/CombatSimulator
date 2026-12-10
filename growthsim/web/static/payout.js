@@ -15,6 +15,7 @@ async function viewPayout(a, b, c) {
   const eid = a;
   if (!P.e || P.e.id !== eid) { P.res = null; P.rid = null; P.sel = null; }
   P.e = await api('GET', `/api/payout/${eid}`);
+  if (!M.studies) M.studies = await studies();
   if (!P.sel || (P.sel !== P.e.base.key && !P.e.cands.some((x) => x.key === P.sel))) P.sel = P.e.cands[0]?.key || P.e.base.key;
   const rid = b ? decodeURIComponent(b) : P.rid || lastDone()?.rid || null;
   if (rid && (rid !== P.rid || !P.res)) await loadPayoutResult(rid);
