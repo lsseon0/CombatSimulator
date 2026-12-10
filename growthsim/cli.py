@@ -221,7 +221,7 @@ def cmd_growth_replay(args, argv):
 
 def cmd_serve(args, argv):
     from .web.app import serve
-    serve(args.host, args.port, args.data_dir, args.workers)
+    return serve(args.host, args.port, args.data_dir, args.workers, open_browser=args.open)
 
 
 def cmd_growth_compare(args, argv):
@@ -346,6 +346,9 @@ def build_parser():
     w.add_argument("--port", type=positive_int, default=8765)
     w.add_argument("--data-dir", default="webdata", help="초안·실행 기록 저장 폴더")
     w.add_argument("--workers", type=positive_int, default=min(4, os.cpu_count() or 1), help="비교 실행 병렬 프로세스 수")
+    w.add_argument("--open", action="store_true",
+                   help="서버가 준비되면 기본 브라우저로 연다. 이 폴더의 시뮬레이터가 이미 그 포트에서 실행 중이면 브라우저만 다시 연다"
+                        "(Windows 원클릭 실행 Start-CombatSimulator.cmd가 쓴다)")
     w.set_defaults(func=cmd_serve)
 
     g = sub.add_parser("growth", help="성장 팩: 성장 목표 달성률, 보상안 지급표 재생, 교차 실험")
@@ -420,7 +423,9 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
     args = build_parser().parse_args(argv)
     try:
-        args.func(args, argv)
+        rc = args.func(args, argv)
+        if isinstance(rc, int) and rc:
+            return rc
     except (ConfigError, ValueError, KeyError) as e:
         msg = e.args[0] if isinstance(e, KeyError) and e.args else e
         print(f"오류: {msg}", file=sys.stderr)

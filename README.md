@@ -2,6 +2,19 @@
 
 빈딕투스: 디파잉 페이트의 공개된 성장 구조(여정 레벨 공유, 공용·전용 어빌리티, 설계도 → 캐릭터별 제작 → 숙련)를 참고한 포트폴리오용 시뮬레이터입니다. **보상 정책이 숙련도와 플레이 시간이 다른 유저에게 어떤 성장 경험을 만드는지** 비교합니다.
 
+## Windows에서 바로 실행 (원클릭)
+
+1. **Python 3.10 이상**을 설치합니다([python.org](https://www.python.org/downloads/windows/)). 설치 화면에서 「Add python.exe to PATH」를 체크하면 `python`으로도 찾습니다. Python 런처(`py`)가 있으면 그것을 먼저 씁니다. 추가 패키지는 필요 없습니다(표준 라이브러리만 사용).
+2. 탐색기에서 저장소 폴더의 **`Start-CombatSimulator.cmd`를 더블클릭**합니다. 서버가 준비되면 기본 브라우저에서 시뮬레이터(`http://127.0.0.1:8765/`)가 자동으로 열립니다. 명령 입력이나 주소 복사는 필요 없습니다.
+3. 검은 실행 창이 서버입니다. **창을 닫으면 서버가 꺼집니다.** 실행 중에 다시 더블클릭하면 새로 띄우지 않고 브라우저만 다시 엽니다.
+
+- 서버는 이 컴퓨터(`127.0.0.1`)에서만 열리고 기본 포트는 8765입니다. 초안·실행 기록은 저장소 폴더의 `webdata\`에 남습니다(기존 `growthsim serve`와 같은 폴더이므로 이전 기록이 그대로 보입니다). 폴더 경로에 공백·한글이 있어도 됩니다.
+- 문제가 있으면 실행 창에 원인이 남고 창이 닫히지 않습니다.
+  - Python이 없거나 버전이 3.10보다 낮을 때: 설치 안내와 찾은 버전.
+  - 포트 8765를 다른 프로그램이나 다른 폴더의 사본이 쓸 때: 어떤 경우인지 표시합니다. 다른 포트로 실행하려면 명령 창에서 `Start-CombatSimulator.cmd 8766`.
+  - 서버 시작 실패: 오류 내용.
+- 같은 동작을 직접 실행하려면 `python -m growthsim serve --open`입니다. `--open`을 빼면 기존처럼 브라우저를 열지 않습니다.
+
 > **데이터 주의.** `config/default.json`의 모든 비용·확률·시간·성공률은 [docs/03-balance-baseline.md](docs/03-balance-baseline.md)의 **포트폴리오용 가설값**입니다. 디파잉 페이트의 공식 수치가 아닙니다. 공식 자료에서 확인한 규칙과 미공개 항목은 [docs/01-progression-research.md](docs/01-progression-research.md)에 따로 정리되어 있습니다.
 
 - 기획: [01 조사](docs/01-progression-research.md) · [02 루프 사양](docs/02-growth-loop-spec.md) · [03 밸런스 기준안](docs/03-balance-baseline.md)
@@ -881,7 +894,7 @@ python3 -m growthsim serve --host 0.0.0.0 --port 8765 --data-dir webdata --worke
   - 비교 기준은 서버 허용 목록(`campaign`(기본), `campaign_drop`, `campaign_training`, `vdf`, `t1`, `t3`, `mmo`)으로만 고릅니다. 팩·오버레이 경로는 서버의 명세에서만 오고, 사용자 입력은 JSON 데이터(기준안 대비 Merge Patch)로만 팩에 합쳐집니다. 명령 실행이나 파일 경로로 쓰이지 않습니다.
   - 실행·초안 ID는 서버가 만든 12자리 16진수만 받고, 정적 파일은 정해진 세 파일만 냅니다.
   - 요청 본문 4MB, 후보 12개, 시드당 10~2,000명, 시드 5개로 제한합니다. 응답에서 서버 절대 경로는 지웁니다.
-- API: `GET /api/studies`, `GET /api/results[/<id>[?part=summary][/policy?cand=&format=csv | /cell?mode=&key= | /entity?cand=&kind=&id= | /compare.csv | /bundle.json]]`, `POST /api/validate`, `POST /api/policy`, `POST /api/projects`, `POST|GET|DELETE /api/drafts`, `POST /api/grid`, `POST /api/runs/preview`, `POST|GET /api/runs[?with=queue]`, `POST /api/runs/<id>/rerun`, `GET /api/runs/<id>/report.txt`. 테스트는 `tests/test_web.py`, `tests/test_workbench.py`.
+- API: `GET /api/health`(원클릭 실행기의 실행 중 확인), `GET /api/studies`, `GET /api/results[/<id>[?part=summary][/policy?cand=&format=csv | /cell?mode=&key= | /entity?cand=&kind=&id= | /compare.csv | /bundle.json]]`, `POST /api/validate`, `POST /api/policy`, `POST /api/projects`, `POST|GET|DELETE /api/drafts`, `POST /api/grid`, `POST /api/runs/preview`, `POST|GET /api/runs[?with=queue]`, `POST /api/runs/<id>/rerun`, `GET /api/runs/<id>/report.txt`. 테스트는 `tests/test_web.py`, `tests/test_workbench.py`.
 - 실행 폴더에는 제출 시점 스냅숏(`base_pack.json`·`reference_pack.json`·`spec.json`·`request.json`)이 함께 저장됩니다. 사용자 입력은 데이터로만 쓰이며 명령이나 서버 파일 경로로 실행되지 않습니다.
 - 한계: 한 실험 안의 후보끼리는 성장 목표(필수 투자·목표 수치·기한)와 코호트 정의가 같아야 합니다(목표는 설계 작업대 초안에서 바꾸고, 실험 화면에서는 바꾸지 않습니다). 순서별 지급(`sequence`)은 읽기 전용으로 보여 줍니다.
 
@@ -913,6 +926,7 @@ python3 -m growthsim serve --host 0.0.0.0 --port 8765 --data-dir webdata --worke
 | `tests/test_growth.py` | 성장 달성률 정의, 같은 시각 처리 순서, 호위 보급, 보상안 재생, 데이터 콘텐츠 추가 |
 | `tests/test_compare.py` | 공급처 누락·해금 순환, 고정 활동 재생, 해금 불일치 슬롯, 이월 잔고·장부, 허용 기준, 정책표, CLI |
 | `tests/test_web.py` | 브라우저 UI API: 공급처 누락 위치, T3 후보 6개, 실행 수명주기·판정 유보, 경로·입력 거부, 지급표 CSV |
+| `tests/test_launcher.py` | Windows 원클릭 실행: 준비 후 브라우저 열기, 다시 실행·동시 두 번 실행 시 서버 하나, 다른 프로그램·다른 사본의 포트 사용 구분, 공백·한글 경로, 기존 초안 유지, .cmd 계약 |
 | `tests/test_workbench.py` | 설계 작업대: 프로젝트·초안 보존(재시작), 복구 코드, 공급처·사용처 연결, 공급 단절 위치, 초안 위 격자, 제출 요약·제출 시점 고정·재실행, 분모, 미도입 참조 「해당 없음」, 후보 전용 정의, 장부 대사, 동일 활동 불일치 보류, 동료 투자·미래 회차 투자 |
 | `tests/test_styles.py` | 두 스타일 팩: AND 누락, OR 설계도 중복 없음, 제작만 = 공격 0, T2 교체 = 4, 보급 문턱 1회, 캐릭터 전환, 아이템 레벨·연마 문턱, 주간 공유 상한·선택 수령, 확률·보정·코어, 스타일 목표 매칭 |
 | `tests/test_judgement.py` | dc9ac00 검토 결함 회귀: 검사 누락 시 판정 유보, 관측 중단 범위 판정, 조건부 설계도 도달성, 기한별 부족량, 지급 변경표 |

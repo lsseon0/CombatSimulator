@@ -11,16 +11,21 @@ from __future__ import annotations
 
 import copy
 import gzip
+import hashlib
 import json
 import os
 import queue
 import re
 import shutil
+import socket
 import subprocess
+import sys
 import threading
 import time
 import traceback
+import urllib.request
 import uuid
+import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -342,6 +347,10 @@ class App:
         self._doc_lock = threading.Lock()
         # 응답에서 서버 절대 경로를 지운다(저장소 안 → 상대 경로, 데이터 폴더 → webdata/…).
         self._scrub = [(str(self.store.root.resolve()) + os.sep, "webdata/"), (str(ROOT.resolve()) + os.sep, "")]
+
+    def health(self):
+        """원클릭 실행기가 「이 폴더의 시뮬레이터가 이미 떠 있는지」 확인하는 데 쓴다(경로는 해시로만)."""
+        return {"app": "growthsim", "version": __version__, "instance": instance_id(self.store.root), "pid": os.getpid()}
 
     def scrub(self, body: bytes) -> bytes:
         for a, b in self._scrub:
@@ -869,6 +878,8 @@ def make_handler(app: App):
                         return self._static("index.html")
                     if path.startswith("/static/"):
                         return self._static(path[len("/static/"):])
+                    if path == "/api/health":
+                        return self._json(app.health())
                     if path == "/api/studies":
                         return self._json([app.studies.summary(s) for s in STUDIES])
                     m = re.fullmatch(r"/api/studies/(\w+)", path)
@@ -1003,16 +1014,124 @@ def make_handler(app: App):
     return H
 
 
-def serve(host="127.0.0.1", port=8765, data_dir="webdata", workers=1):
-    app = App(Path(data_dir), workers)
-    app.runner.start()
-    httpd = ThreadingHTTPServer((host, port), make_handler(app))
-    httpd.daemon_threads = True
-    print(f"성장·보상 분석 UI: http://{host if host != '0.0.0.0' else 'localhost'}:{port}/  (데이터 {Path(data_dir).resolve()})",
-          flush=True)
+def instance_id(data_dir):
+    """설치 폴더 + 데이터 폴더 식별값. 같은 폴더에서 다시 실행했는지, 다른 사본이 포트를 쓰는지 가린다."""
+    key = f"{ROOT.resolve()}|{Path(data_dir).resolve()}".lower() if os.name == "nt" else \
+        f"{ROOT.resolve()}|{Path(data_dir).resolve()}"
+    return hashlib.sha256(key.encode("utf-8")).hexdigest()[:16]
+
+
+class _Server(ThreadingHTTPServer):
+    daemon_threads = True
+    # Windows의 SO_REUSEADDR는 다른 프로그램이 쓰는 포트에도 겹쳐 바인드되므로 끄고 배타 바인드를 쓴다
+    allow_reuse_address = os.name != "nt"
+
+    def server_bind(self):
+        if os.name == "nt" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+def probe(host, port, inst, timeout=1.5):
+    """포트 상태: free(아무도 안 씀) · ours(이 폴더의 시뮬레이터) · other_copy(다른 폴더의 시뮬레이터) · busy(다른 프로그램)."""
+    h = "127.0.0.1" if host in ("0.0.0.0", "") else host
+    try:
+        with socket.create_connection((h, port), timeout=timeout):
+            pass
+    except OSError:
+        return "free", None
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))     # 시스템 프록시를 거치지 않는다
+    try:
+        with opener.open(f"http://{h}:{port}/api/health", timeout=timeout) as r:
+            d = json.loads(r.read().decode("utf-8"))
+    except Exception:
+        return "busy", None
+    if not isinstance(d, dict) or d.get("app") != "growthsim":
+        return "busy", None
+    return ("ours" if d.get("instance") == inst else "other_copy"), d
+
+
+def _open_browser(url):
+    print(f"브라우저를 엽니다: {url}", flush=True)
+    try:
+        if not webbrowser.open(url):
+            print(f"[안내] 기본 브라우저를 열지 못했습니다. 브라우저 주소창에 {url} 를 넣어 주세요.", flush=True)
+    except Exception as e:                                  # 브라우저가 없어도 서버는 계속 돈다
+        print(f"[안내] 기본 브라우저를 열지 못했습니다({e}). 주소: {url}", flush=True)
+
+
+def _port_error(kind, port, info=None):
+    if kind == "other_copy":
+        print(f"[오류] 포트 {port}를 다른 폴더의 CombatSimulator(프로세스 {info.get('pid')})가 쓰고 있습니다.\n"
+              f"       그 창을 닫거나, 다른 포트로 실행하세요(예: Start-CombatSimulator.cmd {port + 1}).", file=sys.stderr, flush=True)
+        return 3
+    print(f"[오류] 포트 {port}를 다른 프로그램이 쓰고 있습니다(이 시뮬레이터가 아님).\n"
+          f"       그 프로그램을 끄거나, 다른 포트로 실행하세요(예: Start-CombatSimulator.cmd {port + 1}).", file=sys.stderr, flush=True)
+    return 2
+
+
+def serve(host="127.0.0.1", port=8765, data_dir="webdata", workers=1, open_browser=False):
+    """서버 실행. open_browser=True면 준비된 뒤 기본 브라우저를 열고, 같은 폴더의 시뮬레이터가 이미 그 포트에서
+    돌고 있으면 새로 띄우지 않고 브라우저만 연다. 반환값: 0 정상 · 2 다른 프로그램이 포트 사용 · 3 다른 사본이 포트 사용
+    · 4 서버 시작 실패."""
+    inst = instance_id(data_dir)
+    url = f"http://{'localhost' if host == '0.0.0.0' else host}:{port}/"
+    if open_browser:
+        kind, info = probe(host, port, inst)
+        if kind == "busy":                                  # 같은 폴더 사본이 막 뜨는 중일 수 있다(두 번 누름)
+            for _ in range(16):
+                time.sleep(0.5)
+                kind, info = probe(host, port, inst)
+                if kind != "busy":
+                    break
+        if kind == "ours":
+            print(f"이 폴더의 시뮬레이터가 이미 실행 중입니다(프로세스 {info.get('pid')}). 새로 띄우지 않고 브라우저만 엽니다.",
+                  flush=True)
+            _open_browser(url)
+            return 0
+        if kind in ("busy", "other_copy"):
+            return _port_error(kind, port, info)
+    try:
+        httpd = _Server((host, port), None)
+    except OSError as e:
+        if open_browser:                                    # 거의 동시에 두 번 눌러 다른 쪽이 먼저 바인드한 경우
+            for _ in range(20):
+                kind, info = probe(host, port, inst)
+                if kind == "ours":
+                    print("이 폴더의 시뮬레이터가 방금 먼저 시작했습니다. 브라우저만 엽니다.", flush=True)
+                    _open_browser(url)
+                    return 0
+                if kind == "other_copy":
+                    return _port_error(kind, port, info)
+                time.sleep(0.5)
+            if kind == "busy":
+                return _port_error(kind, port)
+        print(f"[오류] {host}:{port}에서 서버를 열 수 없습니다: {e}", file=sys.stderr, flush=True)
+        return 2 if open_browser else 4
+    try:
+        app = App(Path(data_dir), workers)
+        httpd.RequestHandlerClass = make_handler(app)
+        app.runner.start()
+    except Exception:
+        httpd.server_close()
+        traceback.print_exc()
+        print("[오류] 서버 시작 실패: 위 오류 내용을 확인하세요.", file=sys.stderr, flush=True)
+        return 4
+    print(f"성장·보상 분석 UI: {url}  (데이터 {Path(data_dir).resolve()})", flush=True)
+    if open_browser:
+        def _when_ready():
+            for _ in range(100):
+                if probe(host, port, inst)[0] == "ours":
+                    _open_browser(url)
+                    print("이 창을 닫으면 서버가 꺼집니다.", flush=True)
+                    return
+                time.sleep(0.1)
+            print(f"[오류] 서버가 응답하지 않습니다. 주소: {url}", file=sys.stderr, flush=True)
+        threading.Thread(target=_when_ready, daemon=True).start()
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
         httpd.server_close()
+    return 0
