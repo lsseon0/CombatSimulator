@@ -1,0 +1,190 @@
+"""재화 시계열: 엔진의 실제 거래 기록(ledger_in / ledger_out)에서 시간 구간별 잔고·유입·지출을 집계한다.
+
+- 가로축 두 가지: 누적 플레이 분(abs)과, 회차를 고르면 그 회차 진입 후 경과 분(cyc).
+- 구간 k = (k·step, (k+1)·step]. 잔고는 구간 끝 시점(관측이 그 안에서 끝났으면 관측 끝) 값.
+- 관측 인원(nobs): 그 구간이 시작될 때 아직 관측 중이던 표본 수. 0이면 「관측 종료」.
+- 거래 인원(txn): 그 구간에 이 재화의 유입·지출이 있었던 표본 수. 관측 중인데 0이면 「거래 없음」(잔고는 유효).
+- 팩에 없는 재화는 시계열에 아예 없다(화면에서 「해당 없음」).
+
+작업 프로세스마다 누적기(accumulate)를 만들고 합친다(merge). 표본별 시계열을 메모리에 쌓지 않는다.
+누적기는 dict·list·int만 써서 프로세스 사이로 넘길 수 있다. 결과 문서에는 finalize()의 요약만 남긴다.
+"""
+from __future__ import annotations
+
+import math
+from collections import Counter
+
+STEP = 20               # 누적 플레이 분 구간
+CYC_STEP = 20           # 회차 진입 후 경과 분 구간
+CYC_HORIZON = 600       # 회차별 축 길이(분)
+SCHEMA = 1
+
+
+def balance_path(sim, cur):
+    """거래 하나마다의 잔고 변화: [(분, 출처/사용처, 증감, 잔고)…]. 같은 시각이면 유입 → 지출 순(엔진 처리 순서)."""
+    ev = [(t, 0, i, src, q) for i, (t, _s, src, c, q) in enumerate(sim.ledger_in) if c == cur]
+    ev += [(t, 1, i, iid, -q) for i, (t, _s, iid, c, q) in enumerate(sim.ledger_out) if c == cur]
+    ev.sort()
+    bal = sim.opening.get(cur, 0)
+    out = []
+    for t, _k, _i, who, d in ev:
+        bal += d
+        out.append((t, who, d, bal))
+    return out
+
+
+def _empty_cur(nb):
+    return {"bal": [dict() for _ in range(nb)], "in": [0] * nb, "out": [0] * nb, "nobs": [0] * nb, "txn": [0] * nb,
+            "src": {}, "snk": {}}
+
+
+def _add_axis(acc_cur, events, opening, origin, step, nb, end):
+    """한 표본·한 재화·한 축(origin 기준)의 구간 값을 누적기에 더한다. events = [(분, ±수량, 출처)] 시각순."""
+    bal = opening
+    j = 0
+    n = len(events)
+    while j < n and events[j][0] <= origin:            # 축 시작 전 거래는 기초 잔고에 넣는다
+        bal += events[j][1]
+        j += 1
+    for k in range(nb):
+        lo = origin + k * step
+        if k and lo >= end:                              # 이 구간이 시작되기 전에 관측이 끝났다
+            break
+        hi = origin + (k + 1) * step
+        had = False
+        while j < n and events[j][0] <= hi:
+            t, d, who = events[j]
+            bal += d
+            if d > 0:
+                acc_cur["in"][k] += d
+                acc_cur["src"].setdefault(who, Counter())[k] += d
+            else:
+                acc_cur["out"][k] -= d
+                acc_cur["snk"].setdefault(who, Counter())[k] -= d
+            had = True
+            j += 1
+        acc_cur["nobs"][k] += 1
+        if had:
+            acc_cur["txn"][k] += 1
+        b = acc_cur["bal"][k]
+        b[bal] = b.get(bal, 0) + 1
+
+
+def new_acc(horizon, step=STEP):
+    return {"schema": SCHEMA, "step": step, "nb": max(1, math.ceil(horizon / step)), "horizon": horizon, "n": 0,
+            "end": Counter(), "abs": {}, "cyc_step": CYC_STEP, "cyc_nb": math.ceil(CYC_HORIZON / CYC_STEP), "cyc": {}}
+
+
+def add_run(acc, sim):
+    """표본 하나(실행이 끝난 sim)를 누적기에 더한다."""
+    end = sim.play
+    acc["n"] += 1
+    acc["end"][int(end // acc["step"])] += 1
+    per = {}
+    for t, _s, src, cur, q in sim.ledger_in:
+        per.setdefault(cur, []).append((t, 0, q, src))
+    for t, _s, iid, cur, q in sim.ledger_out:
+        per.setdefault(cur, []).append((t, 1, -q, iid))
+    curs = set(sim.pack["currencies"])
+    for cur in curs:
+        ev = [(t, d, who) for t, _o, d, who in sorted(per.get(cur, []), key=lambda x: (x[0], x[1]))]
+        op = sim.opening.get(cur, 0)
+        a = acc["abs"].setdefault(cur, _empty_cur(acc["nb"]))
+        _add_axis(a, ev, op, 0.0, acc["step"], acc["nb"], max(end, 1e-9))
+        starts = getattr(sim, "cycle_starts", None) or {}
+        for c, s in starts.items():
+            if s is None or s > end:
+                continue
+            cy = acc["cyc"].setdefault(str(c), {"entrants": Counter(), "cur": {}})
+            cy["entrants"][cur] += 1
+            ca = cy["cur"].setdefault(cur, _empty_cur(acc["cyc_nb"]))
+            _add_axis(ca, ev, op, float(s), acc["cyc_step"], acc["cyc_nb"], end)
+
+
+def _merge_cur(a, b):
+    for k in range(len(a["in"])):
+        a["in"][k] += b["in"][k]
+        a["out"][k] += b["out"][k]
+        a["nobs"][k] += b["nobs"][k]
+        a["txn"][k] += b["txn"][k]
+        for v, c in b["bal"][k].items():
+            a["bal"][k][v] = a["bal"][k].get(v, 0) + c
+    for key in ("src", "snk"):
+        for who, cnt in b[key].items():
+            a[key].setdefault(who, Counter()).update(cnt)
+
+
+def merge(accs):
+    accs = [a for a in accs if a]
+    if not accs:
+        return None
+    out = accs[0]
+    for b in accs[1:]:
+        out["n"] += b["n"]
+        out["end"].update(b["end"])
+        for cur, bc in b["abs"].items():
+            if cur in out["abs"]:
+                _merge_cur(out["abs"][cur], bc)
+            else:
+                out["abs"][cur] = bc
+        for c, bcy in b["cyc"].items():
+            cy = out["cyc"].setdefault(c, {"entrants": Counter(), "cur": {}})
+            cy["entrants"].update(bcy["entrants"])
+            for cur, bc in bcy["cur"].items():
+                if cur in cy["cur"]:
+                    _merge_cur(cy["cur"][cur], bc)
+                else:
+                    cy["cur"][cur] = bc
+    return out
+
+
+def _pct(counter, q, n):
+    """정수 잔고 분포에서 하위 q 분위수(가장 가까운 순위)."""
+    if not n:
+        return None
+    rank = max(1, math.ceil(q * n))
+    seen = 0
+    for v in sorted(counter):
+        seen += counter[v]
+        if seen >= rank:
+            return v
+    return None
+
+
+def _final_cur(a):
+    nb = len(a["in"])
+    last = max((k for k in range(nb) if a["nobs"][k]), default=-1) + 1
+    out = {"nobs": a["nobs"][:last], "txn": a["txn"][:last], "p10": [], "p50": [], "p90": [], "mean": [],
+           "in": [], "out": []}
+    for k in range(last):
+        n = a["nobs"][k]
+        out["p10"].append(_pct(a["bal"][k], 0.10, n))
+        out["p50"].append(_pct(a["bal"][k], 0.50, n))
+        out["p90"].append(_pct(a["bal"][k], 0.90, n))
+        out["mean"].append(round(sum(v * c for v, c in a["bal"][k].items()) / n, 4) if n else None)
+        out["in"].append(round(a["in"][k] / n, 4) if n else None)          # 관측 중인 1인 평균
+        out["out"].append(round(a["out"][k] / n, 4) if n else None)
+    out["src"] = {w: {str(k): round(v / a["nobs"][k], 4) for k, v in sorted(c.items()) if k < last and a["nobs"][k]}
+                  for w, c in a["src"].items()}
+    out["snk"] = {w: {str(k): round(v / a["nobs"][k], 4) for k, v in sorted(c.items()) if k < last and a["nobs"][k]}
+                  for w, c in a["snk"].items()}
+    out["src_total"] = {w: round(sum(c.values()) / max(1, a["nobs"][0]), 4) for w, c in a["src"].items()}
+    out["snk_total"] = {w: round(sum(c.values()) / max(1, a["nobs"][0]), 4) for w, c in a["snk"].items()}
+    out["active"] = bool(sum(a["in"]) or sum(a["out"]))
+    return out
+
+
+def finalize(acc):
+    """결과 문서에 남기는 요약. 표본 수 n, 관측 끝 분포(end: 구간 → 인원), 축별 재화 시계열."""
+    if not acc:
+        return None
+    res = {"schema": SCHEMA, "n": acc["n"], "step": acc["step"], "horizon": acc["horizon"],
+           "end": {str(k): v for k, v in sorted(acc["end"].items())},
+           # 거래가 한 번도 없는 재화는 뺀다(팩에는 있음: 화면은 「거래 없음」, 팩에 없으면 「해당 없음」)
+           "abs": {cur: _final_cur(a) for cur, a in acc["abs"].items() if sum(a["in"]) or sum(a["out"])},
+           "currencies": sorted(acc["abs"]),
+           "cyc_step": acc["cyc_step"], "cyc": {}}
+    for c, cy in sorted(acc["cyc"].items(), key=lambda x: int(x[0])):
+        res["cyc"][c] = {"entrants": max(cy["entrants"].values()) if cy["entrants"] else 0,
+                         "cur": {cur: _final_cur(a) for cur, a in cy["cur"].items() if sum(a["in"]) or sum(a["out"])}}
+    return res

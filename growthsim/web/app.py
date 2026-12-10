@@ -32,12 +32,13 @@ from urllib.parse import parse_qs, urlparse
 
 from .. import __version__
 from ..growth_batch import pack_sha256
-from ..growth_compare import (EXPERIMENT_TYPES, METRICS, MODES, ROOT, build_packs, check_acceptance_inputs,
-                              check_fixed, compare_document, load_spec, run_compare)
+from ..growth_compare import (EXPERIMENT_TYPES, METRICS, MODES, ROOT, _diff_paths, build_packs, check_acceptance_inputs,
+                              check_fixed, compare_document, load_spec, run_compare, signature)
 from ..growth_compare_report import format_compare
 from ..growth_table import COLUMNS, policy_rows, to_csv
 from ..meta import git_info, source_sha256
 from ..pack import PackError, describe, load_pack, make_patch, merge_patch, supply_check
+from . import graph as gr
 from . import workbench as wb
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -203,7 +204,7 @@ class Store:
         return i
 
     # 초안
-    def save_draft(self, study, name, patch, did=None, base=None, project=None):
+    def save_draft(self, study, name, patch, did=None, base=None, project=None, layout=None, extra=None):
         """초안 = 프로젝트. base: 복제할 때의 기준 팩 리비전(팩 ID·버전·해시). 이전 초안(base 없음)도 그대로 연다."""
         did = self.check_id(did) if did else uuid.uuid4().hex[:12]
         path = self.drafts / f"{did}.json"
@@ -213,6 +214,13 @@ class Store:
         d = {"id": did, "study": study, "name": name, "patch": patch,
              "project": project or old.get("project") or name, "base": old.get("base") or base,
              "created": old.get("created", _now()), "updated": _now()}
+        # 그래프 편집기: 노드 위치·편집기 설정은 팩 밖(초안)에만 둔다 → 같은 시드면 실행 결과가 같다
+        lay = layout if layout is not None else old.get("layout")
+        if lay:
+            d["layout"] = lay
+        ex = extra if extra is not None else old.get("editor")
+        if ex:
+            d["editor"] = ex
         _write_json(path, d)
         return d
 
@@ -469,8 +477,9 @@ class App:
             ln = wb.links(merged)
         except Exception:                                    # 구조가 깨진 초안: 연결 표시만 생략
             ln = None
+        allow = [x for x in (b.get("allow_unsupplied") or []) if isinstance(x, str)][:20]
         try:
-            p = self.studies.load_candidate(sid, patch)
+            p = self.studies.load_candidate(sid, patch, allow)
         except PackError as e:
             return {"ok": False, "errors": parse_errors(e), "warnings": [], "patch": patch, "links": ln,
                     "changes": _leaf_paths(patch)}
@@ -606,6 +615,11 @@ class App:
         if etype not in EXPERIMENT_TYPES:
             raise ApiError(400, "실험 종류가 올바르지 않습니다")
         cand_spec, errors, labels, sources = {}, {}, {}, {}
+        # 의도적 공급 부족 실험: 공급처가 없어도 되는 재화(ID 목록, 데이터로만 쓴다)
+        allow = b.get("allow_unsupplied") or []
+        if (not isinstance(allow, list) or len(allow) > 20
+                or any(not isinstance(x, str) or not re.fullmatch(r"[A-Za-z0-9_.\-]{1,40}", x) for x in allow)):
+            raise ApiError(400, "공급 부족 허용 재화: 재화 ID 목록")
         for c in cands:
             label = c.get("label") or c["key"]
             if not isinstance(label, str) or len(label) > 80:
@@ -622,7 +636,7 @@ class App:
             if not isinstance(patch, dict):
                 raise ApiError(400, "patch: JSON 객체")
             try:
-                self.studies.load_candidate(sid, patch)
+                self.studies.load_candidate(sid, patch, allow)
             except PackError as e:
                 errors[c["key"]] = parse_errors(e)
             entry = {"label": label}
@@ -649,6 +663,10 @@ class App:
                 "focus_currencies": spec0.get("focus_currencies", []),
                 "focus_contents": list(dict.fromkeys(spec0.get("focus_contents", []) + list(b.get("focus_contents") or [])))[:8],
                 "acceptance": acc}
+        if allow:
+            spec["allow_unsupplied"] = allow
+        if b.get("quick"):
+            spec["quick"] = True
         if ref:
             ref.pop("overlays", None)
             ref.pop("sets", None)
@@ -705,6 +723,8 @@ class App:
                   "engine": engine_id(), "base_pack": {"id": bp["pack"]["id"], "version": bp["pack"]["version"],
                                                        "sha256": pack_sha256(bp)},
                   "summary": summary, "snapshot": True}
+        if isinstance(b.get("quick"), dict):                     # 그래프 편집기의 빠른 비교(초안·팩 해시)
+            status["quick"] = {k: str(v)[:80] for k, v in b["quick"].items() if k in ("draft", "pack_sha", "cohort")}
         _write_json(d / "status.json", status)
         self.runner.submit(rid)
         return status
@@ -729,6 +749,105 @@ class App:
         _write_json(d / "status.json", status)
         self.runner.submit(nid)
         return status
+
+    # 그래프 편집기 --------------------------------------------------
+    def graph(self, b):
+        """편집 중인 팩(전체) → 그래프·검증·변경·실험 종류 판단. 노드 위치는 받지 않는다(팩 밖, 초안에만 저장)."""
+        sid, st, patch = self.candidate_from_body(b)
+        bp = st["baseline_pack"]
+        merged = merge_patch(bp, patch)
+        try:
+            g = gr.build(merged, bp)
+        except Exception as e:
+            raise ApiError(400, f"그래프를 만들 수 없습니다: {e}") from None
+        allow = [x for x in (b.get("allow_unsupplied") or []) if isinstance(x, str)][:20]
+        v = self.validate({**b, "allow_unsupplied": allow})
+        diff = _diff_paths(signature(bp), signature(merged)) if v["ok"] else []
+        return {"graph": g, "validation": {k: v[k] for k in ("ok", "errors", "warnings")}, "patch": patch,
+                "changes": v["changes"], "pack_sha": pack_sha256(merged),
+                "experiment": {"type": "linked_unlock" if diff else "exogenous_supply", "activity_changes": diff[:12],
+                               "note": ("활동·해금이 바뀜: 주 판정은 경로 선택 허용(연결). 동일 활동 재생은 불일치 확인용."
+                                        if diff else "지급량·비용만 바뀜: 동일 활동 재생으로 효과를 분리하고, 연결 모드도 함께 봅니다.")}}
+
+    def graph_delete(self, b):
+        sid, st, patch = self.candidate_from_body(b)
+        merged = merge_patch(st["baseline_pack"], patch)
+        kind, key = b.get("kind"), b.get("key")
+        if kind not in ("activity", "currency", "investment", "item") or not isinstance(key, str):
+            raise ApiError(400, "삭제: 활동·재화·투자·아이템 노드만")
+        try:
+            newp, impact = gr.delete(merged, kind, key)
+        except KeyError:
+            raise ApiError(404, f"없는 노드: {kind}:{key}") from None
+        return {"pack": newp, "impact": impact, "blocking": [i for i in impact if i.get("blocking")]}
+
+    def quick(self, b):
+        """빠른 비교: 같은 시드·코호트·관측 범위로 기준안과 후보안(편집 중인 팩)을 실행한다."""
+        sid, st, patch = self.candidate_from_body(b)
+        merged = merge_patch(st["baseline_pack"], patch)
+        diff = _diff_paths(signature(st["baseline_pack"]), signature(merged))
+        etype = "linked_unlock" if diff else "exogenous_supply"
+        modes = b.get("modes") or (["linked"] if diff else ["fixed_activity", "linked"])
+        body = {"study": sid, "baseline": "base", "cohorts": b.get("cohorts") or self.studies.summary(sid)["cohorts"],
+                "modes": modes, "runs": b.get("runs", 60), "seeds": b.get("seeds") or [1], "experiment_type": etype,
+                "title": str(b.get("title") or "빠른 비교")[:100],
+                "candidates": [{"key": "base", "label": "기준안", "patch": {}},
+                               {"key": "cand", "label": "후보안", "patch": patch,
+                                **({"from_draft": b["draft"]} if isinstance(b.get("draft"), str) else {})}],
+                "allow_unsupplied": b.get("allow_unsupplied") or [],
+                "quick": {"draft": b.get("draft") or "", "pack_sha": pack_sha256(merged)}}
+        if "acceptance" in b:
+            body["acceptance"] = b["acceptance"]
+        else:
+            body["acceptance"] = None
+        return self.create_run(body)
+
+    def series(self, rid, mode, cohort):
+        """그래프용: 후보별 재화 시계열과 목표 결과(선택 코호트). 시계열이 없는 구형 결과는 needs_rerun."""
+        doc, _info = self.doc(rid)
+        cells = doc["results"].get(mode)
+        if cells is None:
+            raise ApiError(404, f"모드 결과가 없습니다: {mode}")
+        if cohort not in doc["cohorts"]:
+            raise ApiError(404, f"코호트 결과가 없습니다: {cohort}")
+        out = {"rid": rid, "mode": mode, "cohort": cohort, "keys": doc["keys"], "labels": doc["labels"],
+               "baseline": doc["baseline"], "modes": doc["modes"], "cohorts": doc["cohorts"],
+               "cohort_labels": doc["cohort_labels"], "seeds": doc["seeds"], "runs_per_seed": doc["runs_per_seed"],
+               "horizon": doc.get("horizon"), "experiment_type": doc.get("experiment_type"),
+               "incompatible": doc.get("incompatible") or {}, "series": {}, "goals": {}, "shortage": {},
+               "needs_rerun": False, "currencies": {}, "goal_defs": {}}
+        packs = doc["metadata"]["packs"]
+        for k in doc["keys"]:
+            agg = cells.get(f"{k}|{cohort}")
+            if agg is None:
+                continue
+            tsr = agg.get("timeseries")
+            if tsr is None:
+                out["needs_rerun"] = True
+            out["series"][k] = tsr
+            out["goals"][k] = {g: {kk: d.get(kk) for kk in ("name", "achievement_rate", "achievement_rate_entrants",
+                                                             "entrants", "achieved", "status", "cycle", "investable_rate")}
+                               for g, d in agg["goals"].items()}
+            out["shortage"][k] = {c: {g: x for g, x in d["short_by_goal"].items() if x["count"]}
+                                  for c, d in agg["currency_stats"].items()
+                                  if any(x["count"] for x in d["short_by_goal"].values())}
+            out["mismatch"] = out.get("mismatch") or {}
+            out["mismatch"][k] = agg.get("mismatch")
+            pk = packs[k]["snapshot"]
+            out["currencies"][k] = {c: d["name"] for c, d in pk["currencies"].items()}
+            for g, d in pk["goals"].items():
+                out["goal_defs"].setdefault(g, {"name": d["name"], "cycle": d.get("cycle"), "deadline": d.get("deadline"),
+                                                "required_investments": d.get("required_investments", [])})
+        return out
+
+    def run_pack(self, rid, cand):
+        """실행 당시 후보 팩(스냅숏). 과거 실행을 저장 당시 설정으로 다시 연다."""
+        doc, _info = self.doc(rid)
+        packs = doc["metadata"]["packs"]
+        if cand not in packs:
+            raise ApiError(404, f"후보가 없습니다: {cand}")
+        return {"rid": rid, "cand": cand, "pack": packs[cand]["snapshot"], "sha256": packs[cand]["sha256"],
+                "study": (doc.get("web") or {}).get("study") or _info.get("study"), "baseline": doc["baseline"]}
 
     def queue_info(self):
         runs = self.store.list_runs()
@@ -782,6 +901,30 @@ class App:
 
 
 _COMMIT_TIMES = {}
+
+
+def _layout(x):
+    """노드 위치 {노드 ID: [x, y]}: 숫자만 받는다(팩에는 넣지 않음)."""
+    if x is None:
+        return None
+    if not isinstance(x, dict) or len(x) > 2000:
+        raise ApiError(400, "layout: {노드: [x, y]}")
+    out = {}
+    for k, v in x.items():
+        if (not isinstance(k, str) or len(k) > 120 or not isinstance(v, list) or len(v) != 2
+                or any(isinstance(n, bool) or not isinstance(n, (int, float)) for n in v)):
+            raise ApiError(400, "layout: {노드: [x, y]}")
+        out[k] = [round(float(v[0]), 1), round(float(v[1]), 1)]
+    return out
+
+
+def _editor(x):
+    """편집기 설정(공급 부족 실험 재화 목록 등): 작은 JSON 데이터만."""
+    if x is None:
+        return None
+    if not isinstance(x, dict) or len(json.dumps(x)) > 4000:
+        raise ApiError(400, "editor: 작은 JSON 객체")
+    return x
 
 
 def _commit_time(commit):
@@ -921,6 +1064,13 @@ def make_handler(app: App):
                         body = json.dumps(app.bundle(m.group(1)), ensure_ascii=False).encode("utf-8")
                         return self._send(200, body, "application/json; charset=utf-8", {
                             "Content-Disposition": f"attachment; filename=\"bundle_{m.group(1).replace(':', '_')}.json\""})
+                    m = re.fullmatch(r"/api/results/((?:example|run):\w+)/series", path)
+                    if m:
+                        return self._json(app.series(m.group(1), (qs.get("mode") or ["linked"])[0],
+                                                     (qs.get("cohort") or [""])[0]))
+                    m = re.fullmatch(r"/api/results/((?:example|run):\w+)/pack", path)
+                    if m:
+                        return self._json(app.run_pack(m.group(1), (qs.get("cand") or [""])[0]))
                     if path == "/api/drafts":
                         return self._json(app.store.list_drafts((qs.get("study") or [None])[0]))
                     m = re.fullmatch(r"/api/drafts/(\w+)", path)
@@ -968,7 +1118,8 @@ def make_handler(app: App):
                         sid, st, patch = app.candidate_from_body(b)
                         v = app.validate(b)
                         d = app.store.save_draft(sid, name.strip(), patch, b.get("id"),
-                                                 base=None if b.get("id") else app.base_revision(sid))
+                                                 base=None if b.get("id") else app.base_revision(sid),
+                                                 layout=_layout(b.get("layout")), extra=_editor(b.get("editor")))
                         return self._json({**d, "validation": v})
                     if path == "/api/projects":
                         name = b.get("name")
@@ -978,6 +1129,12 @@ def make_handler(app: App):
                         app.studies.get(sid)
                         d = app.store.save_draft(sid, name.strip(), {}, base=app.base_revision(sid), project=name.strip())
                         return self._json(d, 201)
+                    if path == "/api/graph":
+                        return self._json(app.graph(b))
+                    if path == "/api/graph/delete":
+                        return self._json(app.graph_delete(b))
+                    if path == "/api/quick":
+                        return self._json(app.quick(b), 201)
                     if path == "/api/runs/preview":
                         return self._json(app.preview(b))
                     m = re.fullmatch(r"/api/runs/(\w+)/rerun", path)

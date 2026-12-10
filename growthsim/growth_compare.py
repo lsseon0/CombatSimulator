@@ -13,8 +13,10 @@ from __future__ import annotations
 import json
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
+
 from pathlib import Path
 
+from . import timeseries as ts
 from .growth import GrowthSim, replay_growth
 from .growth_batch import aggregate, pack_sha256
 from .pack import PackError, load_pack, supply_check, variant_settings
@@ -148,21 +150,29 @@ def check_fixed(spec, packs):
 def _linked_chunk(args):
     key, pack, cohort, settings, seed, lo, hi, carry, horizon, keep_log = args
     out = []
+    acc = ts.new_acc(horizon)
     for i in range(lo, hi):
         sim = GrowthSim(pack, cohort, settings, seed=seed, run_index=i, carryover=carry, horizon_minutes=horizon).run()
         s = sim.summary()
+        ts.add_run(acc, sim)
         if keep_log:
             s["log"] = sim.log
         out.append(s)
+    if out:
+        out[0]["_ts"] = acc                    # 재화 시계열 누적기(묶음당 하나, 셀 집계에서 합친다)
     return out
 
 
 def _fixed_chunk(args):
-    key, pack, cohort, settings, logs, carry = args
+    key, pack, cohort, settings, logs, carry, horizon = args
     out = []
+    acc = ts.new_acc(horizon)
     for log, finished in logs:
         sim = replay_growth(pack, log, settings, cohort, carryover=carry, finished=finished)
+        ts.add_run(acc, sim)
         out.append(sim.summary())
+    if out:
+        out[0]["_ts"] = acc
     return out
 
 
@@ -214,12 +224,14 @@ def run_compare(spec, runs=None, seeds=None, cohorts=None, workers=1, modes=None
     def cell_agg(k, co, per_seed):
         allr = [r for sd in seeds for r in per_seed[sd]]
         pk = packs[k][1]
+        series = ts.finalize(ts.merge([r.pop("_ts") for r in allr if "_ts" in r]))
         agg = aggregate(pk, allr, per_seed)
         agg["currency_stats"] = currency_stats(pk, allr)
         agg["concentration"] = concentration(pk, allr, spec.get("focus_contents", []))
         agg["mismatch"] = mismatch_stats(allr)
         agg["status_by_goal"] = {g: agg["goals"][g]["status"] for g in agg["goals"]}
         agg["goal_gaps"] = goal_gaps(pk, allr)
+        agg["timeseries"] = series
         return agg
 
     def run_cells(fn, tasks, owners):
@@ -260,7 +272,7 @@ def run_compare(spec, runs=None, seeds=None, cohorts=None, workers=1, modes=None
                 for sd in seeds:
                     logs = base_logs[(co, sd)]
                     for lo in range(0, len(logs), step):
-                        tasks.append((k, packs[k][1], co, settings[k], logs[lo:lo + step], carry))
+                        tasks.append((k, packs[k][1], co, settings[k], logs[lo:lo + step], carry, horizon))
                         owners.append((k, co, sd))
                 raw = run_cells(_fixed_chunk, tasks, owners)
                 rows_by_mode["fixed_activity"][(k, co)] = cell_agg(k, co, {sd: raw[(k, co, sd)] for sd in seeds})

@@ -930,10 +930,18 @@ async function viewNew(sid, draft) {
     let dpack = sp.pack, dname = null;
     if (draft) { const d = await api('GET', `/api/drafts/${draft}`); dpack = d.pack; dname = d.name; }
     const isNewFeature = draft && Object.keys(dpack.goals).some((g) => !(g in sp.pack.goals));
-    Object.assign(N, { sid, draft, dpack, dname, cands: [draft ? { key: 'intro', label: `${dname} (도입 기준안)`, draft, src: '프로젝트(제출 시점 고정)' } : { key: st.baseline, label: st.baseline_label || st.baseline, patch: {}, src: '기준 팩' }],
+    Object.assign(N, { sid, draft, dpack, dname, handoff: false, cands: [draft ? { key: 'intro', label: `${dname} (도입 기준안)`, draft, src: '프로젝트(제출 시점 고정)' } : { key: st.baseline, label: st.baseline_label || st.baseline, patch: {}, src: '기준 팩' }],
       baseline: draft ? 'intro' : st.baseline, cohorts: [...st.cohorts], modes: isNewFeature ? ['linked'] : [...st.modes], runs: st.runs, seeds: [...st.seeds],
       etype: isNewFeature || (draft && Object.keys(dpack.contents).some((c) => !(c in sp.pack.contents))) ? 'linked_unlock' : st.experiment_type, title: draft ? dname : '', err: null, errors: null, errList: null, preview: null,
       acc: defaultAcceptance(st, sp.pack, dpack), g: null });
+    // 재화·성장 맵의 「정식 실험으로 넘기기」: 기준 팩(기준안) 대 편집한 초안(후보), 빠른 비교의 코호트·모드를 이어받는다
+    const ho = JSON.parse(sessionStorage.getItem('growthsim.handoff') || 'null');
+    if (ho && ho.sid === sid && ho.draft === draft && !isNewFeature) {
+      sessionStorage.removeItem('growthsim.handoff');
+      Object.assign(N, { cands: [{ key: st.baseline, label: st.baseline_label || st.baseline, patch: {}, src: '기준 팩', base0: true }, { key: 'cand', label: `${dname} (그래프 편집기 후보)`, draft, src: '프로젝트(제출 시점 고정)' }],
+        baseline: st.baseline, cohorts: ho.cohorts && ho.cohorts.length ? ho.cohorts.filter((c) => st.cohorts.includes(c)) : N.cohorts,
+        modes: ho.modes || N.modes, etype: ho.etype || N.etype, handoff: true, acc: defaultAcceptance(st, sp.pack, sp.pack) });
+    }
   }
   const p = N.dpack;
   const drafts = await api('GET', `/api/drafts?study=${sid}`);
@@ -951,6 +959,7 @@ async function viewNew(sid, draft) {
     <label class="f grow">설계 프로젝트(도입 기준안)<select id="n-draft"><option value="">없음: 기준 팩을 기준안으로</option>${drafts.map((d) => `<option value="${d.id}" ${d.id === draft ? 'selected' : ''}>${esc(d.project)} · 변경 ${d.changes} · ${esc(d.updated)}</option>`).join('')}</select></label>
     <label class="f grow">실험 이름<input type="text" id="n-title" value="${esc(N.title)}" maxlength="100"></label></div>
   ${newGoalsN.length ? `<div class="card small" id="n-feature">신규 기능 실험: 신규 목표 ${newGoalsN.map(esc).join(', ')}. 후보는 같은 신규 목표를 가진 <b>도입 기준안(${esc(N.baseline)})</b>과 비교하고, 기준 팩은 <b>미도입 참조</b>로 공통 목표 비교에만 씁니다(신규 지표는 「해당 없음」).</div>` : ''}
+  ${N.handoff ? `<div class="card small" id="n-handoff">재화·성장 맵의 빠른 비교에서 넘어왔습니다: 기준안 = 기준 팩, 후보 = 초안 「${esc(N.dname || N.title)}」, 코호트·모드는 빠른 비교 설정을 이어받았습니다. 정식 실험은 시드당 ${N.runs}명 × 시드 ${N.seeds.length}개로 돌립니다.</div>` : ''}
   ${N.err ? `<div class="errbox" id="n-err"><b>${esc(N.err)}</b>${N.errList ? `<ul>${N.errList.map((e) => `<li>${esc(e.message)}</li>`).join('')}</ul>` : ''}</div>` : ''}
   <h2>1. 후보</h2>
   <div class="grid2">
@@ -1042,7 +1051,7 @@ function newBody() {
   const ints = (s) => s.split(/[,\s]+/).filter(Boolean).map(Number);
   const acc = N.acc.rules.length ? { modes: N.acc.modes, rules: N.acc.rules.map((r) => { const o = { ...r }; ['min', 'max'].forEach((k) => { if (o[k] == null || o[k] === '' || Number.isNaN(o[k])) delete o[k]; }); if (!o.goal) delete o.goal; return o; }) } : null;
   return { study: N.sid, title: N.title || undefined, baseline: N.baseline, cohorts: N.cohorts, modes: N.modes, runs: N.runs, seeds: N.seeds, experiment_type: N.etype,
-    candidates: N.cands.map((c) => (c.draft ? { key: c.key, label: c.label, draft: c.draft } : { key: c.key, label: c.label, patch: c.patch, from_draft: N.draft || undefined })),
+    candidates: N.cands.map((c) => (c.draft ? { key: c.key, label: c.label, draft: c.draft } : { key: c.key, label: c.label, patch: c.patch, from_draft: c.base0 ? undefined : N.draft || undefined })),
     ...(acc ? { acceptance: acc } : {}) };
 }
 
@@ -1219,22 +1228,23 @@ async function viewStyles() {
 
 // ============================================================ 라우팅
 async function route() {
-  const [, page = 'design', a, b] = (location.hash || '#/design').split('/');
+  const [, page = 'map', a, b, c] = (location.hash || '#/map').split('/');
   $$('nav a').forEach((x) => x.classList.toggle('on', x.dataset.nav === page));
   clearTimeout(pollTimer);
   try {
-    if (page === 'results') await viewResults(a ? decodeURIComponent(a) : null);
+    if (page === 'map') await viewMap(a, b, c);
+    else if (page === 'results') await viewResults(a ? decodeURIComponent(a) : null);
     else if (page === 'design') await viewDesign(a, b);
     else if (page === 'new') await viewNew(a, b);
     else if (page === 'runs') await viewRuns(a);
     else if (page === 'styles') await viewStyles();
-    else location.hash = '#/design';
+    else location.hash = '#/map';
   } catch (e) {
     app().innerHTML = `<div class="errbox" id="route-err"><b>${esc(e.message)}</b></div>`;
   }
 }
 window.addEventListener('hashchange', route);
-route();
+window.addEventListener('DOMContentLoaded', route);   // map.js 등 뒤에 오는 스크립트를 읽은 뒤 첫 화면을 그린다
 
 // ============================================================ 캠페인(growth-pack/3) 결과 탭
 // 엔진(campaign_report.aggregate_campaign)이 낸 집계를 표로만 보여 준다. 계산하지 않는다.
