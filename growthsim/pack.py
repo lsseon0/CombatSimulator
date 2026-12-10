@@ -445,9 +445,17 @@ def validate_pack(p):
         if not v.obj(inv, path):
             continue
         v.known(inv, {"name", "scope", "requires", "cost", "effects", "note",
-                      *v2keys("makes_gear", "consumes_gear", "chance", "basis"), *v3keys("actor", "teaches")}, path)
+                      *v2keys("makes_gear", "consumes_gear", "chance", "basis"), *v3keys("actor", "teaches", "party")}, path)
         if inv.get("scope") not in SCOPES:
             v.err(f"{path}.scope", "account 또는 character")
+        if "party" in inv:
+            # 동료 투자: 그 액터가 조작자이거나 동료로 배정됐을 때 투자 가능(액션 습득 전용)
+            if inv["party"] is not True:
+                v.err(f"{path}.party", "true만 허용(동료로 배정된 액터도 투자 대상)")
+            if not inv.get("actor") or inv.get("scope") != "character":
+                v.err(f"{path}.party", "동료 투자는 actor가 지정된 character 범위 투자여야 합니다")
+            if inv.get("effects") or "makes_gear" in inv or "consumes_gear" in inv or "chance" in inv:
+                v.err(f"{path}.party", "동료 투자는 액션 습득(teaches)만 지원합니다(효과·장비·확률 불가)")
         for k in ("makes_gear", "consumes_gear"):
             if k in inv:
                 if inv[k] not in gear:

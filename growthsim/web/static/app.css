@@ -11,7 +11,7 @@ body { margin: 0; font: 14px/1.5 -apple-system, "Segoe UI", "Noto Sans KR", "App
 .top nav a { margin-right: 16px; color: var(--ink2); text-decoration: none; padding: 6px 2px; border-bottom: 2px solid transparent; }
 .top nav a.on { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
 .notice { padding: 6px 20px; background: var(--soft); color: var(--ink2); font-size: 12px; }
-main { padding: 16px 20px 60px; max-width: 1500px; }
+main { padding: 16px 20px 60px; max-width: 1500px; min-width: 0; }
 h1 { font-size: 20px; margin: 4px 0 8px; } h2 { font-size: 16px; margin: 22px 0 8px; } h3 { font-size: 14px; margin: 14px 0 6px; }
 .muted { color: var(--ink2); } .small { font-size: 12px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin: 10px 0; }
@@ -72,3 +72,52 @@ td { vertical-align: top; }
 table.camp td.hl { background: #eaf1fb; }
 table.camp .bar { height: 8px; }
 .small.bad { color: var(--bad); }
+
+/* 작업대 추가 */
+html, body { max-width: 100%; }
+.top { flex-wrap: wrap; row-gap: 4px; }
+.top nav { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.top nav a { margin-right: 0; }
+.tw { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; margin: 4px 0; }
+.tw > table { min-width: 640px; }
+.grid2 { grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); }
+label.f.grow { flex: 1 1 220px; min-width: 0; }
+label.f.grow select, label.f.grow input { width: 100%; }
+select { max-width: 100%; }
+.status { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; margin-top: 6px; }
+.filters input[type=search] { min-width: 0; flex: 1 1 200px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+.tabs { flex-wrap: wrap; }
+.tabs button:focus-visible, tr[tabindex]:focus-visible, a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cond { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 2px 0; }
+.conds input[type=number] { width: 64px; }
+.tag.new { color: #1f4f8f; background: #e3edfb; border-color: #c4d7f2; }
+.na { color: var(--ink2); font-style: italic; font-size: 12px; background: var(--soft); border-radius: 4px; padding: 0 4px; }
+.bad { color: var(--bad); }
+.flash { animation: flash 1.8s ease-out; }
+@keyframes flash { 0% { background: #ffe58a; box-shadow: 0 0 0 3px #ffe58a; } 100% { background: transparent; box-shadow: none; } }
+.err { border-color: var(--err) !important; outline: 2px solid #f4b8b4; }
+.flowstep { display: flex; gap: 12px; align-items: flex-start; }
+.stepno { flex: none; width: 26px; height: 26px; border-radius: 13px; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.funnel { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+.funnel > div:not(.arrow) { background: var(--soft); border-radius: 6px; padding: 4px 10px; min-width: 96px; }
+.funnel .arrow { color: var(--ink2); }
+table.grid td.gv { text-align: center; }
+table.grid th { text-align: center; }
+.sw.hatch { background: repeating-linear-gradient(45deg, var(--bar-range) 0 4px, #d6e2f3 4px 8px); }
+.dlg { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; align-items: flex-start; justify-content: center; z-index: 20; padding: 40px 12px; overflow: auto; }
+.dlg.on { display: flex; }
+.dlg-in { background: var(--surface); border-radius: 8px; padding: 14px 16px; max-width: 760px; width: 100%; }
+td, .small { overflow-wrap: anywhere; }
+code { font-size: 12px; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  main { padding: 10px 10px 50px; }
+  .top { padding: 8px 10px; gap: 6px; }
+  .notice { padding: 6px 10px; }
+  .kv { grid-template-columns: 1fr; }
+  .kv > div:nth-child(odd) { margin-top: 6px; }
+  .barcell { min-width: 200px; }
+  .row { gap: 8px; }
+}
+/* 좁은 화면: 고르기 상자가 문서 폭을 넘지 않게 */
+label.f { min-width: 0; max-width: 100%; }
+label.f select { max-width: calc(100vw - 32px); }

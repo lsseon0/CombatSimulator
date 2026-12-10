@@ -24,8 +24,8 @@ ROOT = Path(__file__).resolve().parent.parent
 MODES = ("fixed_activity", "linked")
 EXPERIMENT_TYPES = ("exogenous_supply", "linked_unlock")
 SIGNATURE_KEYS = ("contents", "profiles", "cohorts", "combat", "observation")
-METRICS = ("achievement_rate", "achievement_delta_vs_baseline", "achievement_delta_vs_reference", "time_share",
-           "top_time_share", "end_balance_p50", "end_balance_p90", "shortage_rate", "inflow_mean", "mismatch_slots",
+METRICS = ("achievement_rate", "achievement_rate_entrants", "achievement_delta_vs_baseline",
+           "achievement_delta_vs_reference", "time_share", "top_time_share", "end_balance_p50", "end_balance_p90", "shortage_rate", "inflow_mean", "mismatch_slots",
            "goal_gap_p50")
 
 
@@ -91,7 +91,8 @@ def build_packs(spec, allow_unsupplied=()):
                                              base.get("sets", []) + c.get("sets", []), allow, c.get("patch")))
     ref = spec.get("reference")
     if ref:
-        packs["@reference"] = (ref.get("label", "참조"), _load(base.get("pack"), ref.get("overlays", []),
+        # 참조 팩 = 기준 팩(또는 참조에 고정한 팩 스냅숏) + 참조 오버레이. 후보 패치는 얹지 않는다(미도입 참조).
+        packs["@reference"] = (ref.get("label", "참조"), _load(ref.get("pack") or base.get("pack"), ref.get("overlays", []),
                                                              ref.get("sets", []), allow))
     return packs
 
@@ -406,6 +407,13 @@ def _metric(out, mode, k, co, rule):
     if m == "achievement_rate":
         g = agg["goals"].get(rule["goal"])
         return _rate_interval(g) if g else None
+    if m == "achievement_rate_entrants":
+        # 회차 목표: 그 회차 실제 진입자 분모. 진입했지만 기한 전에 관측이 끝난 표본은 범위로 둔다.
+        g = agg["goals"].get(rule["goal"])
+        if not g or not g.get("entrants"):
+            return None
+        lo = g["achieved"] / g["entrants"]
+        return lo, lo + g["status"].get("censored", 0) / g["entrants"]
     if m in ("achievement_delta_vs_baseline", "achievement_delta_vs_reference"):
         other = out["baseline"] if m.endswith("baseline") else "@reference"
         oagg = out["results"][mode].get(f"{other}|{co}")
@@ -475,7 +483,8 @@ def check_acceptance_inputs(spec, packs):
         for co in required_cohorts(spec, bp, r):
             if co not in bp["cohorts"]:
                 raise PackError(f"{path}.cohorts: 정의되지 않은 코호트 {co}")
-        need = {"achievement_rate": ["goal"], "goal_gap_p50": ["from", "to"], "time_share": ["content"],
+        need = {"achievement_rate": ["goal"], "achievement_rate_entrants": ["goal"], "goal_gap_p50": ["from", "to"],
+                "time_share": ["content"],
                 "end_balance_p50": ["currency"], "end_balance_p90": ["currency"], "inflow_mean": ["currency"],
                 "shortage_rate": ["currency"]}.get(r["metric"], [])
         for k in need:
@@ -508,7 +517,8 @@ def evaluate_acceptance(out, acc, spec=None, pack=None):
 
     - pass: 요구한 모드 × 코호트 × 규칙을 모두 평가했고, 모든 값의 가능한 범위가 기준 안.
     - fail: 하나라도 범위 전체가 기준 밖(관측 중단 표본을 모두 달성으로 쳐도 미달 등).
-    - hold(판정 유보): 실패는 없지만 검사 누락(모드·코호트 미실행), 측정 불가, 또는 범위가 기준을 가로지름.
+    - hold(판정 유보): 실패는 없지만 검사 누락(모드·코호트 미실행), 측정 불가, 범위가 기준을 가로지름,
+      또는 동일 활동 재생(fixed_activity) 값인데 그 칸에 불일치 슬롯이 있음(재생이 후보 팩과 맞지 않음).
     검사 0건은 언제나 hold. 합격 조합이 없어도 된다.
     """
     if not acc:
@@ -534,6 +544,15 @@ def evaluate_acceptance(out, acc, spec=None, pack=None):
                         continue
                     iv = _metric(out, mode, k, co, rule)
                     item = {**base, "value": None if iv is None else iv[0], "range": iv}
+                    cell = out["results"][mode].get(f"{k}|{co}") or {}
+                    mm = (cell.get("mismatch") or {}).get("slots", 0)
+                    if mode == "fixed_activity" and mm and rule["metric"] != "mismatch_slots":
+                        # 동일 활동 재생이 후보 팩과 어긋난 슬롯이 있으면 그 값으로 합격·불합격을 가리지 않는다
+                        item.update(state="mismatch", why=f"동일 활동 재생 불일치 슬롯 {mm}개 — 연결 모드로 판정")
+                        item["ok"] = False
+                        holds.append(item)
+                        checks.append(item)
+                        continue
                     if iv is None:
                         item["state"] = "unmeasurable"
                         holds.append(item)

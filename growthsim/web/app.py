@@ -15,6 +15,8 @@ import json
 import os
 import queue
 import re
+import shutil
+import subprocess
 import threading
 import time
 import traceback
@@ -23,11 +25,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from ..growth_compare import (EXPERIMENT_TYPES, MODES, ROOT, build_packs, check_acceptance_inputs, check_fixed,
-                              compare_document, load_spec, run_compare)
+from .. import __version__
+from ..growth_batch import pack_sha256
+from ..growth_compare import (EXPERIMENT_TYPES, METRICS, MODES, ROOT, build_packs, check_acceptance_inputs,
+                              check_fixed, compare_document, load_spec, run_compare)
 from ..growth_compare_report import format_compare
 from ..growth_table import COLUMNS, policy_rows, to_csv
-from ..pack import PackError, load_pack, make_patch, merge_patch, supply_check
+from ..meta import git_info, source_sha256
+from ..pack import PackError, describe, load_pack, make_patch, merge_patch, supply_check
+from . import workbench as wb
 
 STATIC = Path(__file__).resolve().parent / "static"
 STUDIES = {
@@ -36,6 +42,9 @@ STUDIES = {
                  "label": "디파잉 페이트 스타일 캠페인(vdf_campaign): 액션·수평 성장·다회차", "group": "default"},
     "campaign_drop": {"spec": "packs/compare/vdf_campaign_drop_long.json", "example": "results/campaign_drop_long.json",
                       "label": "디파잉 페이트 스타일 캠페인: 장기 도전 제거(연결 실험·불일치 슬롯 확인)", "group": "default"},
+    "campaign_training": {"spec": "packs/compare/vdf_campaign_training.json", "example": "results/campaign_training.json",
+                          "label": "가상 시나리오: 2회차 선택 훈련 → 훈련 인장 → 동료 가로 액션(비용 × 지급 격자)",
+                          "group": "default"},
     "vdf": {"spec": "packs/compare/vdf_solo_options.json", "example": "results/styles_vdf.json",
             "label": "[이전 결과 재현용] 디파잉 페이트 기본 팩(vdf_solo): 기본·제한·동료 전환", "group": "legacy"},
     "t3": {"spec": "packs/compare/t3_cost_supply.json", "example": "results/compare_t3.json",
@@ -91,6 +100,18 @@ def _read_json(path: Path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+PATH_RE = (r"\b(?:currencies|investments|reward_rules|claims|goals|contents|policies|items|validation|profiles|cohorts|"
+           r"combat|observation|reward_plans|milestones|actions|builds|actors|party|campaign|regions|levels|stats|"
+           r"opportunity_types|gear|slots)(?:\.|\[)[^\s:()]+")
+
+
+def engine_id():
+    """엔진 식별자: 패키지 버전 + 소스 해시 + 커밋. 결과·실행 기록에 같이 남긴다."""
+    g = git_info()
+    return {"package_version": __version__, "source_sha256": source_sha256(), "commit": g.get("commit"),
+            "dirty": g.get("dirty")}
+
+
 def parse_errors(exc: Exception):
     """PackError 문구를 줄 단위 오류로 나누고, 각 줄에서 팩 경로(입력 위치)를 뽑는다."""
     lines = [l.strip() for l in str(exc).splitlines()]
@@ -100,10 +121,18 @@ def parse_errors(exc: Exception):
     for l in lines:
         if not l:
             continue
-        paths = re.findall(r"(?:currencies|investments|reward_rules|claims|goals|contents|policies|items|validation|"
-                           r"profiles|cohorts|combat|observation|reward_plans)\.[^\s:()]+", l)
+        paths = re.findall(PATH_RE, l)
         out.append({"message": l, "paths": [p.rstrip(".,") for p in paths]})
     return out
+
+
+def _leaf_paths(patch, prefix=""):
+    if isinstance(patch, dict) and patch:
+        out = []
+        for k, v in patch.items():
+            out += _leaf_paths(v, f"{prefix}{k}.")
+        return out
+    return [prefix.rstrip(".")] if prefix else []
 
 
 # ------------------------------------------------------------------ 스터디(기준 비교)
@@ -130,8 +159,10 @@ class Studies:
         spec = st["spec"]
         base, bc = spec["base"], spec["candidates"][spec["baseline"]]
         p = base.get("pack")
+        # 기준 후보에 패치가 있으면(신규 기능 도입안이 기준인 명세) 그 위에 초안 패치를 얹는다
+        patches = [x for x in (bc.get("patch"), patch) if x]
         return load_pack(ROOT / p if p else None, [ROOT / o for o in base.get("overlays", []) + bc.get("overlays", [])],
-                         base.get("sets", []) + bc.get("sets", []), allow, [patch] if patch else ())
+                         base.get("sets", []) + bc.get("sets", []), allow, patches)
 
     def summary(self, sid):
         st = self.get(sid)
@@ -167,11 +198,15 @@ class Store:
         return i
 
     # 초안
-    def save_draft(self, study, name, patch, did=None):
+    def save_draft(self, study, name, patch, did=None, base=None, project=None):
+        """초안 = 프로젝트. base: 복제할 때의 기준 팩 리비전(팩 ID·버전·해시). 이전 초안(base 없음)도 그대로 연다."""
         did = self.check_id(did) if did else uuid.uuid4().hex[:12]
         path = self.drafts / f"{did}.json"
         old = _read_json(path) if path.exists() else {}
+        if old and old.get("study") != study:
+            raise ApiError(400, "다른 비교 기준의 초안입니다")
         d = {"id": did, "study": study, "name": name, "patch": patch,
+             "project": project or old.get("project") or name, "base": old.get("base") or base,
              "created": old.get("created", _now()), "updated": _now()}
         _write_json(path, d)
         return d
@@ -187,7 +222,9 @@ class Store:
         for p in sorted(self.drafts.glob("*.json")):
             d = _read_json(p)
             if study is None or d["study"] == study:
-                out.append({k: d[k] for k in ("id", "study", "name", "created", "updated")})
+                out.append({**{k: d[k] for k in ("id", "study", "name", "created", "updated")},
+                            "project": d.get("project") or d["name"], "base": d.get("base"),
+                            "changes": len(_leaf_paths(d["patch"]))})
         return sorted(out, key=lambda d: d["updated"], reverse=True)
 
     def delete_draft(self, did):
@@ -218,6 +255,16 @@ class Store:
             if d.is_dir() and ID_RE.match(d.name) and (d / "status.json").exists():
                 out.append(_read_json(d / "status.json"))
         return sorted(out, key=lambda s: s["created"], reverse=True)
+
+
+def load_run_spec(d: Path):
+    """실행 폴더의 명세. 스냅숏 팩(base_pack.json 등 상대 이름)은 그 실행 폴더 안 파일로 푼다."""
+    spec = load_spec(d / "spec.json")
+    for part in (spec["base"], spec.get("reference") or {}):
+        p = part.get("pack")
+        if p and not os.path.isabs(p) and "/" not in p and (d / p).exists():
+            part["pack"] = str(d / p)
+    return spec
 
 
 # ------------------------------------------------------------------ 백그라운드 실행
@@ -254,7 +301,7 @@ class Runner:
         self.store.set_status(rid, status="running", started=_now(), error=None)
         t0 = time.time()
         try:
-            spec = load_spec(d / "spec.json")
+            spec = load_run_spec(d)
             out, packs = run_compare(spec, req["runs"], req["seeds"], req["cohorts"], self.workers, req["modes"])
             doc = compare_document(spec, out, packs, "web compare", ["web", "compare", rid])
             _write_json(d / "result.json", doc)
@@ -328,18 +375,45 @@ class App:
                 self._docs[key] = _read_json(path)
             return self._docs[key], info
 
-    def result_view(self, rid):
+    def result_view(self, rid, part="full"):
+        """결과 보기. part=summary면 칸마다 요약(달성률·판정·재화 요약)만 보내고 상세는 cell()로 따로 받는다."""
         doc, info = self.doc(rid)
-        out = {k: v for k, v in doc.items() if k != "metadata"}
+        out = {k: v for k, v in doc.items() if k not in ("metadata", "results")}
+        out["results"] = doc["results"] if part != "summary" else {
+            m: {key: _slim(agg) for key, agg in cells.items()} for m, cells in doc["results"].items()}
         meta = {k: v for k, v in doc["metadata"].items() if k not in ("packs", "pack")}
         meta["packs"] = {k: {"sha256": v["sha256"], "version": v["version"]} for k, v in doc["metadata"]["packs"].items()}
         out["metadata"] = meta
         n = doc["runs_per_seed"] * len(doc["seeds"])
         req = {"runs": doc["runs_per_seed"], "seeds": doc["seeds"], "cohorts": doc["cohorts"], "modes": doc["modes"]}
+        snaps = {k: v["snapshot"] for k, v in doc["metadata"]["packs"].items()}
+        base_snap = snaps[doc["baseline"]]
+        ents = {}
+        for coll in ("goals", "currencies", "contents", "investments"):
+            e = {}
+            for k, p in snaps.items():
+                for i, d in p.get(coll, {}).items():
+                    e.setdefault(i, {"name": d.get("name", i), "in": []})["in"].append(k)
+            ents[coll] = e
+        goal_defs = {}
+        for k, p in snaps.items():
+            for g, d in p["goals"].items():
+                goal_defs.setdefault(g, {kk: d.get(kk) for kk in ("name", "target", "required_investments", "compare_key",
+                                                                  "basis", "cycle", "actor", "deadline", "scope",
+                                                                  "population", "purpose")})
+        for g, d in goal_defs.items():
+            p = next(snaps[k] for k in snaps if g in snaps[k]["goals"])
+            d["actor_name"] = (p.get("actors") or {}).get(d.get("actor") or (p["policies"]["defaults"].get(
+                "evaluation_actor") or ""), {}).get("name")
+            d["required_names"] = [p["investments"][i]["name"] for i in d["required_investments"] if i in p["investments"]]
+            t = d["target"]
+            d["target_text"] = ([describe(c, p) for c in t["all"]] if t.get("type") == "conditions" else None)
         out["web"] = {**info, "purpose": _purpose(req, self.studies.summary(info["study"])), "samples_per_cell": n,
-                      "pack": pack_info(doc["metadata"]["packs"][doc["baseline"]]["snapshot"]),
-                      "goal_defs": {g: {k: d.get(k) for k in ("target", "required_investments", "compare_key", "basis")}
-                                    for g, d in doc["metadata"]["packs"][doc["baseline"]]["snapshot"]["goals"].items()}}
+                      "pack": pack_info(base_snap), "goal_defs": goal_defs, "entities": ents, "part": part,
+                      "reference_goals": sorted(snaps["@reference"]["goals"]) if "@reference" in snaps else None,
+                      "code": doc["metadata"].get("code"),
+                      "created": (info.get("run") or {}).get("finished") or _commit_time((doc["metadata"].get("code")
+                                                                                         or {}).get("commit"))}
         return out
 
     def result_policy(self, rid, cand):
@@ -363,6 +437,11 @@ class App:
         return out
 
     # 설계·검증 -----------------------------------------------------
+    def base_revision(self, sid):
+        bp = self.studies.get(sid)["baseline_pack"]
+        return {"study": sid, "pack_id": bp["pack"]["id"], "version": bp["pack"]["version"], "sha256": pack_sha256(bp),
+                "label": STUDIES[sid]["label"], "cloned": _now()}
+
     def candidate_from_body(self, b):
         sid = b.get("study")
         st = self.studies.get(sid)
@@ -373,31 +452,50 @@ class App:
 
     def validate(self, b):
         sid, st, patch = self.candidate_from_body(b)
+        merged = merge_patch(st["baseline_pack"], patch)
+        try:
+            ln = wb.links(merged)
+        except Exception:                                    # 구조가 깨진 초안: 연결 표시만 생략
+            ln = None
         try:
             p = self.studies.load_candidate(sid, patch)
         except PackError as e:
-            return {"ok": False, "errors": parse_errors(e), "warnings": [], "patch": patch}
-        return {"ok": True, "errors": [], "warnings": [{"message": w, "paths": []} for w in supply_check(p)[1]],
-                "patch": patch}
+            return {"ok": False, "errors": parse_errors(e), "warnings": [], "patch": patch, "links": ln,
+                    "changes": _leaf_paths(patch)}
+        warns = [{"message": w, "paths": re.findall(PATH_RE, w)} for w in supply_check(p)[1]]
+        return {"ok": True, "errors": [], "warnings": warns + wb.issues(p, ln), "patch": patch, "links": ln,
+                "changes": _leaf_paths(patch)}
 
     def policy(self, b):
         sid, st, patch = self.candidate_from_body(b)
         # 검증에 실패한 초안이라도 지급표는 보여 준다(지급처 없음 행 포함). 구조가 깨져 표를 못 만들면 오류.
         cand = merge_patch(st["baseline_pack"], patch)
         try:
-            return policy_rows(cand, st["baseline_pack"])
+            return wb.policy_table(cand, st["baseline_pack"])
         except Exception as e:
             raise ApiError(400, f"지급표를 만들 수 없습니다: {e}") from None
 
+    def _draft_patch(self, sid, did):
+        if not did:
+            return {}
+        d = self.store.get_draft(did)
+        if d["study"] != sid:
+            raise ApiError(400, "다른 비교 기준의 초안입니다")
+        return d["patch"]
+
     def grid(self, b):
+        """비용 × 지급 격자. 초안(draft)을 주면 초안 위에서 만든다: 초안에서 새로 만든 투자·지급 규칙도 대상이 된다.
+        초안 값과 같은 칸이 도입 기준안(same_as_baseline)이다."""
         sid = b.get("study")
         st = self.studies.get(sid)
-        bp = st["baseline_pack"]
+        base_patch = self._draft_patch(sid, b.get("draft"))
+        bp = merge_patch(st["baseline_pack"], base_patch)
         inv, ccur, rule, gcur = b.get("investment"), b.get("cost_currency"), b.get("rule"), b.get("grant_currency")
+        where = "초안" if base_patch else "기준안"
         if inv not in bp["investments"] or ccur not in bp["currencies"]:
-            raise ApiError(400, "비용: 기준안에 있는 투자와 재화를 고르세요")
+            raise ApiError(400, f"비용: {where}에 있는 투자와 재화를 고르세요")
         if rule not in bp["reward_rules"] or gcur not in bp["currencies"]:
-            raise ApiError(400, "지급: 기준안에 있는 지급 규칙과 재화를 고르세요")
+            raise ApiError(400, f"지급: {where}에 있는 지급 규칙과 재화를 고르세요")
         r = bp["reward_rules"][rule]
         if "sequence" in r:
             raise ApiError(400, "순서별 지급 규칙은 회당 수량 격자를 만들 수 없습니다")
@@ -410,6 +508,8 @@ class App:
             return list(dict.fromkeys(x))
 
         cv, gv = vals(b.get("cost_values"), "비용 값"), vals(b.get("grant_values"), "지급 값")
+        if len(cv) * len(gv) > MAX_CANDIDATES:
+            raise ApiError(400, f"격자 칸 {len(cv) * len(gv)}개 > 후보 상한 {MAX_CANDIDATES}개")
         base_c = bp["investments"][inv].get("cost", {}).get(ccur)
         base_g = r.get("grant", {}).get(gcur)
         cname, gname = bp["currencies"][ccur]["name"], bp["currencies"][gcur]["name"]
@@ -417,17 +517,53 @@ class App:
         out = []
         for c in cv:
             for g in gv:
-                patch = {}
+                over = {}
                 if c != base_c:
-                    patch["investments"] = {inv: {"cost": {ccur: c}}}
+                    over["investments"] = {inv: {"cost": {ccur: c}}}
                 if g != base_g:
-                    patch["reward_rules"] = {rule: {"grant": {gcur: g}}}
+                    over["reward_rules"] = {rule: {"grant": {gcur: g}}}
+                patch = merge_patch(base_patch, over) if over else copy.deepcopy(base_patch)
                 out.append({"key": f"c{c}_s{g}", "label": f"{cname} 비용 {c} · {content} 성공당 {gname} {g}",
-                            "patch": patch, "same_as_baseline": not patch})
-        return {"candidates": out}
+                            "patch": patch, "same_as_baseline": not over, "cost": c, "grant": g})
+        return {"candidates": out, "draft": b.get("draft"), "axes": {"cost": cv, "grant": gv},
+                "baseline_values": {"cost": base_c, "grant": base_g},
+                "new_goals": sorted(set(bp["goals"]) - set(st["baseline_pack"]["goals"]))}
 
     # 실행 ----------------------------------------------------------
+    def _acceptance(self, acc):
+        """브라우저에서 입력한 허용 기준(데이터). 지표·목표·코호트 검사는 엔진(check_acceptance_inputs)이 한다."""
+        if acc is None:
+            return None
+        if not isinstance(acc, dict) or not isinstance(acc.get("rules"), list) or not 1 <= len(acc["rules"]) <= 20:
+            raise ApiError(400, "허용 기준: 규칙 1~20개")
+        modes = acc.get("modes") or ["linked"]
+        if not isinstance(modes, list) or any(m not in MODES for m in modes):
+            raise ApiError(400, "허용 기준 모드가 올바르지 않습니다")
+        rules = []
+        allowed = {"id", "label", "metric", "goal", "goals", "cohorts", "min", "max", "why", "currency", "content",
+                   "from", "to", "among_achieved"}
+        for i, r in enumerate(acc["rules"]):
+            if not isinstance(r, dict) or set(r) - allowed:
+                raise ApiError(400, f"허용 기준 rules[{i}]: 알 수 없는 항목 {sorted(set(r) - allowed) if isinstance(r, dict) else ''}")
+            if r.get("metric") not in METRICS:
+                raise ApiError(400, f"허용 기준 rules[{i}].metric: {', '.join(METRICS)} 중 하나")
+            for k in ("min", "max"):
+                if k in r and (isinstance(r[k], bool) or not isinstance(r[k], (int, float))):
+                    raise ApiError(400, f"허용 기준 rules[{i}].{k}: 숫자")
+            if "min" not in r and "max" not in r:
+                raise ApiError(400, f"허용 기준 rules[{i}]: 최소 또는 최대가 필요합니다")
+            rules.append({"id": str(r.get("id") or f"R{i + 1}")[:40], **{k: v for k, v in r.items() if k != "id"}})
+        return {"id": str(acc.get("id") or "web")[:40], "note": str(acc.get("note") or "")[:300], "modes": modes,
+                "rules": rules}
+
+    def preview(self, b):
+        """제출 전 요약: 후보·코호트·시드·모드·표본·총 실행량과 경고(실행하지 않음)."""
+        return self._prepare(b, dry=True)
+
     def create_run(self, b):
+        return self._prepare(b, dry=False)
+
+    def _prepare(self, b, dry):
         sid = b.get("study")
         st = self.studies.get(sid)
         summ = self.studies.summary(sid)
@@ -457,8 +593,7 @@ class App:
         etype = b.get("experiment_type") or summ["experiment_type"]
         if etype not in EXPERIMENT_TYPES:
             raise ApiError(400, "실험 종류가 올바르지 않습니다")
-        bc = spec0["candidates"][spec0["baseline"]]
-        cand_spec, errors, labels = {}, {}, {}
+        cand_spec, errors, labels, sources = {}, {}, {}, {}
         for c in cands:
             label = c.get("label") or c["key"]
             if not isinstance(label, str) or len(label) > 80:
@@ -467,66 +602,204 @@ class App:
                 d = self.store.get_draft(c["draft"])
                 if d["study"] != sid:
                     raise ApiError(400, "다른 비교 기준의 초안입니다")
-                patch = d["patch"]
+                patch = copy.deepcopy(d["patch"])                # 제출 시점 내용으로 고정(이후 초안 편집과 무관)
+                sources[c["key"]] = {"draft": d["id"], "draft_name": d["name"], "draft_updated": d["updated"]}
             else:
                 patch = c.get("patch") or {}
+                sources[c["key"]] = {"draft": c.get("from_draft")} if c.get("from_draft") else {}
             if not isinstance(patch, dict):
                 raise ApiError(400, "patch: JSON 객체")
             try:
                 self.studies.load_candidate(sid, patch)
             except PackError as e:
                 errors[c["key"]] = parse_errors(e)
-            entry = {"label": label, "overlays": [str(ROOT / o) for o in bc.get("overlays", [])],
-                     "sets": list(bc.get("sets", []))}
+            entry = {"label": label}
             if patch:
                 entry["patch"] = patch
             cand_spec[c["key"]] = entry
             labels[c["key"]] = label
         if errors:
             raise ApiError(400, "후보 팩 검증 실패", candidate_errors=errors)
-        base = dict(spec0["base"])
-        base["overlays"] = [str(ROOT / o) for o in base.get("overlays", [])]
-        if base.get("pack"):
-            base["pack"] = str(ROOT / base["pack"])
+        acc = self._acceptance(b["acceptance"]) if "acceptance" in b else \
+            ({k: v for k, v in (spec0.get("acceptance") or {}).items() if k != "_path"} or None)
+        # 참조: 기준 후보가 기준 팩과 다르면(신규 기능 도입안) 기준 팩 = 미도입 참조. 공통 목표만 비교한다.
+        base_has_patch = bool(cand_spec[baseline].get("patch"))
         ref = copy.deepcopy(spec0.get("reference"))
-        if ref:
-            ref["overlays"] = [str(ROOT / o) for o in ref.get("overlays", [])]
-        acc = {k: v for k, v in (spec0.get("acceptance") or {}).items() if k != "_path"} or None
+        ref_pack = st["reference_pack"] if ref else (bp if base_has_patch else None)
+        if ref_pack is not None and not ref:
+            ref = {"label": "미도입(기준 팩)"}
         spec = {"id": f"{spec0['id']}_web", "label": b.get("title") or spec0.get("label"),
-                "note": "웹 UI에서 만든 비교. 가상 데이터.", "experiment_type": etype, "base": base,
-                "baseline": baseline, "candidates": cand_spec, "reference": ref, "settings": spec0["settings"],
+                "note": "웹 UI에서 만든 비교. 가상 데이터. 팩은 제출 시점 스냅숏(base_pack.json·reference_pack.json).",
+                "experiment_type": etype, "base": {"pack": "base_pack.json", "overlays": [], "sets": []},
+                "baseline": baseline, "candidates": cand_spec, "settings": spec0["settings"],
                 # 허용 기준이 요구하는 코호트(all)는 명세의 코호트 전체다. 실행 코호트를 줄이면 누락 검사로 유보된다.
                 "cohorts": summ["cohorts"], "runs": runs, "seeds": seeds, "modes": summ["modes"],
-                "focus_currencies": spec0.get("focus_currencies", []), "focus_contents": spec0.get("focus_contents", []),
+                "focus_currencies": spec0.get("focus_currencies", []),
+                "focus_contents": list(dict.fromkeys(spec0.get("focus_contents", []) + list(b.get("focus_contents") or [])))[:8],
                 "acceptance": acc}
-        if not ref:
-            spec.pop("reference")
-        # 실행 전 빠른 사전 검사: 목표·코호트 고정, 활동 호환, 허용 기준 입력
+        if ref:
+            ref.pop("overlays", None)
+            ref.pop("sets", None)
+            ref["pack"] = "reference_pack.json"
+            spec["reference"] = ref
         rid = uuid.uuid4().hex[:12]
         d = self.store.run_dir(rid)
+        _write_json(d / "base_pack.json", bp)
+        if ref:
+            _write_json(d / "reference_pack.json", ref_pack)
         _write_json(d / "spec.json", spec)
         try:
-            ls = load_spec(d / "spec.json")
+            ls = load_run_spec(d)
             packs = build_packs(ls)
-            check_fixed(ls, packs)
+            warn_fixed, incompatible = check_fixed(ls, packs)
             check_acceptance_inputs(ls, packs)
         except PackError as e:
-            for f in d.iterdir():
-                f.unlink()
-            d.rmdir()
+            shutil.rmtree(d, ignore_errors=True)
             raise ApiError(400, str(e), errors=parse_errors(e)) from None
         req = {"study": sid, "baseline": baseline, "cohorts": cohorts, "modes": [m for m in MODES if m in modes],
-               "runs": runs, "seeds": seeds, "experiment_type": etype, "labels": labels}
-        _write_json(d / "request.json", req)
+               "runs": runs, "seeds": seeds, "experiment_type": etype, "labels": labels, "sources": sources}
         purpose = _purpose(req, summ)
+        new_goals = sorted(set(packs[baseline][1]["goals"]) - set(bp["goals"]))
+        warnings = []
+        if etype == "linked_unlock" and "fixed_activity" in req["modes"]:
+            warnings.append("콘텐츠·해금 변경 실험: 판정은 연결 모드가 기본입니다. 동일 활동 재생은 불일치 슬롯 확인용입니다.")
+        if etype == "exogenous_supply" and (incompatible or new_goals):
+            warnings.append("콘텐츠·해금·목표가 바뀐 후보가 있습니다: 실험 종류를 「연결 실험」으로 바꾸세요.")
+        for k, why in incompatible.items():
+            warnings.append(f"{labels.get(k, k)}: 동일 활동 재생과 맞지 않음 — {why}")
+        warnings += warn_fixed
+        if acc and set(acceptance_modes_of(acc)) - set(req["modes"]):
+            warnings.append("허용 기준 모드 중 실행하지 않는 모드가 있어 판정이 보류됩니다.")
+        if purpose["kind"] == "quick":
+            warnings.append("빠른 확인용 표본: " + ", ".join(purpose["reasons"]) + " — 채택 판단에 쓰지 마세요.")
+        n_cells = (len(cands) + (1 if ref else 0)) * len(cohorts) * len(req["modes"])
+        summary = {"candidates": [{"key": k, "label": labels[k], "baseline": k == baseline,
+                                   "changes": len(_leaf_paths(cand_spec[k].get("patch") or {}))} for k in keys],
+                   "reference": ref.get("label") if ref else None, "cohorts": cohorts, "seeds": seeds,
+                   "modes": req["modes"], "runs_per_seed": runs, "samples_per_cell": runs * len(seeds),
+                   "cells": n_cells, "total_runs": n_cells * runs * len(seeds), "new_goals": new_goals,
+                   "experiment_type": etype, "acceptance": acc, "warnings": warnings, "purpose": purpose,
+                   "verdict_mode": "linked" if etype == "linked_unlock" else (acceptance_modes_of(acc) if acc else ["linked"])}
+        if dry:
+            shutil.rmtree(d, ignore_errors=True)
+            return summary
+        _write_json(d / "request.json", req)
         title = b.get("title") or f"{STUDIES[sid]['label']} · 후보 {len(cands)}개"
         status = {"id": rid, "study": sid, "title": str(title)[:100], "status": "queued", "created": _now(),
                   "started": None, "finished": None, "seconds": None, "error": None, "purpose": purpose,
                   "runs": runs, "seeds": seeds, "cohorts": cohorts, "modes": req["modes"], "labels": labels,
-                  "baseline": baseline, "n_candidates": len(cands), "experiment_type": etype}
+                  "baseline": baseline, "n_candidates": len(cands), "experiment_type": etype,
+                  "engine": engine_id(), "base_pack": {"id": bp["pack"]["id"], "version": bp["pack"]["version"],
+                                                       "sha256": pack_sha256(bp)},
+                  "summary": summary, "snapshot": True}
         _write_json(d / "status.json", status)
         self.runner.submit(rid)
         return status
+
+    def rerun(self, rid):
+        """같은 스냅숏(팩·후보 패치·시드·코호트)으로 다시 실행한다. 초안이 바뀌어도 영향 없음."""
+        src = self.store.run_dir(rid)
+        old = self.store.status(rid)
+        if not (src / "spec.json").exists() or not (src / "request.json").exists():
+            raise ApiError(409, "스냅숏이 없는 실행입니다")
+        nid = uuid.uuid4().hex[:12]
+        d = self.store.run_dir(nid)
+        d.mkdir(parents=True)
+        for f in ("spec.json", "request.json", "base_pack.json", "reference_pack.json"):
+            if (src / f).exists():
+                shutil.copyfile(src / f, d / f)
+        status = {**{k: old.get(k) for k in ("study", "title", "purpose", "runs", "seeds", "cohorts", "modes", "labels",
+                                              "baseline", "n_candidates", "experiment_type", "base_pack", "summary",
+                                              "snapshot")},
+                  "id": nid, "status": "queued", "created": _now(), "started": None, "finished": None,
+                  "seconds": None, "error": None, "rerun_of": rid, "engine": engine_id()}
+        _write_json(d / "status.json", status)
+        self.runner.submit(nid)
+        return status
+
+    def queue_info(self):
+        runs = self.store.list_runs()
+        q = sorted([r for r in runs if r["status"] == "queued"], key=lambda r: r["created"])
+        return {"running": [r["id"] for r in runs if r["status"] == "running"], "queued": [r["id"] for r in q]}
+
+    # 결과 상세 ------------------------------------------------------
+    def cell(self, rid, mode, key):
+        doc, _ = self.doc(rid)
+        agg = doc["results"].get(mode, {}).get(key)
+        if agg is None:
+            raise ApiError(404, "결과 칸이 없습니다")
+        k, co = key.split("|")
+        pack = doc["metadata"]["packs"][k]["snapshot"]
+        return {"mode": mode, "key": key, "candidate": k, "cohort": co, "agg": agg,
+                "deltas": doc["deltas"].get(f"{mode}|{key}"), "ledger": wb.ledger(pack, agg, co),
+                "goal_defs": {g: {kk: d.get(kk) for kk in ("name", "cycle", "actor", "target", "required_investments",
+                                                           "deadline", "purpose", "scope", "population")}
+                              for g, d in pack["goals"].items()}}
+
+    def entity(self, rid, cand, kind, eid):
+        doc, _ = self.doc(rid)
+        packs = doc["metadata"]["packs"]
+        if cand not in packs:
+            raise ApiError(404, f"후보가 없습니다: {cand}")
+        e = wb.entity(packs[cand]["snapshot"], kind, eid)
+        if e is None:
+            raise ApiError(404, f"{cand}에 없는 {kind}: {eid}")
+        e["present_in"] = [k for k, p in packs.items() if wb.entity(p["snapshot"], kind, eid) is not None]
+        return e
+
+    def bundle(self, rid):
+        """재현 묶음: 입력(명세·요청)·시드·팩 스냅숏(후보별)·엔진 식별자·판정 기준."""
+        doc, info = self.doc(rid)
+        meta = doc["metadata"]
+        out = {"bundle_schema": 1, "made": _now(), "result": rid, "title": info.get("title"),
+               "engine": {"code": meta.get("code"), "result_schema_version": meta.get("result_schema_version")},
+               "spec": doc["spec"], "seeds": doc["seeds"], "runs_per_seed": doc["runs_per_seed"],
+               "cohorts": doc["cohorts"], "modes": doc["modes"], "experiment_type": doc.get("experiment_type"),
+               "acceptance": (doc.get("spec") or {}).get("acceptance"),
+               "packs": {k: {"sha256": v["sha256"], "version": v["version"], "snapshot": v["snapshot"]}
+                         for k, v in meta["packs"].items()},
+               "how_to": "packs.<후보>.snapshot은 엔진이 실행한 그대로의 팩이다. 기준 후보 스냅숏을 파일로 저장해 spec.base.pack으로"
+                         " 두고, 다른 후보는 그 위 패치(spec.candidates.<키>.patch)로 같은 시드를 주면 같은 결과가 나온다"
+                         " (python -m growthsim growth compare <명세> --seeds … --runs …)."}
+        if info.get("source") == "run":
+            d = self.store.run_dir(info["run"]["id"])
+            out["request"] = _read_json(d / "request.json") if (d / "request.json").exists() else None
+            out["run_status"] = info["run"]
+        return out
+
+
+_COMMIT_TIMES = {}
+
+
+def _commit_time(commit):
+    """저장된 예시 결과의 생성 시각 = 그 결과를 만든 커밋 시각(파일 시각은 체크아웃 시각이라 쓰지 않는다)."""
+    if not commit or not re.fullmatch(r"[0-9a-f]{7,40}", commit):
+        return None
+    if commit not in _COMMIT_TIMES:
+        try:
+            _COMMIT_TIMES[commit] = subprocess.run(["git", "-C", str(ROOT), "show", "-s", "--format=%cI", commit],
+                                                   capture_output=True, text=True, timeout=5).stdout.strip() or None
+        except (OSError, subprocess.SubprocessError):
+            _COMMIT_TIMES[commit] = None
+    return _COMMIT_TIMES[commit]
+
+
+def _slim(agg):
+    """결과 칸 요약: 목표(시각 분포 제외)·판정용 재화 요약·시간 집중·불일치·회차 진입."""
+    goals = {g: {k: v for k, v in d.items() if k not in ("times", "build_ready_minutes")} for g, d in agg["goals"].items()}
+    cs = {c: {"inflow": {"mean": d["inflow"]["mean"]}, "spend": {"mean": d["spend"]["mean"]}, "end": d["end"],
+              "short_unique_rate": d["short_unique_rate"],
+              "short_by_goal": {g: {"rate": x["rate"], "count": x["count"]} for g, x in d["short_by_goal"].items() if x["count"]}}
+          for c, d in agg["currency_stats"].items()}
+    camp = agg.get("campaign")
+    return {"population": agg["population"], "goals": goals, "currency_stats": cs, "concentration": agg["concentration"],
+            "mismatch": agg["mismatch"], "status_by_goal": agg.get("status_by_goal"),
+            "campaign": {"cycles": camp["cycles"]} if camp else None, "slim": True}
+
+
+def acceptance_modes_of(acc):
+    return acc.get("modes") or [acc.get("mode", "linked")]
+
 
 
 # ------------------------------------------------------------------ HTTP
@@ -557,8 +830,8 @@ def make_handler(app: App):
         def _json(self, obj, status=200):
             self._send(status, json.dumps(obj, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
 
-        def _csv(self, rows, filename):
-            body = ("﻿" + to_csv(rows)).encode("utf-8")      # 엑셀 한글 표시용 BOM
+        def _csv(self, rows, filename, columns=None):
+            body = (wb.to_csv(rows, columns) if columns else "﻿" + to_csv(rows)).encode("utf-8")
             self._send(200, body, "text/csv; charset=utf-8",
                        {"Content-Disposition": f"attachment; filename=\"{filename}\""})
 
@@ -607,29 +880,54 @@ def make_handler(app: App):
                         return self._json(app.list_results())
                     m = re.fullmatch(r"/api/results/((?:example|run):\w+)", path)
                     if m:
-                        return self._json(app.result_view(m.group(1)))
+                        return self._json(app.result_view(m.group(1), (qs.get("part") or ["full"])[0]))
                     m = re.fullmatch(r"/api/results/((?:example|run):\w+)/policy", path)
                     if m:
                         cand = (qs.get("cand") or [""])[0]
                         rows = app.result_policy(m.group(1), cand)
                         if (qs.get("format") or ["json"])[0] == "csv":
-                            return self._csv(rows, f"policy_{m.group(1).replace(':', '_')}_{cand}.csv")
-                        return self._json({"columns": COLUMNS, "rows": rows})
+                            return self._csv(rows, f"policy_{m.group(1).replace(':', '_')}_{cand}.csv",
+                                             wb.WB_COLUMNS)
+                        return self._json({"columns": wb.WB_COLUMNS, "rows": rows})
+                    m = re.fullmatch(r"/api/results/((?:example|run):\w+)/cell", path)
+                    if m:
+                        return self._json(app.cell(m.group(1), (qs.get("mode") or [""])[0], (qs.get("key") or [""])[0]))
+                    m = re.fullmatch(r"/api/results/((?:example|run):\w+)/entity", path)
+                    if m:
+                        g = lambda k: (qs.get(k) or [""])[0]
+                        return self._json(app.entity(m.group(1), g("cand"), g("kind"), g("id")))
+                    m = re.fullmatch(r"/api/results/((?:example|run):\w+)/compare\.csv", path)
+                    if m:
+                        doc, _ = app.doc(m.group(1))
+                        return self._csv(wb.compare_rows(doc), f"compare_{m.group(1).replace(':', '_')}.csv",
+                                         wb.CMP_COLUMNS)
+                    m = re.fullmatch(r"/api/results/((?:example|run):\w+)/bundle\.json", path)
+                    if m:
+                        body = json.dumps(app.bundle(m.group(1)), ensure_ascii=False).encode("utf-8")
+                        return self._send(200, body, "application/json; charset=utf-8", {
+                            "Content-Disposition": f"attachment; filename=\"bundle_{m.group(1).replace(':', '_')}.json\""})
                     if path == "/api/drafts":
                         return self._json(app.store.list_drafts((qs.get("study") or [None])[0]))
                     m = re.fullmatch(r"/api/drafts/(\w+)", path)
                     if m:
                         d = app.store.get_draft(m.group(1))
                         st = app.studies.get(d["study"])
-                        return self._json({**d, "pack": merge_patch(st["baseline_pack"], d["patch"])})
+                        cur = app.base_revision(d["study"])
+                        d["base_changed"] = bool(d.get("base") and d["base"]["sha256"] != cur["sha256"])
+                        return self._json({**d, "pack": merge_patch(st["baseline_pack"], d["patch"]),
+                                           "base_pack": st["baseline_pack"], "current_base": cur})
                     if path == "/api/runs":
-                        return self._json(app.store.list_runs())
+                        return self._json({"runs": app.store.list_runs(), "queue": app.queue_info()}
+                                          if qs.get("with") == ["queue"] else app.store.list_runs())
                     m = re.fullmatch(r"/api/runs/(\w+)", path)
                     if m:
                         st = app.store.status(m.group(1))
                         req = app.store.run_dir(m.group(1)) / "spec.json"
                         spec = _read_json(req) if req.exists() else {}
                         st["changes"] = {k: c.get("patch") or {} for k, c in spec.get("candidates", {}).items()}
+                        st["acceptance"] = spec.get("acceptance")
+                        st["reference"] = (spec.get("reference") or {}).get("label")
+                        st["queue"] = app.queue_info()
                         return self._json(st)
                     m = re.fullmatch(r"/api/runs/(\w+)/report\.txt", path)
                     if m:
@@ -654,8 +952,22 @@ def make_handler(app: App):
                             raise ApiError(400, "초안 이름: 1~60자")
                         sid, st, patch = app.candidate_from_body(b)
                         v = app.validate(b)
-                        d = app.store.save_draft(sid, name.strip(), patch, b.get("id"))
+                        d = app.store.save_draft(sid, name.strip(), patch, b.get("id"),
+                                                 base=None if b.get("id") else app.base_revision(sid))
                         return self._json({**d, "validation": v})
+                    if path == "/api/projects":
+                        name = b.get("name")
+                        if not isinstance(name, str) or not 1 <= len(name.strip()) <= 60:
+                            raise ApiError(400, "프로젝트 이름: 1~60자")
+                        sid = b.get("study")
+                        app.studies.get(sid)
+                        d = app.store.save_draft(sid, name.strip(), {}, base=app.base_revision(sid), project=name.strip())
+                        return self._json(d, 201)
+                    if path == "/api/runs/preview":
+                        return self._json(app.preview(b))
+                    m = re.fullmatch(r"/api/runs/(\w+)/rerun", path)
+                    if m:
+                        return self._json(app.rerun(m.group(1)), 201)
                     if path == "/api/grid":
                         return self._json(app.grid(b))
                     if path == "/api/runs":

@@ -347,23 +347,34 @@ class CampaignSim(GrowthSim):
         self.equip_actions(a, actives[:self.party["active_slots"]], variant)
 
     # ------------------------------------------------------------ 투자
+    def _owner_here(self, inv):
+        """액터 투자의 대상이 지금 투자 가능한 자리에 있는가: 조작자, 또는 동료 투자(party)면 동료도."""
+        a = inv.get("actor")
+        return not a or a == self.active or (inv.get("party") and a in self.companions)
+
     def prereq_met(self, iid):
         inv = self.invs[iid]
-        if inv.get("actor") and inv["actor"] != self.active:
+        if not self._owner_here(inv):
             return False
         return check_all(inv.get("requires", []), self._view())
 
+    def _future_cycle(self, inv):
+        """선행 조건에 아직 오지 않은 회차 조건(type=cycle, min > 현재 회차)이 있다: 이번 회차에는 준비할 수 없다."""
+        return any(c.get("type") == "cycle" and c.get("min", 0) > self.cycle for c in inv.get("requires", []))
+
     def pending(self):
-        return [i for i in self.priority if i not in self.done and self.invs[i].get("actor") in (None, self.active)]
+        # 다음 회차에야 열리는 투자는 이번 회차 목표 묶음(needs)에 넣지 않는다(얻을 수 없는 재화를 좇지 않게).
+        return [i for i in self.priority if i not in self.done and self._owner_here(self.invs[i])
+                and not self._future_cycle(self.invs[i])]
 
     def _tracked(self, iid):
         return False                           # 기본 엔진의 주 캐릭터 기록 대신 액터별 기록(_note)을 쓴다
 
     def _note(self, iid):
         inv = self.invs[iid]
-        if inv.get("actor") and inv["actor"] != self.active:
+        if not self._owner_here(inv):
             return
-        targets = list(self.actors) if inv["scope"] == "account" else [self.active]
+        targets = list(self.actors) if inv["scope"] == "account" else [inv.get("actor") or self.active]
         t = self.now()
         pm = self.prereq_met(iid)
         inv_ok = pm and self.affordable(iid)
@@ -382,8 +393,11 @@ class CampaignSim(GrowthSim):
         ok = super().invest(iid)
         if ok:
             inv = self.invs[iid]
-            a = self.active
+            a = inv.get("actor") or self.active
             t = self.now()
+            if a != self.active and inv["scope"] == "character":
+                # 동료 투자: 기본 엔진은 조작자 기록에 넣으므로 대상 액터로 옮긴다
+                self.char[a]["done"][iid] = self.char[self.active]["done"].pop(iid)
             if inv.get("teaches"):
                 self.char[a]["learned"].update(inv["teaches"])
                 self._auto_equip(a)

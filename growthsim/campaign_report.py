@@ -308,7 +308,8 @@ def _p(s, w):
 def campaign_compare_lines(out, mode, rows, W, lab):
     """비교 보고서의 캠페인 블록: 회차 목표의 진입자 기준 달성률, 회차 진입, 대표 액션 사용, 재화 장부."""
     L = []
-    goals = [g for g in out["goals"] if "cycle" in next(iter(rows.values()))["goals"][g]]
+    first = rows.get(f"{out['baseline']}|{out['cohorts'][0]}") or next(iter(rows.values()))
+    goals = [g for g in out["goals"] if "cycle" in first["goals"].get(g, {})]
     if goals:
         L.append("[회차 목표: 전체 시작자 기준 / 그 회차 실제 진입자 기준 달성률 (진입자 수)]")
         L.append(_p("후보", W) + _p("코호트", 12) + "".join(_p(g, 26) for g in goals))
@@ -317,18 +318,24 @@ def campaign_compare_lines(out, mode, rows, W, lab):
                 a = rows[f"{k}|{co}"]
                 cells = ""
                 for g in goals:
-                    ga = a["goals"][g]
+                    ga = a["goals"].get(g)
+                    if ga is None:                     # 미도입 참조에는 신규 목표가 없다
+                        cells += _p("해당 없음", 26)
+                        continue
                     cells += _p(f"{_pct(ga['achievement_rate'])} / {_pct(ga.get('achievement_rate_entrants'))} "
                                 f"({ga.get('entrants', '-')})", 26)
                 L.append(_p(lab(k), W) + _p(out["cohort_labels"][co], 12) + cells)
         L.append("")
-    bgoals = [g for g in goals if "build_ready" in next(iter(rows.values()))["goals"][g]]
+    bgoals = [g for g in goals if "build_ready" in first["goals"][g]]
     for g in bgoals:
         L.append(f"[{g} 빌드: 빌드 준비(투자·습득) / 실용 빌드(준비 + 장비·필수 액션·허용 변형 실제 장착), 진입자 기준 · "
                  "준비했으나 미장착 · 달성 뒤 장착 해제 · 필수 액션 실제 사용(기회 기록 표본)]")
         for k in out["keys"]:
             for co in out["cohorts"]:
-                ga = rows[f"{k}|{co}"]["goals"][g]
+                ga = rows[f"{k}|{co}"]["goals"].get(g)
+                if ga is None:
+                    L.append(_p(lab(k), W) + _p(out["cohort_labels"][co], 12) + "해당 없음(미도입 참조)")
+                    continue
                 ent = ga.get("entrants") or 0
                 L.append(_p(lab(k), W) + _p(out["cohort_labels"][co], 12)
                          + f"준비 {_pct(ga.get('build_ready_rate_entrants'))} / 실용 "
