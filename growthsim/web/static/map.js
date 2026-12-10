@@ -6,6 +6,15 @@
 const M = { sid: null, did: null, name: null, ro: null, base: null, pack: null, layout: {}, undo: [], redo: [], g: null, val: null,
   exp: null, sha: null, changes: [], sel: null, connect: null, expanded: new Set(), saved: true, zoom: 1, allow: [],
   chart: { cur: 'ore', cohort: null, mode: null, cycle: '', lo: 0, hi: null }, q: null, S: null, runs: [], busy: false, hover: null };
+// 코호트·회차·시간 범위·후보는 화면을 옮겨도 유지한다(세션 동안)
+try { Object.assign(M.chart, JSON.parse(sessionStorage.getItem('growthsim.chart') || '{}')); } catch (e) { /* 무시 */ }
+const saveChart = () => sessionStorage.setItem('growthsim.chart', JSON.stringify(M.chart));
+const ckeys = (S) => {                                  // [기준 키, 비교 후보 키]
+  const b = S.baseline;
+  const cands = S.keys.filter((k) => k !== b && k !== '@reference' && S.series[k] !== undefined);
+  const c = cands.includes(M.chart.cand) ? M.chart.cand : cands[0] || b;
+  return [b, c, cands];
+};
 const COLX = { activity: 30, claim: 30, cluster_claim: 30, currency: 330, item: 330, investment: 620, cluster_inv: 620, goal: 910 };
 const NW = 210, NH = 40, GAP = 12;
 const BASE_C = '#257de0', CAND_C = '#f47230';
@@ -16,6 +25,7 @@ const mLsKey = () => `growthsim.map.${M.sid}.${M.did || 'new'}`;
 
 // ------------------------------------------------------------------ 진입
 async function viewMap(a, b, c) {
+  if (!M.studies) M.studies = await studies();
   if (a === 'run') return openRunSnapshot(b, c);
   const sid = a || 'campaign';
   const did = b || null;
@@ -33,7 +43,6 @@ async function viewMap(a, b, c) {
       Object.assign(M, { pack: rec.pack, layout: rec.layout || M.layout, allow: rec.allow || M.allow, saved: false });
       M.recovered = rec.t;
     }
-    M.chart.cohort = null;
     await refreshGraph();
     await loadQuickRuns();
   }
@@ -47,6 +56,8 @@ async function openRunSnapshot(rid, cand) {
   Object.assign(M, { sid, did: null, ro: { rid, cand: r.cand, sha: r.sha256 }, base: sp.pack, pack: r.pack, layout: {}, undo: [], redo: [], saved: true,
     name: `실행 ${rid} 당시 설정`, allow: [], recovered: null });
   await refreshGraph();
+  if (r.cand !== r.baseline) M.chart.cand = r.cand;
+  if (M.nodes[`currency:${M.chart.cur}`]) M.sel = { type: 'node', id: `currency:${M.chart.cur}` };   // 병목 상세: 재화 흐름 강조
   M.q = { rid, status: 'done', sha: M.sha };
   await loadSeries();
   renderMap();
@@ -264,6 +275,7 @@ function renderMap() {
   app().innerHTML = `
   <div class="maphead">
     <h1>재화·성장 그래프 편집기</h1>
+    ${M.ro ? '' : `<label class="f">비교 기준<select id="m-study">${(M.studies || []).filter((x) => x.group === 'default').map((x) => `<option value="${esc(x.id)}" ${x.id === M.sid ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>`}
     <span class="small muted">${M.ro ? `<b class="ro">읽기 전용: ${esc(M.name)}</b> <a href="#/map/${esc(M.sid)}">현재 편집으로</a>` : M.did ? `초안 「${esc(M.name)}」` : '기준안 탐색 중 · 처음 편집하면 후보 초안이 만들어집니다'}</span>
     <span class="status" id="m-status"><span class="badge ${M.saved ? 'v-pass' : 'v-hold'}" data-save="${M.saved ? 'clean' : 'dirty'}">${M.saved ? '저장됨' : '저장 안 됨(브라우저에 임시 보관)'}</span>
       <span class="badge ${v.ok ? (v.warnings.length ? 'v-hold' : 'v-pass') : 'v-fail'}" data-val="${v.ok ? 'ok' : 'err'}">${v.ok ? `검증 통과${v.warnings.length ? ` · 경고 ${v.warnings.length}` : ''}` : `검증 오류 ${v.errors.length}`}</span>
@@ -292,6 +304,7 @@ function renderMap() {
   bindMap(model);
   bindInspector();
   bindChart();
+  saveChart();
 }
 const trunc = (s, n) => { s = String(s ?? ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 
@@ -311,7 +324,8 @@ function overviewHtml() {
     for (const e of g.edges) if (e.kind === 'cost' && inv.some((i) => i.id === e.to)) cs[e.from] = 1;
     return `<button class="ov" data-ov-axis="${esc(ax)}"><b>${esc(name)}</b><span class="small muted">투자 ${inv.length} · 비용 ${esc(Object.keys(cs).map((c) => M.nodes[c]?.label).join('·') || '-')}</span></button>`;
   }).join('');
-  return `<div class="overview" id="m-overview"><div><span class="small muted">전체 보기 · 지역(활동)</span><div class="ovrow">${regs}</div></div><div><span class="small muted">주요 성장 축(투자)</span><div class="ovrow">${axes}</div></div></div>`;
+  const ex = M.sid === 'campaign_seal' ? '' : '<div class="small" id="m-example">예제: <a href="#/map/campaign_seal">2회차 훈련 인장을 어디서 지급할까?(지급 정책 비교)</a> — 맵에서 훈련 인장을 누르고 「지급 정책 비교」.</div>';
+  return `${ex}<div class="overview" id="m-overview"><div><span class="small muted">전체 보기 · 지역(활동)</span><div class="ovrow">${regs}</div></div><div><span class="small muted">주요 성장 축(투자)</span><div class="ovrow">${axes}</div></div></div>`;
 }
 
 function validationHtml() {
@@ -355,6 +369,7 @@ function bindMap(model) {
   $('#m-zoom-in').onclick = () => { M.zoom = Math.min(1.6, M.zoom + 0.15); renderMap(); };
   $('#m-zoom-out').onclick = () => { M.zoom = Math.max(0.5, M.zoom - 0.15); renderMap(); };
   $('#m-expand').onclick = () => { if (M.expanded.has('cluster:actions')) M.expanded.clear(); else M.expanded.add('cluster:actions'); renderMap(); };
+  const ms = $('#m-study'); if (ms) ms.onchange = () => { location.hash = `#/map/${ms.value}`; };
   const disc = $('#m-discard'); if (disc) disc.onclick = async () => { localStorage.removeItem(mLsKey()); M.pack = null; M.sid = null; await viewMap(location.hash.split('/')[2], location.hash.split('/')[3]); };
   $$('[data-ov-region]').forEach((b) => b.onclick = () => { const first = M.g.nodes.find((n) => n.type === 'activity' && n.region === b.dataset.ovRegion); if (first) { M.sel = { type: 'node', id: first.id }; renderMap(); scrollToNode(first.id); } });
   $$('[data-ov-axis]').forEach((b) => b.onclick = () => { const ax = b.dataset.ovAxis; if (ax === 'actions') M.expanded.add('cluster:actions'); const first = M.g.nodes.find((n) => n.type === 'investment' && n.axis === ax); M.sel = { type: 'node', id: ax === 'actions' ? 'cluster:actions' : first.id }; renderMap(); scrollToNode(M.sel.id); });
@@ -570,7 +585,8 @@ function inspectorHtml(model) {
       <label class="f">재고 상한(재고 상한 옵션일 때)<input type="number" min="0" data-set="campaign.inventory_caps.${esc(n.key)}" value="${caps[n.key] ?? ''}" ${ro}></label>
       <div><label class="small"><input type="checkbox" id="i-short" ${M.allow.includes(n.key) ? 'checked' : ''} ${ro}> 공급 부족 실험: 공급처가 없어도 실행(유일 공급처를 일부러 뺄 때)</label></div>
       <h4>공급처</h4><ul class="small">${flows('in') || '<li>없음</li>'}</ul><h4>사용처·조건</h4><ul class="small">${flows('out') || '<li>없음</li>'}</ul>
-      <h4>관련 해금·요건</h4><ul class="small" id="i-reqs">${curReqs(n)}</ul>${actions}
+      <h4>관련 해금·요건</h4><ul class="small" id="i-reqs">${curReqs(n)}</ul>
+      <div class="row"><button class="primary" id="i-payout" title="지금 설정을 기준안으로 고정하고 지급처·지급 시점을 바꾼 후보를 비교합니다">지급 정책 비교</button><a class="small" href="#/payout/list/${esc(M.sid)}/${esc(n.key)}">이 재화의 비교 기록</a></div>${actions}
       <p class="small muted">아래 그래프의 재화가 이 재화로 바뀝니다.</p>`;
   }
   if (n.type === 'item') return `${head}<h3>${esc(n.label)}</h3><h4>얻는 곳</h4><ul class="small">${flows('in') || '<li>없음</li>'}</ul><h4>요구하는 곳</h4><ul class="small">${flows('out') || '<li>없음</li>'}</ul>${actions}`;
@@ -715,6 +731,7 @@ function bindInspector() {
     await edit((p) => { const arr = getPath(p, path) || []; arr.push(c); setPath(p, path, arr); }, '조건 추가');
   });
   const sh = $('#i-short'); if (sh) sh.onchange = async () => { const k = M.nodes[M.sel.id].key; await edit(() => { M.allow = sh.checked ? [...new Set([...M.allow, k])] : M.allow.filter((x) => x !== k); }, '공급 부족 실험'); };
+  const pb = $('#i-payout'); if (pb) pb.onclick = () => startPayout(M.nodes[M.sel.id].key).catch((e) => toast(e.message));
   const dup = $('#i-dup'); if (dup) dup.onclick = () => duplicate(M.nodes[M.sel.id]);
   const del = $('#i-del'); if (del) del.onclick = () => deleteNode(M.nodes[M.sel.id]).catch((e) => toast(e.message));
   const de = $('#i-del-edge'); if (de) de.onclick = () => deleteEdge(M.g.edges.find((e) => e.id === M.sel.id)).catch((e) => toast(e.message));
@@ -753,16 +770,12 @@ function pollQuick(id) {
   }, 1000);
 }
 async function loadSeries() {
-  // 실행 상태에서 모드·코호트를 정한다. 활동이 그대로면 동일 활동 재생, 바뀌었으면 연결 모드가 기본(사용자가 고른 모드는 유지)
+  // 고른 모드·코호트를 우선하고, 그 실행에 없으면 서버가 정한다(활동이 그대로면 동일 활동 재생, 바뀌었으면 연결)
   if (!M.q || M.q.status !== 'done') return;
-  const st = await api('GET', `/api/runs/${M.q.rid.slice(4)}`);
-  const prefer = st.experiment_type === 'exogenous_supply' && st.modes.includes('fixed_activity') ? 'fixed_activity' : 'linked';
-  const mode = M.chart.modeUser && st.modes.includes(M.chart.modeUser) ? M.chart.modeUser : prefer;
-  const cohort = st.cohorts.includes(M.chart.cohort) ? M.chart.cohort : st.cohorts[0];
-  const S = await api('GET', `/api/results/${M.q.rid}/series?mode=${mode}&cohort=${encodeURIComponent(cohort)}`);
+  const S = await api('GET', `/api/results/${M.q.rid}/series?mode=${encodeURIComponent(M.chart.modeUser || 'auto')}&cohort=${encodeURIComponent(M.chart.cohort || '')}`);
   S.rid = M.q.rid; M.S = S; M.chart.mode = S.mode; M.chart.cohort = S.cohort;
 }
-function renderChartOnly() { const el = $('#m-chart'); if (el) { el.innerHTML = chartSectionHtml(); bindChart(); } }
+function renderChartOnly() { const el = $('#m-chart'); if (el) { el.innerHTML = chartSectionHtml(); bindChart(); saveChart(); } }
 
 function selectedContribution(cur) {
   // 선택 노드가 이 재화에 주는(또는 쓰는) 출처 ID 목록
@@ -781,11 +794,13 @@ function chartSectionHtml() {
   const runInfo = M.q ? `${M.q.status === 'done' ? '최근 빠른 비교' : RUN_STATUS[M.q.status] || ''} <code>${esc((M.q.rid || '').replace('run:', ''))}</code>${M.q.created ? ` · ${esc(M.q.created)}` : ''}` : '빠른 비교 결과 없음';
   const curOpts = Object.entries({ ...M.base.currencies, ...M.pack.currencies }).map(([k, d]) => `<option value="${esc(k)}" ${k === c.cur ? 'selected' : ''}>${esc(d.name)}</option>`).join('');
   const cohortOpts = S ? S.cohorts.map((co) => `<option value="${esc(co)}" ${co === c.cohort ? 'selected' : ''}>${esc(S.cohort_labels[co] || co)}</option>`).join('') : '';
-  const cyc = S && (S.series.cand || S.series.base) ? Object.keys((S.series.cand || S.series.base).cyc || {}) : [];
+  const [bk, ck, cands] = S ? ckeys(S) : [];
+  const cyc = S && (S.series[ck] || S.series[bk]) ? Object.keys((S.series[ck] || S.series[bk]).cyc || {}) : [];
   const head = `<div class="row chartbar">
     <h2>시간에 따른 재화 흐름: ${esc(curName)}</h2>
     <label class="f">재화<select id="c-cur">${curOpts}</select></label>
     ${S ? `<label class="f">코호트<select id="c-cohort">${cohortOpts}</select></label>
+    ${cands.length > 1 ? `<label class="f">비교 후보<select id="c-cand">${cands.map((k) => `<option value="${esc(k)}" ${k === ck ? 'selected' : ''}>${esc(S.labels[k] || k)}</option>`).join('')}</select></label>` : ''}
     <label class="f">모드<select id="c-mode">${S.modes.map((m) => `<option value="${m}" ${m === S.mode ? 'selected' : ''}>${MODE_LABEL[m]}${(S.experiment_type === 'linked_unlock' ? m === 'linked' : m === 'fixed_activity') ? ' · 주 판정' : ''}</option>`).join('')}</select></label>
     <label class="f">가로축<select id="c-cycle"><option value="">누적 플레이 분</option>${cyc.map((x) => `<option value="${x}" ${x === c.cycle ? 'selected' : ''}>${x}회차 진입 후 경과 분</option>`).join('')}</select></label>
     <label class="f">구간(분)<span><input type="number" id="c-lo" min="0" value="${c.lo}" style="width:70px"> ~ <input type="number" id="c-hi" min="0" value="${c.hi ?? ''}" placeholder="끝" style="width:70px"></span></label>` : ''}
@@ -817,7 +832,8 @@ function axisData(tsr, cur, cyc) {
 }
 function chartsHtml(S, stale) {
   const c = M.chart, cur = c.cur, cyc = c.cycle || null;
-  const B = axisData(S.series.base, cur, cyc), C = axisData(S.series.cand, cur, cyc);
+  const [bk, ck] = ckeys(S);
+  const B = axisData(S.series[bk], cur, cyc), C = axisData(S.series[ck], cur, cyc);
   const step = (C.step || B.step || 20);
   const len = Math.max(B.d ? B.d.p50.length : 0, C.d ? C.d.p50.length : 0);
   const maxX = Math.max(step * Math.max(len, 1), step);
@@ -913,10 +929,10 @@ function niceStep(range, n = 8) { const raw = Math.max(1e-9, range / n); const p
 
 function goalTableHtml(S) {
   const sel = M.sel && M.nodes[M.sel.id];
-  const keys = ['base', 'cand'];
+  const [bk, ck] = ckeys(S);
   const rows = Object.entries(S.goal_defs).map(([g, d]) => {
-    const b = S.goals.base?.[g], c = S.goals.cand?.[g];
-    const shortC = Object.entries(S.shortage.cand || {}).filter(([, x]) => x[g]).map(([cur, x]) => `${(S.currencies.cand || {})[cur] || cur} ${pct(x[g].rate)}`).join(', ');
+    const b = S.goals[bk]?.[g], c = S.goals[ck]?.[g];
+    const shortC = Object.entries(S.shortage[ck] || {}).filter(([, x]) => x[g]).map(([cur, x]) => `${(S.currencies[ck] || {})[cur] || cur} ${pct(x[g].rate)}`).join(', ');
     const dl = d.deadline ? (d.deadline.unit === 'cycle_minutes' ? `${d.cycle}회차 시작 후 ${d.deadline.value}분` : `누적 ${d.deadline.value}분`) : '';
     const ent = (x) => (x && x.entrants != null ? `${pct(x.achievement_rate_entrants)} <span class="muted">(${x.achieved}/${x.entrants})</span>` : '-');
     const diff = b && c ? c.achievement_rate - b.achievement_rate : null;
@@ -924,14 +940,15 @@ function goalTableHtml(S) {
       <td class="num">${b ? pct(b.achievement_rate) : '<span class="na">해당 없음</span>'}</td><td class="num">${c ? pct(c.achievement_rate) : '<span class="na">해당 없음</span>'}</td><td class="num ${diff < -0.0049 ? 'neg' : ''}">${diff == null ? '-' : pp(diff)}</td>
       <td class="num">${ent(b)}</td><td class="num">${ent(c)}</td><td class="small">${esc(shortC || '-')}</td></tr>`;
   }).join('');
-  return `<h3>기한 내 성장 목표 달성률 (${esc(S.cohort_labels[S.cohort] || S.cohort)} · ${MODE_LABEL[S.mode]})</h3>
+  return `<h3>기한 내 성장 목표 달성률: ${esc(S.labels[bk] || '기준안')} 대 ${esc(S.labels[ck] || '후보안')} (${esc(S.cohort_labels[S.cohort] || S.cohort)} · ${MODE_LABEL[S.mode]})</h3>
     ${tw(`<table id="c-goals"><thead><tr><th>목표</th><th>기한</th><th class="num">기준안(전체 시작자)</th><th class="num">후보안(전체 시작자)</th><th class="num">차이</th><th class="num">기준안(그 회차 진입자)</th><th class="num">후보안(그 회차 진입자)</th><th>후보안 기한 시점 부족 재화(부족률)</th></tr></thead><tbody>${rows}</tbody></table>`)}
-    <p class="small muted">빠른 비교는 기능 확인용 표본입니다. 채택 판단은 「정식 실험으로 넘기기」로 1,000명 × 시드 3개 실험을 돌리세요.${S.mismatch?.cand?.slots ? ` 동일 활동 재생 불일치 슬롯 ${num(S.mismatch.cand.slots_per_run, 1)}/인: 활동이 바뀐 후보라 주 판정은 연결 모드입니다.` : ''}</p>`;
+    <p class="small muted">빠른 비교는 기능 확인용 표본입니다. 채택 판단은 「정식 실험으로 넘기기」로 1,000명 × 시드 3개 실험을 돌리세요.${S.mismatch?.[ck]?.slots ? ` 동일 활동 재생 불일치 슬롯 ${num(S.mismatch[ck].slots_per_run, 1)}/인: 활동이 바뀐 후보라 주 판정은 연결 모드입니다.` : ''}</p>`;
 }
 
 function bindChart() {
   const c = M.chart;
-  const on = (id, fn) => { const el = $(id); if (el) el.onchange = fn; };
+  const on = (id, fn) => { const el = $(id); if (el) el.onchange = async (e) => { await fn(e); saveChart(); }; };
+  on('#c-cand', (e) => { c.cand = e.target.value; renderChartOnly(); });
   on('#c-cur', async (e) => { c.cur = e.target.value; renderChartOnly(); });
   on('#c-cohort', async (e) => { c.cohort = e.target.value; await loadSeries(); renderChartOnly(); });
   on('#c-mode', async (e) => { c.modeUser = e.target.value; await loadSeries(); renderChartOnly(); });
@@ -963,4 +980,13 @@ function bindChart() {
     });
     r.addEventListener('mouseleave', () => { const t = $('#c-tip'); if (t) t.hidden = true; });
   });
+}
+
+// ------------------------------------------------------------------ 지급 정책 비교 시작(재화 노드)
+async function startPayout(cur) {
+  // 지금 맵의 설정(초안 포함)을 기준안으로 고정한다. 저장하지 않은 편집이 있으면 초안부터 저장한다.
+  if (!M.ro && !M.saved && M.did) await mSaveDraft();
+  const e = await api('POST', '/api/payout', { study: M.sid, currency: cur, name: `${M.pack.currencies[cur]?.name || cur} 지급 정책 비교`,
+    base: { key: 'A', label: M.did ? `기준안(${M.name})` : '기준안(현재 설정)', pack: M.pack, draft: M.did || undefined }, cands: [] });
+  location.hash = `#/payout/${e.id}`;
 }

@@ -194,3 +194,14 @@ li.err { color: var(--bad); } li.warn { color: var(--hold); }
   .mapwrap { grid-template-columns: 1fr; } .overview { grid-template-columns: 1fr; }
   .mapbox { height: 460px; } .inspector { max-height: none; }
 }
+
+/* ---------------- 지급 정책 비교 ---------------- */
+.chip { border-radius: 14px; padding: 3px 10px; font-size: 13px; }
+.chip.on { border-color: var(--accent); background: #eaf1fb; font-weight: 600; }
+td.chg { background: var(--chg); }
+.cum { margin-top: 3px; }
+ul.headline { list-style: none; padding: 0; margin: 6px 0; }
+ul.headline li { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; margin: 4px 0; background: var(--surface); }
+.vc { font-size: 12px; white-space: nowrap; } .vc.bad { color: var(--bad); } .vc.hold { color: var(--hold); } .vc.ok { color: var(--ink2); }
+textarea { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; min-width: 260px; }
+label.f.grow { flex: 1; }

@@ -1233,6 +1233,7 @@ async function route() {
   clearTimeout(pollTimer);
   try {
     if (page === 'map') await viewMap(a, b, c);
+    else if (page === 'payout') await viewPayout(a, b, c);
     else if (page === 'results') await viewResults(a ? decodeURIComponent(a) : null);
     else if (page === 'design') await viewDesign(a, b);
     else if (page === 'new') await viewNew(a, b);

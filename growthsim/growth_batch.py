@@ -162,6 +162,14 @@ def aggregate(pack, results, seeds_results=None):
     if seeds_results:
         out["by_seed"] = {str(s): {gid: sum(r["goals"][gid]["achieved"] for r in rr) / len(rr)
                                    for gid in pack["goals"]} for s, rr in seeds_results.items()}
+        # 회차 목표: 시드별 그 회차 진입자 기준 달성률(시드 편차는 관측 중단 범위와 따로 본다)
+        cyc = [gid for gid, g in pack["goals"].items() if "cycle" in g]
+        if cyc:
+            out["by_seed_entrants"] = {
+                str(s): {gid: (sum(r["goals"][gid]["achieved"] for r in rr if r["goals"][gid].get("entered"))
+                               / max(1, sum(1 for r in rr if r["goals"][gid].get("entered"))))
+                         if any(r["goals"][gid].get("entered") for r in rr) else None for gid in cyc}
+                for s, rr in seeds_results.items()}
     # 보조 지표: 콘텐츠 첫 성공(보스 포함). 성장 달성·보상안 판정에는 쓰지 않는다.
     aux = {}
     for c, cdef in pack["contents"].items():
@@ -174,7 +182,10 @@ def aggregate(pack, results, seeds_results=None):
     tot_min = sum(r["play"] for r in results) or 1
     out["contents"] = {c: {"attempts_mean": sum(r["contents"][c]["attempts"] for r in results) / n,
                            "success_mean": sum(r["contents"][c]["successes"] for r in results) / n,
-                           "time_share": sum(r["contents"][c]["minutes"] for r in results) / tot_min}
+                           "time_share": sum(r["contents"][c]["minutes"] for r in results) / tot_min,
+                           # 1인 평균 소요 시간(실패 시도 포함)과 그중 실패 시간
+                           "minutes_mean": sum(r["contents"][c]["minutes"] for r in results) / n,
+                           "fail_minutes_mean": sum(r["contents"][c].get("fail_minutes", 0.0) for r in results) / n}
                        for c in pack["contents"]}
     out["claims"] = {cid: {"rate": sum(1 for r in results if cid in r["claims"]) / n,
                            "minutes": _dist([r["claims"][cid] for r in results if cid in r["claims"]])}

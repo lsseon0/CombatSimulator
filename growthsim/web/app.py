@@ -38,6 +38,7 @@ from ..growth_compare_report import format_compare
 from ..growth_table import COLUMNS, policy_rows, to_csv
 from ..meta import git_info, source_sha256
 from ..pack import PackError, describe, load_pack, make_patch, merge_patch, supply_check
+from .. import payout as po
 from . import graph as gr
 from . import workbench as wb
 
@@ -51,6 +52,9 @@ STUDIES = {
     "campaign_training": {"spec": "packs/compare/vdf_campaign_training.json", "example": "results/campaign_training.json",
                           "label": "가상 시나리오: 2회차 선택 훈련 → 훈련 인장 → 동료 가로 액션(비용 × 지급 격자)",
                           "group": "default"},
+    "campaign_seal": {"spec": "packs/compare/vdf_campaign_seal_source.json", "example": "results/campaign_seal_source.json",
+                      "label": "가상 시나리오: 2회차 훈련 인장을 어디서 지급할까?(지급 정책 비교 A·B·C)",
+                      "group": "default"},
     "vdf": {"spec": "packs/compare/vdf_solo_options.json", "example": "results/styles_vdf.json",
             "label": "[이전 결과 재현용] 디파잉 페이트 기본 팩(vdf_solo): 기본·제한·동료 전환", "group": "legacy"},
     "t3": {"spec": "packs/compare/t3_cost_supply.json", "example": "results/compare_t3.json",
@@ -193,8 +197,10 @@ class Store:
         self.root = Path(root)
         self.drafts = self.root / "drafts"
         self.runs = self.root / "runs"
+        self.payouts = self.root / "payout"                     # 지급 정책 비교(기준안·후보·실행·결정 기록)
         self.drafts.mkdir(parents=True, exist_ok=True)
         self.runs.mkdir(parents=True, exist_ok=True)
+        self.payouts.mkdir(parents=True, exist_ok=True)
         self.lock = threading.Lock()
 
     @staticmethod
@@ -805,11 +811,12 @@ class App:
     def series(self, rid, mode, cohort):
         """그래프용: 후보별 재화 시계열과 목표 결과(선택 코호트). 시계열이 없는 구형 결과는 needs_rerun."""
         doc, _info = self.doc(rid)
-        cells = doc["results"].get(mode)
-        if cells is None:
-            raise ApiError(404, f"모드 결과가 없습니다: {mode}")
-        if cohort not in doc["cohorts"]:
-            raise ApiError(404, f"코호트 결과가 없습니다: {cohort}")
+        if mode == "auto" or mode not in doc["results"]:      # 자동: 외생 공급이면 동일 활동 재생, 아니면 연결
+            ex = doc.get("experiment_type") == "exogenous_supply" and "fixed_activity" in doc["results"]
+            mode = "fixed_activity" if ex else ("linked" if "linked" in doc["results"] else next(iter(doc["results"])))
+        cells = doc["results"][mode]
+        if cohort not in doc["cohorts"]:                      # 없는 코호트(다른 실행에서 고른 값)면 첫 코호트
+            cohort = doc["cohorts"][0]
         out = {"rid": rid, "mode": mode, "cohort": cohort, "keys": doc["keys"], "labels": doc["labels"],
                "baseline": doc["baseline"], "modes": doc["modes"], "cohorts": doc["cohorts"],
                "cohort_labels": doc["cohort_labels"], "seeds": doc["seeds"], "runs_per_seed": doc["runs_per_seed"],
@@ -848,6 +855,244 @@ class App:
             raise ApiError(404, f"후보가 없습니다: {cand}")
         return {"rid": rid, "cand": cand, "pack": packs[cand]["snapshot"], "sha256": packs[cand]["sha256"],
                 "study": (doc.get("web") or {}).get("study") or _info.get("study"), "baseline": doc["baseline"]}
+
+    # 지급 정책 비교 ------------------------------------------------
+    def _payout_path(self, eid):
+        return self.store.payouts / f"{self.store.check_id(eid)}.json"
+
+    def payout_get(self, eid, packs=True):
+        p = self._payout_path(eid)
+        if not p.exists():
+            raise ApiError(404, "지급 정책 비교가 없습니다")
+        e = _read_json(p)
+        if packs:
+            bp = self.studies.get(e["study"])["baseline_pack"]
+            e["base"]["pack"] = merge_patch(bp, e["base"]["patch"])
+            for c in e["cands"]:
+                c["pack"] = merge_patch(bp, c["patch"])
+            e["sha"] = _payout_sha(e)
+            e["table"] = po.compare_table({e["base"]["key"]: e["base"]["pack"], **{c["key"]: c["pack"] for c in e["cands"]}},
+                                          e["currency"])
+            for r in e["runs"]:
+                try:
+                    st = self.store.status(r["rid"].split(":", 1)[1]) if r["rid"].startswith("run:") else {"status": "done"}
+                    r["status"] = st["status"]
+                    r["error"] = st.get("error")
+                except ApiError:
+                    r["status"] = "missing"
+                r["stale"] = r.get("sha") != e["sha"]
+        return e
+
+    def payout_list(self, sid=None):
+        out = []
+        for p in sorted(self.store.payouts.glob("*.json")):
+            e = _read_json(p)
+            if sid is None or e["study"] == sid:
+                out.append({k: e.get(k) for k in ("id", "study", "currency", "name", "created", "updated")}
+                           | {"cands": [c["label"] for c in e["cands"]], "decisions": len(e.get("decisions", []))})
+        return sorted(out, key=lambda x: x["updated"], reverse=True)
+
+    def payout_save(self, b):
+        """기준안(현재 설정, 고정)과 후보들. 팩은 비교 기준의 기준안 위 패치로 저장하고 엔진 검증을 거친다."""
+        sid = b.get("study")
+        st = self.studies.get(sid)
+        bp = st["baseline_pack"]
+        cur = b.get("currency")
+        eid = b.get("id")
+        old = _read_json(self._payout_path(eid)) if eid else None
+        if old and old["study"] != sid:
+            raise ApiError(400, "다른 비교 기준입니다")
+        if old:                                                   # 기준안은 처음 만든 순간으로 고정
+            base = old["base"]
+        else:
+            bb = b.get("base") or {}
+            if not isinstance(bb.get("pack"), dict):
+                raise ApiError(400, "base.pack: JSON 객체")
+            key = bb.get("key") or "base"
+            if not isinstance(key, str) or not KEY_RE.match(key):
+                raise ApiError(400, "기준안 키: 영문·숫자·밑줄")
+            base = {"key": key, "label": str(bb.get("label") or "기준안")[:80], "patch": make_patch(bp, bb["pack"]),
+                    "draft": bb.get("draft") if isinstance(bb.get("draft"), str) and ID_RE.match(bb.get("draft") or "") else None}
+        if not isinstance(cur, str) or cur not in merge_patch(bp, base["patch"]).get("currencies", {}):
+            raise ApiError(400, "재화가 기준안에 없습니다")
+        cands, errors = [], {}
+        raw = b.get("cands") if "cands" in b else (old or {}).get("cands", [])
+        if not isinstance(raw, list) or len(raw) > MAX_CANDIDATES - 1:
+            raise ApiError(400, f"후보는 {MAX_CANDIDATES - 1}개 이하")
+        keys = {base["key"]}
+        for c in raw:
+            k = c.get("key")
+            if not isinstance(k, str) or not KEY_RE.match(k) or k in keys or k == "@reference":
+                raise ApiError(400, f"후보 키 {k!r}: 영문·숫자·밑줄 1~24자, 서로 달라야 합니다")
+            keys.add(k)
+            patch = make_patch(bp, c["pack"]) if isinstance(c.get("pack"), dict) else c.get("patch")
+            if not isinstance(patch, dict):
+                raise ApiError(400, f"후보 {k}: pack 또는 patch")
+            try:
+                self.studies.load_candidate(sid, patch)
+            except PackError as e:
+                errors[k] = parse_errors(e)
+            cands.append({"key": k, "label": str(c.get("label") or k)[:80], "patch": patch})
+        if errors:
+            raise ApiError(400, "후보 팩 검증 실패", candidate_errors=errors)
+        ui = _editor(b.get("ui")) if b.get("ui") is not None else (old or {}).get("ui")
+        e = {"id": eid or uuid.uuid4().hex[:12], "study": sid, "currency": cur,
+             "name": str(b.get("name") or (old or {}).get("name") or "지급 정책 비교")[:80], "base": base, "cands": cands,
+             "ui": ui, "runs": (old or {}).get("runs", []), "decisions": (old or {}).get("decisions", []),
+             "created": (old or {}).get("created", _now()), "updated": _now()}
+        _write_json(self._payout_path(e["id"]), e)
+        return self.payout_get(e["id"])
+
+    def payout_op(self, b):
+        """지급처 이동·첫 성공/반복 분리를 팩에 적용(저장하지 않음)."""
+        sid, st, patch = self.candidate_from_body(b)
+        pack = merge_patch(st["baseline_pack"], patch)
+        cur, op = b.get("currency"), b.get("op")
+        try:
+            if op == "move":
+                amt = b.get("amount")
+                if amt is not None and (isinstance(amt, bool) or not isinstance(amt, int) or amt < 0):
+                    raise ValueError("수량은 0 이상 정수")
+                newp, _rid = po.move_source(pack, cur, b.get("rule"), b.get("to"), amt)
+            elif op == "split":
+                rep, fst = b.get("repeat"), b.get("first")
+                if any(isinstance(x, bool) or not isinstance(x, int) for x in (rep, fst)):
+                    raise ValueError("수량은 0 이상 정수")
+                newp = po.split_first(pack, cur, b.get("content"), rep, fst)
+            else:
+                raise ValueError("op: move 또는 split")
+        except (KeyError, ValueError) as e:
+            raise ApiError(400, str(e).strip("'")) from None
+        return {"pack": newp, "table": po.compare_table({"cur": newp}, cur)}
+
+    def payout_table(self, b):
+        sid = b.get("study")
+        st = self.studies.get(sid)
+        packs = b.get("packs")
+        if not isinstance(packs, dict) or not packs or len(packs) > MAX_CANDIDATES:
+            raise ApiError(400, "packs: {키: 팩}")
+        return po.compare_table({k: v for k, v in packs.items() if isinstance(v, dict)}, b.get("currency"))
+
+    def _payout_acceptance(self, sid, pack, ref_goals):
+        """허용 기준: 비교 기준(명세)에 있으면 그대로(버전 포함), 없으면 기본(공통 목표 하락 ≤ 5%p)."""
+        spec0 = self.studies.get(sid)["spec"]
+        if spec0.get("acceptance"):
+            return None, {k: spec0["acceptance"].get(k) for k in ("id", "version")}
+        follow = self._followups(sid, pack)
+        goals = [g for g in pack["goals"] if g not in follow]
+        metric = "achievement_delta_vs_reference" if ref_goals else "achievement_delta_vs_baseline"
+        if ref_goals:
+            goals = [g for g in goals if g in ref_goals]
+        acc = {"id": "payout_default", "note": "기본 허용 기준: 공통 목표 달성률 하락 ≤ 5%p(전체 시작자)", "modes": ["linked"],
+               "rules": [{"id": "common_drop", "label": "공통 목표 달성률 하락 ≤ 5%p(전체 시작자)", "metric": metric,
+                          "goals": goals, "cohorts": "all", "min": -0.05}]}
+        return acc, {"id": "payout_default", "version": "1"}
+
+    def _followups(self, sid, pack):
+        spec0 = self.studies.get(sid)["spec"]
+        f = (spec0.get("payout") or {}).get("followup_goals")
+        if f is not None:
+            return [g for g in f if g in pack["goals"]]
+        return [g for g, d in pack["goals"].items() if (d.get("cycle") or 0) >= 4]
+
+    def payout_run(self, eid, b):
+        e = self.payout_get(eid)
+        sid = e["study"]
+        summ = self.studies.summary(sid)
+        kind = b.get("kind") if b.get("kind") in ("quick", "formal") else "quick"
+        runs = b.get("runs") or (summ["runs"] if kind == "formal" else 60)
+        seeds = b.get("seeds") or (summ["seeds"] if kind == "formal" else [1])
+        cohorts = b.get("cohorts") or summ["cohorts"]
+        st = self.studies.get(sid)
+        ref_goals = (st["reference_pack"] or {}).get("goals") if st["reference_pack"] else \
+            (st["baseline_pack"]["goals"] if e["base"]["patch"] else None)
+        acc, accv = self._payout_acceptance(sid, e["base"]["pack"], ref_goals)
+        body = {"study": sid, "baseline": e["base"]["key"], "cohorts": cohorts, "modes": ["linked", "fixed_activity"],
+                "runs": runs, "seeds": seeds, "experiment_type": "linked_unlock",
+                "title": f"지급 정책 비교 · {e['name']} · {'정식' if kind == 'formal' else '빠른'}",
+                "candidates": [{"key": e["base"]["key"], "label": e["base"]["label"], "patch": e["base"]["patch"],
+                                **({"from_draft": e["base"]["draft"]} if e["base"].get("draft") else {})}]
+                + [{"key": c["key"], "label": c["label"], "patch": c["patch"]} for c in e["cands"]],
+                "focus_contents": [r["content"] for r in e["table"]["rows"] if r["content"]][:6],
+                "quick": {"draft": e["base"].get("draft") or "", "pack_sha": e["sha"]}}
+        if acc is not None:
+            body["acceptance"] = acc
+        st_run = self.create_run(body)
+        st_run = self.store.set_status(st_run["id"], payout={"exp": eid, "sha": e["sha"], "kind": kind,
+                                                             "currency": e["currency"], "acceptance": accv})
+        raw = _read_json(self._payout_path(eid))
+        raw["runs"].append({"rid": f"run:{st_run['id']}", "kind": kind, "sha": e["sha"], "created": st_run["created"],
+                            "runs": runs, "seeds": seeds, "cohorts": cohorts, "acceptance": accv})
+        raw["updated"] = _now()
+        _write_json(self._payout_path(eid), raw)
+        return st_run
+
+    def payout_result(self, rid, cur, eid=None):
+        doc, info = self.doc(rid)
+        sid = info.get("study")
+        follow = self._followups(sid, doc["metadata"]["packs"][doc["baseline"]]["snapshot"]) if sid in STUDIES else []
+        r = po.analyze(doc, cur, follow)
+        r["rid"] = rid
+        r["source"] = info.get("source")
+        r["study"] = sid
+        r["title"] = info.get("title")
+        st = (info.get("run") or {})
+        r["acceptance_version"] = (st.get("payout") or {}).get("acceptance") or \
+            {k: (doc.get("spec") or {}).get("acceptance", {}).get(k) for k in ("id", "version")}
+        r["created"] = st.get("created") or (doc.get("metadata") or {}).get("created")
+        if eid:
+            e = self.payout_get(eid)
+            run = next((x for x in e["runs"] if x["rid"] == rid), None)
+            r["stale"] = bool(run and run["stale"])
+            r["exp_sha"] = e["sha"]
+        return r
+
+    def payout_decide(self, eid, b):
+        e = _read_json(self._payout_path(eid))
+        dec = b.get("decision")
+        if dec not in ("adopt", "reject", "more"):
+            raise ApiError(400, "결정: adopt(채택) · reject(기각) · more(추가 실험)")
+        reason = b.get("reason")
+        if not isinstance(reason, str) or not 1 <= len(reason.strip()) <= 2000:
+            raise ApiError(400, "이유: 1~2000자")
+        rid, cand = b.get("rid"), b.get("cand")
+        if not isinstance(rid, str) or not re.fullmatch(r"(run:[a-f0-9]{12}|example:\w+)", rid):
+            raise ApiError(400, "실행 ID가 올바르지 않습니다")
+        doc, info = self.doc(rid)
+        if cand not in doc["keys"] or cand == "@reference":
+            raise ApiError(400, "그 실행에 없는 후보입니다")
+        res = self.payout_result(rid, e["currency"], eid)
+        v = res["verdicts"].get(cand) or {}
+        rec = {"id": uuid.uuid4().hex[:8], "at": _now(), "decision": dec, "reason": reason.strip(), "rid": rid,
+               "cand": cand, "cand_label": doc["labels"].get(cand), "baseline": doc["baseline"],
+               "snapshot_sha256": doc.get("pack_sha256", {}).get(cand),
+               "baseline_sha256": doc.get("pack_sha256", {}).get(doc["baseline"]),
+               "seeds": doc["seeds"], "runs_per_seed": doc["runs_per_seed"], "cohorts": doc["cohorts"],
+               "engine": (doc.get("metadata") or {}).get("code"), "acceptance": res.get("acceptance_version"),
+               "verdict": v.get("verdict"), "weakest": v.get("weakest"), "stale": res.get("stale", False)}
+        e.setdefault("decisions", []).append(rec)
+        e["updated"] = _now()
+        _write_json(self._payout_path(eid), e)
+        return rec
+
+    def payout_example(self, sid):
+        """명세의 후보(예: 훈련 인장 A·B·C)로 지급 정책 비교를 만든다. 기준안 = 명세 기준 후보."""
+        st = self.studies.get(sid)
+        spec0 = st["spec"]
+        cur = (spec0.get("payout") or {}).get("currency")
+        if not cur:
+            raise ApiError(404, "이 비교 기준에는 지급 정책 예제가 없습니다")
+        bp = st["baseline_pack"]
+        base = spec0["baseline"]
+        cands = []
+        for k, c in spec0["candidates"].items():
+            if k == base:
+                continue
+            pk = build_packs({**spec0, "candidates": {base: spec0["candidates"][base], k: c}, "reference": None})[k][1]
+            cands.append({"key": k, "label": c.get("label") or k, "pack": pk})
+        return self.payout_save({"study": sid, "currency": cur, "name": spec0.get("label", "")[:80],
+                                 "base": {"key": base, "label": spec0["candidates"][base].get("label") or base, "pack": bp},
+                                 "cands": cands})
 
     def queue_info(self):
         runs = self.store.list_runs()
@@ -951,6 +1196,13 @@ def _slim(agg):
     return {"population": agg["population"], "goals": goals, "currency_stats": cs, "concentration": agg["concentration"],
             "mismatch": agg["mismatch"], "status_by_goal": agg.get("status_by_goal"),
             "campaign": {"cycles": camp["cycles"]} if camp else None, "slim": True}
+
+
+def _payout_sha(e):
+    """지급 정책 비교의 입력(기준안·후보 패치·이름) 해시. 실행 때 값과 다르면 「수정 전 결과」."""
+    body = json.dumps({"base": e["base"]["patch"], "cands": [[c["key"], c["patch"]] for c in e["cands"]],
+                       "currency": e["currency"]}, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(body.encode()).hexdigest()[:16]
 
 
 def acceptance_modes_of(acc):
@@ -1071,6 +1323,17 @@ def make_handler(app: App):
                     m = re.fullmatch(r"/api/results/((?:example|run):\w+)/pack", path)
                     if m:
                         return self._json(app.run_pack(m.group(1), (qs.get("cand") or [""])[0]))
+                    if path == "/api/payout":
+                        return self._json(app.payout_list((qs.get("study") or [None])[0]))
+                    m = re.fullmatch(r"/api/payout/(\w+)", path)
+                    if m:
+                        return self._json(app.payout_get(m.group(1)))
+                    if path == "/api/payout-result":
+                        rid = (qs.get("rid") or [""])[0]
+                        if not re.fullmatch(r"(run:[a-f0-9]{12}|example:\w+)", rid):
+                            raise ApiError(400, "실행 ID가 올바르지 않습니다")
+                        eid = (qs.get("exp") or [None])[0]
+                        return self._json(app.payout_result(rid, (qs.get("currency") or [""])[0], eid))
                     if path == "/api/drafts":
                         return self._json(app.store.list_drafts((qs.get("study") or [None])[0]))
                     m = re.fullmatch(r"/api/drafts/(\w+)", path)
@@ -1129,6 +1392,20 @@ def make_handler(app: App):
                         app.studies.get(sid)
                         d = app.store.save_draft(sid, name.strip(), {}, base=app.base_revision(sid), project=name.strip())
                         return self._json(d, 201)
+                    if path == "/api/payout":
+                        return self._json(app.payout_save(b), 201)
+                    if path == "/api/payout/op":
+                        return self._json(app.payout_op(b))
+                    if path == "/api/payout/table":
+                        return self._json(app.payout_table(b))
+                    if path == "/api/payout/example":
+                        return self._json(app.payout_example(b.get("study")), 201)
+                    m = re.fullmatch(r"/api/payout/(\w+)/run", path)
+                    if m:
+                        return self._json(app.payout_run(m.group(1), b), 201)
+                    m = re.fullmatch(r"/api/payout/(\w+)/decision", path)
+                    if m:
+                        return self._json(app.payout_decide(m.group(1), b), 201)
                     if path == "/api/graph":
                         return self._json(app.graph(b))
                     if path == "/api/graph/delete":
