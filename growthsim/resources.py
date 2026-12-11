@@ -158,13 +158,19 @@ def validate(p, v):
                 v.err(f"{path}.region", "정의되지 않은 지역")
 
 
-def check_edit(pack, kind, cur, content=None, investment=None):
+def check_edit(pack, kind, cur, content=None, investment=None, claim=None):
     """편집기 저장 전 검사: (허용 여부, 이유). kind='grant'는 활동 → 재화 지급선, kind='cost'는 재화 → 성장 비용선."""
     if not classified(pack) or cur not in (pack.get("currencies") or {}):
         return True, ""
     k = kind_of(pack, cur)
     if kind == "grant":
-        if k == "material":
+        if k == "material" and claim is not None:
+            c = (pack.get("claims") or {}).get(claim) or {}
+            region = (c.get("site") or {}).get("region")
+            if region != origin_of(pack, cur):
+                return False, origin_message(pack, cur, region, f"수령 「{c.get('name', claim)}」(현지 수령 지역 없음)"
+                                             if region is None else f"수령 「{c.get('name', claim)}」")
+        elif k == "material":
             region = ((pack.get("contents") or {}).get(content) or {}).get("region")
             if region != origin_of(pack, cur):
                 cname = (pack["contents"].get(content) or {}).get("name", content)

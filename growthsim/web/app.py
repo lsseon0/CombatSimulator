@@ -30,7 +30,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from .. import __version__
+from .. import __version__, resources
 from ..growth_batch import pack_sha256
 from ..growth_compare import (EXPERIMENT_TYPES, METRICS, MODES, ROOT, _diff_paths, build_packs, check_acceptance_inputs,
                               check_fixed, compare_document, load_spec, run_compare, signature)
@@ -47,6 +47,9 @@ STUDIES = {
     # 기본(첫 항목): 디파잉 페이트 스타일 캠페인. 나머지는 이전 결과 재현용으로 보존한다.
     "campaign": {"spec": "packs/compare/vdf_campaign_options.json", "example": "results/campaign_vdf.json",
                  "label": "디파잉 페이트 스타일 캠페인(vdf_campaign): 액션·수평 성장·다회차", "group": "default"},
+    "expedition": {"spec": "packs/compare/vdf_expedition_e1e2.json", "example": "results/expedition_e1e2.json",
+                   "label": "침수 등대 원정 1차(vdf_expedition): 공용 지갑·지역 재료 · 개조 X1/X3 · E1/E2",
+                   "group": "default"},
     "campaign_drop": {"spec": "packs/compare/vdf_campaign_drop_long.json", "example": "results/campaign_drop_long.json",
                       "label": "디파잉 페이트 스타일 캠페인: 장기 도전 제거(연결 실험·불일치 슬롯 확인)", "group": "default"},
     "campaign_training": {"spec": "packs/compare/vdf_campaign_training.json", "example": "results/campaign_training.json",
@@ -775,6 +778,18 @@ class App:
                                "note": ("활동·해금이 바뀜: 주 판정은 경로 선택 허용(연결). 동일 활동 재생은 불일치 확인용."
                                         if diff else "지급량·비용만 바뀜: 동일 활동 재생으로 효과를 분리하고, 연결 모드도 함께 봅니다.")}}
 
+    def origin_check(self, b):
+        """편집기 지급선·비용선 검사(저장 전): 재료는 산지 활동에서만 지급, 진행 지표는 비용 불가, 재료 비용은 어느 지역 성장에든 허용."""
+        sid, st, patch = self.candidate_from_body(b)
+        merged = merge_patch(st["baseline_pack"], patch)
+        kind, cur = b.get("kind"), b.get("currency")
+        if kind not in ("grant", "cost") or not isinstance(cur, str):
+            raise ApiError(400, "kind(grant|cost)와 currency가 필요합니다")
+        content, inv, claim = (x if isinstance(x, str) else None for x in (b.get("content"), b.get("investment"), b.get("claim")))
+        ok, reason = resources.check_edit(merged, kind, cur, content=content, investment=inv, claim=claim)
+        return {"ok": ok, "reason": reason, "kind": resources.kind_of(merged, cur) if resources.classified(merged) else None,
+                "origin": resources.origin_of(merged, cur) if resources.classified(merged) else None}
+
     def graph_delete(self, b):
         sid, st, patch = self.candidate_from_body(b)
         merged = merge_patch(st["baseline_pack"], patch)
@@ -833,8 +848,14 @@ class App:
                 out["needs_rerun"] = True
             out["series"][k] = tsr
             out["goals"][k] = {g: {kk: d.get(kk) for kk in ("name", "achievement_rate", "achievement_rate_entrants",
-                                                             "entrants", "achieved", "status", "cycle", "investable_rate")}
+                                                             "entrants", "achieved", "status", "cycle", "investable_rate",
+                                                             "group", "assigned", "started", "population", "design_target",
+                                                             "cause", "cause_short", "cause_investment")
+                                   if kk in d or kk in ("name", "achievement_rate")}
+                               | {"achieved_time": ((d.get("times") or {}).get("achieved"))}
                                for g, d in agg["goals"].items()}
+            if agg.get("expedition"):
+                out.setdefault("expedition", {})[k] = agg["expedition"]
             out["shortage"][k] = {c: {g: x for g, x in d["short_by_goal"].items() if x["count"]}
                                   for c, d in agg["currency_stats"].items()
                                   if any(x["count"] for x in d["short_by_goal"].values())}
@@ -844,7 +865,8 @@ class App:
             out["currencies"][k] = {c: d["name"] for c, d in pk["currencies"].items()}
             for g, d in pk["goals"].items():
                 out["goal_defs"].setdefault(g, {"name": d["name"], "cycle": d.get("cycle"), "deadline": d.get("deadline"),
-                                                "required_investments": d.get("required_investments", [])})
+                                                "required_investments": d.get("required_investments", []),
+                                                "target": d.get("target")})
         return out
 
     def run_pack(self, rid, cand):
@@ -1408,6 +1430,8 @@ def make_handler(app: App):
                         return self._json(app.payout_decide(m.group(1), b), 201)
                     if path == "/api/graph":
                         return self._json(app.graph(b))
+                    if path == "/api/origin-check":
+                        return self._json(app.origin_check(b))
                     if path == "/api/graph/delete":
                         return self._json(app.graph_delete(b))
                     if path == "/api/quick":

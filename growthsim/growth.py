@@ -624,9 +624,12 @@ class GrowthSim:
                 need.update(self.invs[h].get("cost", {}))
         return need
 
+    def _skip_purchase(self, iid):
+        return False                           # 확장 엔진의 정책 제외 훅
+
     def _next_purchase(self):
         for iid in self.priority:
-            if not self.investable(iid):
+            if not self.investable(iid) or self._skip_purchase(iid):
                 continue
             if self.timing == "reserve" or self._reserve_only(iid):
                 prot = self._protected_cost(iid)
@@ -1111,13 +1114,16 @@ def replay(pack, log, plan, claims=True, cohort=None):
     return sim
 
 
-def replay_growth(pack, log, settings, cohort, carryover=None, finished=True, record=False):
+def replay_growth(pack, log, settings, cohort, carryover=None, finished=True, record=False, seed=None, run_index=None):
     """성장 비교: 같은 활동 기록에 이 팩의 보상·비용과 같은 투자 정책을 적용한다(전투·시간 재추첨 없음).
 
     지급 감사용 replay와 달리 실제로 투자하고 성장 목표를 판정한다. finished는 원래 기록이 관측 끝까지
     이어졌는지이며, 아니면 기한 전 미달은 추적 중단으로 분류된다.
     """
-    sim = GrowthSim(pack, cohort, settings, carryover=carryover, record=record)
+    # 사전 배정 그룹이 있는 팩(원정)은 원래 표본의 시드·번호로 다시 만든다: 그룹 배정·개조 파생 난수가 원래 실행과 같아야 한다.
+    # 그 밖의 팩은 예전 방식 그대로(과거 결과 재현).
+    ident = {"seed": seed, "run_index": run_index} if seed is not None and (pack.get("policies") or {}).get("groups") else {}
+    sim = GrowthSim(pack, cohort, settings, carryover=carryover, record=record, **ident)
     for slot in log:
         sim.apply_slot(*slot)              # 캠페인 기록은 발동 기회·회차 전환 표시를 함께 담는다
     sim.finished = finished

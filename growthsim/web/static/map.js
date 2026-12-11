@@ -169,7 +169,22 @@ function autoLayout(nodes) {
   y += 24; M.claimY = y - 20;
   for (const n of claims) { pos[n.id] = [col('activity'), y]; y += NH + GAP; }
   y = 40;
-  for (const n of nodes.filter((n) => n.type === 'currency')) { pos[n.id] = [col('currency'), y]; y += NH + GAP; }
+  M.curBands = [];
+  if (M.g.classified) {                               // 공용 지갑 → 지역 재료(산지 순) → 진행 지표
+    const groups = [['currency', '공용 지갑(지역·액터 공유 잔고)', null]]
+      .concat((M.g.regions || []).map((r) => ['material', `지역 재료 · 산지 ${r.name}`, r.id]))
+      .concat([['progress', '진행 지표(성장 비용 불가)', null]]);
+    for (const [k, name, reg] of groups) {
+      const ns = nodes.filter((n) => n.type === 'currency' && (n.ckind || 'currency') === k && (reg == null || n.origin === reg));
+      if (!ns.length) continue;
+      M.curBands.push({ name, y: y - 4, kind: k }); y += 18;
+      for (const n of ns) { pos[n.id] = [col('currency'), y]; y += NH + GAP; }
+      y += 10;
+    }
+    for (const n of nodes.filter((n) => n.type === 'currency' && !pos[n.id])) { pos[n.id] = [col('currency'), y]; y += NH + GAP; }
+  } else {
+    for (const n of nodes.filter((n) => n.type === 'currency')) { pos[n.id] = [col('currency'), y]; y += NH + GAP; }
+  }
   y += 24;
   for (const n of nodes.filter((n) => n.type === 'item')) { pos[n.id] = [col('item'), y]; y += NH + GAP; }
   y = 40;
@@ -256,11 +271,11 @@ function renderMap() {
   const nodeSvg = model.nodes.map((n) => {
     const [x, y] = P(n.id);
     const t = n.type === 'cluster' ? n.ctype : n.type;
-    const cls = ['node', `t-${n.type}`, n.type === 'cluster' ? 'cluster' : '', lit.has(n.id) ? 'lit' : any ? 'dim' : '', M.sel && M.sel.id === n.id ? 'sel' : '', n.status === 'new' ? 'new' : '', M.connect === n.id ? 'src' : '', M.allow.includes(n.key) && n.type === 'currency' ? 'short' : ''].join(' ');
+    const cls = ['node', `t-${n.type}`, n.ckind ? `ck-${n.ckind}` : '', n.type === 'cluster' ? 'cluster' : '', lit.has(n.id) ? 'lit' : any ? 'dim' : '', M.sel && M.sel.id === n.id ? 'sel' : '', n.status === 'new' ? 'new' : '', M.connect === n.id ? 'src' : '', M.allow.includes(n.key) && n.type === 'currency' ? 'short' : ''].join(' ');
     const sub = n.type === 'cluster' ? `${n.members.length}개 · 눌러서 ${n.id === 'cluster:actions' || n.id.startsWith('cluster:actor') ? '펼치기' : '보기'}` :
       n.type === 'activity' ? `${n.kind || ''}${n.minutes ? ` · ${n.minutes.success}/${n.minutes.fail}분` : ''}${n.conds.length ? ' · ' + n.conds.join(', ') : ''}` :
-      n.type === 'goal' ? `${n.deadline_text}` : n.type === 'currency' ? (n.cap ? `상한 ${n.cap}` : (n.role || '')) :
-      n.type === 'investment' ? `${n.actor ? (M.base.actors?.[n.actor]?.name || n.actor) + ' · ' : ''}${n.conds.join(', ')}` : (n.conds || []).join(', ');
+      n.type === 'goal' ? `${n.deadline_text}` : n.type === 'currency' ? (n.ckind === 'material' ? `재료 · 산지 ${n.origin_name || n.origin}` : n.ckind === 'currency' ? '공용 지갑' : n.ckind === 'progress' ? '진행 지표 · 비용 불가' : n.cap ? `상한 ${n.cap}` : (n.role || '')) :
+      n.type === 'investment' ? `${n.actor ? (M.base.actors?.[n.actor]?.name || n.actor) + ' · ' : ''}${n.opens_name ? n.opens_name + ' · ' : ''}${n.conds.join(', ')}` : n.type === 'claim' && n.site_name ? `현지 수령 ${n.site_name}` : (n.conds || []).join(', ');
     return `<g class="${cls}" data-node="${esc(n.id)}" transform="translate(${x},${y})" tabindex="0" role="button" aria-label="${esc(TYPE_LABEL[n.type] || '')} ${esc(n.label)}">
       <rect width="${NW}" height="${NH}" rx="${n.type === 'currency' ? 18 : 6}"/>
       <text x="10" y="16" class="nl">${esc(trunc(n.label, 22))}${n.status === 'new' ? ' ·신규' : ''}</text>
@@ -268,7 +283,8 @@ function renderMap() {
   }).join('');
   const bands = (M.bands || []).map((b) => `<text x="${COLX.activity}" y="${b.y + 8}" class="band">${esc(b.name)}</text>`).join('') +
     `<text x="${COLX.activity}" y="${M.claimY + 8}" class="band">수령 보상</text>` +
-    (M.axisBands || []).map((b) => `<text x="${COLX.investment}" y="${b.y + 8}" class="band">${esc(b.name)}</text>`).join('');
+    (M.axisBands || []).map((b) => `<text x="${COLX.investment}" y="${b.y + 8}" class="band">${esc(b.name)}</text>`).join('') +
+    (M.curBands || []).map((b) => `<text x="${COLX.currency}" y="${b.y + 8}" class="band cb-${esc(b.kind)}">${esc(b.name)}</text>`).join('');
   const heads = [['생산 활동', COLX.activity], ['재화 재고 · 아이템', COLX.currency], ['소비 성장 콘텐츠(투자)', COLX.investment], ['성장 목표', COLX.goal]]
     .map(([t, x]) => `<text x="${x}" y="18" class="colhead">${t}</text>`).join('');
   const v = M.val || { ok: true, errors: [], warnings: [] };
@@ -470,6 +486,24 @@ async function deleteNode(n) {
   $('#del-ok').onclick = async () => { dlg.classList.remove('on'); await edit((p) => { Object.keys(p).forEach((k) => delete p[k]); Object.assign(p, r.pack); }, '삭제'); M.sel = null; renderMap(); };
 }
 
+// ------------------------------------------------------------------ 재료 원산지 검사(저장 전, 서버 판정)
+async function originCheck(kind, cur, where) {
+  if (!M.g || !M.g.classified) return true;
+  const r = await api('POST', '/api/origin-check', { study: M.sid, pack: M.pack, kind, currency: cur, ...where });
+  if (!r.ok) { rejectDialog(r.reason); return false; }
+  M.originNote = r.reason || null;                   // 허용 사유(재료 비용선 등)는 편집 완료 알림에 붙인다
+  return true;
+}
+function rejectDialog(reason) {
+  const dlg = $('#entity');
+  dlg.innerHTML = `<div class="dlg-in" role="alertdialog" aria-modal="true" aria-label="연결 거절"><h3>연결할 수 없습니다</h3>
+    <p class="err" id="origin-reject">${esc(reason)}</p><p class="small muted">팩은 바뀌지 않았습니다. 재료를 다른 지역 성장의 <b>비용</b>으로 연결하는 것은 허용됩니다.</p>
+    <div class="row"><button class="primary" id="rej-ok">확인</button></div></div>`;
+  dlg.classList.add('on');
+  M.lastReject = reason;
+  $('#rej-ok').onclick = () => dlg.classList.remove('on');
+}
+
 // ------------------------------------------------------------------ 연결 추가·해제·교체
 function rulesOf(p, cid, when) { return Object.entries(p.reward_rules).filter(([, r]) => r.content === cid && r.when === when && !r.sequence); }
 async function connect(a, b) {
@@ -478,6 +512,9 @@ async function connect(a, b) {
   const pair = `${A.type}>${B.type}`;
   const ask = (msg, def) => { const v = prompt(msg, def); if (v == null) return null; const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : null; };
   let fn = null, label = '';
+  if (pair === 'activity>currency' && !(await originCheck('grant', B.key, { content: A.key }))) { renderMap(); return; }
+  if (pair === 'claim>currency' && !(await originCheck('grant', B.key, { claim: A.key }))) { renderMap(); return; }
+  if (pair === 'currency>investment' && !(await originCheck('cost', A.key, { investment: B.key }))) { renderMap(); return; }
   if (pair === 'activity>currency') {
     const n = ask(`${A.label} 성공마다 ${B.label} 몇 개?`, '1'); if (n == null) return renderMap();
     fn = (p) => { const r = rulesOf(p, A.key, 'success')[0]; if (r) { if (B.key in (r[1].grant || {})) throw new Error('이미 연결된 재화입니다'); r[1].grant = { ...(r[1].grant || {}), [B.key]: n }; } else p.reward_rules[`R/${A.key}/repeat`] = { content: A.key, when: 'success', grant: { [B.key]: n } }; };
@@ -509,10 +546,12 @@ async function connect(a, b) {
   } else {
     toast(`${TYPE_LABEL[A.type]} → ${TYPE_LABEL[B.type]} 연결은 지원하지 않습니다${B.type === 'goal' ? '(성장 목표는 비교 중 고정)' : ''}`); renderMap(); return;
   }
-  try { await edit(fn, label); toast(label); } catch (e) { toast(e.message); renderMap(); }
+  try { await edit(fn, label); toast(M.originNote ? `${label} — ${M.originNote}` : label); } catch (e) { toast(e.message); renderMap(); }
+  M.originNote = null;
 }
 function removeEdge(p, e) {
   const [, A, B] = [null, M.nodes[e.from], M.nodes[e.to]];
+  if (e.kind === 'grant' && e.ref.conditional) throw new Error('공용 성장의 조건부 지급은 그 성장 노드에서 바꿉니다');
   if (e.kind === 'grant' && e.ref.rule) { const r = p.reward_rules[e.ref.rule]; delete r.grant[B.key]; if (!Object.keys(r.grant).length && !(r.items || []).length && !r.sequence) delete p.reward_rules[e.ref.rule]; }
   else if (e.kind === 'grant' && e.ref.claim) delete p.claims[e.ref.claim].grant[B.key];
   else if (e.kind === 'item_grant') { const r = p.reward_rules[e.ref.rule]; r.items = (r.items || []).filter((x) => x !== B.key); if (!Object.keys(r.grant || {}).length && !r.items.length) delete p.reward_rules[e.ref.rule]; }
@@ -530,6 +569,10 @@ function removeEdge(p, e) {
 async function deleteEdge(e) { await edit((p) => removeEdge(p, e), '연결 해제'); M.sel = null; renderMap(); toast('연결을 해제했습니다'); }
 async function retargetEdge(e, newEnd) {
   // 같은 수량으로 끝점(재화·투자)을 바꾼다: 지급선 → 다른 재화, 비용선 → 다른 재화·다른 투자, 선행선 → 다른 투자
+  const N0 = M.nodes[newEnd], A0 = M.nodes[e.from];
+  if (e.kind === 'grant' && N0?.type === 'currency' && !(await originCheck('grant', N0.key, A0.type === 'claim' ? { claim: A0.key } : { content: A0.key }))) { renderMap(); return; }
+  if (e.kind === 'cost' && N0?.type === 'currency' && !(await originCheck('cost', N0.key, { investment: M.nodes[e.to].key }))) { renderMap(); return; }
+  if (e.kind === 'cost' && N0?.type === 'investment' && !(await originCheck('cost', A0.key, { investment: N0.key }))) { renderMap(); return; }
   await edit((p) => {
     const A = M.nodes[e.from], B = M.nodes[e.to], N = M.nodes[newEnd];
     if (e.kind === 'grant' && e.ref.rule) { const r = p.reward_rules[e.ref.rule]; const n = r.grant[B.key]; delete r.grant[B.key]; r.grant[N.key] = (r.grant[N.key] || 0) + n; }
@@ -541,7 +584,7 @@ async function retargetEdge(e, newEnd) {
   }, '연결 교체');
   const ne = M.g.edges.find((x) => x.kind === e.kind && ((x.from === (e.kind === 'cost' && M.nodes[newEnd].type === 'currency' ? newEnd : e.from)) && (x.to === (e.kind === 'cost' && M.nodes[newEnd].type === 'currency' ? e.to : newEnd)) || (x.from === e.from && x.to === newEnd)));
   M.sel = ne ? { type: 'edge', id: ne.id } : null;
-  renderMap(); toast('연결을 옮겼습니다');
+  renderMap(); toast(M.originNote ? `연결을 옮겼습니다 — ${M.originNote}` : '연결을 옮겼습니다'); M.originNote = null;
 }
 
 // ------------------------------------------------------------------ 속성 편집(인스펙터)
@@ -581,7 +624,7 @@ function inspectorHtml(model) {
   }
   if (n.type === 'currency') {
     const caps = p.campaign?.inventory_caps || {};
-    return `${head}<h3>${esc(n.label)}</h3>${nameRow('currencies')}
+    return `${head}<h3>${esc(n.label)}</h3>${resourceHtml(n)}${nameRow('currencies')}
       <label class="f">재고 상한(재고 상한 옵션일 때)<input type="number" min="0" data-set="campaign.inventory_caps.${esc(n.key)}" value="${caps[n.key] ?? ''}" ${ro}></label>
       <div><label class="small"><input type="checkbox" id="i-short" ${M.allow.includes(n.key) ? 'checked' : ''} ${ro}> 공급 부족 실험: 공급처가 없어도 실행(유일 공급처를 일부러 뺄 때)</label></div>
       <h4>공급처</h4><ul class="small">${flows('in') || '<li>없음</li>'}</ul><h4>사용처·조건</h4><ul class="small">${flows('out') || '<li>없음</li>'}</ul>
@@ -616,6 +659,36 @@ function inspectorHtml(model) {
       <p class="small muted">성장 목표(필수 투자·조건·기한)는 비교 중 고정이라 이 화면에서 바꾸지 않습니다.</p>`;
   }
   return head;
+}
+function regionOfNode(x) {
+  if (!x) return null;
+  if (x.type === 'activity') return x.region;
+  if (x.type === 'claim') return x.site_region || null;
+  return null;
+}
+function resourceHtml(n) {
+  // 원정 팩: 공용 지갑과 지역 재료를 나눠 보인다. 재료 = 산지·지급 활동·소비 성장, 재화 = 지역별 지급처·공통 잔고.
+  if (!n.ckind) return '';
+  const E = M.g.edges, rn = Object.fromEntries((M.g.regions || []).map((r) => [r.id, r.name]));
+  const ins = E.filter((e) => e.to === n.id && e.kind === 'grant'), outs = E.filter((e) => e.from === n.id && e.kind === 'cost');
+  const li = (e, dir) => { const x = M.nodes[dir === 'in' ? e.from : e.to]; return `<li><button class="link" data-pick="${esc(x.id)}">${esc(x.label)}</button> <span class="muted">${esc(e.label || '')}</span></li>`; };
+  if (n.ckind === 'progress') return `<div class="rescard ck-progress" id="i-res"><b>진행 지표</b> — 누적 진행 판정(해금·보급 단계)에만 씁니다. 성장 비용으로 연결할 수 없습니다.</div>`;
+  if (n.ckind === 'material') {
+    const byInv = outs.map((e) => { const x = M.nodes[e.to]; const other = x.opens_region && x.opens_region !== n.origin; return `<li><button class="link" data-pick="${esc(x.id)}">${esc(x.label)}</button> <span class="muted">${esc(e.label)}${x.opens_name ? ` · ${esc(x.opens_name)}에서 열림` : ''}</span>${other ? ' <span class="badge v-none">다른 지역 성장</span>' : ''}</li>`; }).join('');
+    return `<div class="rescard ck-material" id="i-res"><b>지역 재료</b> · 산지 <b>${esc(n.origin_name || n.origin)}</b>
+      <div class="small">산지 활동·현지 수령에서만 얻습니다. 어느 지역 성장의 비용으로도 쓸 수 있고, 부족하면 산지를 다시 찾아갑니다.</div>
+      <h4>지급 활동(산지 ${esc(n.origin_name || '')})</h4><ul class="small" id="i-res-in">${ins.map((e) => li(e, 'in')).join('') || '<li>없음</li>'}</ul>
+      <h4>소비 성장</h4><ul class="small" id="i-res-out">${byInv || '<li>없음</li>'}</ul>
+      <div class="small muted">아래 「원정 진단」에서 산지(${esc(n.origin_name || '')}) 재방문 횟수와 실제 플레이 분을 봅니다.</div></div>`;
+  }
+  const by = {};
+  for (const e of ins) { const r = regionOfNode(M.nodes[e.from]); (by[r || '-'] = by[r || '-'] || []).push(e); }
+  const regs = Object.entries(by).sort((a, b) => String(a[0]).localeCompare(String(b[0])))
+    .map(([r, es]) => `<li><b>${esc(r === '-' ? '지역 무관(레벨·보급 수령)' : rn[r] || r)}</b><ul>${es.map((e) => li(e, 'in')).join('')}</ul></li>`).join('');
+  return `<div class="rescard ck-currency" id="i-res"><b>공용 지갑</b> — 한 계정 잔고를 모든 지역·액터가 함께 씁니다.
+    <h4>지역별 지급처(${Object.keys(by).length}곳)</h4><ul class="small" id="i-res-in">${regs || '<li>없음</li>'}</ul>
+    <h4>사용처</h4><ul class="small" id="i-res-out">${outs.map((e) => li(e, 'out')).join('') || '<li>없음</li>'}</ul>
+    <div class="small muted">아래 시간 그래프의 잔고가 모든 지역·액터 공통 잔고입니다.</div></div>`;
 }
 function curReqs(n) {
   // 이 재화의 공급처가 열리는 조건, 사용처가 함께 요구하는 다른 재화·아이템·선행 투자
@@ -676,6 +749,7 @@ function edgeInspector(e) {
     <h3><button class="link" data-pick="${esc(A.id)}">${esc(A.label)}</button> → <button class="link" data-pick="${esc(B.id)}">${esc(B.label)}</button></h3>
     <div class="small">${esc(e.label || '')}${e.ref.rule ? ` · 지급 규칙 <code>${esc(e.ref.rule)}</code>` : ''}${e.note ? ` · ${esc(e.note)}` : ''}</div>
     <div class="small muted">팩 위치: <code>${esc(e.ref.path || '')}</code></div>
+    ${e.ref.conditional ? `<p class="small">공용 성장 「${esc(M.nodes['investment:' + e.ref.investment]?.label || e.ref.investment)}」을 보유한 동안의 조건부 지급입니다(읽기 전용).</p>` : ''}
     ${amount}${retarget}
     ${M.ro || ['goal_req', 'goal_cond'].includes(e.kind) ? (['goal_req', 'goal_cond'].includes(e.kind) ? '<p class="small muted">목표 요건은 비교 중 고정입니다.</p>' : '') : '<div class="row"><button id="i-del-edge">연결 해제</button></div>'}`;
 }
@@ -717,7 +791,15 @@ function bindInspector() {
     await edit((p) => setPath(p, path, v), '수치 수정');
   });
   $$('#m-insp [data-del-key]').forEach((b) => b.onclick = async () => { await edit((p) => setPath(p, `${b.dataset.delKey}.${b.dataset.key}`, undefined), '항목 빼기'); });
-  $$('#m-insp [data-add-cur]').forEach((s) => s.onchange = async () => { if (!s.value) return; await edit((p) => setPath(p, `${s.dataset.addCur}.${s.value}`, 1), '재화 추가'); });
+  $$('#m-insp [data-add-cur]').forEach((s) => s.onchange = async () => {
+    if (!s.value) return;
+    const path = s.dataset.addCur, cur = s.value;
+    const m = path.match(/^reward_rules\.(.+)\.grant$/), mc = path.match(/^claims\.(.+)\.grant$/), mi = path.match(/^investments\.(.+)\.cost$/);
+    const where = m ? ['grant', { content: M.pack.reward_rules[m[1]]?.content }] : mc ? ['grant', { claim: mc[1] }] : mi ? ['cost', { investment: mi[1] }] : null;
+    if (where && !(await originCheck(where[0], cur, where[1]))) { s.value = ''; return; }
+    await edit((p) => setPath(p, `${path}.${cur}`, 1), '재화 추가');
+    if (M.originNote) { toast(M.originNote); M.originNote = null; }
+  });
   $$('#m-insp [data-prio]').forEach((el) => el.onchange = async () => {
     const lst = M.pack.policies.investment_priority[el.dataset.prio]; const k = Math.max(1, Math.min(lst.length, Number(el.value) || 1));
     await edit((p) => { const l = p.policies.investment_priority[el.dataset.prio]; const id = M.nodes[M.sel.id].key; l.splice(l.indexOf(id), 1); l.splice(k - 1, 0, id); }, '우선순위 변경');
@@ -746,6 +828,11 @@ async function loadQuickRuns() {
   M.runs = all.filter((r) => r.quick && r.study === M.sid && (!M.did || r.quick.draft === M.did)).sort((a, b) => (a.created < b.created ? 1 : -1));
   const last = M.runs.find((r) => r.status === 'done') || M.runs[0];
   if (last && (!M.q || M.q.rid !== `run:${last.id}`)) { M.q = { rid: `run:${last.id}`, status: last.status, sha: last.quick.pack_sha, created: last.created }; if (last.status === 'done') await loadSeries(); else pollQuick(last.id); }
+  else if (!last && !M.ro && (!M.q || M.q.example)) {        // 빠른 비교 전: 저장된 대표 결과(있으면)를 먼저 보여 준다
+    const st = (M.studies || []).find((x) => x.id === M.sid);
+    if (st && st.example) { M.q = { rid: `example:${M.sid}`, status: 'done', example: true }; try { await loadSeries(); } catch (e) { M.q = null; M.S = null; } }
+    else { M.q = null; M.S = null; }
+  }
 }
 async function quickCompare() {
   if (M.busy) return;
@@ -753,7 +840,9 @@ async function quickCompare() {
   M.busy = true; renderChartOnly();
   try {
     if (!M.did || !M.saved) await mSaveDraft();
-    const cohorts = M.chart.qCohorts || null;
+    const qc = qCohort();
+    const cohorts = qc !== 'all' ? [qc] : null;
+    if (qc !== 'all') M.chart.cohort = qc;            // 그래프도 같은 코호트로
     const st = await api('POST', '/api/quick', { study: M.sid, pack: M.pack, draft: M.did, runs: M.chart.qRuns || 60, seeds: [Number(M.chart.qSeed || 1)], cohorts, allow_unsupplied: M.allow });
     M.q = { ...(M.q || {}), next: st.id, status: 'queued' };
     pollQuick(st.id);
@@ -775,6 +864,12 @@ async function loadSeries() {
   const S = await api('GET', `/api/results/${M.q.rid}/series?mode=${encodeURIComponent(M.chart.modeUser || 'auto')}&cohort=${encodeURIComponent(M.chart.cohort || '')}`);
   S.rid = M.q.rid; M.S = S; M.chart.mode = S.mode; M.chart.cohort = S.cohort;
 }
+function qCohort() {
+  // 빠른 비교 코호트: 고른 값 → (원정 팩) 그래프 코호트 또는 첫 코호트 → 전체
+  if (M.chart.qCohort) return M.chart.qCohort;
+  const st = (M.studies || []).find((x) => x.id === M.sid);
+  return M.g && M.g.classified && st ? (st.cohorts.includes(M.chart.cohort) ? M.chart.cohort : st.cohorts[0]) : 'all';
+}
 function renderChartOnly() { const el = $('#m-chart'); if (el) { el.innerHTML = chartSectionHtml(); bindChart(); saveChart(); } }
 
 function selectedContribution(cur) {
@@ -791,7 +886,7 @@ function chartSectionHtml() {
   const S = M.S, c = M.chart;
   const stale = M.q && M.q.sha && M.sha && M.q.sha !== M.sha && !M.ro;
   const curName = (M.pack.currencies[c.cur] || M.base.currencies[c.cur] || {}).name || c.cur;
-  const runInfo = M.q ? `${M.q.status === 'done' ? '최근 빠른 비교' : RUN_STATUS[M.q.status] || ''} <code>${esc((M.q.rid || '').replace('run:', ''))}</code>${M.q.created ? ` · ${esc(M.q.created)}` : ''}` : '빠른 비교 결과 없음';
+  const runInfo = M.q ? (M.q.example ? '<b id="q-example">저장된 대표 결과</b>(빠른 비교 전) — 아래 「비교 후보」로 E1·E2 후보를 고릅니다' : `${M.q.status === 'done' ? '최근 빠른 비교' : RUN_STATUS[M.q.status] || ''} <code>${esc((M.q.rid || '').replace('run:', ''))}</code>${M.q.created ? ` · ${esc(M.q.created)}` : ''}`) : '빠른 비교 결과 없음';
   const curOpts = Object.entries({ ...M.base.currencies, ...M.pack.currencies }).map(([k, d]) => `<option value="${esc(k)}" ${k === c.cur ? 'selected' : ''}>${esc(d.name)}</option>`).join('');
   const cohortOpts = S ? S.cohorts.map((co) => `<option value="${esc(co)}" ${co === c.cohort ? 'selected' : ''}>${esc(S.cohort_labels[co] || co)}</option>`).join('') : '';
   const [bk, ck, cands] = S ? ckeys(S) : [];
@@ -808,9 +903,11 @@ function chartSectionHtml() {
   <div class="row qbar">
     <button class="primary" id="q-run" ${M.busy || M.ro ? 'disabled' : ''}>${M.busy ? `실행 중… ${esc(M.qStatus || '')}` : '빠른 비교'}</button>
     <label class="f">시드당 인원<input type="number" id="q-runs" min="10" max="2000" value="${c.qRuns || 60}"></label><label class="f">시드<input type="number" id="q-seed" min="0" value="${c.qSeed || 1}"></label>
-    <span class="small muted">기준안과 후보안을 같은 시드·코호트(전체)·관측 범위로 실행. ${M.exp ? esc(M.exp.note) : ''}</span>
+    <label class="f">실행 코호트<select id="q-cohorts">${(() => { const st = (M.studies || []).find((x) => x.id === M.sid) || { cohorts: [], cohort_labels: {} }; const cur = qCohort();
+      return `<option value="all" ${cur === 'all' ? 'selected' : ''}>전체 코호트</option>` + st.cohorts.map((co) => `<option value="${esc(co)}" ${co === cur ? 'selected' : ''}>${esc(st.cohort_labels[co] || co)}</option>`).join(''); })()}</select></label>
+    <span class="small muted">기준안과 후보안을 같은 시드·코호트·관측 범위로 실행. ${M.exp ? esc(M.exp.note) : ''}</span>
     <span class="small">${runInfo}</span>
-    ${M.q && M.q.status === 'done' && !M.ro ? `<a class="small" href="#/map/run/${esc(M.q.rid)}/cand" id="q-snap">이 실행 당시 설정 열기</a>` : ''}
+    ${M.q && M.q.status === 'done' && !M.ro && !M.q.example ? `<a class="small" href="#/map/run/${esc(M.q.rid)}/cand" id="q-snap">이 실행 당시 설정 열기</a>` : ''}
     ${!M.ro && M.did ? '<button id="q-formal" class="link">정식 실험으로 넘기기 →</button>' : ''}
   </div>
   ${M.qErr ? `<div class="errbox small">${esc(M.qErr)}</div>` : ''}
@@ -818,7 +915,7 @@ function chartSectionHtml() {
   if (!S) return head + '<div class="card muted" id="c-empty">아직 빠른 비교 결과가 없습니다. 「빠른 비교」를 누르면 기준안(파랑)과 후보안(주황)의 잔고·생산·소비 그래프가 여기에 그려집니다.</div>';
   if (S.needs_rerun) return head + '<div class="card" id="c-rerun"><b>재실행 필요</b>: 이 결과는 시계열을 저장하기 전 엔진으로 만들어졌습니다. 「빠른 비교」로 다시 실행하세요.</div>';
   return head + (stale ? '<div class="stale" id="c-stale">수정 전 결과: 아래 후보 곡선은 지금 편집 이전의 팩으로 실행한 값입니다. 「빠른 비교」를 다시 누르면 갱신됩니다.</div>' : '') +
-    chartsHtml(S, stale) + goalTableHtml(S);
+    chartsHtml(S, stale) + goalTableHtml(S) + expeditionHtml(S);
 }
 
 function axisData(tsr, cur, cyc) {
@@ -921,9 +1018,23 @@ function chartsHtml(S, stale) {
     '<div class="small muted" id="c-contrib">생산 활동이나 성장 투자를 고르면 그 노드의 기여분이 막대에 진하게 표시됩니다.</div>';
   const legend = `<div class="legend small"><span><i style="background:${BASE_C}"></i>기준안</span><span><i style="background:${CAND_C}"></i>${stale ? '후보안(수정 전 결과, 점선)' : '후보안'}</span><span>선: 잔고 중앙값 · 띠: P10~P90 · 세로 점선: 목표 기한 · 회색 영역: 관측 종료 · 작은 점: 관측 중이지만 거래 없음(0)</span>
     <span>관측 인원: 기준안 ${B.n ?? '-'} · 후보안 ${C.n ?? '-'}${cyc ? `(그 회차 진입자)` : '(시작자)'} · 표본 ${S.runs_per_seed}명 × 시드 ${S.seeds.join(',')}</span></div>`;
+  // 누적 생산·누적 소비(관측 중인 1인 평균의 누계): 같은 가로축
+  const H3 = 170;
+  const cum = (arr) => { const o = []; let t = 0; for (let k = 0; k < arr.length; k++) { t += arr[k] || 0; o.push(t); } return o; };
+  const cs = series.filter(([, X]) => X.d).map(([key, X, col, lab]) => ({ key, col, lab, ci: cum(X.d.in), co: cum(X.d.out) }));
+  let cmax = 1;
+  for (const x of cs) for (let k = k0; k < Math.min(k1, x.ci.length); k++) cmax = Math.max(cmax, x.ci[k], x.co[k]);
+  const y3 = (v) => T + (1 - v / cmax) * (H3 - T - Bm);
+  const pl = (arr, col, dash, cls) => { const pts = []; for (let k = k0; k < Math.min(k1, arr.length); k++) pts.push(`${xs(Math.min(hi, (k + 1) * step))},${y3(arr[k])}`); return pts.length ? `<polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="2" ${dash ? 'stroke-dasharray="5 4"' : ''} class="${cls}"/>` : ''; };
+  const yt3 = []; const ys3 = niceStep(cmax, 4); for (let v = 0; v <= cmax + 1e-9; v += ys3) yt3.push(v);
+  const g3 = xt.map((m) => `<line x1="${xs(m)}" x2="${xs(m)}" y1="${T}" y2="${H3 - Bm}" class="grid"/><text x="${xs(m)}" y="${H3 - 8}" class="tick" text-anchor="middle">${m}</text>`).join('') +
+    yt3.map((v) => `<line x1="${L}" x2="${W - R}" y1="${y3(v)}" y2="${y3(v)}" class="grid"/><text x="${L - 6}" y="${y3(v) + 4}" class="tick" text-anchor="end">${num(v, 0)}</text>`).join('');
+  const cends = cs.flatMap((x) => { const k = Math.min(k1, x.ci.length) - 1; if (k < k0) return []; const xx = xs(Math.min(hi, (k + 1) * step)); return [{ y: y3(x.ci[k]), x: xx, lab: `${x.lab} 생산 ${num(x.ci[k], 1)}` }, { y: y3(x.co[k]), x: xx, lab: `${x.lab} 소비 ${num(x.co[k], 1)}` }]; }).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < cends.length; i++) if (cends[i].y - cends[i - 1].y < 13) cends[i].y = cends[i - 1].y + 13;
+  const chart3 = `<svg id="c-cum" viewBox="0 0 ${W} ${H3}" width="100%" role="img" aria-label="누적 생산·누적 소비">${g3}${cs.map((x) => pl(x.ci, x.col, false, `cum-in-${x.key}`) + pl(x.co, x.col, true, `cum-out-${x.key}`)).join('')}${cends.map((e) => `<text x="${Math.min(W - R - 4, e.x - 4)}" y="${e.y - 4}" class="dlabel" text-anchor="end">${esc(e.lab)}</text>`).join('')}</svg>`;
   M.chartGeom = { lo, hi, step, L, R, W, xs, B, C, k0, k1 };
   return `${legend}${notes.length ? `<div class="small na" id="c-na">${notes.map(esc).join(' · ')}</div>` : ''}
-    <div class="chartbox"><div class="ctitle small">잔고(구간 끝 시점)</div>${chart1}<div class="ctitle small">구간별 생산량(위)·소비량(아래), ${step}분 구간 · 관측 중인 1인 평균</div>${chart2}<div id="c-tip" class="tip" hidden></div></div>${cline}`;
+    <div class="chartbox"><div class="ctitle small">잔고(구간 끝 시점)</div>${chart1}<div class="ctitle small">누적 생산(실선)·누적 소비(점선) — 관측 중인 1인 평균의 누계</div>${chart3}<div class="ctitle small">구간별 생산량(위)·소비량(아래), ${step}분 구간 · 관측 중인 1인 평균</div>${chart2}<div id="c-tip" class="tip" hidden></div></div>${cline}`;
 }
 function niceStep(range, n = 8) { const raw = Math.max(1e-9, range / n); const p = Math.pow(10, Math.floor(Math.log10(raw))); const m = raw / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
 
@@ -957,6 +1068,8 @@ function bindChart() {
   on('#c-hi', (e) => { c.hi = e.target.value === '' ? null : Number(e.target.value); renderChartOnly(); });
   on('#q-runs', (e) => { c.qRuns = Math.max(10, Math.min(2000, Number(e.target.value) || 60)); });
   on('#q-seed', (e) => { c.qSeed = Math.max(0, Number(e.target.value) || 0); });
+  on('#q-cohorts', (e) => { c.qCohort = e.target.value; });
+  $$('#x-diag [data-xscope]').forEach((b) => b.onclick = () => { c.xscope = b.dataset.xscope; renderChartOnly(); });
   const q = $('#q-run'); if (q) q.onclick = quickCompare;
   const f = $('#q-formal'); if (f) f.onclick = async () => {
     if (!M.saved) await mSaveDraft();
@@ -980,6 +1093,62 @@ function bindChart() {
     });
     r.addEventListener('mouseleave', () => { const t = $('#c-tip'); if (t) t.hidden = true; });
   });
+}
+
+// ------------------------------------------------------------------ 원정 진단: 목표 미달 원인 · 산지 재방문 · X3 장착 대 T1 제작
+const CAUSE_COLS = [['prereq_locked', '선행 미해금'], ['wallet_only', '재화만 부족'], ['material_only', '재료만 부족'], ['both_short', '둘 다 부족'], ['bought_not_equipped', '구매 후 미장착']];
+const CAUSE_OTHER = { cycle_not_entered: '회차 미진입', censored: '관측 종료(기한 전)', withheld: '구매 가능했으나 미구매', target_unmet: '성장 완료·목표 조건 미충족' };
+function goalNeedsEquip(S, g) {
+  const t = (S.goal_defs[g] || {}).target || {};
+  const flat = (cs) => (cs || []).flatMap((c) => (c.type === 'any' ? flat(c.of) : [c]));
+  return t.type === 'conditions' && flat(t.all).some((c) => ['equipped_action', 'mod_equipped'].includes(c.type));
+}
+function expeditionHtml(S) {
+  if (!S.expedition) return '';
+  const [bk, ck] = ckeys(S);
+  const keys = bk === ck ? [bk] : [bk, ck];
+  const lab = (k) => (k === bk && S.labels[k] && S.labels[k] !== '기준안' ? `기준안(${S.labels[k]})` : k === bk ? '기준안' : S.labels[k] || k);
+  const cn = (k, cur) => (S.currencies[k] || {})[cur] || cur;
+  // 1) 목표 미달 원인(배정 시작자 기준)
+  const goals = Object.keys(S.goal_defs).filter((g) => keys.some((k) => S.goals[k]?.[g]?.cause))
+    .sort((a, b) => (S.goals[bk]?.[a]?.group ? 0 : 1) - (S.goals[bk]?.[b]?.group ? 0 : 1) || a.localeCompare(b));
+  const rows = goals.flatMap((g) => keys.map((k, i) => {
+    const d = S.goals[k]?.[g];
+    if (!d) return `<tr><td>${i ? '' : `<b>${esc(g)}</b> ${esc(S.goal_defs[g].name)}`}</td><td>${esc(lab(k))}</td><td colspan="${CAUSE_COLS.length + 5}" class="na">해당 없음(이 안에 없는 목표)</td></tr>`;
+    const n = d.population || 0, c = { ...(d.cause || {}) };
+    if (c.bought_not_equipped && !goalNeedsEquip(S, g)) { c.target_unmet = (c.target_unmet || 0) + c.bought_not_equipped; delete c.bought_not_equipped; }   // 장착 조건 없는 목표(예전 결과)
+    const other = Object.entries(c).filter(([x]) => x in CAUSE_OTHER && c[x]).map(([x, v]) => `${CAUSE_OTHER[x]} ${pct(v / Math.max(1, n), 0)}`).join(', ');
+    const short = Object.entries(d.cause_short || {}).sort((a, b) => (b[1].n || 0) - (a[1].n || 0)).slice(0, 3).map(([cur, v]) => `${cn(k, cur)} ${v.n}명(부족 P50 ${num(v.p50, 0)})`).join(', ');
+    const tgt = d.design_target ? `${pct(d.design_target.min, 0)} <span class="muted">(${d.design_target.basis === 'entrants' ? '진입자' : '시작자'})</span>` : '-';
+    return `<tr data-xgoal="${esc(g)}" data-xkey="${esc(k)}"><td>${i ? '' : `<button class="link" data-pick="goal:${esc(g)}">${esc(g)}</button> ${esc(S.goal_defs[g].name)}${d.group ? ` <span class="badge v-none">${esc(d.group)} 배정</span>` : ''}`}</td><td>${esc(lab(k))}</td>
+      <td class="num">${pct(d.achievement_rate)} <span class="muted">(${d.achieved}/${n}${d.started ? `, 시작 ${d.started}` : ''})</span></td>
+      <td class="num">${d.entrants != null ? `${pct(d.achievement_rate_entrants)} <span class="muted">(${d.achieved}/${d.entrants})</span>` : '-'}</td><td class="num small">${tgt}</td>
+      ${CAUSE_COLS.map(([x]) => `<td class="num" data-cause="${x}">${c[x] ? `${pct(c[x] / Math.max(1, n), 0)} <span class="muted">${c[x]}</span>` : '<span class="muted">0</span>'}</td>`).join('')}
+      <td class="small">${esc(other || '-')}</td><td class="small">${esc(short || '-')}</td></tr>`;
+  })).join('');
+  const t1 = `${tw(`<table id="x-causes"><thead><tr><th>목표</th><th>안</th><th class="num">달성(배정 시작자)</th><th class="num">달성(그 회차 진입자)</th><th class="num">기획 목표(측정 아님)</th>${CAUSE_COLS.map(([, l]) => `<th class="num">${l}</th>`).join('')}<th>기타 미달</th><th>부족 자원(미달자)</th></tr></thead><tbody>${rows}</tbody></table>`)}
+    <p class="small muted">원인은 기한 시점의 첫 미완료 필수 성장 기준: 선행 미해금 = 선행 조건 미충족 · 재화만 = 공용 지갑만 부족 · 재료만 = 지역 재료만 부족 · 둘 다 = 지갑과 재료 모두 부족 · 구매 후 미장착 = 샀지만 목표 장착 상태가 아님. 비율의 분모는 배정 시작자. 기획 목표는 설계서의 계획값이며 측정 결과가 아닙니다.</p>`;
+  // 2) X3 장착 시점 대 기존 T1 제작 시점(같은 배정 그룹, 누적 플레이 분)
+  const tm = (x) => (x && x.n ? `${num(x.p50, 0)}분 <span class="muted">(P90 ${num(x.p90, 0)} · ${pct(x.rate_ever ?? (x.n ? 1 : 0), 0)})</span>` : '<span class="na">없음</span>');
+  const xrows = keys.flatMap((k) => Object.entries(S.expedition[k]?.groups || {}).flatMap(([gid, G]) => Object.entries(G.goal_times || {}).map(([g, x]) => {
+    const t = G.t1_craft; const d = x && x.n && t && t.n ? x.p50 - t.p50 : null;
+    return `<tr data-xt="${esc(k)}|${esc(g)}"><td>${esc(lab(k))}</td><td>${esc(G.name || gid)} <span class="muted">${G.n}명</span></td><td>${esc(g)}</td><td class="num">${tm(x)}</td><td class="num">${tm(t)}</td><td class="num ${d != null && d > 0 ? 'neg' : ''}">${d == null ? '-' : `${d > 0 ? '+' : ''}${num(d, 0)}분 ${d < 0 ? '(X 먼저)' : d > 0 ? '(T1 먼저)' : ''}`}</td></tr>`;
+  }))).join('');
+  const t2 = `<h4>개조 장착 시점 대 기존 T1 무기 제작 시점(배정 그룹별, 누적 플레이 분 P50)</h4>${tw(`<table id="x-times"><thead><tr><th>안</th><th>배정 그룹</th><th>목표</th><th class="num">목표 달성(장착) 시점</th><th class="num">T1 무기 제작 시점</th><th class="num">차이(목표 − T1)</th></tr></thead><tbody>${xrows}</tbody></table>`)}`;
+  // 3) 산지 재방문·실제 플레이 분
+  const scope = M.chart.xscope || '1';
+  const sel = M.sel && M.nodes[M.sel.id];
+  const hiR = sel && sel.ckind === 'material' ? sel.origin : null;
+  const regs = (M.g.regions || []);
+  const rrows = keys.flatMap((k) => Object.entries(S.expedition[k]?.groups || {}).map(([gid, G]) => `<tr><td>${esc(lab(k))}</td><td>${esc(G.name || gid)}</td>${regs.map((r) => {
+    const x = (G.regions?.[r.id] || {})[scope];
+    return `<td class="num ${r.id === hiR ? 'hl' : ''}" data-region="${esc(r.id)}">${x ? `${num(x.revisits_mean, 1)}회 <span class="muted">/ 진입 ${num(x.visits_mean, 1)}</span><br>${num(x.minutes_mean, 0)}분` : '-'}</td>`;
+  }).join('')}</tr>`)).join('');
+  const t3 = `<h4>지역(산지) 재방문 횟수 · 그 지역에서 실제로 쓴 플레이 분(1인 평균)${hiR ? ` — 선택한 재료의 산지 <b>${esc(regs.find((r) => r.id === hiR)?.name || hiR)}</b> 강조` : ''}</h4>
+    <div class="row small"><button class="${scope === '1' ? 'primary' : ''}" data-xscope="1">1회차</button><button class="${scope === 'all' ? 'primary' : ''}" data-xscope="all">관측 전체</button></div>
+    ${tw(`<table id="x-regions"><thead><tr><th>안</th><th>배정 그룹</th>${regs.map((r) => `<th class="num">${esc(r.name)}</th>`).join('')}</tr></thead><tbody>${rrows}</tbody></table>`)}
+    <p class="small muted">재방문 = 다른 지역 활동 뒤 그 지역 활동으로 다시 들어온 횟수(첫 진입 제외). 플레이 분은 실패 시도를 포함한 실제 소요 분입니다.</p>`;
+  return `<section class="card" id="x-diag"><h3>원정 진단: 목표 미달 원인 · 산지 재방문 · 장착 시점 (${esc(S.cohort_labels[S.cohort] || S.cohort)} · ${MODE_LABEL[S.mode]})</h3>${t1}${t2}${t3}</section>`;
 }
 
 // ------------------------------------------------------------------ 지급 정책 비교 시작(재화 노드)

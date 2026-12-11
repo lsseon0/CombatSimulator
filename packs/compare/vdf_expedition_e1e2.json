@@ -1,0 +1,162 @@
+{
+ "id": "vdf_expedition_e1e2",
+ "label": "침수 등대 원정 1차: E1 식은 재 첫 합금 추가 0·1·2 / E2 엄호검 A 수련점 2·3·4",
+ "note": "가상 데이터(원작 사양·수치 아님). 기준 = packs/expedition/data(설계 기준값: 식은 재 첫 성공 추가 합금편 1, 되받는 테두리 수련점 3). E1·E2는 한 번에 한 요인만 바꾼다. 사전 배정 그룹(엄호검 솔로 반격 X1 / 중격병 깨기 X3)이 표본 번호로 번갈아 배정되므로 X1·X3는 배정된 표본만 집계한다. 미도입 참조 = 기준 캠페인 팩 + 같은 그룹 배정 오버레이(신규 전장·개조 없음, 공통 목표만 비교). 판정은 경로 선택 허용(linked).",
+ "experiment_type": "linked_unlock",
+ "base": {
+  "pack": "packs/vdf_expedition.json",
+  "overlays": [],
+  "sets": []
+ },
+ "baseline": "base",
+ "reference": {
+  "label": "미도입(기준 캠페인 + 그룹 배정)",
+  "pack": "packs/vdf_campaign.json",
+  "overlays": [
+   "packs/overlays/campaign_exp_groups.json"
+  ]
+ },
+ "focus_currencies": [
+  "alloy_chip",
+  "grip_leather",
+  "training_point",
+  "hanner",
+  "ore",
+  "emblem"
+ ],
+ "focus_contents": [
+  "x26_r1_jetty",
+  "x26_r1_bell",
+  "x26_r2_guard",
+  "x26_r2_sieve",
+  "x26_r2_hammer",
+  "f_ore"
+ ],
+ "settings": {
+  "plan": "A",
+  "priority": "balanced",
+  "timing": "immediate",
+  "claims": true
+ },
+ "cohorts": [
+  "novice_25",
+  "expert_25",
+  "novice_50",
+  "expert_50"
+ ],
+ "runs": 1000,
+ "seeds": [
+  20261209,
+  20261210,
+  20261211
+ ],
+ "modes": [
+  "linked"
+ ],
+ "expedition": {
+  "material": "alloy_chip",
+  "edit": {
+   "rule": "R/x26_r2_sieve/first",
+   "currency": "alloy_chip"
+  },
+  "goal": "X3",
+  "compare_investment": "t1_craft"
+ },
+ "acceptance": {
+  "id": "expedition_x1x3",
+  "version": "1",
+  "note": "기획 목표(설계서 26의 목표 진입자 비율). 측정값과 분리해 판정한다.",
+  "modes": [
+   "linked"
+  ],
+  "rules": [
+   {
+    "id": "X1_entrants",
+    "label": "X1 진입자 180분 내 달성률 ≥ 65%(엄호검 솔로 반격 배정)",
+    "metric": "achievement_rate_entrants",
+    "goal": "X1",
+    "cohorts": "all",
+    "min": 0.65,
+    "why": "설계 목표 진입자 비율"
+   },
+   {
+    "id": "X3_entrants",
+    "label": "X3 진입자 240분 내 달성률 ≥ 60%(중격병 깨기 배정)",
+    "metric": "achievement_rate_entrants",
+    "goal": "X3",
+    "cohorts": "all",
+    "min": 0.6,
+    "why": "설계 목표 진입자 비율"
+   },
+   {
+    "id": "common_drop",
+    "label": "기존 공통 목표 달성률 하락 ≤ 5%p(미도입 대비, 전체 시작자)",
+    "metric": "achievement_delta_vs_reference",
+    "goals": [
+     "G0",
+     "C1A",
+     "C1B",
+     "C2",
+     "C3"
+    ],
+    "cohorts": "all",
+    "min": -0.05,
+    "why": "신규 성장이 기존 성장을 밀어내지 않아야 한다"
+   }
+  ]
+ },
+ "candidates": {
+  "base": {
+   "label": "기준(첫 추가 합금 1 · 수련점 3)",
+   "patch": {}
+  },
+  "e1_0": {
+   "label": "E1 식은 재 첫 추가 합금 0",
+   "patch": {
+    "reward_rules": {
+     "R/x26_r2_sieve/first": {
+      "grant": {
+       "alloy_chip": 0
+      }
+     }
+    }
+   }
+  },
+  "e1_2": {
+   "label": "E1 식은 재 첫 추가 합금 2",
+   "patch": {
+    "reward_rules": {
+     "R/x26_r2_sieve/first": {
+      "grant": {
+       "alloy_chip": 2
+      }
+     }
+    }
+   }
+  },
+  "e2_2": {
+   "label": "E2 되받는 테두리 수련점 2",
+   "patch": {
+    "investments": {
+     "guard_sword.mod.a": {
+      "cost": {
+       "training_point": 2
+      }
+     }
+    }
+   }
+  },
+  "e2_4": {
+   "label": "E2 되받는 테두리 수련점 4",
+   "patch": {
+    "investments": {
+     "guard_sword.mod.a": {
+      "cost": {
+       "training_point": 4
+      }
+     }
+    }
+   }
+  }
+ }
+}

@@ -61,6 +61,14 @@ class _ActorView:
         return self.sim.mod_equipped_of(self.a, iid)
 
 
+def _flat_conds(conds):
+    for c in conds or []:
+        if c.get("type") == "any":
+            yield from _flat_conds(c.get("of"))
+        else:
+            yield c
+
+
 def run_index_of(sim):
     return sim.run_index
 
@@ -536,11 +544,10 @@ class CampaignSim(GrowthSim):
             return iid in self.acc_done
         return iid in self.char[inv.get("actor") or self.active]["done"]
 
-    def investable(self, iid):
-        if not super().investable(iid):
-            return False
-        # 목표는 A/B 중 하나: 같은 묶음의 다른 선택 개조를 이미 배웠으면 나머지는 사지 않는다.
-        return not self._sibling_done(iid)
+    def _skip_purchase(self, iid):
+        # 정책: 목표는 A/B 중 하나. 같은 묶음의 다른 선택 개조를 이미 배웠으면 나머지는 사지 않는다
+        # (직접 구매는 둘 다 가능하고 장착만 하나).
+        return self._sibling_done(iid)
 
     def _equip_mod(self, a, iid):
         md = self.invs[iid]["mod"]
@@ -1229,7 +1236,11 @@ class CampaignSim(GrowthSim):
                 pref = sorted(alts, key=lambda x: self.priority.index(x) if x in self.priority else 10 ** 6)
                 todo.append(pref[0])
         if not todo:
-            res["cause"] = "bought_not_equipped"
+            # 필수 성장을 모두 샀는데 목표 미달: 장착 조건이 있으면 「구매 후 미장착」, 아니면 목표 조건(이정표·능력치) 미충족
+            t = g.get("target") or {}
+            eq = t.get("type") == "conditions" and any(c.get("type") in ("equipped_action", "mod_equipped")
+                                                        for c in _flat_conds(t.get("all")))
+            res["cause"] = "bought_not_equipped" if eq else "target_unmet"
             return
         m = todo[0]
         res["cause_investment"] = m

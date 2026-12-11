@@ -52,6 +52,18 @@ def _flat(conds):
             yield c
 
 
+def _opens_region(inv, pack):
+    """성장이 열리는 지역: 선행 이정표 중 가장 늦은 것의 지역(이정표가 없으면 없음)."""
+    ms = {m["id"]: (i, m.get("region")) for i, m in enumerate(pack.get("milestones") or [])}
+    best = None
+    for c in _flat(inv.get("requires")):
+        if c.get("type") == "milestone" and c.get("milestone") in ms:
+            i, r = ms[c["milestone"]]
+            if best is None or i > best[0]:
+                best = (i, r)
+    return best[1] if best else None
+
+
 def build(pack, base=None):
     """노드·연결 목록. base(기준 팩)를 주면 노드·연결마다 기준 대비 상태(new/changed)를 붙인다."""
     regions = pack.get("regions") or {}
@@ -105,18 +117,24 @@ def build(pack, base=None):
                          ref={"rule": rid, "path": f"reward_rules.{rid}.items"})
     # 수령
     for k, c in claims.items():
+        site = c.get("site") or {}
         nodes.append({"id": f"claim:{k}", "type": "claim", "key": k, "label": c.get("name", k),
                       "group": "level" if k.startswith("C/level") else "supply",
-                      "limit": c.get("limit"), "conds": conds_text(c.get("requires"))})
+                      "limit": c.get("limit"), "conds": conds_text(c.get("requires")),
+                      **({"site_region": site.get("region"), "site_name": (regions.get(site.get("region")) or {}).get("name"),
+                          "earn_on": site.get("earn_on", [])} if site else {})})
         for cur, n in (c.get("grant") or {}).items():
             if cur in curs:
                 add_edge("grant", f"claim:{k}", f"currency:{cur}", f"수령 {n}", amount=n,
                          ref={"claim": k, "path": f"claims.{k}.grant.{cur}"})
     # 재화
     caps = (pack.get("campaign") or {}).get("inventory_caps") or {}
+    classified = any("kind" in c for c in curs.values())
     for i, (cur, c) in enumerate(curs.items()):
         nodes.append({"id": f"currency:{cur}", "type": "currency", "key": cur, "label": c["name"], "role": c.get("role"),
-                      "order": i, "cap": caps.get(cur), "conds": []})
+                      "order": i, "cap": caps.get(cur), "conds": [],
+                      **({"ckind": c.get("kind"), "origin": c.get("origin"),
+                          "origin_name": (regions.get(c.get("origin")) or {}).get("name")} if classified else {})})
     for it, d in items.items():
         nodes.append({"id": f"item:{it}", "type": "item", "key": it, "label": d.get("name", it), "conds": []})
     opts = ((pack.get("policies") or {}).get("defaults") or {}).get("options") or {}
@@ -129,7 +147,12 @@ def build(pack, base=None):
     prio = (pack.get("policies") or {}).get("investment_priority") or {}
     for i, (iid, v) in enumerate(invs.items()):
         axis, sub, sub_label = _axis(iid, v, pack)
+        opens = _opens_region(v, pack)
+        md = v.get("mod") or {}
         nodes.append({"id": f"investment:{iid}", "type": "investment", "key": iid, "label": v["name"], "axis": axis,
+                      **({"opens_region": opens, "opens_name": (regions.get(opens) or {}).get("name")} if opens else {}),
+                      **({"mod": {"kind": md.get("kind"), "group": md.get("group"), "action": md.get("action")}} if md else {}),
+                      **({"slot": v["slot"]} if v.get("slot") else {}),
                       "axis_label": AXES[axis], "sub": sub, "sub_label": sub_label, "order": i, "actor": v.get("actor"),
                       "scope": v.get("scope"), "party": bool(v.get("party")),
                       "priority": {k: (lst.index(iid) + 1 if iid in lst else None) for k, lst in prio.items()},
@@ -139,6 +162,16 @@ def build(pack, base=None):
             if cur in curs:
                 add_edge("cost", f"currency:{cur}", f"investment:{iid}", f"비용 {n}", amount=n,
                          ref={"path": f"investments.{iid}.cost.{cur}"})
+        for j, cg in enumerate(v.get("grants_on") or []):
+            how = "회차 첫 성공(보유 중)" if cg.get("limit") == "cycle_first_while_owned" else "회차 1회"
+            for cid in cg.get("contents") or []:
+                if cid not in contents:
+                    continue
+                for cur, n in (cg.get("grant") or {}).items():
+                    if cur in curs:
+                        add_edge("grant", f"activity:{cid}", f"currency:{cur}", f"{v['name']} 보유: {how} +{n}", amount=n,
+                                 ref={"investment": iid, "path": f"investments.{iid}.grants_on[{j}].grant.{cur}",
+                                      "conditional": True})
         for x in _flat(v.get("requires")):
             t = x.get("type")
             if t == "invested" and x.get("investment") in invs:
@@ -202,7 +235,7 @@ def build(pack, base=None):
         removed = [{**e, "status": "removed"} for eid, e in be.items() if eid not in ids]
     else:
         removed = []
-    return {"nodes": nodes, "edges": edges, "removed_edges": removed, "axes": AXES,
+    return {"nodes": nodes, "edges": edges, "removed_edges": removed, "axes": AXES, "classified": classified,
             "regions": [{"id": r, "name": (regions.get(r) or {}).get("name", r)} for r in REGION_ORDER if r in regions]
             + [{"id": r, "name": d.get("name", r)} for r, d in regions.items() if r not in REGION_ORDER]}
 

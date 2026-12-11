@@ -205,3 +205,13 @@ ul.headline li { padding: 6px 8px; border: 1px solid var(--line); border-radius:
 .vc { font-size: 12px; white-space: nowrap; } .vc.bad { color: var(--bad); } .vc.hold { color: var(--hold); } .vc.ok { color: var(--ink2); }
 textarea { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; min-width: 260px; }
 label.f.grow { flex: 1; }
+/* 원정 팩: 공용 지갑 / 지역 재료 / 진행 지표 */
+#m-svg .node.ck-currency rect { fill: #eef5ff; stroke: #257de0; }
+#m-svg .node.ck-material rect { fill: #fdf3e7; stroke: #b86b12; }
+#m-svg .node.ck-progress rect { fill: #f3f3f3; stroke: #9a9a9a; stroke-dasharray: 4 3; }
+#m-svg .band.cb-currency { fill: #1d5fae; } #m-svg .band.cb-material { fill: #8a4f0c; } #m-svg .band.cb-progress { fill: #777; }
+.rescard { border-left: 4px solid #999; background: var(--soft); padding: 6px 8px; margin: 6px 0; border-radius: 4px; }
+.rescard.ck-currency { border-color: #257de0; } .rescard.ck-material { border-color: #b86b12; } .rescard.ck-progress { border-color: #9a9a9a; }
+.rescard h4 { margin: 6px 0 2px; }
+#x-diag td.hl { background: #fdf3e7; outline: 2px solid #b86b12; }
+#x-diag h4 { margin: 12px 0 4px; }

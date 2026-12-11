@@ -135,12 +135,17 @@ def check_fixed(spec, packs):
         diff = _diff_paths(signature(bp), signature(p))
         if diff:
             incompatible[k] = diff
-    if spec.get("experiment_type", "exogenous_supply") == "exogenous_supply" and incompatible:
-        lines = [f"{k}: {', '.join(v[:6])}" for k, v in incompatible.items()]
+    # 미도입 참조(@reference)는 정의상 다른 버전이다: 활동이 달라도 거절하지 않는다. 동일 활동 재생 값은 참고용(불일치 슬롯으로 표시).
+    cand_incompat = {k: v for k, v in incompatible.items() if k != "@reference"}
+    if spec.get("experiment_type", "exogenous_supply") == "exogenous_supply" and cand_incompat:
+        lines = [f"{k}: {', '.join(v[:6])}" for k, v in cand_incompat.items()]
         raise PackError("외생 공급 실험(exogenous_supply)인데 활동 기록과 호환되지 않는 후보가 있습니다. "
                         "해금·콘텐츠·성공률·시간을 바꾸는 후보는 experiment_type=linked_unlock으로 실행하세요:\n  "
                         + "\n  ".join(lines))
     for k, v in incompatible.items():
+        if k == "@reference" and spec.get("experiment_type", "exogenous_supply") == "exogenous_supply":
+            warnings.append(f"미도입 참조는 활동 정의가 기준과 달라 동일 활동 재생 값은 참고용입니다(연결 모드로 비교, 다른 항목: {', '.join(v[:6])}).")
+            continue
         warnings.append(f"후보 {k}는 해금·콘텐츠 정의가 기준과 달라 고정 활동 결과는 참고용입니다(다른 항목: {', '.join(v[:6])}).")
     return warnings, incompatible
 
@@ -164,11 +169,12 @@ def _linked_chunk(args):
 
 
 def _fixed_chunk(args):
-    key, pack, cohort, settings, logs, carry, horizon = args
+    key, pack, cohort, settings, logs, carry, horizon, *ident = args
+    seed, lo = ident if ident else (None, 0)
     out = []
     acc = ts.new_acc(horizon)
-    for log, finished in logs:
-        sim = replay_growth(pack, log, settings, cohort, carryover=carry, finished=finished)
+    for i, (log, finished) in enumerate(logs):
+        sim = replay_growth(pack, log, settings, cohort, carryover=carry, finished=finished, seed=seed, run_index=lo + i)
         ts.add_run(acc, sim)
         out.append(sim.summary())
     if out:
@@ -272,7 +278,7 @@ def run_compare(spec, runs=None, seeds=None, cohorts=None, workers=1, modes=None
                 for sd in seeds:
                     logs = base_logs[(co, sd)]
                     for lo in range(0, len(logs), step):
-                        tasks.append((k, packs[k][1], co, settings[k], logs[lo:lo + step], carry, horizon))
+                        tasks.append((k, packs[k][1], co, settings[k], logs[lo:lo + step], carry, horizon, sd, lo))
                         owners.append((k, co, sd))
                 raw = run_cells(_fixed_chunk, tasks, owners)
                 rows_by_mode["fixed_activity"][(k, co)] = cell_agg(k, co, {sd: raw[(k, co, sd)] for sd in seeds})
