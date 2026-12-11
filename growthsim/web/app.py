@@ -17,6 +17,7 @@ import os
 import queue
 import re
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -366,8 +367,11 @@ class App:
         self._scrub = [(str(self.store.root.resolve()) + os.sep, "webdata/"), (str(ROOT.resolve()) + os.sep, "")]
 
     def health(self):
-        """원클릭 실행기가 「이 폴더의 시뮬레이터가 이미 떠 있는지」 확인하는 데 쓴다(경로는 해시로만)."""
-        return {"app": "growthsim", "version": __version__, "instance": instance_id(self.store.root), "pid": os.getpid()}
+        """원클릭 실행기가 「이 폴더의 시뮬레이터가 이미 떠 있는지」·「같은 코드로 떠 있는지」 확인하는 데 쓴다(경로는 해시로만).
+        code는 서버가 시작할 때 읽은 파이썬 코드의 해시다. pull 뒤에 예전 서버가 남아 있으면 디스크의 코드와 달라진다."""
+        q = self.queue_info()
+        return {"app": "growthsim", "version": __version__, "instance": instance_id(self.store.root), "pid": os.getpid(),
+                "code": SERVER_CODE, "busy": bool(q["running"] or q["queued"])}
 
     def scrub(self, body: bytes) -> bytes:
         for a, b in self._scrub:
@@ -1472,6 +1476,19 @@ def make_handler(app: App):
     return H
 
 
+def server_code_id():
+    """growthsim 패키지(웹 서버 포함) 파이썬 코드의 해시. 같은 폴더에서 코드가 바뀌었는지(pull 뒤 예전 서버) 가린다."""
+    h = hashlib.sha256()
+    pkg = Path(__file__).resolve().parent.parent
+    for f in sorted([*pkg.glob("*.py"), *pkg.glob("web/*.py")]):
+        h.update(f.relative_to(pkg).as_posix().encode())
+        h.update(f.read_bytes())
+    return h.hexdigest()[:16]
+
+
+SERVER_CODE = server_code_id()                              # 이 프로세스가 시작할 때 읽은 코드
+
+
 def instance_id(data_dir):
     """설치 폴더 + 데이터 폴더 식별값. 같은 폴더에서 다시 실행했는지, 다른 사본이 포트를 쓰는지 가린다."""
     key = f"{ROOT.resolve()}|{Path(data_dir).resolve()}".lower() if os.name == "nt" else \
@@ -1528,10 +1545,50 @@ def _port_error(kind, port, info=None):
     return 2
 
 
+def _stale_busy(host, port, info):
+    """예전 서버에 진행 중·대기 실행이 있는지. 예전 버전은 busy 필드가 없어 실행 목록으로 확인한다."""
+    if "busy" in info:
+        return bool(info["busy"])
+    h = "127.0.0.1" if host in ("0.0.0.0", "") else host
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(f"http://{h}:{port}/api/runs?with=queue", timeout=3) as r:
+            q = json.loads(r.read().decode("utf-8")).get("queue") or {}
+        return bool(q.get("running") or q.get("queued"))
+    except Exception:
+        return False
+
+
+def _replace_stale(host, port, inst, info):
+    """같은 폴더의 서버가 예전 코드(pull 전)로 떠 있으면: 진행 중 실행이 없을 때만 그 프로세스를 끄고 새로 띄운다.
+    예전 서버는 새 화면(정적 파일은 디스크에서 바로 읽음)이 부르는 API를 몰라 「없는 주소」를 낸다."""
+    pid = info.get("pid")
+    print(f"이 폴더의 시뮬레이터(프로세스 {pid})가 업데이트 전 코드로 실행 중입니다.", flush=True)
+    if _stale_busy(host, port, info):
+        print("[오류] 그 서버에서 실행이 진행 중이거나 대기 중이라 자동으로 끄지 않습니다.\n"
+              "       실행이 끝난 뒤 그 서버 창을 닫고 Start-CombatSimulator.cmd를 다시 실행하세요.", file=sys.stderr, flush=True)
+        return "stale_busy", info
+    if not isinstance(pid, int) or pid == os.getpid():
+        return "ours", info
+    try:
+        os.kill(pid, signal.SIGTERM)                        # Windows에서는 TerminateProcess
+    except OSError as e:
+        print(f"[오류] 예전 서버를 끄지 못했습니다({e}). 그 서버 창을 닫고 다시 실행하세요.", file=sys.stderr, flush=True)
+        return "stale_busy", info
+    for _ in range(40):
+        time.sleep(0.25)
+        kind, info2 = probe(host, port, inst, timeout=0.5)
+        if kind == "free":
+            print("예전 서버를 끄고 새 코드로 시작합니다.", flush=True)
+            return "free", None
+    print("[오류] 예전 서버가 꺼지지 않습니다. 그 서버 창을 닫고 다시 실행하세요.", file=sys.stderr, flush=True)
+    return "stale_busy", info
+
+
 def serve(host="127.0.0.1", port=8765, data_dir="webdata", workers=1, open_browser=False):
     """서버 실행. open_browser=True면 준비된 뒤 기본 브라우저를 열고, 같은 폴더의 시뮬레이터가 이미 그 포트에서
-    돌고 있으면 새로 띄우지 않고 브라우저만 연다. 반환값: 0 정상 · 2 다른 프로그램이 포트 사용 · 3 다른 사본이 포트 사용
-    · 4 서버 시작 실패."""
+    돌고 있으면 새로 띄우지 않고 브라우저만 연다. 단 그 서버가 예전 코드(pull 전)면 진행 중 실행이 없을 때 끄고 새로 띄운다.
+    반환값: 0 정상 · 2 다른 프로그램이 포트 사용 · 3 다른 사본이 포트 사용 · 4 서버 시작 실패 · 5 예전 서버를 끌 수 없음."""
     inst = instance_id(data_dir)
     url = f"http://{'localhost' if host == '0.0.0.0' else host}:{port}/"
     if open_browser:
@@ -1542,6 +1599,10 @@ def serve(host="127.0.0.1", port=8765, data_dir="webdata", workers=1, open_brows
                 kind, info = probe(host, port, inst)
                 if kind != "busy":
                     break
+        if kind == "ours" and info.get("code") != server_code_id():
+            kind, info = _replace_stale(host, port, inst, info)
+            if kind == "stale_busy":
+                return 5
         if kind == "ours":
             print(f"이 폴더의 시뮬레이터가 이미 실행 중입니다(프로세스 {info.get('pid')}). 새로 띄우지 않고 브라우저만 엽니다.",
                   flush=True)

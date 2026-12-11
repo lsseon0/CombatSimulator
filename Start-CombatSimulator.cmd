@@ -38,6 +38,7 @@ echo.
 if "%RC%"=="2" echo [ERROR] Port %PORT% is used by another program. Close it or run: Start-CombatSimulator.cmd 8766
 if "%RC%"=="3" echo [ERROR] Port %PORT% is used by a CombatSimulator copy in another folder.
 if "%RC%"=="4" echo [ERROR] The server failed to start. See the error message above.
+if "%RC%"=="5" echo [ERROR] An older server of this folder is still running. Close its window, then run this file again.
 echo [ERROR] CombatSimulator stopped with exit code %RC%. See the message above.
 goto :fail
 

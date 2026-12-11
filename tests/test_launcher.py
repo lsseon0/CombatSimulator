@@ -5,6 +5,7 @@ BROWSER 환경 변수로 기록 스크립트를 가리켜 센다(webbrowser 모�
 - 처음 실행: 서버가 준비된 뒤 브라우저가 한 번 열린다. 데이터는 설치 폴더의 webdata(기존 초안이 그대로 보인다).
 - 다시 실행(두 번 누름): 새 서버를 띄우지 않고 브라우저만 다시 연다. 거의 동시에 두 번 눌러도 서버는 하나.
 - 다른 프로그램이 포트를 쓰면 종료 코드 2와 원인, 다른 폴더의 사본이면 3.
+- pull로 코드가 바뀐 뒤 다시 누르면: 예전 서버(진행 중 실행 없음)를 끄고 새 코드로 띄운다(예전 서버는 새 화면의 API를 몰라 「없는 주소」).
 - .cmd: CRLF, 실행 파일 폴더로 이동, py -3 → python 순서, 127.0.0.1 · 8765 · --open.
 """
 import json
@@ -180,6 +181,30 @@ class OneClickLaunch(unittest.TestCase):
         self.assertEqual(len(self.opened()), start)
         p.terminate()
         p.wait(10)
+
+
+    def test_6_stale_server_after_pull_is_replaced(self):
+        inst = install_copy(self.base, "Stale Copy")
+        port = free_port()
+        start = len(self.opened())
+        a = self.launch(port, cwd=inst)
+        self.wait_opened(start + 1)
+        old = health(port)
+        self.assertEqual(old["pid"], a.pid)
+        self.assertFalse(old["busy"])
+        g = inst / "growthsim" / "web" / "graph.py"             # pull로 서버 코드가 바뀐 상황
+        g.write_text(g.read_text(encoding="utf-8") + "\n# updated\n", encoding="utf-8")
+        b = self.launch(port, cwd=inst)
+        self.wait_opened(start + 2)
+        a.wait(15)                                              # 예전 서버는 꺼진다
+        new = health(port)
+        self.assertEqual(new["pid"], b.pid)
+        self.assertNotEqual(new["code"], old["code"])
+        rc, out = self.launch(port, cwd=inst, wait=True)        # 같은 코드면 예전처럼 브라우저만
+        self.assertEqual(rc, 0, out)
+        self.assertIn("이미 실행 중", out)
+        b.terminate()
+        b.wait(10)
 
 
 class CmdFile(unittest.TestCase):
