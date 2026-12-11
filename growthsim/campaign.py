@@ -57,6 +57,13 @@ class _ActorView:
     def learned_count(self, kind):
         return self.sim.learned_count_of(self.a, kind)
 
+    def mod_equipped(self, iid):
+        return self.sim.mod_equipped_of(self.a, iid)
+
+
+def run_index_of(sim):
+    return sim.run_index
+
 
 class CampaignSim(GrowthSim):
     # ------------------------------------------------------------ 초기화
@@ -70,7 +77,15 @@ class CampaignSim(GrowthSim):
         self.camp = p["campaign"]
         self.builds = p["builds"]
         self.otypes = p["opportunity_types"]
-        self.plan_id = st.get("actor_plan") or d["actor_plan"]
+        groups = p["policies"].get("groups") or {}
+        # 사전 배정 그룹(원정 팩): 표본 번호로 그룹을 정한다(설정 group이 있으면 그 그룹만). 목표는 자기 그룹 표본으로만 판정.
+        self.group = None
+        if groups:
+            self.group = st.get("group") or list(groups)[run_index_of(self) % len(groups)]
+            if self.group not in groups:
+                raise PackError(f"정의되지 않은 사전 배정 그룹: {self.group}")
+        gdef = groups.get(self.group) or {}
+        self.plan_id = st.get("actor_plan") or gdef.get("actor_plan") or d["actor_plan"]
         if self.plan_id not in p["policies"]["actor_plans"]:
             raise PackError(f"정의되지 않은 액터 배치 계획: {self.plan_id}")
         self.actor_plan = p["policies"]["actor_plans"][self.plan_id]
@@ -90,7 +105,8 @@ class CampaignSim(GrowthSim):
         self.reset_contents = {c for c, cd in self.contents.items() if cd.get("cycle_reset")}
         self.actor_unlocks = {}
         for a in self.char:
-            self.char[a].update(learned=set(), loadout={"actives": [], "variant": None}, equip_hist=set())
+            self.char[a].update(learned=set(), loadout={"actives": [], "variant": None}, equip_hist=set(),
+                                mod_equip={})
         self.companions = []
         self.build = {}
         self.track = {a: {i: {"prereq_met": None, "investable": None, "invested": None} for i in self.invs}
@@ -124,7 +140,8 @@ class CampaignSim(GrowthSim):
         start = self._plan_for(1)["control"]
         if not self.actors[start].get("start_choice"):
             raise PackError(f"1회차 조작 액터 {start}는 시작 선택 액터(start_choice)여야 합니다")
-        self.main = st.get("evaluation_actor") or d.get("evaluation_actor") or start
+        self.main = st.get("evaluation_actor") or gdef.get("evaluation_actor") or d.get("evaluation_actor") or start
+        self._init_expedition(gdef)
         self.active = start
         self.control_start = start
         self.inv_track = self.track[self.main]
@@ -155,6 +172,20 @@ class CampaignSim(GrowthSim):
 
     def learned_count_of(self, a, kind):
         return sum(1 for x in self.char[a]["learned"] if self.actions[x]["kind"] == kind)
+
+    def mod_equipped(self, iid):
+        return self.mod_equipped_of(self.active, iid)
+
+    def mod_equipped_of(self, a, iid):
+        """개조 장착: 기반은 습득(투자) = 상시 적용, 선택 개조(A/B)는 그 장착 묶음에 장착된 하나."""
+        inv = self.invs.get(iid) or {}
+        md = inv.get("mod")
+        if not md or inv.get("actor") != a or iid not in self.char[a]["done"]:
+            return False
+        return md["kind"] == "foundation" or self.char[a]["mod_equip"].get(md["group"]) == iid
+
+    def cleared_in_cycle(self, c):
+        return c in self.cycle_clear
 
     def claimed_flag(self, cid):
         c = self.claims.get(cid) or {}
@@ -365,7 +396,16 @@ class CampaignSim(GrowthSim):
     def pending(self):
         # 다음 회차에야 열리는 투자는 이번 회차 목표 묶음(needs)에 넣지 않는다(얻을 수 없는 재화를 좇지 않게).
         return [i for i in self.priority if i not in self.done and self._owner_here(self.invs[i])
-                and not self._future_cycle(self.invs[i])]
+                and not self._future_cycle(self.invs[i]) and not self._sibling_done(i)]
+
+    def _sibling_done(self, iid):
+        """목표 A/B 개조 중 하나를 이미 배웠으면 나머지는 목표 묶음에서 뺀다(사지 않을 투자를 위해 파밍하지 않게)."""
+        md = self.invs[iid].get("mod")
+        if not md or md["kind"] != "variant" or iid not in getattr(self, "goal_mods", ()):
+            return False
+        a = self.invs[iid]["actor"]
+        return any(self.invs[x].get("mod", {}).get("group") == md["group"] and x in self.char[a]["done"]
+                   for x in self.goal_mods if x != iid)
 
     def _tracked(self, iid):
         return False                           # 기본 엔진의 주 캐릭터 기록 대신 액터별 기록(_note)을 쓴다
@@ -401,6 +441,11 @@ class CampaignSim(GrowthSim):
             if inv.get("teaches"):
                 self.char[a]["learned"].update(inv["teaches"])
                 self._auto_equip(a)
+            md = inv.get("mod")
+            if md and md["kind"] == "variant":
+                self._equip_mod(a, iid)
+            if inv.get("slot") in ("weapon_mod", "ally_order") and inv["slot"] not in self.slot_equip:
+                self.slot_equip[inv["slot"]] = iid
             for b in (list(self.actors) if inv["scope"] == "account" else [a]):
                 if self.track[b][iid]["invested"] is None:
                     self.track[b][iid]["invested"] = t
@@ -417,6 +462,7 @@ class CampaignSim(GrowthSim):
     def _reward(self, content):
         first_here = content not in self.cycle_clear
         super()._reward(content)
+        self._expedition_reward(content)
         if first_here:
             for rid, r in self.rules_by_content[content]:
                 if r["when"] == "cycle_first_success":
@@ -445,6 +491,103 @@ class CampaignSim(GrowthSim):
             grant = g2
         return super()._grant(source, grant, items, kind)
 
+
+    # ------------------------------------------------------------ 원정 팩: 그룹·개조·현지 수령·조건부 지급·지역
+    def _init_expedition(self, gdef):
+        from . import resources
+        self.classified = resources.classified(self.pack)
+        first = list(gdef.get("priority_first") or [])
+        if gdef:
+            # 사전 배정 정책: 그룹 목표 투자를 먼저, 그 밖의 액터 개조는 일괄 구매하지 않는다.
+            self.priority = first + [i for i in self.priority if i not in first and not self.invs[i].get("mod")]
+        self.goal_mods = set(first)
+        self.slot_equip = {}                   # 공용 성장 슬롯 -> 장착 투자(무기 조정·협력 지시)
+        self.cur_region = None
+        self.region_visits = Counter()         # (회차, 지역) -> 진입 횟수(직전 활동과 다른 지역에서 시작)
+        self.region_minutes = Counter()        # (회차, 지역) -> 그 지역 활동에 쓴 플레이 분(실패 포함)
+        self.site_ok = set()                   # (수령 ID, 회차): 현지 활동 성공 정산에서 생긴 미수령 자격
+        self.cg_by_content = defaultdict(list)
+        self.cg_manual = []
+        for iid, inv in self.invs.items():
+            for k, cg in enumerate(inv.get("grants_on") or []):
+                if cg["method"] == "activity_success":
+                    for c in cg["contents"]:
+                        self.cg_by_content[c].append((iid, k, cg))
+                else:
+                    self.cg_manual.append((iid, k, cg))
+        self.cg_done = set()                   # (투자, 번호, 회차)
+        self.mod_stats = defaultdict(Counter)  # (회차, 액터, 개조·슬롯 투자) -> 표지·소비·만료·효과
+        self.mod_hist = []                     # (분, 액터, 묶음, 장착 개조)
+
+    def _explore_candidates(self, open_):
+        # 원정 선택 전장은 부족분이 있을 때만 고른다(빈 시간에 처음 가 보기 대상이 아니다).
+        if not self.classified:
+            return open_
+        return [c for c in open_ if not self.contents[c].get("pattern")]
+
+    def _reserve_only(self, iid):
+        # 목표 밖의 원정 공용 성장은 상위 우선순위(기존 성장·목표 투자) 비용을 보호한 뒤에만 산다.
+        inv = self.invs[iid]
+        return self.classified and bool(inv.get("slot")) and iid not in self.goal_mods
+
+    def _owned(self, iid):
+        inv = self.invs[iid]
+        if inv["scope"] == "account":
+            return iid in self.acc_done
+        return iid in self.char[inv.get("actor") or self.active]["done"]
+
+    def investable(self, iid):
+        if not super().investable(iid):
+            return False
+        # 목표는 A/B 중 하나: 같은 묶음의 다른 선택 개조를 이미 배웠으면 나머지는 사지 않는다.
+        return not self._sibling_done(iid)
+
+    def _equip_mod(self, a, iid):
+        md = self.invs[iid]["mod"]
+        cur = self.char[a]["mod_equip"].get(md["group"])
+        pref = (self._plan_for(self.cycle).get("mods") or {}).get(md["group"])
+        if cur is None or (pref == iid and cur != iid):
+            self.char[a]["mod_equip"][md["group"]] = iid
+            self.mod_hist.append((self.play, a, md["group"], iid))
+            self._event({"type": "mod_equip", "actor": a, "group": md["group"], "mod": iid})
+
+    def _claim_preview_ok(self, cid, content):
+        site = self.claims[cid].get("site")
+        return not site or (content in site.get("earn_on", []) and self.contents[content].get("region") == site["region"])
+
+    def claimable(self, cid):
+        if not super().claimable(cid):
+            return False
+        site = self.claims[cid].get("site")
+        if not site:
+            return True
+        return (cid, self.cycle) in self.site_ok and self.cur_region == site["region"]
+
+    def _cg_due(self, iid, k, cg):
+        if not self._owned(iid) or (iid, k, self.cycle) in self.cg_done:
+            return False
+        return True
+
+    def _expedition_reward(self, content):
+        # 현지 수령 자격: 통상 보상과 누적 반영 뒤 기본 조건을 검사해 이번 회차 미수령 자격을 만든다.
+        for cid, c in self.claims.items():
+            site = c.get("site")
+            if site and content in site.get("earn_on", []) and self.claim_open(cid) \
+                    and check_all(c.get("requires", []), self):
+                self.site_ok.add((cid, self.cycle))
+        # 투자 뒤 조건부 지급(예: 광맥 지도 — 습득 뒤 그 회차 첫 광맥 정찰 성공에서 광석 2)
+        for iid, k, cg in self.cg_by_content.get(content, []):
+            if self._cg_due(iid, k, cg):
+                self.cg_done.add((iid, k, self.cycle))
+                self._grant(f"G/{iid}", cg["grant"], kind="claims")
+
+    def _manual_grants(self):
+        for iid, k, cg in self.cg_manual:
+            if self._cg_due(iid, k, cg) and all(c in self.cycle_clear for c in cg["contents"]) \
+                    and (not cg.get("region") or self.cur_region == cg["region"]):
+                self.cg_done.add((iid, k, self.cycle))
+                self._grant(f"G/{iid}", cg["grant"], kind="claims")
+
     # ------------------------------------------------------------ 이정표·회차
     def _event(self, e):
         if self._pending_event is not None:
@@ -471,6 +614,8 @@ class CampaignSim(GrowthSim):
 
     def _settle(self):
         self._progress()
+        if self.cg_manual:
+            self._manual_grants()
         super()._settle()
         self._progress()
 
@@ -582,11 +727,28 @@ class CampaignSim(GrowthSim):
         return [(r, a, frozenset(self.char[a]["learned"]), tuple(self.char[a]["loadout"]["actives"]),
                  self.char[a]["loadout"]["variant"]) for r, a in roles]
 
+    def _mod_snapshot(self):
+        """전투 시작 시 고정하는 개조·슬롯 장착(조작 액터 소유). 기반 + 장착된 선택 개조, 무기 조정·협력 지시."""
+        a = self.active
+        ch = self.char[a]
+        found = {}
+        for iid in ch["done"]:
+            md = self.invs[iid].get("mod")
+            if md and md["kind"] == "foundation":
+                found[md["action"]] = iid
+        mods = []
+        for x, fid in found.items():
+            var = next((v for v in ch["mod_equip"].values() if self.invs[v]["mod"]["action"] == x), None)
+            mods.append((x, fid, var))
+        return {"mods": mods, "slots": dict(self.slot_equip)}
+
     def _equipped_in(self, x, learned, actives, variant):
         k = self.actions[x]["kind"]
         return x in learned and (k == "signature" or (k == "variant" and variant == x) or (k == "active" and x in actives))
 
-    def _simulate(self, content, opps, snap):
+    def _simulate(self, content, opps, snap, msnap=None):
+        if msnap and (msnap["mods"] or msnap["slots"]):
+            return self._simulate_mods(content, opps, snap, msnap)
         cyc = self.cycle
         self.slots_eval[cyc] += 1
         interrupt = self.contents[content].get("interrupt", 0.0)
@@ -650,10 +812,210 @@ class CampaignSim(GrowthSim):
                         if xd.get("effect"):
                             self.effects[(cyc, role, a, xd["effect"])] += 1
 
+    def _preview(self, content):
+        grant, items = super()._preview(content)
+        if self.cg_by_content.get(content):
+            for iid, k, cg in self.cg_by_content[content]:
+                if self._cg_due(iid, k, cg):
+                    grant.update(cg["grant"])
+        site_open = [cid for cid, c in self.claims.items() if c.get("site") and content in c["site"].get("earn_on", [])
+                     and self.claim_open(cid) and (cid, self.cycle) not in self.site_ok
+                     and check_all(c.get("requires", []), self)]
+        for cid in site_open:                  # 이미 조건을 채운 현지 수령: 자격 활동 성공으로 바로 받는다
+            grant.update(self.claims[cid].get("grant", {}))
+        return grant, items
+
+    def _region_before(self, content):
+        r = self.contents.get(content, {}).get("region")
+        if r is not None and r != self.cur_region:
+            self.region_visits[(self.cycle, r)] += 1
+            self.cur_region = r
+
+    def _simulate_mods(self, content, opps, snap, msnap):
+        """개조·슬롯이 있는 전투. 자연 기회를 시간순으로 한 번씩 읽고(동료 쪽 포함) 기존 액션 결과를 먼저 낸 뒤,
+        직전 기회까지 살아 있던 표지가 이번 기회와 맞으면 장착 분기를 적용한다. 새 표지는 그 뒤에 만든다.
+        개조가 없을 때 액션 기록은 역할별 처리(_simulate)와 같다. 전투 성공·보상·시간은 바꾸지 않는다."""
+        cyc = self.cycle
+        self.slots_eval[cyc] += 1
+        interrupt = self.contents[content].get("interrupt", 0.0)
+        player = snap[0][1]
+        ally_present = len(snap) > 1
+        state = {}
+        for role, a, learned, actives, variant in snap:
+            res_def = self.actors[a].get("resources") or {}
+            state[role] = {"a": a, "learned": learned, "actives": actives, "variant": variant, "def": res_def,
+                           "res": {r: d["start"] for r, d in res_def.items()}, "cd": Counter()}
+        pst = state[ROLE_PLAYER]
+        mods = [(x, fid, var) for x, fid, var in msnap["mods"] if x in pst["actives"]]
+        markers = {}                            # 원본 액션 -> 만료 기회 번호(포함)
+        guard_pending, signal_state = {}, {"armed": False, "done": False}
+        wrap = msnap["slots"].get("weapon_mod")
+        wrap_used = False
+        signal = msnap["slots"].get("ally_order") if ally_present else None
+        drv = lambda j, iid, role: random.Random(f"{self.seed}|{self.run_index}|mod|{self.attempt_no}|{j}|{iid}|{role}").random()
+
+        def stat(iid):
+            return self.mod_stats[(cyc, player, iid)]
+
+        def gain(st, n):
+            got = lost = 0
+            for r, d in st["def"].items():
+                new = min(d["max"], st["res"][r] + n)
+                got += new - st["res"][r]
+                lost += st["res"][r] + n - new
+                st["res"][r] = new
+            return got, lost
+
+        for j, ev in enumerate(opps):
+            od = self.otypes[ev[0]]
+            side = od["side"]
+            outcome = {}
+            st = state.get(side)
+            if st is not None:
+                a = st["a"]
+                res_def, res, cd = st["def"], st["res"], st["cd"]
+                trig = od.get("as", ev[0])
+                for r, d in res_def.items():
+                    res[r] = min(d["max"], res[r] + d["regen"])
+                for x in list(cd):
+                    cd[x] = max(0, cd[x] - 1)
+                tags, occupied, k = set(), False, 0
+                for x in self.actions_by[a].get(trig, []):
+                    xd = self.actions[x]
+                    ast = self.act[(cyc, side, a, x)]
+                    ast["opp"] += 1
+                    if x not in st["learned"]:
+                        ast["not_learned"] += 1
+                        continue
+                    if not self._equipped_in(x, st["learned"], st["actives"], st["variant"]):
+                        ast["not_equipped"] += 1
+                        continue
+                    ast["equipped_opp"] += 1
+                    req = xd.get("requires")
+                    if req and req not in tags:
+                        ast["unused_precondition"] += 1
+                        continue
+                    if not req and occupied:
+                        ast["unused_occupied"] += 1
+                        continue
+                    if cd[x] > 0:
+                        ast["unused_cooldown"] += 1
+                        continue
+                    cost = xd.get("cost") or {}
+                    if any(res[r] < n for r, n in cost.items()):
+                        ast["unused_resource"] += 1
+                        continue
+                    for r, n in cost.items():
+                        res[r] -= n
+                    cd[x] = xd.get("cooldown", 0)
+                    ast["used"] += 1
+                    if not req:
+                        occupied = True
+                    u = ev[1 + k % 3]
+                    k += 1
+                    if u >= self.control * (1 - xd.get("difficulty", 0.0)):
+                        ast["fail"] += 1
+                        outcome.setdefault(x, "fail")
+                    elif xd.get("cancelable") and ev[4] < interrupt:
+                        ast["cancel"] += 1
+                        outcome.setdefault(x, "cancel")
+                    else:
+                        ast["success"] += 1
+                        outcome.setdefault(x, "success")
+                        tags.update(xd.get("produces", []))
+                        for r, n in (xd.get("gain") or {}).items():
+                            res[r] = min(res_def[r]["max"], res[r] + n)
+                        if xd.get("effect"):
+                            self.effects[(cyc, side, a, xd["effect"])] += 1
+            # 동료 보호(가림판 등): 예약 뒤 첫 동료 빈틈에서 장착 액티브의 첫 입력 실패를 한 번 재판정
+            if ev[0] == "ally_opening" and guard_pending:
+                for iid in list(guard_pending):
+                    fails = [x for x, o in outcome.items() if o == "fail"]
+                    s2 = stat(iid)
+                    if fails:
+                        s2["guard_retry"] += 1
+                        if drv(j, iid, ROLE_ALLY) < self.control:
+                            s2["guard_saved"] += 1
+                    else:
+                        s2["guard_unneeded"] += 1
+                    del guard_pending[iid]
+            # 협력 지시(합류 수신호): 플레이어 첫 방어 계열 성공 뒤 동료 다음 빈틈에 동료 자원 보충
+            if signal and ev[0] == "ally_opening" and signal_state["armed"] and not signal_state["done"]:
+                got, lost = gain(state[ROLE_ALLY], 1)
+                s2 = stat(signal)
+                s2["signal_fired"] += 1
+                s2["restore"] += got
+                s2["restore_lost"] += lost
+                signal_state["done"] = True
+            if side == ROLE_PLAYER:
+                if signal and not signal_state["armed"] and any(
+                        o == "success" and self.actions[x].get("category") == "defense" for x, o in outcome.items()):
+                    signal_state["armed"] = True
+                    stat(signal)["signal_reserved"] += 1
+                if wrap and not wrap_used and ev[0] == "cast" and "cancel" in outcome.values():
+                    wrap_used = True
+                    got, lost = gain(pst, 1)
+                    s2 = stat(wrap)
+                    s2["wrap_fired"] += 1
+                    s2["restore"] += got
+                    s2["restore_lost"] += lost
+            # 장착 분기: 직전 기회까지 살아 있던 표지가 이번 기회와 맞으면 소비
+            for x, fid, var in mods:
+                if x not in markers or var is None:
+                    continue
+                md = self.invs[var]["mod"]
+                if md["trigger"] != ev[0]:
+                    continue
+                if md.get("condition") == "ally_present" and not ally_present:
+                    continue
+                if md.get("condition") not in (None, "ally_present"):
+                    continue                    # 1차 납품에서 지원하지 않는 조건(기회 없음으로 센다)
+                del markers[x]
+                s2 = stat(var)
+                s2["consumed"] += 1
+                if md["effect"] == "followup":
+                    s2["followup"] += 1
+                    if drv(j, var, ROLE_PLAYER) < self.control:
+                        s2["followup_success"] += 1
+                elif md["effect"] == "restore":
+                    got, lost = gain(pst, int(md["param"]))
+                    s2["restore"] += got
+                    s2["restore_lost"] += lost
+                elif md["effect"] == "guard_ally":
+                    guard_pending[var] = j
+                    s2["guard_reserved"] += 1
+            # 만료: 창을 넘긴 표지는 액터 고유 자원 1점을 돌려준다(상한까지)
+            for x in [x for x, e in markers.items() if e == j]:
+                del markers[x]
+                fid = next(f for xx, f, _v in mods if xx == x)
+                got, lost = gain(pst, 1)
+                s2 = stat(fid)
+                s2["expired"] += 1
+                s2["refund"] += got
+                s2["refund_lost"] += lost
+            # 새 표지: 원본 액션 성공 뒤 만들고 다음 자연 기회부터 센다(재생성은 지속만 갱신)
+            if side == ROLE_PLAYER:
+                for x, fid, var in mods:
+                    if outcome.get(x) == "success":
+                        if x in markers:
+                            stat(fid)["refreshed"] += 1
+                        else:
+                            stat(fid)["markers"] += 1
+                        markers[x] = j + self.invs[fid]["mod"]["window"]
+        for x in markers:                       # 전투 종료: 환급 없음
+            fid = next(f for xx, f, _v in mods if xx == x)
+            self.mod_stats[(cyc, player, fid)]["ended"] += 1
+
     def attempt(self, content, success=None, session=None):
         snap = self._snapshot()
+        msnap = self._mod_snapshot() if self.classified else None
         cyc = self.cycle
+        if content in self.contents and content in self.unlocked:
+            self._region_before(content)
         ok = super().attempt(content, success, session)
+        r = self.contents[content].get("region")
+        if r is not None:
+            self.region_minutes[(cyc, r)] += self.log[-1][3]
         if self.record and self.events and self.events[-1].get("type") == "attempt":
             self.events[-1]["cycle"] = cyc
         opps = self.opportunities(content, self.attempt_no)
@@ -661,7 +1023,7 @@ class CampaignSim(GrowthSim):
         # 기록에는 발동 기회 자체 대신 재생성 참조(시드·표본·시도 번호)를 둔다: 같은 콘텐츠 정의(고정 활동
         # 비교에서 후보 간 동일함을 검사)에서 똑같은 기회가 다시 만들어진다. 대량 표본의 메모리를 줄인다.
         self.log[-1] = (c, s_ok, sess, m, (OPP_REF, self.seed, self.run_index, self.attempt_no))
-        self._simulate(content, opps, snap)
+        self._simulate(content, opps, snap, msnap)
         return ok
 
     def apply_slot(self, content, success, session, minutes, opps=None):
@@ -676,7 +1038,11 @@ class CampaignSim(GrowthSim):
                 self.mismatch.append((self.attempt_no, content, "회차 완료 자격 없음"))
             return None
         snap = self._snapshot()
+        msnap = self._mod_snapshot() if self.classified else None
         cyc = self.cycle
+        if content in self.contents and content in self.unlocked:
+            self._region_before(content)
+            self.region_minutes[(cyc, self.contents[content].get("region"))] += minutes
         reason = super().apply_slot(content, success, session, minutes)
         if opps is not None:
             self.log[-1] = (*self.log[-1][:4], opps)
@@ -689,7 +1055,7 @@ class CampaignSim(GrowthSim):
             return reason
         if isinstance(opps, tuple) and opps and opps[0] == OPP_REF:
             opps = self.opportunities(content, opps[3], opps[1], opps[2])
-        self._simulate(content, opps, snap)
+        self._simulate(content, opps, snap, msnap)
         return reason
 
     # ------------------------------------------------------------ 선택·실행
@@ -732,7 +1098,7 @@ class CampaignSim(GrowthSim):
     def _cycle_goals_open(self):
         """이번 회차 목표 중 아직 달성하지 않은 것(회차 지정 목표만)."""
         return [g for g, gd in self.goals.items() if gd.get("cycle") == self.cycle
-                and self.goal_track[g]["achieved"] is None]
+                and self.goal_track[g]["achieved"] is None and gd.get("group") in (None, self.group)]
 
     def _ready_to_advance(self):
         if self.cycle not in self.cycle_ready:
@@ -806,6 +1172,84 @@ class CampaignSim(GrowthSim):
         return None if st is None else (max(0.0, t[0] - st), t[1])   # 회차 진입 전에 이미 충족: 0분
 
     def goal_result(self, gid):
+        g = self.goals[gid]
+        if g.get("group") and g["group"] != self.group:
+            return self._unassigned(gid)
+        res = self._goal_result(gid)
+        if g.get("group"):
+            res["assigned"], res["group"] = True, self.group
+        if self.classified:
+            self._cause(gid, res)
+        return res
+
+    def _unassigned(self, gid):
+        g = self.goals[gid]
+        res = {"goal": gid, "actor": self._goal_actor(g), "achieved": False, "assigned": False, "group": self.group,
+               "status": "not_assigned", "reason": "not_assigned", "blocked_by": [], "first_incomplete": None,
+               "investable": False, "completed": False, "target_met": False, "censored": False,
+               "times": {k: None for k in ("unlock", "investable", "invested", "target_met", "achieved")}}
+        if g.get("cycle"):
+            res.update(cycle=g["cycle"], entered=False, entered_by=None)
+        return res
+
+    def _or_mods(self, g):
+        """목표 조건 안의 대체 개조(A 또는 B) 묶음."""
+        out = []
+        for c in g["target"].get("all", []) if g["target"].get("type") == "conditions" else []:
+            if c.get("type") == "any":
+                alts = [x["investment"] for x in c["of"] if x.get("type") == "mod_equipped"]
+                if alts:
+                    out.append(alts)
+            elif c.get("type") == "mod_equipped":
+                out.append([c["investment"]])
+        return out
+
+    def _cause(self, gid, res):
+        """목표 미달 원인: 선행 미해금 / 재화만 부족 / 재료만 부족 / 둘 다 부족 / 구매 후 미장착 (+ 다른 투자 선행).
+        기한 시점 잔고로 첫 미완료 투자의 부족분을 공용 재화와 지역 재료로 나눈다."""
+        from . import resources
+        g = self.goals[gid]
+        st = res["status"]
+        if res["achieved"]:
+            res["cause"] = "achieved"
+            return
+        if st in ("cycle_not_entered", "censored"):
+            res["cause"] = st
+            return
+        a = res["actor"]
+        trk = self.track[a]
+        cyc = g.get("cycle")
+        start = self.cycle_starts.get(cyc) if cyc else 0.0
+        d = g["deadline"]
+        dm = {"unit": "play_minutes" if d["unit"] == "cycle_minutes" else d["unit"], "value": d["value"]}
+        within = lambda t: self._within(self._rel(g, t), dm)
+        todo = [i for i in g["required_investments"] if not within(trk[i]["invested"])]
+        for alts in self._or_mods(g):
+            if not any(within(trk[x]["invested"]) for x in alts):
+                pref = sorted(alts, key=lambda x: self.priority.index(x) if x in self.priority else 10 ** 6)
+                todo.append(pref[0])
+        if not todo:
+            res["cause"] = "bought_not_equipped"
+            return
+        m = todo[0]
+        res["cause_investment"] = m
+        if not within(trk[m]["prereq_met"]):
+            res["cause"] = "prereq_locked"
+            return
+        bal = self.balance_at((start or 0.0) + d["value"]) if dm["unit"] == "play_minutes" else self.balance_at_session(d["value"])
+        short = {c: n - bal[c] for c, n in self.invs[m].get("cost", {}).items() if bal[c] < n}
+        res["cause_short"] = short
+        kinds = {resources.kind_of(self.pack, c) for c in short}
+        if not short:
+            res["cause"] = "withheld"
+        elif kinds == {"material"}:
+            res["cause"] = "material_only"
+        elif "material" in kinds:
+            res["cause"] = "both_short"
+        else:
+            res["cause"] = "wallet_only"
+
+    def _goal_result(self, gid):
         """캠페인 목표 판정. 회차 목표는 그 회차 시작부터 잰다(기한 cycle_minutes). 그 회차에 진입하지 못한
         표본은 cycle_not_entered: 전체 시작 코호트 기준으로는 미달, 진입자 기준 분모에서는 빠진다."""
         g = self.goals[gid]
@@ -937,7 +1381,35 @@ class CampaignSim(GrowthSim):
             "companions_final": list(self.companions), "control_final": self.active,
             "control_start": self.control_start,
         }
+        if self.classified:
+            out["expedition"] = self._expedition_summary()
         return out
+
+    EARN_STEPS = (1, 2, 4, 6)
+
+    def _expedition_summary(self):
+        """원정 지표: 그룹, 지역 방문·플레이 분, 자원별 누적 입고 도달 시각, 개조 장착·발동, T1 제작 시각."""
+        from . import resources
+        cum, reach = Counter(), {}
+        for t, _s, _src, cur, q in self.ledger_in:
+            before = cum[cur]
+            cum[cur] += q
+            for k in self.EARN_STEPS:
+                if before < k <= cum[cur]:
+                    reach.setdefault(cur, {})[str(k)] = t
+        main = self.track[self.main]
+        return {
+            "group": self.group, "eval_actor": self.main,
+            "regions": {f"{c}|{r}": {"visits": self.region_visits[(c, r)], "minutes": self.region_minutes[(c, r)]}
+                        for (c, r) in set(self.region_visits) | set(self.region_minutes)},
+            "earned_at": reach,
+            "mods": {"|".join(map(str, k)): dict(v) for k, v in self.mod_stats.items()},
+            "mod_equip": {a: dict(self.char[a]["mod_equip"]) for a in self.actors if self.char[a]["mod_equip"]},
+            "mod_hist": [list(x) for x in self.mod_hist],
+            "slots": dict(self.slot_equip),
+            "t1_craft": main.get("t1_craft", {}).get("invested") if "t1_craft" in main else None,
+            "kinds": {c: resources.kind_of(self.pack, c) for c in self.pack["currencies"]},
+        }
 
 
 def action_status(c, evaluated=True):

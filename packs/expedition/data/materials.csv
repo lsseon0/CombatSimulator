@@ -1,0 +1,6 @@
+﻿resource_id,name,resource_type,scope_or_origin,activity_repeat_sources,activity_first_sources,growth_sinks,purpose
+grip_leather,나루 손잡이 가죽,material,r1,4,2,18,나루의 기본 개조 재료
+ore,선별장 철광석,material,r2,4,1,4,초기 제작 수요와 지역 조달
+alloy_chip,선별장 합금편,material,r2,3,1,14,선별장 제작과 중후반 개조
+frostcore,수문 서리핵,material,r3,3,0,5,상위 장비와 후반 개조
+abyss,등대 심연 조각,material,r4,3,0,4,반복 구간 선택 성장

@@ -285,7 +285,11 @@ def validate_v3(p, v, conds=None):
                 v.err(path, "회차 번호 또는 default")
             if not v.obj(e, path):
                 continue
-            v.known(e, {"control", "companions", "builds", "note"}, path)
+            v.known(e, {"control", "companions", "builds", "note", "mods"}, path)
+            for grp, mid in (e.get("mods") or {}).items():
+                md = (p["investments"].get(mid) or {}).get("mod") or {}
+                if md.get("group") != grp:
+                    v.err(f"{path}.mods.{grp}", f"그 장착 묶음의 선택 개조 ID여야 합니다: {mid}")
             if e.get("control") not in actors:
                 v.err(f"{path}.control", "정의되지 않은 액터")
             for i, a in enumerate(e.get("companions", [])):
@@ -307,3 +311,73 @@ def validate_v3(p, v, conds=None):
         _int(v, d["cycle_linger_minutes"], "policies.defaults.cycle_linger_minutes", 0)
     for pid, prof in p["profiles"].items():
         v.prob(prof.get("timing"), f"profiles.{pid}.timing")
+    _validate_expedition(p, v)
+
+
+MOD_KINDS = ("foundation", "variant")
+MOD_EFFECTS = ("set_marker", "followup", "restore", "guard_ally")
+SLOT_KINDS = ("weapon_mod", "ally_order", "camp")
+
+
+def _validate_expedition(p, v):
+    """원정 팩 항목: 자원 분류·원산지, 액터 개조(기반·A/B 선택), 공용 성장 슬롯, 사전 배정 그룹."""
+    from . import resources
+    resources.validate(p, v)
+    actions, actors, invs = p["actions"], p["actors"], p["investments"]
+    groups = {}
+    for iid, inv in invs.items():
+        if not isinstance(inv, dict):
+            continue
+        md = inv.get("mod")
+        if md is not None:
+            path = f"investments.{iid}.mod"
+            if not isinstance(md, dict):
+                v.err(path, "객체여야 합니다")
+                continue
+            x = actions.get(md.get("action"))
+            if not x:
+                v.err(f"{path}.action", "정의되지 않은 액션")
+            elif x["actor"] != inv.get("actor"):
+                v.err(f"{path}.action", "개조 대상 액션은 투자 액터의 액션이어야 합니다")
+            if md.get("kind") not in MOD_KINDS:
+                v.err(f"{path}.kind", "foundation 또는 variant")
+            if md.get("effect") not in MOD_EFFECTS:
+                v.err(f"{path}.effect", f"{', '.join(MOD_EFFECTS)} 중 하나")
+            if inv.get("scope") != "character" or not inv.get("actor"):
+                v.err(f"investments.{iid}.scope", "액터 개조는 actor가 지정된 character 범위 투자입니다")
+            if md.get("kind") == "variant":
+                if not md.get("group"):
+                    v.err(f"{path}.group", "선택 개조는 장착 묶음(group)이 필요합니다(묶음당 하나만 장착)")
+                groups.setdefault(md.get("group"), []).append(iid)
+                if not any(c.get("type") == "invested" and (invs.get(c.get("investment")) or {}).get("mod", {}).get("kind")
+                           == "foundation" for c in inv.get("requires", []) if isinstance(c, dict)):
+                    v.err(f"investments.{iid}.requires", "선택 개조는 같은 액션의 기반 개조 투자를 선행 조건으로 둡니다")
+        sl = inv.get("slot")
+        if sl is not None and sl not in SLOT_KINDS:
+            v.err(f"investments.{iid}.slot", f"{', '.join(SLOT_KINDS)} 중 하나")
+    for grp, mids in groups.items():
+        acts = {invs[m]["mod"].get("action") for m in mids}
+        if len(acts) > 1:
+            v.err(f"investments.{mids[0]}.mod.group", f"장착 묶음 {grp}에 다른 액션의 개조가 섞였습니다")
+    gp = p["policies"].get("groups")
+    if gp is None:
+        for gid, g in p["goals"].items():
+            if isinstance(g, dict) and "group" in g:
+                v.err(f"goals.{gid}.group", "사전 배정 그룹(policies.groups)이 없는 팩입니다")
+        return
+    plans = p["policies"].get("actor_plans", {})
+    for k, g in gp.items():
+        path = f"policies.groups.{k}"
+        if not v.obj(g, path):
+            continue
+        v.known(g, {"name", "actor_plan", "evaluation_actor", "priority_first", "goals", "note"}, path)
+        if g.get("actor_plan") not in plans:
+            v.err(f"{path}.actor_plan", "정의되지 않은 액터 배치 계획")
+        if g.get("evaluation_actor") not in actors:
+            v.err(f"{path}.evaluation_actor", "정의되지 않은 액터")
+        for i, iid in enumerate(g.get("priority_first", [])):
+            if iid not in invs:
+                v.err(f"{path}.priority_first[{i}]", f"정의되지 않은 투자: {iid}")
+    for gid, g in p["goals"].items():
+        if isinstance(g, dict) and "group" in g and g["group"] not in gp:
+            v.err(f"goals.{gid}.group", "정의되지 않은 사전 배정 그룹")

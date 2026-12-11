@@ -1,0 +1,25 @@
+﻿activity_id,name,region,min_cycle,milestone,kind,success_min,fail_min,novice_p,expert_p,repeat_rewards,first_rewards,first_scope,action_focus,design_role,pattern
+x26_r1_jetty,물잠긴 나루의 밧줄,r1,1,P00,mission,5,3,0.91,0.97,grip_leather:1|hanner:1,grip_leather:1,account,적이 계류줄을 풀려고 모여드는 시전 순간 짧은 공격으로 끊고 빠진다,나루 손잡이 가죽의 안전한 첫 공급처,interrupt
+x26_r1_drybank,갈대등성이 발자국,r1,1,P01,field,7,4,0.82,0.94,grip_leather:2|hanner:1,,none,흙턱을 사이에 두고 짧게 이동해 추격자의 옆구리에 선다,가죽을 여러 장 모으면서 Hanner도 버는 짧은 탐색,pursuit
+x26_r1_bell,종줄지기의 세 박자,r1,1,P01,optional,5,3,0.86,0.96,training_point:1,training_point:1,account,두 번 연속 공격 뒤 늦게 이어지는 세 번째 공격을 보고 방어 타이밍을 고른다,짧은 세션에서 방어 타이밍을 익히고 수련점을 모으는 선택 훈련,guard
+x26_r1_footbridge,널다리의 장대지기,r1,1,P02,boss,10,6,0.66,0.87,training_point:2|hanner:2,emblem:1,account,긴 찌르기 직후에만 접근해 한 번 반격하고 다음 찌르기 전에 물러난다,정예전에서 한 번의 성공당 수련점 2점을 받는 대체 경로,guard
+x26_r1_hound,찢긴 우편낭의 주인,r1,1,P02,mission,8,5,0.76,0.90,grip_leather:2|tech_token:1,,none,낮게 파고드는 사냥개의 두 차례 돌진 사이에서 추적 표식과 연계를 쓴다,가죽 공급과 기술 교습권 획득을 병행하는 사냥 의뢰,pursuit
+x26_r1_ebb,썰물 아래 드러난 길,r1,2,P02,field,9,5,0.78,0.91,grip_leather:2|training_point:2,grip_leather:1,cycle,파도를 부르는 적 사이를 회피 기동으로 좁혀 긴 시전을 먼저 끊는다,다회차 나루 재방문으로 수련점과 손잡이 가죽을 함께 보충,interrupt
+x26_r2_chain,끊어진 사슬 인양,r2,1,P03,mission,7,4,0.85,0.96,ore:2|hanner:1,ore:1,account,인양 도중 양쪽 통로를 번갈아 들어오는 적으로부터 지킨다,선별장 철광석을 처음 모으는 짧은 지역 의뢰,hold
+x26_r2_sieve,선별장의 식은 재,r2,1,P04,field,7,4,0.84,0.95,alloy_chip:1|ore:1,alloy_chip:1,account,선별대를 엄폐로 삼아 선회하다가 장갑병이 멈추는 순간 충전 공격을 넣는다,선별장 합금편의 첫 획득과 철광석의 안정적인 공동 공급,break
+x26_r2_hammer,빗나간 세 번째 망치,r2,1,P04,boss,12,7,0.61,0.87,alloy_chip:3|hanner:2,,none,망치가 바닥에 박힌 동안 옆으로 돌아 장시간의 빈틈을 활용한다,정예 성공 한 번에 선별장 합금편 3개를 받는 위험 보상 경로,guard
+x26_r2_guard,견습 파수꾼의 교대,r2,1,P03,optional,6,4,0.87,0.97,training_point:1|hanner:1,ap:1,account,훈련 상대가 낸 빈틈에 짧은 연속기를 넣고 동료 배정 시 추격을 연계한다,수련점과 Hanner를 병행하고 최초 성공으로 AP를 받는 짧은 수련,relay
+x26_r2_wagon,속 빈 광차 호송,r2,1,P05,mission,11,6,0.74,0.90,ore:3|alloy_chip:1|hanner:2,,none,광차가 정지하는 두 구간에서 적의 시전을 먼저 끊는다,선별장 철광석과 합금편을 함께 모으는 제작 준비 경로,interrupt
+x26_r2_redoubt,무너진 보루의 횃불,r2,2,P04,optional,9,5,0.75,0.91,ore:2|emblem:1,tech_token:2,cycle,문 앞의 방패병을 유인하고 뒤따르는 동료에게 후속 공격 기회를 만든다,재방문으로 선별장 철광석과 휘장을 모으고 회차 첫 성공에서 기술 교습권 획득,relay
+x26_r3_shunt,서리 수문의 반대편,r3,1,P06,mission,9,5,0.80,0.93,frostcore:1|training_point:1,,none,좁은 수문 발판을 지키면서 회전 공격을 넘기고 적을 측면으로 유인한다,수문 서리핵과 수련점을 동시에 모으는 상위 구역 진입 의뢰,hold
+x26_r3_glass,금 간 측량추 회수,r3,1,P07,field,8,4,0.82,0.94,frostcore:1|hanner:1,hanner:2,account,선회하는 고드름 아래를 통과해 적의 측면으로 진입한다,정예전 대신 짧은 탐색으로 수문 서리핵과 Hanner를 확보,pursuit
+x26_r3_ringer,두 종을 치는 파수장,r3,1,P07,boss,14,8,0.57,0.84,frostcore:2|training_point:3,emblem:2,account,종소리로 구별되는 짧은 후려치기와 지연 공격에 다른 대응을 고른다,정예 성공으로 수문 서리핵과 다량의 수련점을 함께 확보,guard
+x26_r3_pursuit,빈 회랑의 추격선,r3,1,P08,optional,7,4,0.78,0.94,training_point:2|tech_token:1,,none,첫 회피 후 거리를 벌리는 상대에게 추격 액션을 한 번 연결한다,짧은 추격 훈련에서 수련점과 기술 교습권을 함께 확보,pursuit
+x26_r3_brazier,무너지는 화로실,r3,1,P08,mission,12,7,0.68,0.88,tech_token:1|hanner:3,,none,붕괴하는 바닥을 피해 이동하며 적의 빈틈에서만 긴 기술을 쓴다,기술 교습권과 Hanner를 함께 보충하는 의뢰,break
+x26_r3_echo,종소리 없는 새벽,r3,3,P06,optional,10,5,0.71,0.90,training_point:3|emblem:1,trial_mark:1,cycle,동료의 표식 뒤에 짧은 연계를 넣고 안전한 거리로 돌아온다,후발 액터용 수련점과 휘장을 모으고 회차 첫 성공에서 도전 증표 획득,relay
+x26_r4_beacon,등대 아래 봉인종,r4,1,P09,mission,10,6,0.75,0.90,abyss:1|hanner:2,training_point:1,account,봉인종이 울리는 틈에 적의 시전을 끊고 무리에서 빠져나간다,등대 심연 조각의 안정적인 첫 공급과 Hanner 보충,interrupt
+x26_r4_reeds,소금꽃 핀 난파선,r4,1,P09,field,9,5,0.81,0.94,hanner:3|training_point:1,,none,좁은 갑판에서 큰 적의 몸 방향을 읽고 후방을 차지한다,상급 장비 재료를 소모하지 않고 Hanner와 수련점을 모으는 난파선 탐색,hold
+x26_r4_warden,잔물결의 문지기,r4,1,P10,boss,16,8,0.55,0.83,abyss:2|trial_mark:2,hanner:3,account,세 차례 범위 공격 뒤 한 번의 경직 기회에 자원을 집중한다,등대 심연 조각과 도전 증표를 함께 획득하는 단일 보스전,break
+x26_r4_pillar,사라지는 네 기둥,r4,2,P09,optional,8,5,0.73,0.91,trial_mark:1|training_point:2,,none,차례로 가라앉는 발판을 옮겨 다니며 돌진 공격을 유도한다,짧게 반복해 도전 증표와 수련점을 확보하는 심화 도전,hold
+x26_r4_mirror,침수 회랑의 두 그림자,r4,4,P10,endgame,15,8,0.60,0.86,abyss:2|tech_token:2|training_point:1,cycle_seal:1,cycle,교대로 빈틈을 보이는 두 그림자 사이에서 표식과 공격 대상을 전환한다,다회차 빌드로 등대 심연 조각과 기술 교습권을 함께 획득,relay
+x26_r4_lantern,마지막 부표의 불빛,r4,5,P10,endgame,18,10,0.53,0.81,trial_mark:3|tech_token:2,cycle_seal:1,cycle,연속전에서 회피와 자원 회수 기회를 확보한 뒤 마지막 빈틈에 변형 액션을 쓴다,5회차 장기전에서 도전 증표와 기술 교습권을 모으고 회차 인장 획득,break

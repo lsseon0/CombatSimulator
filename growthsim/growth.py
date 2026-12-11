@@ -628,7 +628,7 @@ class GrowthSim:
         for iid in self.priority:
             if not self.investable(iid):
                 continue
-            if self.timing == "reserve":
+            if self.timing == "reserve" or self._reserve_only(iid):
                 prot = self._protected_cost(iid)
                 cost = self.invs[iid].get("cost", {})
                 if any(self.bal[c] - cost.get(c, 0) < n for c, n in prot.items()):
@@ -740,10 +740,22 @@ class GrowthSim:
         if self.auto_claims and self.claims:
             view = _HypoView(self, content, grant, items)
             for cid, c in self.claims.items():
-                if self.claim_open(cid) and not check_all(c.get("requires", []), self) \
-                        and check_all(c.get("requires", []), view):
+                if self.claim_open(cid) and self._claim_preview_ok(cid, content) \
+                        and not check_all(c.get("requires", []), self) and check_all(c.get("requires", []), view):
                     grant.update(c.get("grant", {}))
         return grant, items
+
+    def _explore_candidates(self, open_):
+        """할 일이 없을 때 처음 가 볼 콘텐츠 후보."""
+        return open_
+
+    def _reserve_only(self, iid):
+        """상위 우선순위 비용을 보호한 뒤에만 사는 투자인가(타이밍 설정과 무관)."""
+        return False
+
+    def _claim_preview_ok(self, cid, content):
+        """선택 정책 미리보기에서 이 콘텐츠 성공이 이 수령을 열 수 있는가(현지 수령 팩은 자격 활동만)."""
+        return True
 
     def pending(self):
         return [i for i in self.priority if i not in self.done]
@@ -877,7 +889,7 @@ class GrowthSim:
             if pick:
                 reason = "need:best" if n == 1 else "need:tie_pack_order"
         if pick is None:
-            unclear = [c for c in open_ if not self.cleared(c)]
+            unclear = [c for c in self._explore_candidates(open_) if not self.cleared(c)]
             if unclear:
                 pick, reason = unclear[0], "explore:first_uncleared"
             else:

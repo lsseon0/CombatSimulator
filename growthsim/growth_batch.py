@@ -81,6 +81,10 @@ def _mean_counter(counters, n):
 def aggregate_goal(pack, results, gid):
     g = pack["goals"][gid]
     d = g["deadline"]
+    all_n = len(results)
+    if g.get("group"):
+        # 사전 배정 목표: 그 그룹에 배정된 표본만 분모(전체 배정 시작자). 다른 그룹 표본은 해당 없음.
+        results = [r for r in results if r["goals"][gid].get("assigned", True)]
     n = len(results)
     rs = [r["goals"][gid] for r in results]
     status = Counter(x["status"] for x in rs)
@@ -126,6 +130,17 @@ def aggregate_goal(pack, results, gid):
             "used_rate": (sum(1 for x in used_ev if x["used"]["all"]) / len(used_ev)) if used_ev else None,
             "build_ready_minutes": _dist([x["times"]["build_ready"][0] for x in rs if x["build_ready"]]),
         })
+    if g.get("group"):
+        extra.update({"group": g["group"], "assigned": n, "started": all_n,
+                      "design_target": g.get("design_target")})
+    if rs and "cause" in rs[0]:
+        extra["cause"] = dict(Counter(x["cause"] for x in rs))
+        extra["cause_short"] = {}
+        for x in rs:
+            for c, k in (x.get("cause_short") or {}).items():
+                extra["cause_short"].setdefault(c, []).append(k)
+        extra["cause_short"] = {c: {"n": len(v), **_dist(v)} for c, v in extra["cause_short"].items()}
+        extra["cause_investment"] = dict(Counter(x["cause_investment"] for x in rs if x.get("cause_investment")))
     status_keys = STATUSES + tuple(sorted(s for s in status if s not in STATUSES))
     return {
         "goal": gid, "stage": g["stage"], "name": g["name"], "scope": g["scope"],
@@ -160,8 +175,10 @@ def aggregate(pack, results, seeds_results=None):
             "balance_at_deadline": _mean_counter([r["balance_at_deadline"][k] for r in results], n),
         })
     if seeds_results:
-        out["by_seed"] = {str(s): {gid: sum(r["goals"][gid]["achieved"] for r in rr) / len(rr)
-                                   for gid in pack["goals"]} for s, rr in seeds_results.items()}
+        def _rate(rr, gid):
+            rr = [r for r in rr if r["goals"][gid].get("assigned", True)]
+            return sum(r["goals"][gid]["achieved"] for r in rr) / len(rr) if rr else None
+        out["by_seed"] = {str(s): {gid: _rate(rr, gid) for gid in pack["goals"]} for s, rr in seeds_results.items()}
         # 회차 목표: 시드별 그 회차 진입자 기준 달성률(시드 편차는 관측 중단 범위와 따로 본다)
         cyc = [gid for gid, g in pack["goals"].items() if "cycle" in g]
         if cyc:
@@ -202,6 +219,9 @@ def aggregate(pack, results, seeds_results=None):
     if results and "campaign" in results[0]:
         from .campaign_report import aggregate_campaign
         out["campaign"] = aggregate_campaign(pack, results)
+    if results and "expedition" in results[0]:
+        from .expedition import aggregate_expedition
+        out["expedition"] = aggregate_expedition(pack, results)
     out["choice_reasons_mean"] = _mean_counter([Counter(r["choice_reasons"]) for r in results], n)
     out["observation"] = {"play": _dist([r["play"] for r in results]), "sessions": _dist([r["sessions"] for r in results]),
                           "unfinished": sum(1 for r in results if not r["finished"])}
