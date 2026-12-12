@@ -1232,13 +1232,17 @@ async function viewStyles() {
 }
 
 // ============================================================ 라우팅
+const NAV_GROUP = { flow: 'flow', new: 'play', runs: 'play', results: 'play', map: 'tools', design: 'tools', payout: 'tools', styles: 'tools' };
 // 현재 화면 이름(주소 #/<화면>/…). 주소가 비어 있으면 첫 화면(흐름 편집). 키보드·창 이벤트는 이것으로 자기 화면만 처리한다.
 function currentPage() { return (location.hash || '#/flow').split('/')[1] || 'flow'; }
 
 async function route() {
   const [, , a, b, c] = (location.hash || '#/flow').split('/');
   const page = currentPage();
+  // 메뉴 세 묶음(흐름 편집 / 플레이 실험 / 고급 도구): 현재 화면의 항목과 그 묶음을 표시하고 열린 묶음은 닫는다
+  const group = NAV_GROUP[page] || 'flow';
   $$('nav a').forEach((x) => x.classList.toggle('on', x.dataset.nav === page));
+  $$('nav [data-group]').forEach((x) => { x.classList.toggle('on', x.dataset.group === group); if (x.tagName === 'DETAILS') x.open = false; });
   clearTimeout(pollTimer);
   try {
     if (page === 'flow') await viewFlow(a);
@@ -1255,6 +1259,8 @@ async function route() {
   }
 }
 window.addEventListener('hashchange', route);
+// 묶음 메뉴: 메뉴 밖을 누르면 닫는다
+document.addEventListener('click', (e) => { $$('nav details.navgrp[open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; }); });
 window.addEventListener('DOMContentLoaded', route);   // map.js 등 뒤에 오는 스크립트를 읽은 뒤 첫 화면을 그린다
 
 // ============================================================ 캠페인(growth-pack/3) 결과 탭

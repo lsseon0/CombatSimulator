@@ -1,9 +1,21 @@
 """웹 화면 회귀: 사용자가 여는 index.html에서 스크립트를 전부 로드한 상태를 검사한다.
 
 - 정적 검사: index.html이 읽는 스크립트들의 최상위 함수·변수 이름이 서로 겹치지 않는다(겹치면 나중 파일이 덮어씀).
+- 브라우저 검사(tests/browser/ui_regression.js): 임시 데이터 폴더로 서버를 띄우고 Chromium으로
+  흐름 편집 시연(18/0/18 → 18/12/6 → 18/16/2·10분 2개 부족 → 해제·실행 취소 → 저장·다시 열기),
+  게임 지도 ↔ 흐름 편집 왕복 실행 취소, 지도 빠른 비교·코호트 변경, 지급 정책 결과 → 후보 지도, 장부 열기를 확인한다.
+  node·playwright가 없거나 GROWTHSIM_SKIP_BROWSER=1이면 건너뛴다.
 """
+import os
 import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
 import unittest
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -36,6 +48,48 @@ class ScriptGlobals(unittest.TestCase):
         self.assertIn("(() => {", src)
         self.assertTrue(src.rstrip().endswith("})();"))
         self.assertIn("window.viewFlow = viewFlow;", src)
+
+
+def _free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def _have_browser():
+    if os.environ.get("GROWTHSIM_SKIP_BROWSER") == "1" or not shutil.which("node"):
+        return False
+    r = subprocess.run(["node", "-e", "require('playwright')"], capture_output=True, cwd=ROOT / "tests" / "browser")
+    return r.returncode == 0
+
+
+@unittest.skipUnless(_have_browser(), "node·playwright 없음(또는 GROWTHSIM_SKIP_BROWSER=1)")
+class BrowserRegression(unittest.TestCase):
+    def test_full_page_flows(self):
+        port = _free_port()
+        with tempfile.TemporaryDirectory(prefix="growthsim-ui-") as data:       # 사용자 webdata는 쓰지 않는다
+            env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost"}
+            srv = subprocess.Popen([sys.executable, "-m", "growthsim", "serve", "--host", "127.0.0.1", "--port", str(port),
+                                    "--data-dir", data, "--workers", "1"], cwd=ROOT, env=env,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            try:
+                op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                for _ in range(100):
+                    try:
+                        op.open(f"http://127.0.0.1:{port}/api/health", timeout=1).read()
+                        break
+                    except OSError:
+                        time.sleep(0.2)
+                r = subprocess.run(["node", "ui_regression.js"], cwd=ROOT / "tests" / "browser", capture_output=True,
+                                   text=True, encoding="utf-8", timeout=1800, env={**env, "BASE": f"http://127.0.0.1:{port}"})
+                self.assertEqual(r.returncode, 0, r.stdout[-6000:] + r.stderr[-3000:])
+                self.assertIn('"failed":0', r.stdout)
+            finally:
+                srv.terminate()
+                try:
+                    srv.wait(10)
+                except subprocess.TimeoutExpired:
+                    srv.kill()
 
 
 if __name__ == "__main__":

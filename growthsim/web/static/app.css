@@ -269,3 +269,22 @@ label.f.grow { flex: 1; }
 .fl-choices button { padding: 6px 12px; }
 .fl-orderlist li { margin: 2px 0; }
 details.card > summary { cursor: pointer; font-weight: 600; }
+
+/* ---------- 주 메뉴 세 묶음 ---------- */
+.top nav { display: flex; align-items: center; gap: 6px; }
+.top nav .navtop, .navgrp > summary { color: var(--ink2); text-decoration: none; padding: 6px 10px; margin: 0; cursor: pointer; list-style: none; border-bottom: 2px solid transparent; }
+.navgrp > summary::-webkit-details-marker { display: none; }
+.navgrp > summary::after { content: " ▾"; font-size: 11px; }
+.top nav .navtop.on, .navgrp.on > summary { color: var(--ink); font-weight: 600; border-bottom-color: var(--accent); }
+.navgrp { position: relative; }
+.navmenu { position: absolute; top: 100%; left: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.08); padding: 6px; display: flex; flex-direction: column; min-width: 170px; z-index: 30; }
+.top nav .navmenu a { margin: 0; padding: 6px 10px; border-radius: 6px; border-bottom: none; }
+.top nav .navmenu a:hover { background: var(--soft); }
+.top nav .navmenu a.on { background: #eaf1fb; border-bottom: none; }
+
+.fl-file { position: relative; }
+.fl-file > summary { cursor: pointer; list-style: none; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: 13px; }
+.fl-file > summary::-webkit-details-marker { display: none; }
+.fl-filemenu { position: absolute; top: 110%; left: 0; z-index: 25; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.08); padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 260px; }
+.fl-other a { margin-left: 8px; }
+.fl-acts .fl-main { padding: 2px 10px; font-size: 13px; font-weight: 600; color: var(--accent); border-color: #a9c1e3; background: #f3f7fd; }

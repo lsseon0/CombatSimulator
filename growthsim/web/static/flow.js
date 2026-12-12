@@ -121,27 +121,30 @@ function renderFlow() {
       <input type="text" id="f-name" value="${esc(d.name)}" aria-label="흐름 이름" maxlength="60">
       <span class="badge ${dirty() ? 'v-hold' : 'v-none'}" id="f-dirty">${F.id ? (dirty() ? '저장 안 됨' : '저장됨') : '새 흐름(저장 전)'}</span>
       <span class="small muted">조회 기간 <input type="number" id="f-horizon" min="1" value="${d.horizon}">분</span>
+      <details class="fl-file" id="f-file"><summary>파일 ▾</summary><div class="fl-filemenu">
+        <button id="f-new">새 흐름</button>
+        <label class="f">저장한 흐름 열기<select id="f-open" aria-label="저장한 흐름 열기"><option value="">선택…</option>${F.flows.map((x) => `<option value="${esc(x.id)}" ${x.id === F.id ? 'selected' : ''}>${esc(x.name)} · ${x.contents}콘텐츠 ${x.links}연결</option>`).join('')}</select></label>
+        <label class="f">기존 게임 팩 가져오기<select id="f-import" aria-label="기존 게임 팩 가져오기"><option value="">선택…</option>${F.meta.studies.map((s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join('')}</select></label>
+      </div></details>
+      <span style="flex:1"></span>
+      <span class="small muted fl-other">다른 화면:
+        <a href="#/map${study ? '/' + esc(study) : ''}" id="f-open-map" title="고급 도구 › 게임 팩 지도를 엽니다(이 흐름 편집과 별개 화면)">원본 게임 팩 지도 ↗</a>
+        <a href="#/new${study ? '/' + esc(study) : ''}" id="f-open-sim" title="플레이 실험 › 새 실험을 엽니다(행동 선택·성공 보상 규칙 시뮬레이션)">플레이 실험 ↗</a></span>
     </div>
     <div class="row fl-bar">
       <button class="primary" id="f-add-content">+ 콘텐츠 추가</button>
       <button id="f-add-item">+ 아이템 추가</button>
-      <button id="f-search">기존 콘텐츠·아이템 검색</button>
+      <button id="f-search">검색해서 연결</button>
       <span class="sep"></span>
       <button id="f-undo" ${F.undo.length ? '' : 'disabled'} title="실행 취소(Ctrl+Z)">↶ 실행 취소</button>
       <button id="f-redo" ${F.redo.length ? '' : 'disabled'} title="다시 실행(Ctrl+Y)">↷ 다시 실행</button>
       <span class="sep"></span>
       <button id="f-save">저장</button>
-      <select id="f-open" aria-label="저장한 흐름 열기"><option value="">저장한 흐름 열기…</option>${F.flows.map((x) => `<option value="${esc(x.id)}" ${x.id === F.id ? 'selected' : ''}>${esc(x.name)} · ${x.contents}콘텐츠 ${x.links}연결</option>`).join('')}</select>
-      <button id="f-new">새 흐름</button>
-      <select id="f-import" aria-label="기존 팩 열기"><option value="">기존 게임 팩 열기…</option>${F.meta.studies.map((s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join('')}</select>
-      <span class="sep"></span>
-      <a href="#/map${study ? '/' + esc(study) : ''}" id="f-open-map">전체 지도 열기</a>
-      <a href="#/new${study ? '/' + esc(study) : ''}" id="f-open-sim">플레이 시뮬레이션 열기</a>
     </div>
   </div>
-  ${big ? `<div class="fl-focus small" id="f-focus">큰 흐름(콘텐츠 ${fContents().length}개): ${F.showAll ? '전체 연결도를 보고 있습니다.' : `선택한 아이템 <b>${esc((byId(fItems(), F.item) || {}).name || '-')}</b>의 생산처·사용처만 보여 줍니다.`}
+  ${big ? `<div class="fl-focus small" id="f-focus">큰 흐름(콘텐츠 ${fContents().length}개): ${F.showAll ? '현재 흐름의 연결도를 모두 펼쳤습니다.' : `선택한 아이템 <b>${esc((byId(fItems(), F.item) || {}).name || '-')}</b>의 생산처·사용처만 보여 줍니다.`}
     <select id="f-focus-item" aria-label="볼 아이템">${fItems().map((it) => `<option value="${esc(it.id)}" ${it.id === F.item ? 'selected' : ''}>${esc(it.name)}</option>`).join('')}</select>
-    <button class="link" id="f-showall">${F.showAll ? '선택 아이템만 보기' : '전체 연결도 보기'}</button></div>` : ''}
+    <button id="f-showall">${F.showAll ? '선택 아이템만 보기' : '현재 흐름 전체 보기'}</button></div>` : ''}
   <div class="fl-dia" id="f-dia">${diagramHtml(big && !F.showAll)}</div>
   <div class="card fl-chart" id="f-chart"></div>
   <div id="f-details"></div>
@@ -191,7 +194,7 @@ function contentCard(c) {
       ${c.region ? `<span class="muted">· 지역 ${esc(regionName(c.region))}</span>` : ''}
     </div>
     ${c.note ? `<div class="small muted">${esc(c.note)}</div>` : ''}
-    <div class="fl-acts"><button class="link" data-addgrant>+ 지급 아이템</button><button class="link" data-addspend>+ 소모 아이템</button><button class="link danger" data-delc>삭제</button></div>
+    <div class="fl-acts"><button class="fl-main" data-addgrant>+ 지급 아이템</button><button class="link" data-addspend>+ 소모 아이템</button><button class="link danger" data-delc>삭제</button></div>
   </div>`;
 }
 
@@ -201,7 +204,7 @@ function itemCard(it) {
   return `<div class="fl-card fl-i ${sel ? 'sel' : ''}" data-i="${esc(it.id)}" id="fi-${esc(it.id)}">
     <div class="fl-hd"><input type="text" class="fl-nm" data-iname value="${esc(it.name)}" aria-label="아이템 이름" maxlength="60">${kindBadge(it)}</div>
     <div class="small">시작 재고 <input type="number" min="0" data-start value="${it.start}" aria-label="시작 재고"> <span class="muted" data-end>${s ? `→ 종료 ${s.end}` : ''}</span></div>
-    <div class="fl-acts"><button class="link" data-addprod>+ 생산처</button><button class="link" data-adduse>+ 사용처</button><button class="link" data-showi>그래프 보기</button><button class="link danger" data-deli>삭제</button></div>
+    <div class="fl-acts"><button class="fl-main" data-adduse>+ 사용처</button><button class="link" data-addprod>+ 생산처</button><button class="link" data-showi>그래프 보기</button><button class="link danger" data-deli>삭제</button></div>
   </div>`;
 }
 
