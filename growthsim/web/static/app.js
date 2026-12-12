@@ -1233,18 +1233,19 @@ async function viewStyles() {
 
 // ============================================================ 라우팅
 async function route() {
-  const [, page = 'map', a, b, c] = (location.hash || '#/map').split('/');
+  const [, page = 'flow', a, b, c] = (location.hash || '#/flow').split('/');
   $$('nav a').forEach((x) => x.classList.toggle('on', x.dataset.nav === page));
   clearTimeout(pollTimer);
   try {
-    if (page === 'map') await viewMap(a, b, c);
+    if (page === 'flow') await viewFlow(a);
+    else if (page === 'map') await viewMap(a, b, c);
     else if (page === 'payout') await viewPayout(a, b, c);
     else if (page === 'results') await viewResults(a ? decodeURIComponent(a) : null);
     else if (page === 'design') await viewDesign(a, b);
     else if (page === 'new') await viewNew(a, b);
     else if (page === 'runs') await viewRuns(a);
     else if (page === 'styles') await viewStyles();
-    else location.hash = '#/map';
+    else location.hash = '#/flow';
   } catch (e) {
     app().innerHTML = `<div class="errbox" id="route-err"><b>${esc(e.message)}</b></div>`;
   }

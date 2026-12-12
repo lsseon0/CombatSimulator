@@ -40,6 +40,7 @@ from ..growth_table import COLUMNS, policy_rows, to_csv
 from ..meta import git_info, source_sha256
 from ..pack import PackError, describe, load_pack, make_patch, merge_patch, supply_check
 from .. import payout as po
+from .. import flow as fl
 from . import graph as gr
 from . import workbench as wb
 
@@ -205,7 +206,39 @@ class Store:
         self.drafts.mkdir(parents=True, exist_ok=True)
         self.runs.mkdir(parents=True, exist_ok=True)
         self.payouts.mkdir(parents=True, exist_ok=True)
+        self.flows = self.root / "flows"                        # 재화 흐름 편집기 문서(flow/1)
+        self.flows.mkdir(parents=True, exist_ok=True)
         self.lock = threading.Lock()
+
+    # 재화 흐름 문서
+    def save_flow(self, doc, fid=None):
+        d = fl.normalize(doc)
+        fid = self.check_id(fid) if fid else uuid.uuid4().hex[:12]
+        path = self.flows / f"{fid}.json"
+        old = _read_json(path) if path.exists() else {}
+        rec = {"id": fid, "name": d["name"], "doc": d, "created": old.get("created", _now()), "updated": _now()}
+        _write_json(path, rec)
+        return rec
+
+    def get_flow(self, fid):
+        p = self.flows / f"{self.check_id(fid)}.json"
+        if not p.exists():
+            raise ApiError(404, "흐름 문서가 없습니다")
+        return _read_json(p)
+
+    def list_flows(self):
+        out = []
+        for p in self.flows.glob("*.json"):
+            r = _read_json(p)
+            d = r.get("doc") or {}
+            out.append({"id": r["id"], "name": r["name"], "updated": r["updated"], "items": len(d.get("items") or []),
+                        "contents": len(d.get("contents") or []), "links": len(d.get("links") or [])})
+        return sorted(out, key=lambda r: r["updated"], reverse=True)
+
+    def delete_flow(self, fid):
+        p = self.flows / f"{self.check_id(fid)}.json"
+        if p.exists():
+            p.unlink()
 
     @staticmethod
     def check_id(i):
@@ -1301,6 +1334,21 @@ def make_handler(app: App):
                         return self._static(path[len("/static/"):])
                     if path == "/api/health":
                         return self._json(app.health())
+                    if path == "/api/flows":
+                        return self._json(app.store.list_flows())
+                    m = re.fullmatch(r"/api/flows/(\w+)", path)
+                    if m:
+                        return self._json(app.store.get_flow(m.group(1)))
+                    if path == "/api/flow/import":
+                        sid = (qs.get("study") or [""])[0]
+                        doc = fl.from_pack(app.studies.get(sid)["baseline_pack"], sid)
+                        doc["name"] = str(STUDIES[sid]["label"])[:60]
+                        return self._json(doc)
+                    if path == "/api/flow/meta":
+                        return self._json({"types": {k: {"label": v[0], "needs_input": v[1]} for k, v in fl.TYPES.items()},
+                                           "kinds": fl.KINDS, "status": fl.STATUS, "label": fl.PREVIEW_LABEL,
+                                           "note": fl.PREVIEW_NOTE, "empty": fl.empty(),
+                                           "studies": [{"id": s, "label": STUDIES[s]["label"]} for s in STUDIES]})
                     if path == "/api/studies":
                         return self._json([app.studies.summary(s) for s in STUDIES])
                     m = re.fullmatch(r"/api/studies/(\w+)", path)
@@ -1432,6 +1480,10 @@ def make_handler(app: App):
                     m = re.fullmatch(r"/api/payout/(\w+)/decision", path)
                     if m:
                         return self._json(app.payout_decide(m.group(1), b), 201)
+                    if path == "/api/flow/preview":
+                        return self._json(fl.preview(b.get("doc")))
+                    if path == "/api/flows":
+                        return self._json(app.store.save_flow(b.get("doc"), b.get("id")), 201)
                     if path == "/api/graph":
                         return self._json(app.graph(b))
                     if path == "/api/origin-check":
@@ -1455,9 +1507,15 @@ def make_handler(app: App):
                     if m:
                         app.store.delete_draft(m.group(1))
                         return self._json({"ok": True})
+                    m = re.fullmatch(r"/api/flows/(\w+)", path)
+                    if m:
+                        app.store.delete_flow(m.group(1))
+                        return self._json({"ok": True})
                     raise ApiError(404, "없는 주소")
             except ApiError as e:
                 return self._json({"error": str(e), **e.extra}, e.status)
+            except fl.FlowError as e:
+                return self._json({"error": "흐름 문서 오류", "errors": [{"message": m} for m in e.errors]}, 400)
             except PackError as e:
                 return self._json({"error": str(e), "errors": parse_errors(e)}, 400)
             except Exception as e:                                  # 내부 오류는 숨기지 않되 경로는 노출하지 않음
