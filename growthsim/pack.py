@@ -1045,8 +1045,22 @@ def supply_check(pack, plans=None, carryover=None):
     return errors, warnings
 
 
-def variant_settings(pack, plan=None, priority=None, timing=None, claims=None, options=None):
-    """정책 조합. None은 팩 기본값. options(growth-pack/2)는 팩 기본 옵션에 덮어쓴다."""
+NEEDS_RULES = ("first_pending", "reachable")
+STYLES_FILE = Path(__file__).resolve().parent.parent / "packs" / "player_styles.json"
+
+
+def player_styles(pack=None):
+    """플레이어 성향 정의: 공용 정의(packs/player_styles.json) 위에 팩의 policies.styles를 덮는다."""
+    out = {}
+    if STYLES_FILE.exists():
+        out.update(json.loads(STYLES_FILE.read_text(encoding="utf-8")).get("styles", {}))
+    out.update(((pack or {}).get("policies") or {}).get("styles") or {})
+    return out
+
+
+def variant_settings(pack, plan=None, priority=None, timing=None, claims=None, options=None, style=None, needs_rule=None):
+    """정책 조합. None은 팩 기본값. options(growth-pack/2)는 팩 기본 옵션에 덮어쓴다.
+    style(플레이어 성향)·needs_rule(부족분 대상 고르기)은 지정할 때만 설정에 들어간다(이전 결과와 같은 설정 사전)."""
     d = pack["policies"]["defaults"]
     s = {"plan": plan or d["plan"], "priority": priority or d["priority"], "timing": timing or d["timing"],
          "claims": d["claims"] if claims is None else bool(claims)}
@@ -1060,6 +1074,16 @@ def variant_settings(pack, plan=None, priority=None, timing=None, claims=None, o
         raise PackError(f"정의되지 않은 투자 우선순위: {s['priority']}")
     if s["timing"] not in TIMINGS:
         raise PackError(f"알 수 없는 투자 시점: {s['timing']}")
+    style = style or d.get("style")
+    if style and style != "standard":
+        if style not in player_styles(pack):
+            raise PackError(f"정의되지 않은 플레이어 성향: {style}")
+        s["style"] = style
+    needs_rule = needs_rule or d.get("needs_rule")
+    if needs_rule and needs_rule != "first_pending":
+        if needs_rule not in NEEDS_RULES:
+            raise PackError(f"알 수 없는 부족분 규칙: {needs_rule}")
+        s["needs_rule"] = needs_rule
     return s
 
 

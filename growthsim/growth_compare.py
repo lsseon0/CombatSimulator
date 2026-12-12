@@ -115,6 +115,14 @@ def _diff_paths(a, b, prefix=""):
     return [] if a == b else [prefix.rstrip(".")]
 
 
+GOAL_LABEL_KEYS = ("name", "purpose", "diagnostics", "help", "description", "note", "design_note")
+
+
+def goal_terms(g):
+    """목표의 계산 조건(이름·도움말 같은 표시 문구 제외). 이것이 같아야 같은 조건 비교다."""
+    return {k: v for k, v in g.items() if k not in GOAL_LABEL_KEYS}
+
+
 def check_fixed(spec, packs):
     """목표·기한·코호트 고정과 활동 호환성 검사. (경고, 활동 비호환 후보)."""
     base_key = spec["baseline"]
@@ -125,9 +133,12 @@ def check_fixed(spec, packs):
             continue
         goals_a, goals_b = bp["goals"], p["goals"]
         for gid, g in goals_b.items():
+            if gid in goals_a and goal_terms(goals_a[gid]) != goal_terms(g):
+                raise PackError(f"후보 {k}: 목표 {gid}의 계산 조건이 기준과 다릅니다(목표 ID·필수 투자·대상·기한·판정 수치·"
+                                f"비교 집단은 고정): {', '.join(_diff_paths(goal_terms(goals_a[gid]), goal_terms(g)))}")
             if gid in goals_a and goals_a[gid] != g:
-                raise PackError(f"후보 {k}: 목표 {gid}가 기준과 다릅니다(목표 수치·기한·필수 투자는 고정): "
-                                f"{', '.join(_diff_paths(goals_a[gid], g))}")
+                warnings.append(f"후보 {k}: 목표 {gid}는 이름·설명만 다릅니다({', '.join(_diff_paths(goals_a[gid], g))}). "
+                                "계산 조건이 같아 같은 조건으로 비교합니다.")
         if k != "@reference" and set(goals_a) != set(goals_b):
             raise PackError(f"후보 {k}: 목표 목록이 기준과 다릅니다({sorted(goals_a)} vs {sorted(goals_b)})")
         if p["cohorts"] != bp["cohorts"]:
@@ -221,7 +232,7 @@ def run_compare(spec, runs=None, seeds=None, cohorts=None, workers=1, modes=None
                 raise PackError(f"이월 잔고: 어느 후보에도 정의되지 않은 재화 {cur}")
     st = spec["settings"]
     settings = {k: variant_settings(p, st.get("plan"), st.get("priority"), st.get("timing"), st.get("claims"),
-                                    st.get("options"))
+                                    st.get("options"), st.get("style"), st.get("needs_rule"))
                 for k, (_l, p) in packs.items()}
     step = max(1, min(250, runs))
     keys = list(packs)

@@ -46,7 +46,10 @@ from . import workbench as wb
 
 STATIC = Path(__file__).resolve().parent / "static"
 STUDIES = {
-    # 기본(첫 항목): 디파잉 페이트 스타일 캠페인. 나머지는 이전 결과 재현용으로 보존한다.
+    # 기본(첫 항목): 마지막 등대(독립 가상 게임 데이터). 나머지는 기존 게임 데이터와 이전 결과 재현용으로 보존한다.
+    "last_light": {"spec": "packs/compare/last_light_ah.json", "example": "results/last_light_ah.json",
+                   "label": "마지막 등대 · 안개를 걷는 사람들(last_light): 4지역·12단계·5회차·캐릭터 12명",
+                   "group": "default", "game": "last_light"},
     "campaign": {"spec": "packs/compare/vdf_campaign_options.json", "example": "results/campaign_vdf.json",
                  "label": "디파잉 페이트 스타일 캠페인(vdf_campaign): 액션·수평 성장·다회차", "group": "default"},
     "expedition": {"spec": "packs/compare/vdf_expedition_e1e2.json", "example": "results/expedition_e1e2.json",
@@ -69,6 +72,7 @@ STUDIES = {
     "mmo": {"spec": "packs/compare/vindictus_mmo_options.json", "example": "results/styles_mmo.json",
             "label": "[이전 결과 재현용] 마영전 비교 팩(vindictus_mmo): 확정·주간 상한·확률 옵션", "group": "legacy"},
 }
+EXAMPLE_FLOWS = ROOT / "packs" / "last_light_examples" / "flows"   # 읽기 전용 원본 흐름(편집하면 사용자 사본)
 STYLES_RESULT = "results/styles_compare.json"          # 두 스타일 직접 비교(서버 고정 경로)
 
 
@@ -210,30 +214,60 @@ class Store:
         self.flows.mkdir(parents=True, exist_ok=True)
         self.lock = threading.Lock()
 
-    # 재화 흐름 문서
+    # 재화 흐름 문서. 저장소에 든 예시(EXAMPLE_FLOWS)는 읽기 전용 원본이다: 같은 ID의 사용자 파일이 있으면 그것을 쓰고,
+    # 원본 ID로 저장하면 사용자 사본(새 ID)을 만든다. 사용자 webdata는 덮어쓰거나 배포하지 않는다.
+    def _example_flow(self, fid):
+        p = EXAMPLE_FLOWS / f"{fid}.json"
+        if not p.exists():
+            return None
+        r = _read_json(p)
+        return {**r, "readonly": True, "example": True}
+
     def save_flow(self, doc, fid=None):
         d = fl.normalize(doc)
-        fid = self.check_id(fid) if fid else uuid.uuid4().hex[:12]
+        copied = None
+        if fid:
+            self.check_id(fid)
+            if not (self.flows / f"{fid}.json").exists() and self._example_flow(fid):
+                copied, fid = fid, None
+        fid = fid or uuid.uuid4().hex[:12]
         path = self.flows / f"{fid}.json"
         old = _read_json(path) if path.exists() else {}
         rec = {"id": fid, "name": d["name"], "doc": d, "created": old.get("created", _now()), "updated": _now()}
+        if copied or old.get("copied_from"):
+            rec["copied_from"] = copied or old.get("copied_from")
         _write_json(path, rec)
         return rec
 
     def get_flow(self, fid):
         p = self.flows / f"{self.check_id(fid)}.json"
-        if not p.exists():
-            raise ApiError(404, "흐름 문서가 없습니다")
-        return _read_json(p)
+        if p.exists():
+            return _read_json(p)
+        ex = self._example_flow(fid)
+        if ex:
+            return ex
+        raise ApiError(404, "흐름 문서가 없습니다")
 
     def list_flows(self):
-        out = []
+        out, mine = [], set()
         for p in self.flows.glob("*.json"):
             r = _read_json(p)
             d = r.get("doc") or {}
+            mine.add(r["id"])
             out.append({"id": r["id"], "name": r["name"], "updated": r["updated"], "items": len(d.get("items") or []),
-                        "contents": len(d.get("contents") or []), "links": len(d.get("links") or [])})
-        return sorted(out, key=lambda r: r["updated"], reverse=True)
+                        "contents": len(d.get("contents") or []), "links": len(d.get("links") or []),
+                        "copied_from": r.get("copied_from")})
+        out.sort(key=lambda r: r["updated"], reverse=True)
+        ex = []
+        for p in sorted(EXAMPLE_FLOWS.glob("*.json")) if EXAMPLE_FLOWS.exists() else []:
+            r = _read_json(p)
+            if r["id"] in mine:
+                continue
+            d = r.get("doc") or {}
+            ex.append({"id": r["id"], "name": r["name"], "updated": r["updated"], "items": len(d.get("items") or []),
+                       "contents": len(d.get("contents") or []), "links": len(d.get("links") or []),
+                       "readonly": True, "example": True})
+        return out + ex
 
     def delete_flow(self, fid):
         p = self.flows / f"{self.check_id(fid)}.json"

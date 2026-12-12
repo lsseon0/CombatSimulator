@@ -8,7 +8,9 @@ from __future__ import annotations
 import random
 from collections import Counter
 
-from .pack import PackError, check, check_all, cond_key, describe, level_of, level_need, options_of, unmet, variant_settings
+from . import categories
+from .pack import (PackError, check, check_all, cond_key, describe, level_of, level_need, options_of, player_styles,
+                   unmet, variant_settings)
 
 NEG_EPS = 1e-12
 
@@ -158,7 +160,13 @@ class GrowthSim:
         self.last_choice = None
         self._pending_event = None
         self.finished = None
+        # 정책 진단: 부족분 대상 규칙, 성향, 보류 사유(투자 -> {사유: 처음 본 시각}), 재화별 첫 부족 시각
+        self.needs_rule = self.settings.get("needs_rule", "first_pending")
+        self.holds = {}
+        self.first_short = {}
+        self.style, self.style_id = {}, "standard"
         self._init_extra()
+        self._init_style()
         self._sync()
         self._settle()
 
@@ -631,13 +639,68 @@ class GrowthSim:
         for iid in self.priority:
             if not self.investable(iid) or self._skip_purchase(iid):
                 continue
+            if self.style.get("usable_actions_only") and not self._style_usable(iid):
+                self._hold(iid, "not_equippable")
+                continue
+            cost = self.invs[iid].get("cost", {})
+            if self._style_protect(iid):
+                # 성향 보호: 이 항목이 실제로 쓰는 재화만 본다(다음 장비 단계 비용을 깎지 않으면 산다)
+                nxt = self._style_next_cost()
+                short = sorted(c for c in cost if cost[c] > 0 and self.bal[c] - cost[c] < nxt.get(c, 0))
+                if short:
+                    self._hold(iid, "protect_next_gear:" + ",".join(short))
+                    continue
             if self.timing == "reserve" or self._reserve_only(iid):
                 prot = self._protected_cost(iid)
-                cost = self.invs[iid].get("cost", {})
                 if any(self.bal[c] - cost.get(c, 0) < n for c, n in prot.items()):
+                    self._hold(iid, "reserve:" + ",".join(sorted(c for c, n in prot.items() if self.bal[c] - cost.get(c, 0) < n)))
                     continue
             return iid
         return None
+
+    # ------------------------------------------------------------ 플레이어 성향(packs/player_styles.json)
+    def _init_style(self):
+        """성향은 구매 순서·보호할 비용·활동 선택 방식만 바꾼다(보상·비용·확률은 그대로)."""
+        sid = self.settings.get("style")
+        self.style_id = sid or "standard"
+        self.style = player_styles(self.pack).get(sid, {}) if sid else {}
+        order = self.style.get("order")
+        if not order:
+            return
+        # 선호 종류의 항목을 팩 구매 순서에서 lead칸 앞당긴다(없으면 맨 앞으로). 같은 칸이면 order에 적은 종류 순.
+        rank = {k: n for n, k in enumerate(order)}
+        lead = self.style.get("lead", len(self.priority))
+        pos = {i: n for n, i in enumerate(self.priority)}
+
+        def key(i):
+            inv = self.invs[i]
+            r = min(rank.get(categories.use_group(i, inv), len(rank)), rank.get(categories.style_class(i, inv), len(rank)))
+            return (pos[i] - lead + r / (len(rank) + 1), pos[i]) if r < len(rank) else (pos[i], pos[i])
+        self.priority.sort(key=key)
+
+    def _style_protect(self, iid):
+        """장비형: 선호 종류가 아닌 성장은 '다음 장비 단계'(우선순위상 첫 미완료 선호 항목 중 선행 조건을 갖춘 것) 비용을
+        남겨 둘 수 있을 때만 산다. 이 경우 _next_purchase가 _protected_cost 대신 _style_next_cost를 쓴다."""
+        prot = self.style.get("protect")
+        if not prot:
+            return False
+        inv = self.invs[iid]
+        return categories.style_class(iid, inv) not in prot and categories.use_group(iid, inv) not in prot
+
+    def _style_next_cost(self):
+        prot = self.style.get("protect")
+        for i in self.pending():
+            inv = self.invs[i]
+            if (categories.style_class(i, inv) in prot or categories.use_group(i, inv) in prot) and self.prereq_met(i):
+                return Counter(inv.get("cost", {}))      # 선행 조건을 갖춰 비용만 모으면 되는 다음 장비 단계
+        return Counter()
+
+    def _style_usable(self, iid):
+        """지금 장착해 쓸 수 있는 기술·연계인가(기본 엔진: 액션 개념 없음)."""
+        return True
+
+    def _hold(self, iid, reason):
+        self.holds.setdefault(iid, {}).setdefault(reason, self.play)
 
     def invest(self, iid):
         """비용 차감 직전에도 투자 가능 여부를 기록한다(즉시 구매도 누락되지 않게)."""
@@ -768,7 +831,9 @@ class GrowthSim:
         pend = self.pending()
         if not pend:
             return {}, set(), []
-        first = pend[0]
+        first = self._needs_target(pend)
+        if first is None:
+            return {}, set(), []
         gid = self.goal_of.get(first)
         bundle = [i for i in pend if gid and self.goal_of.get(i) == gid] if gid else [first]
         if first not in bundle:
@@ -789,7 +854,67 @@ class GrowthSim:
                     need[c["currency"]] = max(need.get(c["currency"], 0), c["min"] - have)
                 else:
                     conds.append(c)
+        if need and self.prereq_met(first):
+            for c in need:
+                self.first_short.setdefault(c, self.play)
         return need, items, conds
+
+    def _needs_target(self, pend):
+        """부족분을 모을 대상(묶음의 첫 항목). first_pending(이전 규칙): 우선순위 첫 미완료 항목.
+        reachable: 지금 열 수 있는 경로가 있는 첫 항목. 다음 회차 조건·막힌 선행 투자·이정표 대기·순환 참조로
+        지금 진행할 수 없는 항목은 보류 사유를 남기고 건너뛴다(매번 다시 평가: 조건이 열리면 다시 대상이 된다)."""
+        usable = self.style.get("usable_actions_only")
+        if self.needs_rule != "reachable" and not usable:
+            return pend[0]
+        pset, memo = set(pend), {}
+        for i in pend:
+            if usable and categories.style_class(i, self.invs[i]) == "action" and not self._style_usable(i):
+                self._hold(i, "not_equippable")
+                continue
+            if self.needs_rule == "reachable":
+                why = self._blocked(i, pset, memo, ())
+                if why:
+                    self._hold(i, why)
+                    continue
+            return i
+        return None if self.needs_rule == "reachable" else pend[0]
+
+    def _blocked(self, i, pset, memo, stack):
+        """항목 i를 지금 준비할 수 없는 이유(없으면 None). 재료·재화 부족은 막힘이 아니다(모으면 된다)."""
+        if i in memo:
+            return memo[i]
+        if i in stack:
+            return "circular"
+        why = None
+        for c in self._primitive(unmet(self.invs[i].get("requires", []), self)):
+            t = c["type"]
+            if t == "invested":
+                x = c["investment"]
+                if x not in pset:
+                    why = f"prereq_unavailable:{x}"
+                elif self._blocked(x, pset, memo, stack + (i,)):
+                    why = f"prereq_blocked:{x}"
+            elif t == "cycle":
+                why = "future_cycle"
+            elif t == "item":
+                if not self._providers(c["item"], "item") and not self._claim_providers(c["item"]):
+                    why = f"no_source:{c['item']}"
+            elif t in ("earned", "balance"):
+                if not self._providers(c["currency"], "cur"):
+                    why = f"no_source:{c['currency']}"
+            elif t == "cleared":
+                pass                                   # 해금 경로는 활동 선택이 연다
+            elif t == "milestone":
+                why = f"wait_milestone:{c['milestone']}"
+            else:
+                why = f"wait:{t}"
+            if why:
+                break
+        memo[i] = why
+        return why
+
+    def _claim_providers(self, item):
+        return [cid for cid, c in self.claims.items() if item in (c.get("items") or [])]
 
     def _primitive(self, conds):
         """선택 정책용으로 조건을 기본형으로 펼친다: 레벨 → 누적 재화, 대체 경로(OR) → 가장 가까운 하위 조건 하나."""
@@ -855,6 +980,35 @@ class GrowthSim:
         units += self.pack["policies"]["choice"].get("item_weight", 1000) * len(its & items)
         return self.success_rate(c) * units / self.expected_minutes(c)
 
+    def _score_time_fn(self, open_, need, items):
+        """효율형 점수. 부족 재화(아이템은 1개)마다 '다음 성공 보상 × 성공률 / 시도당 기대 시간'으로 가장 빠른 공급 속도를 구하고,
+        남은 부족량 ÷ 그 속도가 가장 큰(가장 오래 걸리는) 재화를 병목으로 본다. 활동 점수 = 병목 부족량 중 1분당 줄이는 비율.
+        서로 다른 재화의 수량을 더하지 않는다(동점일 때만 다른 부족 재화의 비율 합으로 가른다).
+        다음 성공 보상에는 계정·회차 첫 성공 추가 보상 자격이 들어간다."""
+        wants = dict(need)
+        wants.update({("item", i): 1 for i in items})
+        if not wants:
+            return lambda c: 0.0
+        prev = {c: self._preview(c) for c in open_}
+
+        def got(c, w):
+            g, its = prev[c]
+            return (1 if w[1] in its else 0) if isinstance(w, tuple) else g.get(w, 0)
+
+        def rate(c, w):
+            return self.success_rate(c) * min(got(c, w), wants[w]) / self.expected_minutes(c)
+        best = {w: max((rate(c, w) for c in open_), default=0.0) for w in wants}
+        reach = [w for w in wants if best[w] > 0]
+        if not reach:
+            return lambda c: 0.0
+        b = max(reach, key=lambda w: wants[w] / best[w])
+
+        def score_time(c):
+            main = rate(c, b) / wants[b]
+            rest = sum(rate(c, w) / wants[w] for w in reach if w != b)
+            return main + 1e-6 * rest
+        return score_time
+
     def _best(self, cands, score):
         scores = {c: score(c) for c in cands}
         best = max(scores.values(), default=0.0)
@@ -870,6 +1024,19 @@ class GrowthSim:
             return None
         need, items, conds = self.needs()
         reason, scores, pick = None, None, None
+        if self.style.get("choice") == "first_items":
+            # 수집형: 아직 없는 아이템(설계도·교본)을 다음 성공에 주는 활동을 먼저(성공률/기대 시간 순)
+            firsts = [c for c in open_ if self._preview(c)[1] - set(self.items)]
+            if firsts:
+                pick, scores, _n = self._best(firsts, lambda c: self.success_rate(c) / self.expected_minutes(c))
+                if pick:
+                    reason = "style:first_items"
+                    self.choice_reasons[reason] += 1
+                    if self.record:
+                        self.last_choice = {"reason": reason, "open": open_}
+                    return pick
+        score_need = self._score_time_fn(open_, need, items) if self.style.get("choice") == "expected_time" else \
+            (lambda c: self._score(c, need, items))
         # 지금 열린 콘텐츠로 얻을 수 없는 필요(아이템·재화)는 잠긴 공급처로 가는 해금 경로를 먼저 연다.
         blocked = [("item", i) for i in items if not any(c in self.unlocked for c in self._providers(i, "item"))]
         blocked += [("cur", c) for c in need if not any(x in self.unlocked for x in self._providers(c, "cur"))]
@@ -888,9 +1055,10 @@ class GrowthSim:
                 pick, scores, n = self._best(open_, lambda c: self._score(c, cur_need, set()))
                 reason = "unlock_path:earn" if pick else None
         if pick is None and (need or items):
-            pick, scores, n = self._best(open_, lambda c: self._score(c, need, items))
+            pick, scores, n = self._best(open_, score_need)
             if pick:
-                reason = "need:best" if n == 1 else "need:tie_pack_order"
+                reason = ("need:best" if n == 1 else "need:tie_pack_order") if score_need.__name__ == "<lambda>" else \
+                    ("style:expected_time" if n == 1 else "style:expected_time:tie")
         if pick is None:
             unclear = [c for c in self._explore_candidates(open_) if not self.cleared(c)]
             if unclear:
@@ -1065,6 +1233,9 @@ class GrowthSim:
             "play": self.play, "sessions": self.session, "attempts": self.attempt_no,
             "finished": self.finished,
             "choice_reasons": dict(self.choice_reasons),
+            "style": self.style_id, "needs_rule": self.needs_rule,
+            "holds": {i: dict(v) for i, v in self.holds.items()},
+            "first_short": dict(self.first_short),
             "currency": self.currency_totals(hm if hm is not None else self.play),
             "mismatch": Counter(r for _n, _c, r in self.mismatch),
         }

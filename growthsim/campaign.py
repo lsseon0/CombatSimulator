@@ -526,6 +526,7 @@ class CampaignSim(GrowthSim):
         self.cg_done = set()                   # (투자, 번호, 회차)
         self.mod_stats = defaultdict(Counter)  # (회차, 액터, 개조·슬롯 투자) -> 표지·소비·만료·효과
         self.mod_hist = []                     # (분, 액터, 묶음, 장착 개조)
+        self.post_equip = defaultdict(list)    # "액터|개조" -> 장착 후 참가 활동 3번의 (후속 기회, 후속 성공)
 
     def _explore_candidates(self, open_):
         # 원정 선택 전장은 부족분이 있을 때만 고른다(빈 시간에 처음 가 보기 대상이 아니다).
@@ -543,6 +544,37 @@ class CampaignSim(GrowthSim):
         if inv["scope"] == "account":
             return iid in self.acc_done
         return iid in self.char[inv.get("actor") or self.active]["done"]
+
+    def _style_usable(self, iid):
+        """액션형 성향: 그 캐릭터가 지금 장착해 쓸 수 있는 기술·연계인가. 캐릭터가 조작·동행 중이 아니면(_owner_here) 살 수 없고,
+        액티브는 빌드가 앞에 둔 슬롯 수 안이거나 빈 슬롯이 있을 때, 변형은 빌드가 허용한 것만, 개조는 바탕 액션을 배웠을 때만."""
+        inv = self.invs[iid]
+        a = inv.get("actor")
+        if not a:
+            return True
+        if not self._owner_here(inv):
+            return False
+        b = self.build.get(a) or self._default_build(a)
+        bd = self.builds.get(b, {}) if b else {}
+        slots = self.party["active_slots"]
+        learned = self.char[a]["learned"]
+        eq = bd.get("equip") or {}
+        # 빌드의 실용 조건(learned_count)이 요구하는 개수까지는 빌드 순서대로 배울 수 있다(장착 슬롯보다 많을 수 있다)
+        need_n = max([slots] + [c.get("min", 0) for c in bd.get("practical") or []
+                                if c.get("type") == "learned_count" and c.get("kind") == "active"])
+        want = set(eq.get("actives") or []) | set((bd.get("actives") or [])[:need_n])
+        for x in inv.get("teaches") or []:
+            k = self.actions[x]["kind"]
+            if k == "active":
+                n_act = sum(1 for y in learned if self.actions[y]["kind"] == "active")
+                if x not in want and n_act >= slots:
+                    return False
+            elif k == "variant" and bd.get("variants") and x not in bd["variants"]:
+                return False
+        md = inv.get("mod")
+        if md and md.get("action") and md["action"] not in learned:
+            return False
+        return True
 
     def _skip_purchase(self, iid):
         # 정책: 목표는 A/B 중 하나. 같은 묶음의 다른 선택 개조를 이미 배웠으면 나머지는 사지 않는다
@@ -1030,8 +1062,25 @@ class CampaignSim(GrowthSim):
         # 기록에는 발동 기회 자체 대신 재생성 참조(시드·표본·시도 번호)를 둔다: 같은 콘텐츠 정의(고정 활동
         # 비교에서 후보 간 동일함을 검사)에서 똑같은 기회가 다시 만들어진다. 대량 표본의 메모리를 줄인다.
         self.log[-1] = (c, s_ok, sess, m, (OPP_REF, self.seed, self.run_index, self.attempt_no))
+        watch = self._post_equip_watch(snap, cyc)
         self._simulate(content, opps, snap, msnap)
+        for key, a, mod, before in watch:
+            now = self.mod_stats[(cyc, a, mod)]
+            self.post_equip[key].append((now["followup"] - before[0], now["followup_success"] - before[1]))
         return ok
+
+    def _post_equip_watch(self, snap, cyc):
+        """목표 연계(사전 배정 그룹의 개조)를 장착한 뒤 그 캐릭터가 참가한 처음 3번의 활동: 후속 행동 기회·성공 기록용."""
+        if not getattr(self, "goal_mods", None):
+            return []
+        out = []
+        for a in {x[1] for x in snap}:
+            for mod in self.char[a]["mod_equip"].values():
+                key = f"{a}|{mod}"
+                if mod in self.goal_mods and len(self.post_equip[key]) < 3:
+                    st = self.mod_stats[(cyc, a, mod)]
+                    out.append((key, a, mod, (st["followup"], st["followup_success"])))
+        return out
 
     def apply_slot(self, content, success, session, minutes, opps=None):
         """고정 활동 슬롯. 회차 전환 표시는 같은 시점에 자격이 있으면 전환한다. 발동 기회가 없는 기존 기록은
@@ -1418,6 +1467,7 @@ class CampaignSim(GrowthSim):
             "mod_equip": {a: dict(self.char[a]["mod_equip"]) for a in self.actors if self.char[a]["mod_equip"]},
             "mod_hist": [list(x) for x in self.mod_hist],
             "slots": dict(self.slot_equip),
+            "post_equip": {k: [list(x) for x in v] for k, v in self.post_equip.items()},
             "t1_craft": main.get("t1_craft", {}).get("invested") if "t1_craft" in main else None,
             "kinds": {c: resources.kind_of(self.pack, c) for c in self.pack["currencies"]},
         }

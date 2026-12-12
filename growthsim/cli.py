@@ -200,8 +200,9 @@ def cmd_growth_validate(args, argv):
 
 def cmd_growth_run(args, argv):
     pack = _pack(args)
-    s = variant_settings(pack, args.plan, args.priority, args.timing, None if args.claims is None else args.claims == "on")
-    seed = args.seed if args.seed is not None else pack["experiments"]["linked"]["seeds"][0]
+    s = variant_settings(pack, args.plan, args.priority, args.timing, None if args.claims is None else args.claims == "on",
+                         style=args.style, needs_rule=args.needs_rule)
+    seed = args.seed if args.seed is not None else ((pack.get("experiments") or {}).get("linked") or {}).get("seeds", [0])[0]
     sim = GrowthSim(pack, args.cohort, s, seed=seed, run_index=args.run_index, record=True).run()
     print(format_run(sim))
     _allowed(pack)
@@ -273,6 +274,35 @@ def cmd_growth_styles(args, argv):
     print(format_styles(res))
     if args.json:
         _write_json(args.json, {"metadata": {"command": "growth styles", "argv": argv, "inputs": [args.a, args.b]}, **res})
+        print(f"\nJSON 저장: {args.json}")
+
+
+def cmd_growth_players(args, argv):
+    """플레이어 성향 비교 또는(--policy-fix) 부족분 규칙 수정 전후 비교."""
+    from .growth_compare import build_packs
+    from .player_styles import format_players, run_styles
+    if args.policy_fix:
+        spec = load_spec(args.policy_fix)
+        packs = build_packs(spec)
+        keys = args.candidates or list(spec["candidates"])
+        conds = []
+        for k in keys:
+            lab, pk = packs[k]
+            conds.append((f"{k}:old", f"{lab} · 이전 규칙", pk, {"needs_rule": "first_pending"}))
+            conds.append((f"{k}:new", f"{lab} · 수정 규칙", pk, {"needs_rule": "reachable"}))
+        base = packs[spec["baseline"]][1]
+        res = run_styles(base, cohorts=args.cohorts, seeds=tuple(args.seeds or spec.get("seeds") or (3101, 3102, 3103)),
+                         runs=args.runs or spec.get("runs", 40), workers=args.workers, focus_goal=args.goal,
+                         label=f"{spec['label']} · 부족분 규칙 수정 전후", conditions=conds)
+        res["spec"] = {"id": spec["id"], "path": str(args.policy_fix)}
+    else:
+        pack = _pack(args)
+        res = run_styles(pack, styles=args.styles, cohorts=args.cohorts, seeds=tuple(args.seeds or (3101, 3102, 3103)),
+                         runs=args.runs or 40, needs_rule=args.needs_rule, workers=args.workers, focus_goal=args.goal)
+    res["metadata"] = {"command": "growth players", "argv": argv}
+    print(format_players(res))
+    if args.json:
+        _write_json(args.json, res)
         print(f"\nJSON 저장: {args.json}")
 
 
@@ -379,6 +409,8 @@ def build_parser():
     gr.add_argument("--claims", choices=("on", "off"))
     gr.add_argument("--seed", type=int)
     gr.add_argument("--run-index", type=int, default=0)
+    gr.add_argument("--style", help="플레이어 성향 ID(packs/player_styles.json)")
+    gr.add_argument("--needs-rule", choices=("first_pending", "reachable"))
     gr.set_defaults(func=cmd_growth_run)
     gp = gsub.add_parser("replay", help="같은 활동 기록에 보상안 A/B/C를 재생해 지급표만 비교")
     gcommon(gp)
@@ -408,6 +440,14 @@ def build_parser():
     gs.add_argument("--candidate-b", help="B 후보 키(기본: 기준 후보)")
     gs.add_argument("--json", metavar="FILE")
     gs.set_defaults(func=cmd_growth_styles)
+    gpl = gsub.add_parser("players", help="플레이어 성향별(장비·액션·수집·효율) 성장·재화 지표 비교, 또는 부족분 규칙 수정 전후")
+    gcommon(gpl)
+    gpl.add_argument("--styles", nargs="+", help="성향 ID(기본: packs/player_styles.json 전체)")
+    gpl.add_argument("--needs-rule", choices=("first_pending", "reachable"), default="reachable")
+    gpl.add_argument("--goal", default="G0", help="단계별로 볼 목표(기본 G0)")
+    gpl.add_argument("--policy-fix", metavar="SPEC", help="비교 명세의 후보마다 이전 규칙/수정 규칙을 함께 실행")
+    gpl.add_argument("--candidates", nargs="+", help="--policy-fix에서 쓸 후보 키")
+    gpl.set_defaults(func=cmd_growth_players)
     gt = gsub.add_parser("table", help="재화별 지급 정책표(Markdown·CSV), 기준 대비 변경값")
     gcommon(gt, seeds=False)
     gt.add_argument("--format", choices=("md", "csv"), default="md")
