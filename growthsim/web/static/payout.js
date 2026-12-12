@@ -44,7 +44,7 @@ async function loadPayoutResult(rid) {
 function pollPayout() {
   clearTimeout(P.timer);
   P.timer = setTimeout(async () => {
-    if (!location.hash.startsWith('#/payout/')) return;
+    if (currentPage() !== 'payout' || !location.hash.startsWith('#/payout/')) return;
     const before = P.e.runs.map((r) => r.status).join();
     P.e = await api('GET', `/api/payout/${P.e.id}`);
     const now = P.e.runs.map((r) => r.status).join();
@@ -257,7 +257,7 @@ async function runPayout(kind) {
     toast(kind === 'formal' ? '정식 실험을 대기열에 넣었습니다' : '빠른 비교를 실행합니다');
   } catch (err) { P.busy = false; toast(err.message); renderPayout(); }
 }
-function openFlow(k, co, goal) {
+function openPayoutFlowMap(k, co, goal) {
   // 같은 후보·코호트·목표 기한 구간을 고른 채로 맵(실행 당시 설정, 읽기 전용)에서 재화 흐름을 본다
   const r = P.res; const gd = r.goal_defs[goal];
   Object.assign(M.chart, { cur: r.currency, cohort: co, cand: k, modeUser: 'linked' });
@@ -266,7 +266,7 @@ function openFlow(k, co, goal) {
   saveChart();
   location.hash = `#/map/run/${r.rid}/${k}`;
 }
-function bindRuns() { $$('[data-openrun]').forEach((a) => a.onclick = async (ev) => { ev.preventDefault(); await loadPayoutResult(a.dataset.openrun); history.replaceState(null, '', `#/payout/${P.e.id}/${a.dataset.openrun}`); renderPayout(); }); }
+function bindRuns() { $$('[data-openrun]').forEach((a) => a.onclick = async (ev) => { ev.preventDefault(); await loadPayoutResult(a.dataset.openrun); if (currentPage() !== 'payout') return; history.replaceState(null, '', `#/payout/${P.e.id}/${a.dataset.openrun}`); renderPayout(); }); }  // 불러오는 사이 다른 화면으로 갔으면 주소를 되돌리지 않는다
 function bindPayout() {
   const e = P.e;
   $$('[data-csel]').forEach((b) => b.onclick = () => { P.sel = b.dataset.csel; renderPayout(); });
@@ -301,10 +301,10 @@ function bindPayout() {
   $('#p-quick').onclick = () => runPayout('quick');
   $('#p-formal').onclick = () => runPayout('formal');
   $('#p-qruns').onchange = (ev) => { M.chart.pRuns = Math.max(10, Math.min(2000, Number(ev.target.value) || 60)); saveChart(); };
-  const rep = $('#p-rep'); if (rep) rep.onclick = async () => { await loadPayoutResult(`example:${e.study}`); history.replaceState(null, '', `#/payout/${e.id}/example:${e.study}`); renderPayout(); };
+  const rep = $('#p-rep'); if (rep) rep.onclick = async () => { await loadPayoutResult(`example:${e.study}`); if (currentPage() !== 'payout') return; history.replaceState(null, '', `#/payout/${e.id}/example:${e.study}`); renderPayout(); };
   bindRuns();
   const co = $('#p-co'); if (co) co.onchange = () => { M.chart.cohort = co.value; saveChart(); renderPayout(); };
-  $$('[data-flow]').forEach((b) => b.onclick = () => openFlow(b.dataset.flow, b.dataset.co, b.dataset.goal));
+  $$('[data-flow]').forEach((b) => b.onclick = () => openPayoutFlowMap(b.dataset.flow, b.dataset.co, b.dataset.goal));
   const ds = $('#d-save'); if (ds) ds.onclick = async () => {
     const reason = $('#d-reason').value.trim();
     if (!reason) { toast('이유를 적어 주세요'); return; }

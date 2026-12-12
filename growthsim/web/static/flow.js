@@ -1,5 +1,8 @@
 // 재화 흐름 편집기(flow/1): 콘텐츠 → 아이템(지급) → 콘텐츠(소모)를 클릭으로 잇고, 선택한 아이템의 재고를 바로 본다.
 // 계산(주기 미리보기)은 서버 growthsim/flow.py가 한다. 이 파일은 편집·표시만 한다.
+// 다른 화면(map.js의 undo/redo/bindChart/niceStep, payout.js 등)과 함수 이름이 겹쳐도 덮어쓰지 않도록
+// 전체를 즉시 실행 함수로 감싸고 viewFlow만 전역으로 내보낸다. 키·창 이벤트는 흐름 편집 화면에서만 동작한다.
+(() => {
 'use strict';
 
 const F = {
@@ -33,7 +36,7 @@ function kindBadge(it) {
 // ------------------------------------------------------------ 진입
 async function viewFlow(a) {
   if (!F.meta) F.meta = await api('GET', '/api/flow/meta');
-  if (a && a !== F.id) await openFlow(a);
+  if (a && a !== F.id) await openFlowDoc(a);
   else if (!a && !F.doc) newFlow(false);
   try { F.flows = await api('GET', '/api/flows'); } catch (e) { F.flows = []; }
   renderFlow();
@@ -64,7 +67,7 @@ function newFlow(render = true) {
   if (render) { if (location.hash !== '#/flow') location.hash = '#/flow'; else { renderFlow(); refresh(); } }
 }
 
-async function openFlow(id) {
+async function openFlowDoc(id) {
   const r = await api('GET', `/api/flows/${encodeURIComponent(id)}`);
   setDoc(r.doc, r.id);
 }
@@ -79,11 +82,11 @@ function mutate(fn, msg) {
   if (msg) toast(msg);
   renderFlow(); refresh();
 }
-function undo() {
+function flowUndo() {
   if (!F.undo.length) return;
   F.redo.push(JSON.stringify(F.doc)); F.doc = JSON.parse(F.undo.pop()); fixSel(); renderFlow(); refresh(); toast('실행 취소');
 }
-function redo() {
+function flowRedo() {
   if (!F.redo.length) return;
   F.undo.push(JSON.stringify(F.doc)); F.doc = JSON.parse(F.redo.pop()); fixSel(); renderFlow(); refresh(); toast('다시 실행');
 }
@@ -291,8 +294,8 @@ function renderChart() {
   const el = $('#f-chart'); if (!el) return;
   const head = `<div class="row"><b>주기 미리보기</b><span class="badge p-quick" title="${esc(F.meta.note)}">실제 플레이 시뮬레이션 아님</span>
     <label class="small muted">아이템 <select id="f-item" aria-label="그래프 아이템">${fItems().map((it) => `<option value="${esc(it.id)}" ${it.id === F.item ? 'selected' : ''}>${esc(it.name)}</option>`).join('')}</select></label></div>`;
-  if (F.err) { el.innerHTML = `${head}<div class="errbox" id="f-err"><b>계산할 수 없습니다</b><ul>${F.err.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></div>`; bindChart(); return; }
-  if (!F.res || !F.item || !F.res.items[F.item]) { el.innerHTML = `${head}<div class="muted small">아이템을 만들면 시간별 잔고가 여기에 그려집니다.</div>`; bindChart(); return; }
+  if (F.err) { el.innerHTML = `${head}<div class="errbox" id="f-err"><b>계산할 수 없습니다</b><ul>${F.err.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></div>`; bindFlowChart(); return; }
+  if (!F.res || !F.item || !F.res.items[F.item]) { el.innerHTML = `${head}<div class="muted small">아이템을 만들면 시간별 잔고가 여기에 그려집니다.</div>`; bindFlowChart(); return; }
   const s = F.res.items[F.item]; const H = F.res.horizon;
   const W = Math.max(480, (el.clientWidth || 900) - 30); const Ht = 220; const pl = 44; const pr = 16; const pt = 14; const pb = 28;
   const maxY = Math.max(1, ...s.steps.map((p) => p[1]), ...s.timeline.flatMap((t) => t.skips.map((k) => k.need)));
@@ -300,8 +303,8 @@ function renderChart() {
   let d = `M${x(0)},${y(s.steps[0][1])}`;
   for (let i = 1; i < s.steps.length; i++) d += ` H${x(s.steps[i][0])} V${y(s.steps[i][1])}`;
   d += ` H${x(H)}`;
-  const tickN = niceStep(H); const ticks = []; for (let t = 0; t <= H; t += tickN) ticks.push(t);
-  const yStep = niceStep(maxY); const yt = []; for (let v = 0; v <= maxY; v += yStep) yt.push(v);
+  const tickN = flowNiceStep(H); const ticks = []; for (let t = 0; t <= H; t += tickN) ticks.push(t);
+  const yStep = flowNiceStep(maxY); const yt = []; for (let v = 0; v <= maxY; v += yStep) yt.push(v);
   const pts = s.timeline.map((t) => {
     const sk = t.skips.length > 0;
     return `<g class="fl-pt ${sk ? 'skip' : ''} ${F.point === t.t ? 'on' : ''}" data-t="${t.t}" tabindex="0" role="button" aria-label="${t.t}분 상세">
@@ -319,10 +322,10 @@ function renderChart() {
       <path d="${d}" class="fl-line"/>${pts}
     </svg>
     <div id="f-point">${pointHtml(s)}</div>`;
-  bindChart();
+  bindFlowChart();
 }
 
-function niceStep(max) {
+function flowNiceStep(max) {
   const raw = max / 6; const p = 10 ** Math.floor(Math.log10(Math.max(raw, 1)));
   const m = raw / p; return Math.max(1, (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p);
 }
@@ -342,7 +345,7 @@ function pointHtml(s) {
   </div>`;
 }
 
-function bindChart() {
+function bindFlowChart() {
   const sel = $('#f-item'); if (sel) sel.onchange = (e) => { F.item = e.target.value; F.point = null; if (fContents().length > FOCUS_LIMIT && !F.showAll) renderFlow(); else { $$('.fl-i').forEach((c) => c.classList.toggle('sel', c.dataset.i === F.item)); renderChart(); } };
   $$('.fl-pt').forEach((g) => {
     const go = () => { F.point = Number(g.dataset.t); renderChart(); };
@@ -388,7 +391,7 @@ function bindTop() {
   $('#f-add-content').onclick = () => openWizard({ mode: 'content', step: 'type' });
   $('#f-add-item').onclick = () => openWizard({ mode: 'item', step: 'newitem' });
   $('#f-search').onclick = () => openWizard({ mode: 'search', step: 'search', q: '' });
-  $('#f-undo').onclick = undo; $('#f-redo').onclick = redo;
+  $('#f-undo').onclick = flowUndo; $('#f-redo').onclick = flowRedo;
   $('#f-save').onclick = saveFlow;
   $('#f-open').onchange = (e) => { if (!e.target.value) return; if (dirty() && !confirm('저장하지 않은 변경이 있습니다. 다른 흐름을 열까요?')) { e.target.value = F.id || ''; return; } F.id = null; location.hash = `#/flow/${e.target.value}`; };
   $('#f-new').onclick = () => { if (dirty() && !confirm('저장하지 않은 변경이 있습니다. 새 흐름을 만들까요?')) return; newFlow(); };
@@ -448,14 +451,14 @@ async function saveFlow() {
 }
 
 window.addEventListener('keydown', (e) => {
-  if (!location.hash.startsWith('#/flow') || !F.doc) return;
+  if (currentPage() !== 'flow' || !F.doc) return;
   if (e.target.closest && e.target.closest('input,select,textarea')) return;
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
-  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) flowRedo(); else flowUndo(); }
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); flowRedo(); }
   else if ((e.key === 'Delete' || e.key === 'Backspace') && F.sel && F.sel.type === 'link') { e.preventDefault(); unlink(F.sel.id); }
 });
-window.addEventListener('resize', () => { if (location.hash.startsWith('#/flow') && $('#f-svg')) { drawEdges(); renderChart(); } });
-window.addEventListener('beforeunload', (e) => { if (location.hash.startsWith('#/flow') && F.doc && F.id && dirty()) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('resize', () => { if (currentPage() === 'flow' && $('#f-svg')) { drawEdges(); renderChart(); } });
+window.addEventListener('beforeunload', (e) => { if (currentPage() === 'flow' && F.doc && F.id && dirty()) { e.preventDefault(); e.returnValue = ''; } });
 
 // ------------------------------------------------------------ 추가 마법사(클릭만으로)
 const SCHED_PRESETS = [5, 10, 15, 20, 30, 60];
@@ -607,3 +610,6 @@ function importFromCatalog(sid, t, id) {
   }, t === 'i' ? '아이템을 가져왔습니다' : '콘텐츠를 가져왔습니다(주기 설정 필요)');
   if (F.W) renderWizard();
 }
+
+window.viewFlow = viewFlow;
+})();

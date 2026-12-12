@@ -1232,8 +1232,12 @@ async function viewStyles() {
 }
 
 // ============================================================ 라우팅
+// 현재 화면 이름(주소 #/<화면>/…). 주소가 비어 있으면 첫 화면(흐름 편집). 키보드·창 이벤트는 이것으로 자기 화면만 처리한다.
+function currentPage() { return (location.hash || '#/flow').split('/')[1] || 'flow'; }
+
 async function route() {
-  const [, page = 'flow', a, b, c] = (location.hash || '#/flow').split('/');
+  const [, , a, b, c] = (location.hash || '#/flow').split('/');
+  const page = currentPage();
   $$('nav a').forEach((x) => x.classList.toggle('on', x.dataset.nav === page));
   clearTimeout(pollTimer);
   try {

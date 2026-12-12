@@ -390,7 +390,7 @@ function bindMap(model) {
   $$('[data-ov-region]').forEach((b) => b.onclick = () => { const first = M.g.nodes.find((n) => n.type === 'activity' && n.region === b.dataset.ovRegion); if (first) { M.sel = { type: 'node', id: first.id }; renderMap(); scrollToNode(first.id); } });
   $$('[data-ov-axis]').forEach((b) => b.onclick = () => { const ax = b.dataset.ovAxis; if (ax === 'actions') M.expanded.add('cluster:actions'); const first = M.g.nodes.find((n) => n.type === 'investment' && n.axis === ax); M.sel = { type: 'node', id: ax === 'actions' ? 'cluster:actions' : first.id }; renderMap(); scrollToNode(M.sel.id); });
   document.onkeydown = (ev) => {
-    if (!location.hash.startsWith('#/map') && location.hash) return;
+    if (currentPage() !== 'map') return;                // 첫 화면(빈 주소)은 이제 흐름 편집이다
     if (ev.target.matches('input, textarea, select')) return;
     if (ev.key === 'Escape' && M.connect != null) { M.connect = null; renderMap(); }
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') { ev.preventDefault(); ev.shiftKey ? redo() : undo(); }
