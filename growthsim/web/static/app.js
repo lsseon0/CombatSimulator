@@ -12,7 +12,7 @@ const app = () => $('#app');
 const tw = (html) => `<div class="tw">${html}</div>`;           // 넓은 표만 안에서 가로 스크롤
 const NA = '<span class="na" title="미도입 참조에는 이 항목이 없습니다">해당 없음</span>';
 
-const MODE_LABEL = { fixed_activity: '동일 활동 유지', linked: '경로 선택 허용(연결)' };
+const MODE_LABEL = { fixed_activity: '같은 활동으로 비교', linked: '플레이어가 활동을 선택' };
 const MODE_SUB = {
   fixed_activity: '고정 활동: 기준안의 활동 기록(콘텐츠·성공·시간)을 그대로 두고 후보의 비용·지급만 적용. 공급·비용만 바꾼 비교용',
   linked: '연결: 후보 규칙으로 해금·콘텐츠 선택·투자를 다시 실행(플레이어가 경로를 바꿀 수 있음). 콘텐츠·해금 변경의 기본 판정',
@@ -151,8 +151,8 @@ async function viewResults(rid) {
     <div class="card" id="r-meta">
       <div><b>${esc(doc.spec.label || doc.spec.id)}</b> ${purposeBadge(w.purpose)} <span class="tag">${w.source === 'example' ? '저장된 예시' : '웹 실행'}</span></div>
       <div class="small muted" data-k="meta">생성 ${esc(w.created || '-')} · 팩 ${esc(w.pack.id)} ${esc(w.pack.version)} (기준 해시 ${esc((doc.metadata.packs[doc.baseline] || {}).sha256?.slice(0, 10) || '-')}) · ${engineText(w.code || doc.metadata.code)}</div>
-      <div class="small muted">후보·코호트별 ${w.samples_per_cell.toLocaleString()}명(${doc.runs_per_seed}명 × 시드 ${doc.seeds.length}개: ${doc.seeds.join(', ')}) · 모드 ${doc.modes.map((m) => MODE_LABEL[m]).join(', ')} · 코호트 ${doc.cohorts.map((c) => doc.cohort_labels[c]).join(', ')} · 실험 종류 ${doc.experiment_type === 'linked_unlock' ? '연결 실험(콘텐츠·해금 변경)' : '외생 공급(지급·비용만)'} · 관측 ${doc.horizon}분</div>
-      ${w.purpose.kind === 'quick' ? '<div class="warn">빠른 기능 확인용 표본입니다. 채택 판단에는 대표 표본(1,000명 × 시드 3개, 전체 코호트)을 쓰세요.</div>' : ''}
+      <div class="small muted">후보·플레이어별 ${w.samples_per_cell.toLocaleString()}명(${doc.runs_per_seed}명 × 시드 ${doc.seeds.length}개: ${doc.seeds.join(', ')}) · 모드 ${doc.modes.map((m) => MODE_LABEL[m]).join(', ')} · 실험한 플레이어 ${doc.cohorts.map((c) => doc.cohort_labels[c]).join(', ')} · 실험 종류 ${doc.experiment_type === 'linked_unlock' ? '연결 실험(콘텐츠·해금 변경)' : '외생 공급(지급·비용만)'} · 관측 ${doc.horizon}분</div>
+      ${w.purpose.kind === 'quick' ? '<div class="warn">빠른 기능 확인용 표본입니다. 채택 판단에는 대표 표본(1,000명 × 시드 3개, 모든 플레이어)을 쓰세요.</div>' : ''}
       ${doc.keys.includes('@reference') ? `<div class="small">참조 <b>${esc(doc.labels['@reference'])}</b>: 공통 목표 비교에만 씁니다. 참조에 없는 신규 목표·재화·콘텐츠 지표는 「해당 없음」입니다.</div>` : ''}
       <div class="small" data-k="verdict-mode">판정에 쓰는 모드: <b>${acc ? (acc.modes || []).map((m) => MODE_LABEL[m]).join(', ') : '-'}</b>${doc.modes.includes('fixed_activity') && !fixedUsed ? ' · 동일 활동 유지 결과는 불일치 확인용이며 판정에 쓰지 않습니다' : ''}</div>
       <div class="row small"><a href="/api/results/${esc(rid)}/compare.csv" download id="dl-compare">핵심 비교 수치 CSV</a><a href="/api/results/${esc(rid)}/bundle.json" download id="dl-bundle">재현 묶음(JSON)</a>${w.source === 'run' ? `<a href="/api/runs/${esc(rid.slice(4))}/report.txt" download>텍스트 보고서</a>` : ''}
@@ -160,7 +160,7 @@ async function viewResults(rid) {
     </div>
     ${packCard(w.pack)}
     <div class="row">
-      <label class="f">코호트<select id="r-co">${doc.cohorts.map((c) => `<option value="${c}" ${c === R.cohort ? 'selected' : ''}>${esc(doc.cohort_labels[c])}</option>`).join('')}</select></label>
+      <label class="f">결과를 볼 플레이어<select id="r-co">${doc.cohorts.map((c) => `<option value="${c}" ${c === R.cohort ? 'selected' : ''}>${esc(doc.cohort_labels[c])}</option>`).join('')}</select></label>
       <label class="f grow">성장 목표<select id="r-goal">${goalOptions(doc)}</select></label>
       <label class="f">활동 모드<select id="r-view">
         ${doc.modes.length > 1 ? `<option value="both" ${R.view === 'both' ? 'selected' : ''}>나란히</option>` : ''}
@@ -220,7 +220,7 @@ function ruleText(r, d) {
   const thr = [r.min != null ? `≥ ${fmtMetric(r.metric, r.min)}` : '', r.max != null ? `≤ ${fmtMetric(r.metric, r.max)}` : ''].filter(Boolean).join(' · ');
   const gd = r.goal && d.web.goal_defs[r.goal];
   const dl = gd ? ` · 기한 ${deadlineText(gd.deadline, gd.cycle)}` : '';
-  const co = r.cohorts === 'all' || !r.cohorts ? '모든 코호트' : r.cohorts.map((c) => d.cohort_labels[c] || c).join(', ');
+  const co = r.cohorts === 'all' || !r.cohorts ? '모든 플레이어' : r.cohorts.map((c) => d.cohort_labels[c] || c).join(', ');
   return `${esc(r.label || METRIC_LABEL[r.metric] || r.metric)} <span class="muted small">(${esc(METRIC_LABEL[r.metric] || r.metric)}${goals ? ` · 목표 ${esc(goals)}` : ''}${r.currency ? ` · 재화 ${esc(r.currency)}` : ''}${r.content ? ` · 콘텐츠 ${esc(r.content)}` : ''} · ${esc(co)}${esc(dl)})</span> <b>${esc(thr)}</b>`;
 }
 function fmtMetric(m, v) {
@@ -256,7 +256,7 @@ function verdictTab() {
     const nOk = per.filter((p) => p.ok).length;
     const best = per.filter((p) => p.gap != null).sort((a, b) => a.gap - b.gap)[0];
     return `<tr><td>${esc(r.id)}</td><td>${ruleText(r, d)}${r.why ? `<div class="small muted">${esc(r.why)}</div>` : ''}</td><td class="num">${nOk}/${cands.length}</td>
-      <td class="small">${best ? `${esc(best.k)}: 최악 코호트 ${esc(d.cohort_labels[best.worst.cohort] || best.worst.cohort)} ${fmtRange(best.worst)}${best.gap > 0 ? ` <b class="bad">(${fmtGap(r, best.gap)} 부족)</b>` : ''}` : '-'}</td></tr>`;
+      <td class="small">${best ? `${esc(best.k)}: 가장 낮은 플레이어 묶음 ${esc(d.cohort_labels[best.worst.cohort] || best.worst.cohort)} ${fmtRange(best.worst)}${best.gap > 0 ? ` <b class="bad">(${fmtGap(r, best.gap)} 부족)</b>` : ''}` : '-'}</td></tr>`;
   }).join('');
   const candRows = cands.map((k) => {
     const v = acc.candidates[k];
@@ -265,11 +265,11 @@ function verdictTab() {
     return `<tr class="click ${k === R.sel ? 'sel' : ''}" data-cand="${esc(k)}" data-goto="rate"><td>${candLabel(k)}</td><td>${verdictBadge(v.verdict)}<div class="small muted">검사 ${v.evaluated}/${v.required}</div></td><td class="small">${why || (v.missing.length ? '못 한 검사: ' + [...new Set(v.missing.map((m) => m.why))].map(esc).join(', ') : '모든 기준 안')}${v.missing.length && why ? `<div class="small">못 한 검사 ${v.missing.length}건</div>` : ''}</td></tr>`;
   }).join('');
   return `<div class="card"><h3>허용 기준 ${esc(acc.id || '')} <span class="small muted">(기획자 입력. 판정 = 엔진 growth_compare.evaluate_acceptance)</span></h3>
-      <div class="small muted">통과 = 요구한 모드×코호트×기준을 모두 평가했고 값의 가능한 범위 전체가 기준 안. 불통과 = 범위 전체가 기준 밖인 검사가 하나라도 있음. 보류 = 관측 중단으로 범위가 기준을 가로지르거나 측정 불가·검사 누락. 관측 중단 범위는 신뢰구간이 아닙니다.</div>
+      <div class="small muted">통과 = 요구한 모드×플레이어×기준을 모두 평가했고 값의 가능한 범위 전체가 기준 안. 불통과 = 범위 전체가 기준 밖인 검사가 하나라도 있음. 보류 = 관측 중단으로 범위가 기준을 가로지르거나 측정 불가·검사 누락. 관측 중단 범위는 신뢰구간이 아닙니다.</div>
       ${tw(`<table id="rule-table"><thead><tr><th>ID</th><th>기준(기한·임계값)</th><th class="num">기준 안 후보</th><th>가장 가까운 후보와 차이</th></tr></thead><tbody>${ruleRows}</tbody></table>`)}</div>
     ${summary}${gridHtml}
-    <h3>후보별 판정과 이유</h3><div class="small muted">행을 누르거나 Enter: 그 후보의 달성률·원인 상세로 이동(후보·코호트·회차 유지)</div>
-    ${tw(`<table id="verdict-table"><thead><tr><th>후보</th><th>판정</th><th>이유(기준·코호트·값)</th></tr></thead><tbody>${candRows}</tbody></table>`)}`;
+    <h3>후보별 판정과 이유</h3><div class="small muted">행을 누르거나 Enter: 그 후보의 달성률·원인 상세로 이동(후보·플레이어·회차 유지)</div>
+    ${tw(`<table id="verdict-table"><thead><tr><th>후보</th><th>판정</th><th>이유(기준·플레이어·값)</th></tr></thead><tbody>${candRows}</tbody></table>`)}`;
 }
 function gapOf(c, r) {
   if (!c || !c.range) return Infinity;
@@ -403,7 +403,7 @@ function ledgerCell(c, k) {
       <div>정합(평균)</div><div data-k="reconcile" class="${rec ? '' : 'bad'}">${rec ? '기초 + 유입 − 지출 = 기말 (차이 0)' : `차이 ${num(x.reconcile_mean, 3)}`}</div></div></div>
     <div class="card"><h3>목표 기한 시점 부족</h3>${goalsShort.length ? `<div class="kv small">${goalsShort.map(([g, s]) => `<div>${esc(g)} <span class="muted">${esc(deadlineText(s.deadline, (d.web.goal_defs[g] || {}).cycle))}</span></div><div>${pct(s.rate)} (${s.count}명, 부족량 P50 ${num(s.amount.p50, 0)})${s.censored_unconfirmed ? ` · 미확정 ${s.censored_unconfirmed}` : ''}</div>`).join('')}</div>` : '<div class="small muted">부족 없음</div>'}</div></div>
    <h3>지급처별 유입: 성공당 지급 · 분당 기대 유입 · 실제 실행 유입</h3>
-   ${tw(`<table id="ledger-src"><thead><tr><th>지급 규칙</th><th>콘텐츠</th><th class="num">성공당 지급</th><th class="num">성공률(코호트)</th><th class="num">성공/실패 시간(분)</th><th class="num">분당 기대 유입</th><th class="num">실제 시도/성공(1인)</th><th class="num">실제 유입(1인)</th><th class="num">실제 분당 유입</th></tr></thead><tbody>${x.sources.map((s) => `<tr><td class="small">${esc(s.id)}<div class="muted">${esc(WHEN_LABEL[s.when] || s.when)}</div></td><td><a href="#" data-ent="${esc(s.content)}" data-kind="content" data-cand="${esc(k)}">${esc(s.content_name)}</a></td><td class="num">${s.per_success}</td><td class="num">${pct(s.p_success)}</td><td class="num">${s.minutes.success}/${s.minutes.fail}</td><td class="num">${s.expected_per_minute == null ? '-' : num(s.expected_per_minute, 3)}</td><td class="num">${num(s.attempts_mean, 1)}/${num(s.success_mean, 1)}</td><td class="num"><b>${num(s.actual_mean, 2)}</b></td><td class="num">${s.actual_per_minute == null ? '-' : num(s.actual_per_minute, 3)}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">지급 규칙 없음</td></tr>'}
+   ${tw(`<table id="ledger-src"><thead><tr><th>지급 규칙</th><th>콘텐츠</th><th class="num">성공당 지급</th><th class="num">성공률(플레이어)</th><th class="num">성공/실패 시간(분)</th><th class="num">분당 기대 유입</th><th class="num">실제 시도/성공(1인)</th><th class="num">실제 유입(1인)</th><th class="num">실제 분당 유입</th></tr></thead><tbody>${x.sources.map((s) => `<tr><td class="small">${esc(s.id)}<div class="muted">${esc(WHEN_LABEL[s.when] || s.when)}</div></td><td><a href="#" data-ent="${esc(s.content)}" data-kind="content" data-cand="${esc(k)}">${esc(s.content_name)}</a></td><td class="num">${s.per_success}</td><td class="num">${pct(s.p_success)}</td><td class="num">${s.minutes.success}/${s.minutes.fail}</td><td class="num">${s.expected_per_minute == null ? '-' : num(s.expected_per_minute, 3)}</td><td class="num">${num(s.attempts_mean, 1)}/${num(s.success_mean, 1)}</td><td class="num"><b>${num(s.actual_mean, 2)}</b></td><td class="num">${s.actual_per_minute == null ? '-' : num(s.actual_per_minute, 3)}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">지급 규칙 없음</td></tr>'}
    ${Object.entries(x.other_sources).map(([s, v]) => `<tr><td class="small">${esc(s)}</td><td colspan="6" class="small muted">${s === '@exchange' ? '환전 유입(신규 생산 아님)' : '수령·이월 등'}</td><td class="num">${num(v, 2)}</td><td></td></tr>`).join('')}</tbody></table>`)}
    <div class="small muted">분당 기대 유입 = 성공률 × 성공당 지급 ÷ (성공률 × 성공 시간 + (1−성공률) × 실패 시간). 실제 분당 유입 = 실제 유입 ÷ 그 콘텐츠에 쓴 시간. 기대는 팩 정의, 실제는 엔진 실행 결과.</div>
    <h3>투자별 지출</h3>${tw(`<table id="ledger-sink"><thead><tr><th>사용처</th><th class="num">비용</th><th class="num">지출(1인 평균)</th></tr></thead><tbody>${x.sinks.map((s) => `<tr><td>${s.id === '@exchange' ? '환전 유출' : `<a href="#" data-ent="${esc(s.id)}" data-kind="investment" data-cand="${esc(k)}">${esc(s.id)}</a> ${esc(s.name)}`}</td><td class="num">${s.cost ?? '-'}</td><td class="num">${num(s.spend_mean, 2)}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">지출 없음</td></tr>'}</tbody></table>`)}
@@ -449,7 +449,7 @@ async function showEntity(cand, kind, id) {
   dlg.onkeydown = (ev) => { if (ev.key === 'Escape') close(); };
 }
 
-// ============================================================ 설계 작업대(프로젝트)
+// ============================================================ 게임 데이터 표(프로젝트)
 // 경로는 배열(["investments","guard_sword.drill.learn","cost","train_seal"])로 다룬다. ID에 점이 있어도 안전하다.
 // 서버 검증 오류 경로(점·[n] 표기)와 맞출 때만 점으로 이은 문자열(data-path)을 쓴다.
 const D = { sid: null, draftId: null, base: null, cand: null, saved: null, name: '', project: '', baseRev: null, baseChanged: false, val: null, timer: null, tab: 'flow', q: '', filter: 'all', recovered: null, saving: false };
@@ -492,7 +492,7 @@ async function viewDesign(sid, draftId) {
   const drafts = await api('GET', `/api/drafts?study=${sid}`);
   const st = ss.find((s) => s.id === sid);
   app().innerHTML = `
-    <div class="row"><h1>설계 작업대</h1>
+    <div class="row"><h1>게임 데이터 표</h1>
       <label class="f">비교 기준(기준 팩)<select id="d-study">${ss.map((s) => `<option value="${s.id}" ${s.id === sid ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}</select></label>
       <label class="f grow">프로젝트<select id="d-draft"><option value="">— 프로젝트 선택 또는 새로 만들기 —</option>${drafts.map((x) => `<option value="${x.id}" ${x.id === D.draftId ? 'selected' : ''}>${esc(x.project)} · 변경 ${x.changes} · ${esc(x.updated)}${x.base ? ` · 기준 ${esc(x.base.pack_id)} ${esc(x.base.version)}` : ' · (기준 리비전 기록 없음)'}</option>`).join('')}</select></label>
       <button id="d-newproj">새 프로젝트(기준 팩 복제)</button></div>
@@ -655,7 +655,7 @@ function contentsTab() {
       <td class="small">${l ? `지급: ${relLinks(l.rules.map((r) => ['rules', r])) || '<b class="bad">없음</b>'}${l.unlocks.length ? `<br>여는 콘텐츠: ${relLinks(l.unlocks.map((u) => ['contents', u]))}` : ''}` : ''}</td>
       <td>${!(id in D.base.contents) ? `<button class="link" data-act="del-content" data-id="${esc(id)}">삭제</button>` : ''}</td></tr>`;
   }).join('');
-  return `<h2>콘텐츠(활동)</h2><div class="small muted">성공률은 코호트 프로필별. 해금 조건은 모두 충족(AND). 순환 해금은 엔진 검증이 거절합니다.</div>
+  return `<h2>콘텐츠(활동)</h2><div class="small muted">성공률은 플레이어 묶음별. 해금 조건은 모두 충족(AND). 순환 해금은 엔진 검증이 거절합니다.</div>
     ${tw(`<table id="content-table"><thead><tr><th>ID·이름</th><th>종류·구역</th><th>구분</th><th>시간</th><th>성공률</th><th>해금 조건</th><th>연결</th><th></th></tr></thead><tbody>${rows}</tbody></table>`)}
     ${addForm('content', [['id', 'ID(영문)', 'f_training'], ['name', '이름', '선택 훈련: 동료 대련']], '콘텐츠 추가', '<span class="small muted">기본: 선택 활동 · 2회차 이후 해금 · 성공 8분/실패 5분 · 성공률 70%</span>')}`;
 }
@@ -939,7 +939,7 @@ async function viewNew(sid, draft) {
       baseline: draft ? 'intro' : st.baseline, cohorts: [...st.cohorts], modes: isNewFeature ? ['linked'] : [...st.modes], runs: st.runs, seeds: [...st.seeds],
       etype: isNewFeature || (draft && Object.keys(dpack.contents).some((c) => !(c in sp.pack.contents))) ? 'linked_unlock' : st.experiment_type, title: draft ? dname : '', err: null, errors: null, errList: null, preview: null,
       acc: defaultAcceptance(st, sp.pack, dpack), g: null });
-    // 재화·성장 맵의 「정식 실험으로 넘기기」: 기준 팩(기준안) 대 편집한 초안(후보), 빠른 비교의 코호트·모드를 이어받는다
+    // 재화·성장 맵의 「정식 실험으로 넘기기」: 기준 팩(기준안) 대 편집한 초안(후보), 변경 전후 비교의 실험할 플레이어·모드를 이어받는다
     const ho = JSON.parse(sessionStorage.getItem('growthsim.handoff') || 'null');
     if (ho && ho.sid === sid && ho.draft === draft && !isNewFeature) {
       sessionStorage.removeItem('growthsim.handoff');
@@ -964,7 +964,7 @@ async function viewNew(sid, draft) {
     <label class="f grow">설계 프로젝트(도입 기준안)<select id="n-draft"><option value="">없음: 기준 팩을 기준안으로</option>${drafts.map((d) => `<option value="${d.id}" ${d.id === draft ? 'selected' : ''}>${esc(d.project)} · 변경 ${d.changes} · ${esc(d.updated)}</option>`).join('')}</select></label>
     <label class="f grow">실험 이름<input type="text" id="n-title" value="${esc(N.title)}" maxlength="100"></label></div>
   ${newGoalsN.length ? `<div class="card small" id="n-feature">신규 기능 실험: 신규 목표 ${newGoalsN.map(esc).join(', ')}. 후보는 같은 신규 목표를 가진 <b>도입 기준안(${esc(N.baseline)})</b>과 비교하고, 기준 팩은 <b>미도입 참조</b>로 공통 목표 비교에만 씁니다(신규 지표는 「해당 없음」).</div>` : ''}
-  ${N.handoff ? `<div class="card small" id="n-handoff">재화·성장 맵의 빠른 비교에서 넘어왔습니다: 기준안 = 기준 팩, 후보 = 초안 「${esc(N.dname || N.title)}」, 코호트·모드는 빠른 비교 설정을 이어받았습니다. 정식 실험은 시드당 ${N.runs}명 × 시드 ${N.seeds.length}개로 돌립니다.</div>` : ''}
+  ${N.handoff ? `<div class="card small" id="n-handoff">재화·성장 맵의 변경 전후 비교에서 넘어왔습니다: 기준안 = 기준 팩, 후보 = 초안 「${esc(N.dname || N.title)}」, 실험할 플레이어·모드는 변경 전후 비교 설정을 이어받았습니다. 정식 실험은 시드당 ${N.runs}명 × 시드 ${N.seeds.length}개로 돌립니다.</div>` : ''}
   ${N.err ? `<div class="errbox" id="n-err"><b>${esc(N.err)}</b>${N.errList ? `<ul>${N.errList.map((e) => `<li>${esc(e.message)}</li>`).join('')}</ul>` : ''}</div>` : ''}
   <h2>1. 후보</h2>
   <div class="grid2">
@@ -974,7 +974,7 @@ async function viewNew(sid, draft) {
       <button id="g-make">격자 후보 생성</button></div>
       <div class="small muted">현재 값: 비용 ${esc((inv.cost || {})[g.cc] ?? '-')} · 성공당 ${esc((rule.grant || {})[g.gc] ?? '-')} (같은 칸 = 도입 기준안)</div></div>
     <div class="card"><b>다른 프로젝트를 후보로 추가</b>
-      <div class="row"><select id="dr-sel">${drafts.filter((d) => d.id !== draft).map((d) => `<option value="${d.id}">${esc(d.project)} (${esc(d.updated)})</option>`).join('') || '<option value="">없음</option>'}</select><button id="dr-add">추가</button><a href="#/design/${sid}${draft ? '/' + draft : ''}" class="small">설계 작업대로</a></div>
+      <div class="row"><select id="dr-sel">${drafts.filter((d) => d.id !== draft).map((d) => `<option value="${d.id}">${esc(d.project)} (${esc(d.updated)})</option>`).join('') || '<option value="">없음</option>'}</select><button id="dr-add">추가</button><a href="#/design/${sid}${draft ? '/' + draft : ''}" class="small">게임 데이터 표로</a></div>
       <div class="small muted">프로젝트 후보는 제출 순간의 내용으로 고정됩니다(이후 편집은 대기 중 실행에 영향 없음).</div></div>
   </div>
   ${tw(`<table id="n-cands"><thead><tr><th>키</th><th>이름</th><th>기준 대비 변경</th><th>출처</th><th></th></tr></thead><tbody>
@@ -985,7 +985,7 @@ async function viewNew(sid, draft) {
   <h2>2. 허용 기준(통과·불통과·보류)</h2>${accEditor(p, sp.pack, st)}
   <h2>3. 실행 조건</h2>
   <div class="card">
-    <div class="row"><b>코호트</b>${st.cohorts.map((c) => `<label><input type="checkbox" data-co value="${c}" ${N.cohorts.includes(c) ? 'checked' : ''}> ${esc(st.cohort_labels[c])}</label>`).join('')}</div>
+    <div class="row"><b>실험할 플레이어</b>${st.cohorts.map((c) => `<label><input type="checkbox" data-co value="${c}" ${N.cohorts.includes(c) ? 'checked' : ''}> ${esc(st.cohort_labels[c])}</label>`).join('')}</div>
     <div class="row"><b>모드</b>${['linked', 'fixed_activity'].map((m) => `<label title="${esc(MODE_SUB[m])}"><input type="checkbox" data-mode value="${m}" ${N.modes.includes(m) ? 'checked' : ''}> ${MODE_LABEL[m]}</label>`).join('')}</div>
     <div class="row"><label class="f">표본(시드당 인원)<input type="number" id="n-runs" min="10" max="2000" value="${N.runs}"></label>
       <label class="f">시드(쉼표, 최대 5)<input type="text" id="n-seeds" value="${N.seeds.join(',')}" size="26"></label>
@@ -1011,7 +1011,7 @@ function defaultAcceptance(st, basePack, dpack) {
     const common = Object.keys(basePack.goals).filter((x) => (basePack.goals[x].cycle || 1) <= 3);
     return { modes: ['linked'], rules: [
       { id: `${g}_entrants`, label: `${g} ${gd.cycle || ''}회차 진입자 기한 내 달성률 ≥ 60%`, metric: gd.cycle ? 'achievement_rate_entrants' : 'achievement_rate', goal: g, cohorts: 'all', min: 0.6, why: '신규 성장은 그 회차에 들어온 사람 대부분이 기한 안에 마쳐야 한다' },
-      { id: 'common_drop', label: '기존 공통 목표 달성률 하락 ≤ 5%p(미도입 대비, 전체 시작자)', metric: 'achievement_delta_vs_reference', goals: common, cohorts: 'all', min: -0.05, why: '신규 성장이 기존 성장을 밀어내지 않아야 한다. 25분 코호트에서 거의 관측되지 않는 4·5회차 목표는 기본에서 뺌' },
+      { id: 'common_drop', label: '기존 공통 목표 달성률 하락 ≤ 5%p(미도입 대비, 전체 시작자)', metric: 'achievement_delta_vs_reference', goals: common, cohorts: 'all', min: -0.05, why: '신규 성장이 기존 성장을 밀어내지 않아야 한다. 25분 플레이어에서 거의 관측되지 않는 4·5회차 목표는 기본에서 뺌' },
       { id: `${g}_all`, label: `${g} 전체 시작자 달성률(보고용, ≥ 0%)`, metric: 'achievement_rate', goal: g, cohorts: 'all', min: 0, why: '진입자 기준과 함께 전체 시작자 기준도 본다(판정에는 영향 없음)' },
     ] };
   }
@@ -1030,19 +1030,19 @@ function accEditor(p, basePack, st) {
         ${['shortage_rate', 'end_balance_p50', 'end_balance_p90', 'inflow_mean'].includes(r.metric) ? `<select data-r="currency">${Object.entries(p.currencies).map(([c, x]) => `<option value="${c}" ${c === r.currency ? 'selected' : ''}>${esc(c)} ${esc(x.name)}</option>`).join('')}</select>` : ''}
         ${r.metric === 'time_share' ? `<select data-r="content">${Object.entries(p.contents).map(([c, x]) => `<option value="${c}" ${c === r.content ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}
         <div class="small muted">${gd ? `기한 ${esc(deadlineText(gd.deadline, gd.cycle))}` : ''}</div></td>
-      <td><select data-r="cohorts"><option value="all" ${r.cohorts === 'all' || !r.cohorts ? 'selected' : ''}>모든 코호트</option>${st.cohorts.map((c) => `<option value="${c}" ${Array.isArray(r.cohorts) && r.cohorts.length === 1 && r.cohorts[0] === c ? 'selected' : ''}>${esc(st.cohort_labels[c])}</option>`).join('')}</select></td>
+      <td><select data-r="cohorts"><option value="all" ${r.cohorts === 'all' || !r.cohorts ? 'selected' : ''}>모든 플레이어</option>${st.cohorts.map((c) => `<option value="${c}" ${Array.isArray(r.cohorts) && r.cohorts.length === 1 && r.cohorts[0] === c ? 'selected' : ''}>${esc(st.cohort_labels[c])}</option>`).join('')}</select></td>
       <td class="small">최소 <input type="number" data-r="min" value="${v(r.min)}" step="any" aria-label="최소">${isP ? (r.metric.includes('delta') ? '%p' : '%') : ''}<br>최대 <input type="number" data-r="max" value="${v(r.max)}" step="any" aria-label="최대">${isP ? (r.metric.includes('delta') ? '%p' : '%') : ''}</td>
       <td><button class="link" data-rdel="${i}">빼기</button></td></tr>`;
   }).join('');
-  return `<div class="card">${tw(`<table id="acc-edit"><thead><tr><th>기준</th><th>지표</th><th>대상·기한</th><th>코호트</th><th>임계값</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">기준 없음(판정 없음)</td></tr>'}</tbody></table>`)}
+  return `<div class="card">${tw(`<table id="acc-edit"><thead><tr><th>기준</th><th>지표</th><th>대상·기한</th><th>결과를 볼 플레이어</th><th>임계값</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="muted">기준 없음(판정 없음)</td></tr>'}</tbody></table>`)}
     <div class="row"><button id="acc-add">+ 기준</button><label class="small">판정 모드 <select id="acc-mode"><option value="linked" ${(a.modes || []).join() === 'linked' ? 'selected' : ''}>연결만</option><option value="linked,fixed_activity" ${(a.modes || []).length === 2 ? 'selected' : ''}>연결 + 동일 활동</option></select></label>
-      <span class="small muted">기준은 이 실험 제출 시점에 고정됩니다. 통과 = 모든 코호트·기준에서 값의 범위 전체가 기준 안.</span></div></div>`;
+      <span class="small muted">기준은 이 실험 제출 시점에 고정됩니다. 통과 = 모든 플레이어·기준에서 값의 범위 전체가 기준 안.</span></div></div>`;
 }
 
 function previewHtml(s) {
   return `<div class="card" id="preview"><h2>제출 전 확인 ${purposeBadge(s.purpose)}</h2>
     <div class="kv"><div>후보</div><div>${s.candidates.map((c) => `${esc(c.key)}${c.baseline ? '<span class="tag">기준</span>' : ''}`).join(', ')} (${s.candidates.length}개)${s.reference ? ` + 참조 「${esc(s.reference)}」` : ''}</div>
-      <div>코호트</div><div>${s.cohorts.map(esc).join(', ')}</div><div>시드</div><div>${s.seeds.join(', ')}</div>
+      <div>실험할 플레이어</div><div>${s.cohorts.map(esc).join(', ')}</div><div>시드</div><div>${s.seeds.join(', ')}</div>
       <div>모드</div><div>${s.modes.map((m) => MODE_LABEL[m]).join(', ')} · 판정 모드 ${[].concat(s.verdict_mode).map((m) => MODE_LABEL[m] || m).join(', ')}</div>
       <div>표본</div><div>칸마다 ${s.samples_per_cell.toLocaleString()}명(${s.runs_per_seed} × 시드 ${s.seeds.length})</div>
       <div>총 실행량</div><div><b data-k="total">${s.total_runs.toLocaleString()}</b>회 모의(칸 ${s.cells}개)</div>
@@ -1143,7 +1143,7 @@ async function viewRuns(id) {
   <div class="row"><h1>실행 기록·대기열</h1><a href="#/new">+ 새 실험</a><span class="small muted">실행 중 ${queue.running.length} · 대기 ${queue.queued.length}. 서버에 저장되어 새로고침 뒤에도 유지됩니다.</span></div>
   ${tw(`<table id="runs-table"><thead><tr><th>생성</th><th>실험</th><th class="num">후보</th><th>표본</th><th>용도</th><th>상태</th><th class="num">소요</th><th>판정</th></tr></thead><tbody>
   ${runs.map((r) => `<tr class="click ${r.id === id ? 'sel' : ''}" data-run="${r.id}"><td class="small">${esc(r.created)}</td><td>${esc(r.title)}<div class="small muted">${r.id}${r.rerun_of ? ` · ${esc(r.rerun_of)} 재실행` : ''}${r.snapshot ? ' · 스냅숏' : ''}</div></td><td class="num">${r.n_candidates}</td>
-    <td class="small">${r.runs}명 × 시드 ${r.seeds.length} · 코호트 ${r.cohorts.length} · ${r.modes.map((m) => MODE_LABEL[m]).join('/')}</td><td>${purposeBadge(r.purpose)}</td><td>${statusBadge(r.status)}${qpos(r)}</td><td class="num">${fmtS(r.seconds)}</td>
+    <td class="small">${r.runs}명 × 시드 ${r.seeds.length} · 실험할 플레이어 ${r.cohorts.length}묶음 · ${r.modes.map((m) => MODE_LABEL[m]).join('/')}</td><td>${purposeBadge(r.purpose)}</td><td>${statusBadge(r.status)}${qpos(r)}</td><td class="num">${fmtS(r.seconds)}</td>
     <td class="small">${r.status === 'done' ? verdictSummary(r) : r.status === 'failed' ? `<span class="bad">${esc((r.error || '').slice(0, 60))}</span>` : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">아직 실행 기록이 없습니다</td></tr>'}
   </tbody></table>`)}
   ${detail ? runDetail(detail) : ''}`;
@@ -1165,7 +1165,7 @@ function runDetail(d) {
     <div>생성·시작·종료</div><div>${esc(d.created)} · ${esc(d.started || '-')} · ${esc(d.finished || '-')}</div>
     <div>팩·엔진</div><div class="small">${d.base_pack ? `기준 팩 ${esc(d.base_pack.id)} ${esc(d.base_pack.version)} (${esc(d.base_pack.sha256.slice(0, 12))})` : '기준 팩 정보 없음(이전 실행)'} · ${engineText(d.engine)}</div>
     <div>입력 고정</div><div class="small">${d.snapshot ? '제출 시점 팩·후보 패치·허용 기준을 실행 폴더에 저장(이후 프로젝트 편집과 무관)' : '이전 형식(팩 파일 경로 참조)'}</div>
-    <div>표본</div><div>시드당 ${d.runs}명 × 시드 ${d.seeds.join(', ')} · 코호트 ${d.cohorts.join(', ')} · 모드 ${d.modes.map((m) => MODE_LABEL[m]).join(', ')} · ${esc(d.experiment_type)}${s ? ` · 총 ${s.total_runs.toLocaleString()}회` : ''}</div>
+    <div>표본</div><div>시드당 ${d.runs}명 × 시드 ${d.seeds.join(', ')} · 실험할 플레이어 ${d.cohorts.join(', ')} · 모드 ${d.modes.map((m) => MODE_LABEL[m]).join(', ')} · ${esc(d.experiment_type)}${s ? ` · 총 ${s.total_runs.toLocaleString()}회` : ''}</div>
     ${d.reference ? `<div>참조</div><div>${esc(d.reference)}</div>` : ''}
     ${d.acceptance ? `<div>허용 기준</div><div class="small">${d.acceptance.rules.map((r) => `${esc(r.id)}: ${esc(r.label || r.metric)}`).join('<br>')}</div>` : ''}
     ${s && s.warnings.length ? `<div>경고</div><div class="small">${s.warnings.map(esc).join('<br>')}</div>` : ''}</div>
@@ -1221,7 +1221,7 @@ async function viewStyles() {
     <label class="f">활동 모드<select id="s-mode">${res.modes.map((m) => `<option value="${m}" ${m === modeSel ? 'selected' : ''}>${MODE_LABEL[m]}</option>`).join('')}</select></label></div>
     <div class="card"><b>A</b> ${esc(res.a.title)} <span class="muted small">(${esc(res.a.label)})</span><br><b>B</b> ${esc(res.b.title)} <span class="muted small">(${esc(res.b.label)})</span>
       <div class="small muted">${esc(res.notice)} 셀마다 ${res.runs_per_seed}명 × 시드 ${res.seeds.length}개. 정의(목표 수치·기한·범위·모집단)가 같은 목표만 직접 비교합니다. 필수 투자는 스타일마다 다릅니다.</div></div>
-    <div class="tw"><table id="styles-table"><thead><tr><th>공통 목표</th><th>코호트</th><th>A 달성률</th><th>B 달성률</th><th class="num">B−A</th><th>A P50: 해금/투자 가능/투자/달성</th><th>B P50</th></tr></thead><tbody>
+    <div class="tw"><table id="styles-table"><thead><tr><th>공통 목표</th><th>결과를 볼 플레이어</th><th>A 달성률</th><th>B 달성률</th><th class="num">B−A</th><th>A P50: 해금/투자 가능/투자/달성</th><th>B P50</th></tr></thead><tbody>
     ${rows.map((r) => `<tr><td>${esc(r.compare_key)}<div class="small muted">A ${esc(r.a.goal)} ${esc(r.a.name)} · B ${esc(r.b.goal)}</div></td><td>${esc(res.cohort_labels[r.cohort])}</td>
       <td class="barcell"><div class="barlabel"><b>${pct(r.a.achievement_rate)}</b><span class="small muted">${r.a.achieved}/${r.a.population}</span></div>${bar(r.a.achievement_rate)}<div class="small muted">필수: ${r.a.required_investments.map(esc).join(' AND ')}</div></td>
       <td class="barcell"><div class="barlabel"><b>${pct(r.b.achievement_rate)}</b><span class="small muted">${r.b.achieved}/${r.b.population}</span></div>${bar(r.b.achievement_rate)}<div class="small muted">필수: ${r.b.required_investments.map(esc).join(' AND ')}</div></td>
@@ -1232,15 +1232,28 @@ async function viewStyles() {
 }
 
 // ============================================================ 라우팅
-const NAV_GROUP = { flow: 'flow', new: 'play', runs: 'play', results: 'play', map: 'tools', design: 'tools', payout: 'tools', styles: 'tools' };
+const NAV_GROUP = { flow: 'flow', map: 'map', new: 'play', runs: 'play', results: 'play', players: 'play', design: 'tools', payout: 'tools', styles: 'tools' };
+// 메뉴마다 「여기서 무엇을 할 수 있는지」 한 줄
+const GUIDE = {
+  flow: '얼마나 자주 주고 얼마나 쓸지 정하면, 시간에 따라 남는 수량이 보여요.',
+  map: '재료를 고르면 어디서 얻고 어디에 쓰는지 보여요.',
+  new: '비교할 설정을 골라요. 보상이나 비용을 바꾸고 어떤 플레이어가 성장 목표에 늦어지는지 비교해요.',
+  runs: '전에 돌린 실험을 다시 열어요.',
+  results: '어떤 설정에서 목표를 더 많이 달성했는지 봐요.',
+  players: '같은 게임을 플레이 성향만 바꿔 돌렸을 때 무엇을 먼저 사고, 어디서 막히는지 비교해요.',
+  design: '활동·보상·제작 비용을 표에서 찾고 수정해요.',
+  payout: '같은 보상을 어디서, 언제 주는 편이 좋은지 비교해요.',
+  styles: '예전에 돌린 두 게임 방식의 성장 결과를 나란히 봐요.',
+};
 // 현재 화면 이름(주소 #/<화면>/…). 주소가 비어 있으면 첫 화면(흐름 편집). 키보드·창 이벤트는 이것으로 자기 화면만 처리한다.
 function currentPage() { return (location.hash || '#/flow').split('/')[1] || 'flow'; }
 
 async function route() {
   const [, , a, b, c] = (location.hash || '#/flow').split('/');
   const page = currentPage();
-  // 메뉴 세 묶음(흐름 편집 / 플레이 실험 / 고급 도구): 현재 화면의 항목과 그 묶음을 표시하고 열린 묶음은 닫는다
+  // 메뉴(흐름 편집 / 보상·성장 지도 / 플레이 실험 / 게임 설정과 분석): 현재 화면의 항목과 그 묶음을 표시하고 열린 묶음은 닫는다
   const group = NAV_GROUP[page] || 'flow';
+  const gl = $('#guide'); if (gl) gl.textContent = GUIDE[page] || '';
   $$('nav a').forEach((x) => x.classList.toggle('on', x.dataset.nav === page));
   $$('nav [data-group]').forEach((x) => { x.classList.toggle('on', x.dataset.group === group); if (x.tagName === 'DETAILS') x.open = false; });
   clearTimeout(pollTimer);
@@ -1253,6 +1266,7 @@ async function route() {
     else if (page === 'new') await viewNew(a, b);
     else if (page === 'runs') await viewRuns(a);
     else if (page === 'styles') await viewStyles();
+    else if (page === 'players') await viewPlayers(a);
     else location.hash = '#/flow';
   } catch (e) {
     app().innerHTML = `<div class="errbox" id="route-err"><b>${esc(e.message)}</b></div>`;

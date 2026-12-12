@@ -387,10 +387,11 @@ class CompareAndWeb(unittest.TestCase):
         self.assertEqual(f["protect|expert_50"]["campaign"]["actions"][k]["mean"].get("used", 0), 0)
         self.assertEqual(f["base|expert_50"]["goals"]["C5"]["status"], f["protect|expert_50"]["goals"]["C5"]["status"])
 
-    def test_web_default_study_is_campaign_and_legacy_kept(self):
+    def test_web_campaign_study_and_legacy_kept(self):
+        # 기본 게임은 마지막 등대(tests/test_last_light.py). 캠페인은 기본 묶음에 그대로 남는다
         from growthsim.web.app import STUDIES
-        first = next(iter(STUDIES))
-        self.assertEqual(first, "campaign")
+        self.assertEqual(next(iter(STUDIES)), "last_light")
+        self.assertEqual(STUDIES["campaign"]["group"], "default")
         self.assertEqual(STUDIES["campaign"]["spec"], "packs/compare/vdf_campaign_options.json")
         for sid in ("mmo", "vdf", "t1", "t3"):
             self.assertIn("이전 결과 재현용", STUDIES[sid]["label"])

@@ -234,3 +234,41 @@ class Policy(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MapAndLookup(unittest.TestCase):
+    """보상·성장 지도 묶음(보기 전용)과 표에서 찾기 목록(반복이 아닌 규칙은 이유와 함께 제외)."""
+
+    def test_atlas_groups(self):
+        from growthsim.web import graph as gr
+        g = gr.build(_pack())
+        n = {x["id"]: x for x in g["nodes"]}
+        self.assertEqual(n["currency:ore"]["atlas"], {"col": "mid", "group": "재료", "origin": "r2", "origin_name": "잿빛 선별장"})
+        self.assertEqual(n["currency:hanner"]["atlas"]["group"], "공용 재화")
+        self.assertEqual(n["item:bp_t1"]["atlas"]["group"], "보유 조건(설계도·교본)")
+        self.assertEqual(n["activity:f_ore"]["atlas"], {"col": "src", "group": "필드 탐색"})
+        self.assertEqual(n["investment:t1_craft"]["atlas"]["group"], "장비 제작")
+        self.assertTrue(all("atlas" in x for x in g["nodes"]))
+        labels = {e["label"] for e in g["edges"] if e["kind"] == "grant"}
+        self.assertFalse(any("cycle_first_success" in str(x) for x in labels))   # 회차 첫 성공도 한국어
+
+    def test_display_map_only_for_reviewed_items(self):
+        from growthsim.web import graph as gr
+        g = gr.build(load_pack(ROOT / "packs" / "vdf_campaign.json"))
+        ore = next(x for x in g["nodes"] if x["id"] == "currency:ore")
+        self.assertEqual(ore["atlas"]["group"], "제작 재료")
+        self.assertIsNone(ore["atlas"]["origin"])                     # 확인되지 않은 산지를 붙이지 않는다
+
+    def test_catalog_keeps_repeat_only(self):
+        cat = fl.catalog(_pack(), "last_light")
+        d = cat["doc"]
+        g = {(l["item"], l["qty"]) for l in d["links"] if l["content"] == "c:f_ore"}
+        self.assertEqual(g, {("xp", 12), ("ore", 4), ("hanner", 2), ("credit", 1)})
+        sp = {(l["item"], l["qty"]) for l in d["links"] if l["content"] == "i:t1_craft"}
+        self.assertEqual(sp, {("ore", 7), ("hanner", 5)})                 # 설계도는 비용에 더하지 않는다
+        held = cat["excluded"]["i:t1_craft"]
+        self.assertTrue(any(x["when"] == "보유 조건" and x["items"] for x in held))
+        whens = {x["when"] for xs in cat["excluded"].values() for x in xs}
+        self.assertTrue({"첫 성공", "회차 첫 성공", "성장 보유 중"} <= whens)
+        self.assertEqual(cat["info"]["c:f_ore"]["minutes"], {"success": 7, "fail": 4})
+        self.assertTrue(cat["claims"])

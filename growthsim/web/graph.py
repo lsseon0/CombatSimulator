@@ -15,7 +15,13 @@ from __future__ import annotations
 
 import copy
 
+import json
+from pathlib import Path
+
+from .. import categories
 from ..pack import describe
+
+DISPLAY = Path(__file__).resolve().parent.parent.parent / "packs" / "display"
 
 REGION_ORDER = ["r1", "r2", "r3", "r4"]
 
@@ -101,7 +107,8 @@ def build(pack, base=None):
     # 지급 규칙
     for rid, r in pack["reward_rules"].items():
         src = f"activity:{r['content']}"
-        when = {"success": "성공마다", "first_success": "첫 성공", "fail": "실패마다"}.get(r.get("when"), r.get("when"))
+        when = {"success": "성공마다", "first_success": "첫 성공", "cycle_first_success": "회차 첫 성공",
+                "fail": "실패마다"}.get(r.get("when"), r.get("when"))
         g = dict(r.get("grant") or {})
         for seq in r.get("sequence", []) or []:
             for k, v in seq.items():
@@ -235,12 +242,47 @@ def build(pack, base=None):
         removed = [{**e, "status": "removed"} for eid, e in be.items() if eid not in ids]
     else:
         removed = []
-    return {"nodes": nodes, "edges": edges, "removed_edges": removed, "axes": AXES, "classified": classified,
+    _atlas(pack, nodes, regions)
+    return {"atlas_order": {"src": categories.SOURCE_ORDER, "mid": categories.ITEM_ORDER, "use": categories.USE_ORDER},
+            "nodes": nodes, "edges": edges, "removed_edges": removed, "axes": AXES, "classified": classified,
             "regions": [{"id": r, "name": (regions.get(r) or {}).get("name", r)} for r in REGION_ORDER if r in regions]
             + [{"id": r, "name": d.get("name", r)} for r, d in regions.items() if r not in REGION_ORDER]}
 
 
 # ------------------------------------------------------------------ 삭제 영향·연쇄 삭제
+
+def display_map(pack):
+    """팩별 표시용 분류 파일(packs/display/<팩 ID>.json). 없으면 빈 사전."""
+    f = DISPLAY / f"{(pack.get('pack') or {}).get('id', '')}.json"
+    try:
+        return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _atlas(pack, nodes, regions):
+    """보상·성장 지도(얻는 곳 → 얻는 것 → 쓰는 곳)의 열과 묶음. 보기 전용: 팩·계산에는 영향이 없다."""
+    disp = display_map(pack).get("currencies") or {}
+    contents, invs, curs = pack["contents"], pack["investments"], pack["currencies"]
+    for n in nodes:
+        t, k = n["type"], n["key"]
+        if t == "activity":
+            n["atlas"] = {"col": "src", "group": categories.source_group(contents[k])}
+        elif t == "claim":
+            n["atlas"] = {"col": "src", "group": "레벨 보상" if n.get("group") == "level" else "보상 수령"}
+        elif t == "currency":
+            grp, origin = categories.item_group(k, curs[k])
+            if grp == "미분류" and k in disp:
+                grp = disp[k]
+            n["atlas"] = {"col": "mid", "group": grp, "origin": origin,
+                          "origin_name": (regions.get(origin) or {}).get("name") if origin else None}
+        elif t == "item":
+            n["atlas"] = {"col": "mid", "group": categories.ITEM_GROUPS["item"]}
+        elif t == "investment":
+            n["atlas"] = {"col": "use", "group": categories.use_group(k, invs[k], pack)}
+        elif t == "goal":
+            n["atlas"] = {"col": "goal", "group": "성장 목표"}
+
 
 def _strip(conds, pred):
     """조건 목록에서 pred에 걸리는 조건을 뺀다(any 안쪽도). 바뀐 조건 수를 함께 돌려준다."""

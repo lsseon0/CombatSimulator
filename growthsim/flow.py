@@ -345,6 +345,53 @@ def from_pack(pack, study=None):
     return normalize(doc)
 
 
+WHEN_TEXT = {"first_success": "첫 성공", "cycle_first_success": "회차 첫 성공", "success": "성공마다", "fail": "실패마다"}
+
+
+def catalog(pack, study=None):
+    """표에서 찾기용: 흐름 문서(from_pack)와, 반복 흐름으로 바꾸지 않는 규칙의 이유·실제 플레이 시간.
+
+    첫 성공·회차 첫 성공·순차·조건부 지급, 성장 보유 중 지급, 별도 수령, 보유 조건(설계도·교본)은 일정한 주기의 지급·소모가
+    아니므로 문서에 넣지 않고 excluded에 이유와 함께 남긴다."""
+    doc = from_pack(pack, study)
+    curs = pack.get("currencies") or {}
+    items = pack.get("items") or {}
+    nm = lambda c: (curs.get(c) or {}).get("name", c)
+    excluded, info = {}, {}
+    for rid, r in (pack.get("reward_rules") or {}).items():
+        cid = r.get("content")
+        when = r.get("when", "success")
+        if when == "success" and not r.get("sequence") and not r.get("requires"):
+            continue
+        why = ("정해진 순서대로 바뀌는 보상이라 일정한 주기로 나타낼 수 없어요" if r.get("sequence") else
+               "조건을 채웠을 때만 주는 보상이라 반복 지급으로 바꾸지 않아요" if r.get("requires") else
+               f"{WHEN_TEXT.get(when, when)}에만 주는 보상이라 반복 지급으로 바꾸지 않아요")
+        excluded.setdefault(f"c:{cid}", []).append({
+            "rule": rid, "when": WHEN_TEXT.get(when, when), "reason": why,
+            "grant": {nm(c): n for c, n in (r.get("grant") or {}).items() if c in curs},
+            "items": [(items.get(i) or {}).get("name", i) for i in r.get("items") or []]})
+    for iid, inv in (pack.get("investments") or {}).items():
+        for cg in inv.get("grants_on") or []:
+            for cid in cg.get("contents") or []:
+                excluded.setdefault(f"c:{cid}", []).append({
+                    "rule": f"investments.{iid}.grants_on", "when": "성장 보유 중",
+                    "reason": f"성장 「{inv.get('name', iid)}」 보유 중에만 받는 보상이라 반복 지급으로 바꾸지 않아요",
+                    "grant": {nm(c): n for c, n in (cg.get("grant") or {}).items() if c in curs}, "items": []})
+        held = [(items.get(x.get("item")) or {}).get("name", x.get("item")) for x in _flat(inv.get("requires"))
+                if x.get("type") == "item"]
+        if held:
+            excluded.setdefault(f"i:{iid}", []).append({
+                "rule": f"investments.{iid}.requires", "when": "보유 조건", "grant": {}, "items": held,
+                "reason": "가지고 있어야 하는 것이라 소모선으로 만들지 않아요(써서 없어지지 않아요)"})
+    regions = {k: (v or {}).get("name", k) for k, v in (pack.get("regions") or {}).items()}
+    for cid, c in (pack.get("contents") or {}).items():
+        info[f"c:{cid}"] = {"minutes": c.get("minutes"), "region": regions.get(c.get("region")), "kind": c.get("kind")}
+    claims = [{"id": k, "name": c.get("name", k), "grant": {nm(x): n for x, n in (c.get("grant") or {}).items() if x in curs},
+               "reason": "따로 받는 보상(레벨·보급)이라 반복 지급으로 바꾸지 않아요"}
+              for k, c in (pack.get("claims") or {}).items()]
+    return {"doc": doc, "excluded": excluded, "info": info, "claims": claims}
+
+
 def _flat(conds):
     for c in conds or []:
         if isinstance(c, dict) and c.get("type") == "any":

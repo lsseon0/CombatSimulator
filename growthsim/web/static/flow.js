@@ -7,8 +7,9 @@
 
 const F = {
   doc: null, id: null, savedJson: null, undo: [], redo: [], sel: null, item: null, res: null, err: null, seq: 0,
-  meta: null, showAll: false, point: null, edit: null, catalog: {}, W: null, flows: [],
+  meta: null, showAll: false, point: null, edit: null, catalog: {}, W: null, flows: [], ro: false, started: false, copiedFrom: null,
 };
+const EXAMPLE_FIRST = '31e1f457a1a1';                   // 마지막 등대 흐름 예시 01(읽기 전용 원본)
 const FOCUS_LIMIT = 15;                                  // 콘텐츠가 이보다 많으면 선택 아이템의 생산처·사용처부터 보여 준다
 const MINUS = '−';
 
@@ -43,7 +44,8 @@ async function viewFlow(a) {
   await refresh();
 }
 
-function setDoc(doc, id) {
+function setDoc(doc, id, ro) {
+  F.ro = !!ro; F.started = true;
   F.doc = doc; F.id = id || null; F.savedJson = id ? JSON.stringify(doc) : null; F.undo = []; F.redo = [];
   F.sel = null; F.point = null; F.edit = null; F.showAll = false; F.open = {};
   F.item = pickFocusItem(doc);
@@ -63,13 +65,15 @@ function pickFocusItem(doc) {
 
 function newFlow(render = true) {
   setDoc(clone(F.meta.empty), null);
+  if (!render) F.started = false;                       // 첫 진입: 시작 화면(예시 열기·표에서 찾기·빈 흐름·최근 작업)
   F.savedJson = JSON.stringify(F.doc);
   if (render) { if (location.hash !== '#/flow') location.hash = '#/flow'; else { renderFlow(); refresh(); } }
 }
 
 async function openFlowDoc(id) {
   const r = await api('GET', `/api/flows/${encodeURIComponent(id)}`);
-  setDoc(r.doc, r.id);
+  setDoc(r.doc, r.id, r.readonly);
+  F.copiedFrom = r.copied_from || null;
 }
 
 // ------------------------------------------------------------ 편집 공통(실행 취소)
@@ -117,24 +121,26 @@ function renderFlow() {
   app().innerHTML = `
   <div class="fl-top">
     <div class="row">
-      <h1 style="margin:0">재화 흐름 편집</h1>
+      <h1 style="margin:0">흐름 편집</h1>
       <input type="text" id="f-name" value="${esc(d.name)}" aria-label="흐름 이름" maxlength="60">
+      ${F.ro ? `<span class="badge v-hold" id="f-ro" title="원본 예시는 바뀌지 않아요">읽기 전용 예시 · 저장하면 내 사본이 생겨요</span>` : ''}
+      ${F.copiedFrom ? '<span class="badge v-none" id="f-copy">예시에서 만든 내 사본</span>' : ''}
       <span class="badge ${dirty() ? 'v-hold' : 'v-none'}" id="f-dirty">${F.id ? (dirty() ? '저장 안 됨' : '저장됨') : '새 흐름(저장 전)'}</span>
       <span class="small muted">조회 기간 <input type="number" id="f-horizon" min="1" value="${d.horizon}">분</span>
       <details class="fl-file" id="f-file"><summary>파일 ▾</summary><div class="fl-filemenu">
         <button id="f-new">새 흐름</button>
-        <label class="f">저장한 흐름 열기<select id="f-open" aria-label="저장한 흐름 열기"><option value="">선택…</option>${F.flows.map((x) => `<option value="${esc(x.id)}" ${x.id === F.id ? 'selected' : ''}>${esc(x.name)} · ${x.contents}콘텐츠 ${x.links}연결</option>`).join('')}</select></label>
-        <label class="f">기존 게임 팩 가져오기<select id="f-import" aria-label="기존 게임 팩 가져오기"><option value="">선택…</option>${F.meta.studies.map((s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join('')}</select></label>
+        <label class="f">저장한 흐름 열기<select id="f-open" aria-label="저장한 흐름 열기"><option value="">선택…</option>${F.flows.map((x) => `<option value="${esc(x.id)}" ${x.id === F.id ? 'selected' : ''}>${x.example ? '[예시] ' : ''}${esc(x.name)} · ${x.contents}콘텐츠 ${x.links}연결</option>`).join('')}</select></label>
+        <label class="f">게임 데이터로 새 흐름 열기<select id="f-import" aria-label="게임 데이터로 새 흐름 열기"><option value="">선택…</option>${F.meta.studies.map((s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join('')}</select></label>
       </div></details>
       <span style="flex:1"></span>
       <span class="small muted fl-other">다른 화면:
-        <a href="#/map${study ? '/' + esc(study) : ''}" id="f-open-map" title="고급 도구 › 게임 팩 지도를 엽니다(이 흐름 편집과 별개 화면)">원본 게임 팩 지도 ↗</a>
-        <a href="#/new${study ? '/' + esc(study) : ''}" id="f-open-sim" title="플레이 실험 › 새 실험을 엽니다(행동 선택·성공 보상 규칙 시뮬레이션)">플레이 실험 ↗</a></span>
+        <a href="#/map${study ? '/' + esc(study) : ''}" id="f-open-map" title="보상·성장 지도를 엽니다(이 흐름 편집과 별개 화면)">보상·성장 지도 ↗</a>
+        <a href="#/new${study ? '/' + esc(study) : ''}" id="f-open-sim" title="플레이 실험 › 새 실험을 엽니다(확률과 행동 선택을 쓰는 실험)">플레이 실험 ↗</a></span>
     </div>
-    <div class="row fl-bar">
+    <div class="row fl-bar" ${F.started ? '' : 'hidden'}>
       <button class="primary" id="f-add-content">+ 콘텐츠 추가</button>
       <button id="f-add-item">+ 아이템 추가</button>
-      <button id="f-search">검색해서 연결</button>
+      <button id="f-search">표에서 찾기</button>
       <span class="sep"></span>
       <button id="f-undo" ${F.undo.length ? '' : 'disabled'} title="실행 취소(Ctrl+Z)">↶ 실행 취소</button>
       <button id="f-redo" ${F.redo.length ? '' : 'disabled'} title="다시 실행(Ctrl+Y)">↷ 다시 실행</button>
@@ -145,14 +151,21 @@ function renderFlow() {
   ${big ? `<div class="fl-focus small" id="f-focus">큰 흐름(콘텐츠 ${fContents().length}개): ${F.showAll ? '현재 흐름의 연결도를 모두 펼쳤습니다.' : `선택한 아이템 <b>${esc((byId(fItems(), F.item) || {}).name || '-')}</b>의 생산처·사용처만 보여 줍니다.`}
     <select id="f-focus-item" aria-label="볼 아이템">${fItems().map((it) => `<option value="${esc(it.id)}" ${it.id === F.item ? 'selected' : ''}>${esc(it.name)}</option>`).join('')}</select>
     <button id="f-showall">${F.showAll ? '선택 아이템만 보기' : '현재 흐름 전체 보기'}</button></div>` : ''}
-  <div class="fl-dia" id="f-dia">${diagramHtml(big && !F.showAll)}</div>
+  ${!F.started ? startHtml() : `<div class="fl-dia" id="f-dia">${diagramHtml(big && !F.showAll)}</div>
   <div class="card fl-chart" id="f-chart"></div>
-  <div id="f-details"></div>
+  <div id="f-details"></div>`}
   <div id="flow-dlg" class="dlg"></div>`;
   bindTop();
+  if (!F.started) { bindStart(); return; }
   bindDiagram();
   requestAnimationFrame(drawEdges);
   renderChart(); renderDetails();
+}
+
+function bindStart() {
+  $('#f-start-example').onclick = () => { location.hash = `#/flow/${EXAMPLE_FIRST}`; };
+  $('#f-start-find').onclick = () => { F.started = true; renderFlow(); refresh(); openFind(); };
+  $('#f-start-empty').onclick = () => { F.started = true; renderFlow(); refresh(); };
 }
 
 function columns(focus) {
@@ -167,6 +180,22 @@ function columns(focus) {
   const right = contents.filter((c) => spends.has(c.id) || needsInput(c.type));
   const left = contents.filter((c) => !right.includes(c));
   return { left, items, right };
+}
+
+function startHtml() {
+  const mine = F.flows.filter((x) => !x.example).slice(0, 4);
+  const ex = F.flows.filter((x) => x.example);
+  return `<div class="fl-start" id="f-start">
+    <h2>무엇부터 할까요?</h2>
+    <div class="fl-startbtns">
+      <button class="primary" id="f-start-example">마지막 등대 예시 열기</button>
+      <button id="f-start-find">표에서 찾기</button>
+      <button id="f-start-empty">빈 흐름 만들기</button>
+    </div>
+    <p class="small muted">예시는 고쳐 볼 수 있고, 저장하면 내 사본으로 따로 저장돼요. 원본은 그대로 남아요.</p>
+    ${ex.length > 1 ? `<div class="small">다른 예시: ${ex.map((x) => `<a href="#/flow/${esc(x.id)}">${esc(x.name)}</a>`).join(' · ')}</div>` : ''}
+    ${mine.length ? `<h3>최근 작업 이어서 하기</h3><ul class="fl-recent" id="f-recent">${mine.map((x) => `<li><a href="#/flow/${esc(x.id)}">${esc(x.name)}</a> <span class="small muted">${esc(x.updated)} · 콘텐츠 ${x.contents} · 연결 ${x.links}</span></li>`).join('')}</ul>` : ''}
+  </div>`;
 }
 
 function diagramHtml(focus) {
@@ -275,6 +304,7 @@ function unlink(id) {
 }
 
 function renderStatus() {
+  if (!F.started) return;
   const res = F.res;
   for (const c of fContents()) {
     const el = $(`#fc-${CSS.escape(c.id)}`); if (!el) continue;
@@ -294,6 +324,7 @@ function renderStatus() {
 
 // ------------------------------------------------------------ 그래프(주기 미리보기)
 function renderChart() {
+  if (!F.started) return;
   const el = $('#f-chart'); if (!el) return;
   const head = `<div class="row"><b>주기 미리보기</b><span class="badge p-quick" title="${esc(F.meta.note)}">실제 플레이 시뮬레이션 아님</span>
     <label class="small muted">아이템 <select id="f-item" aria-label="그래프 아이템">${fItems().map((it) => `<option value="${esc(it.id)}" ${it.id === F.item ? 'selected' : ''}>${esc(it.name)}</option>`).join('')}</select></label></div>`;
@@ -358,6 +389,7 @@ function bindFlowChart() {
 
 // ------------------------------------------------------------ 접어 둔 상세(정산 순서·거래 기록·검증)
 function renderDetails() {
+  if (!F.started) return;
   const el = $('#f-details'); if (!el) return;
   const r = F.res;
   const open = (k) => ((F.open || {})[k] ? 'open' : '');
@@ -371,7 +403,7 @@ function renderDetails() {
     ${r && F.item && r.items[F.item] ? tw(`<table class="small"><thead><tr><th class="num">분</th><th class="num">직전</th><th class="num">지급</th><th class="num">소모</th><th class="num">잔고</th><th>건너뜀</th></tr></thead><tbody>${r.items[F.item].timeline.map((t) => `<tr><td class="num">${t.t}</td><td class="num">${t.before}</td><td class="num">+${t.grant}</td><td class="num">${MINUS}${t.spend}</td><td class="num">${t.after}</td><td>${t.skips.map((k) => `${esc(cName(k.content))} ${k.short}개 부족`).join(', ')}</td></tr>`).join('')}</tbody></table>`) : ''}
   </details>
   <details class="card" id="f-valid" ${open('valid')}><summary>검증 상세 <span class="small muted">— 콘텐츠 상태·해금 조건(계산 제외)·계산 규칙</span></summary>
-    <div class="small muted">${esc(F.meta.note)} 이 화면에는 시드·코호트가 없습니다(같은 입력이면 항상 같은 결과).</div>
+    <div class="small muted">${esc(F.meta.note)} 이 화면에는 시드·플레이어 구분이 없습니다(같은 입력이면 항상 같은 결과).</div>
     ${r ? `<table class="small"><thead><tr><th>콘텐츠</th><th>종류</th><th>주기</th><th>상태</th></tr></thead><tbody>${fContents().map((c) => `<tr><td>${esc(c.name)}</td><td>${esc(typeLabel(c.type))}</td><td>${esc(fSch(c.schedule))}</td><td>${esc(F.meta.status[r.status[c.id]])}</td></tr>`).join('')}</tbody></table>` : ''}
     ${(F.doc.unlocks || []).length ? `<div class="small">기존 팩의 해금 조건 ${F.doc.unlocks.length}개는 반복 비용이 아니므로 계산하지 않습니다(점선).</div>` : ''}
   </details>`;
@@ -393,7 +425,7 @@ function bindTop() {
   $('#f-horizon').onchange = (e) => { const v = Number(e.target.value); if (Number.isInteger(v) && v >= 1) mutate((d) => { d.horizon = v; }); else toast('조회 기간은 1 이상의 정수(분)'); };
   $('#f-add-content').onclick = () => openWizard({ mode: 'content', step: 'type' });
   $('#f-add-item').onclick = () => openWizard({ mode: 'item', step: 'newitem' });
-  $('#f-search').onclick = () => openWizard({ mode: 'search', step: 'search', q: '' });
+  $('#f-search').onclick = () => { if (!F.started) { F.started = true; renderFlow(); refresh(); } openFind(); };
   $('#f-undo').onclick = flowUndo; $('#f-redo').onclick = flowRedo;
   $('#f-save').onclick = saveFlow;
   $('#f-open').onchange = (e) => { if (!e.target.value) return; if (dirty() && !confirm('저장하지 않은 변경이 있습니다. 다른 흐름을 열까요?')) { e.target.value = F.id || ''; return; } F.id = null; location.hash = `#/flow/${e.target.value}`; };
@@ -446,7 +478,8 @@ function showItem(id) {
 async function saveFlow() {
   try {
     const r = await api('POST', '/api/flows', { id: F.id, doc: F.doc });
-    F.id = r.id; F.doc = r.doc; F.savedJson = JSON.stringify(r.doc);
+    if (F.ro && r.copied_from) toast('예시 원본은 그대로 두고 내 사본으로 저장했어요');
+    F.id = r.id; F.doc = r.doc; F.savedJson = JSON.stringify(r.doc); F.ro = false; F.copiedFrom = r.copied_from || F.copiedFrom;
     F.flows = await api('GET', '/api/flows');
     if (location.hash !== `#/flow/${r.id}`) history.replaceState(null, '', `#/flow/${r.id}`);
     renderFlow(); refresh(); toast(`저장했습니다: ${r.name}`);
@@ -483,6 +516,7 @@ function renderWizard() {
   const itemName = W.item ? iName(W.item) : W.newItem ? W.newItem.name : '';
   const dirWord = W.dir === 'grant' ? '지급' : '소모';
   if (W.mode === 'content' && W.step === 'type') { title = '콘텐츠 추가 — 종류'; body = typeBtns(); }
+  else if (W.mode === 'importSched') { title = `${esc(cName(W.content))} — 몇 분마다 실행할까요?`; body = `<div class="small muted">${W.minutes ? `실제 플레이는 성공 ${W.minutes.success}분 · 실패 ${W.minutes.fail}분이에요. 여기서 정하는 간격은 미리보기용이에요. ` : ''}0분에는 시작 재고만 있어요.</div>${schedBtns()}`; }
   else if (W.step === 'schedule') { title = `${esc(typeLabel(W.type))} — 실행 주기`; body = `<div class="small muted">0분에는 시작 재고만 있습니다. ‘5분마다’의 첫 실행은 5분입니다.</div>${schedBtns()}`; }
   else if (W.mode === 'fromItem' && W.step === 'pickcontent') {
     const q = (W.q || '').trim();
@@ -529,7 +563,11 @@ function bindWizard() {
   dlg.onclick = (e) => { if (e.target === dlg) closeWizard(); };
   const q = $('#w-q'); if (q) { q.oninput = () => { W.q = q.value; const pos = q.selectionStart; renderWizard(); const n = $('#w-q'); n.focus(); n.setSelectionRange(pos, pos); }; }
   $$('[data-type]', dlg).forEach((b) => { b.onclick = () => { W.type = b.dataset.type; W.step = 'schedule'; renderWizard(); }; });
-  const toQtyOrCreate = (sch) => { W.schedule = sch; if (W.mode === 'content') { createContent(); } else { W.step = 'qty'; renderWizard(); } };
+  const toQtyOrCreate = (sch) => {
+    W.schedule = sch;
+    if (W.mode === 'importSched') { closeWizard(); if (sch) mutate((d) => { byId(d.contents, W.content).schedule = sch; }, `${cName(W.content)}: ${fSch(sch)}`); return; }
+    if (W.mode === 'content') { createContent(); } else { W.step = 'qty'; renderWizard(); }
+  };
   $$('[data-every]', dlg).forEach((b) => { b.onclick = () => toQtyOrCreate({ mode: 'every', every: Number(b.dataset.every) }); });
   const ec = $('[data-every-custom]', dlg); if (ec) ec.onclick = () => { const v = Number($('#w-every').value); if (Number.isInteger(v) && v >= 1) toQtyOrCreate({ mode: 'every', every: v }); else toast('1 이상의 정수'); };
   const on = $('[data-once]', dlg); if (on) on.onclick = () => { const v = Number($('#w-at').value); if (Number.isInteger(v) && v >= 1) toQtyOrCreate({ mode: 'once', at: v }); else toast('1분 이상(0분에는 시작 재고만)'); };
@@ -612,6 +650,152 @@ function importFromCatalog(sid, t, id) {
     if (!d.study) d.study = sid;
   }, t === 'i' ? '아이템을 가져왔습니다' : '콘텐츠를 가져왔습니다(주기 설정 필요)');
   if (F.W) renderWizard();
+}
+
+// ------------------------------------------------------------ 표에서 찾기(흐름에 추가)
+// 출처: 현재 흐름 → 게임 데이터(원본 / 저장한 변경안 / 지금 고치는 표). 같은 게임·같은 종류·같은 ID면 이미 있는 항목을 다시 쓰고,
+// 다른 게임의 같은 ID는 합치지 않고 별도 항목으로 만든다. 이미 흐름에서 바꾼 수량은 다시 가져와도 덮어쓰지 않는다.
+const srcTag = (game, path) => `${game}|${path}`;
+function liveTable(sid) {
+  // 사용자가 지금 보고 있는 표·지도의 저장하지 않은 값(있으면 그 값을 쓴다)
+  try {
+    if (typeof D !== 'undefined' && D.sid === sid && D.cand && typeof isDirty === 'function' && isDirty()) return { pack: D.cand, label: '게임 데이터 표(저장 안 함)' };
+    if (typeof M !== 'undefined' && M.sid === sid && M.pack && !M.saved && !M.ro) return { pack: M.pack, label: '보상·성장 지도(저장 안 함)' };
+  } catch (e) { /* 다른 화면 상태가 없으면 무시 */ }
+  return null;
+}
+async function openFind() {
+  const sid = F.doc.study || (F.meta.studies[0] || {}).id;
+  F.find = { sid, values: 'auto', q: '', pick: null, drafts: [] };
+  await loadFindSource();
+  renderFind();
+}
+async function loadFindSource() {
+  const fd = F.find;
+  try { fd.drafts = await api('GET', `/api/drafts?study=${encodeURIComponent(fd.sid)}`); } catch (e) { fd.drafts = []; }
+  const live = liveTable(fd.sid);
+  let body = { study: fd.sid };
+  if (fd.values === 'auto' && live) body.pack = live.pack;
+  else if (fd.values.startsWith('draft:')) body.draft = fd.values.slice(6);
+  const key = JSON.stringify([fd.sid, fd.values, live && fd.values === 'auto' ? JSON.stringify(live.pack).length : 0]);
+  if (!F.catalog[key] || body.pack) {
+    try { F.catalog[key] = await api('POST', '/api/flow/catalog', body); } catch (e) { toast(e.message); F.catalog[key] = null; }
+  }
+  fd.cat = F.catalog[key];
+  if (fd.cat) F.studyGame = { ...(F.studyGame || {}), [fd.cat.study]: fd.cat.game };
+}
+function catRows(cat, q) {
+  const d = cat.doc;
+  const rows = [];
+  for (const c of d.contents) {
+    const kind = c.id.startsWith('i:') ? '성장 항목' : '활동';
+    rows.push({ t: 'c', id: c.id, name: c.name, kind, region: (cat.info[c.id] || {}).region || (c.region ? (d.regions || {})[c.region] : '') });
+  }
+  for (const it of d.items) rows.push({ t: 'i', id: it.id, name: it.name, kind: F.meta.kinds[it.kind] || it.kind, region: it.origin ? (d.regions || {})[it.origin] : '' });
+  const ql = q.trim().toLowerCase();
+  return rows.filter((r) => !ql || r.name.toLowerCase().includes(ql) || r.id.toLowerCase().includes(ql));
+}
+function renderFind() {
+  const fd = F.find; const dlg = $('#flow-dlg'); if (!fd || !dlg) return;
+  const cat = fd.cat;
+  const live = liveTable(fd.sid);
+  const q = fd.q.trim();
+  const mine = [...fContents().map((c) => ({ t: 'c', o: c })), ...fItems().map((i) => ({ t: 'i', o: i }))].filter((x) => q && x.o.name.includes(q)).slice(0, 12);
+  const rows = cat ? catRows(cat, fd.q).slice(0, 40) : [];
+  const valOpts = [['auto', live ? `${live.label}` : '원본'], ...(live ? [['base', '원본']] : []), ...fd.drafts.map((x) => [`draft:${x.id}`, `변경안 ${x.project || x.name}`])];
+  const pick = fd.pick && cat ? fd.pick : null;
+  dlg.innerHTML = `<div class="dlg-in fl-find" id="find-box"><div class="row"><h2 style="margin:0">표에서 찾기</h2><span style="flex:1"></span><button id="w-close">닫기</button></div>
+    <div class="row"><input type="search" id="find-q" placeholder="이름이나 키로 찾기 (예: 광맥, 철광석)" value="${esc(fd.q)}" aria-label="찾을 이름">
+      <label class="f">게임<select id="find-sid">${F.meta.studies.map((x) => `<option value="${esc(x.id)}" ${x.id === fd.sid ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>
+      <label class="f">값<select id="find-val">${valOpts.map(([k, l]) => `<option value="${esc(k)}" ${k === fd.values ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label></div>
+    ${mine.length ? `<h3>이 흐름에 이미 있어요</h3><div class="fl-choices">${mine.map((x) => `<button data-goto="${x.t}:${esc(x.o.id)}">${x.t === 'c' ? '콘텐츠' : '아이템'} · ${esc(x.o.name)}</button>`).join('')}</div>` : ''}
+    <div class="fl-findgrid">
+      <div><h3>게임 데이터 <span class="small muted">${cat ? esc(cat.values) : ''}</span></h3>
+        <ul class="fl-hits" id="find-hits">${rows.map((r) => `<li class="${pick === r.id ? 'sel' : ''}"><button class="link" data-fpick="${esc(r.id)}">${esc(r.name)}</button> <span class="small muted">${esc(r.kind)}${r.region ? ' · ' + esc(r.region) : ''} · ${esc(cat.label.split('(')[0].split(':')[0])}</span></li>`).join('') || '<li class="muted small">찾는 항목이 없어요.</li>'}</ul></div>
+      <div id="find-preview">${pick ? findPreview(cat, pick) : '<p class="small muted">왼쪽에서 항목을 고르면 함께 들어올 보상과 비용이 보여요.</p>'}</div>
+    </div>
+    <div class="row small"><span class="muted">없으면 새로 만들기:</span><button id="find-new-c">+ 콘텐츠</button><button id="find-new-i">+ 아이템</button></div></div>`;
+  dlg.classList.add('on');
+  $('#w-close').onclick = closeWizard;
+  dlg.onclick = (e) => { if (e.target === dlg) closeWizard(); };
+  const qi = $('#find-q'); qi.oninput = () => { fd.q = qi.value; const pos = qi.selectionStart; renderFind(); const n = $('#find-q'); n.focus(); n.setSelectionRange(pos, pos); };
+  $('#find-sid').onchange = async (e) => { fd.sid = e.target.value; fd.values = 'auto'; fd.pick = null; await loadFindSource(); renderFind(); };
+  $('#find-val').onchange = async (e) => { fd.values = e.target.value; fd.pick = null; await loadFindSource(); renderFind(); };
+  $$('[data-fpick]', dlg).forEach((b) => { b.onclick = () => { fd.pick = b.dataset.fpick; renderFind(); }; });
+  $$('[data-goto]', dlg).forEach((b) => { b.onclick = () => { const t = b.dataset.goto[0], id = b.dataset.goto.slice(2); closeWizard(); if (t === 'i') showItem(id); else { F.showAll = true; F.sel = { type: 'content', id }; renderFlow(); } }; });
+  const add = $('#find-add'); if (add) add.onclick = () => importPicked(cat, pick);
+  $('#find-new-c').onclick = () => openWizard({ mode: 'content', step: 'type' });
+  $('#find-new-i').onclick = () => openWizard({ mode: 'item', step: 'newitem' });
+}
+function findPreview(cat, id) {
+  const d = cat.doc;
+  const iname = (iid) => (byId(d.items, iid) || {}).name || iid;
+  const ex = cat.excluded[id] || [];
+  if (!id.startsWith('c:') && !id.startsWith('i:')) {
+    const it = byId(d.items, id);
+    const prod = d.links.filter((l) => l.item === id && l.dir === 'grant').length, use = d.links.filter((l) => l.item === id && l.dir === 'spend').length;
+    return `<h3>${esc(it.name)}</h3><p class="small">${esc(F.meta.kinds[it.kind] || it.kind)}${it.origin ? ` · 산지 ${esc((d.regions || {})[it.origin] || it.origin)}` : ''} · 얻는 곳 ${prod} · 쓰는 곳 ${use}</p>
+      <p class="small muted">아이템만 흐름에 추가해요. 얻는 곳·쓰는 곳은 그 콘텐츠를 골라 추가하세요.</p><button class="primary" id="find-add">흐름에 추가</button>`;
+  }
+  const c = byId(d.contents, id);
+  const ls = d.links.filter((l) => l.content === id);
+  const g = ls.filter((l) => l.dir === 'grant'), sp = ls.filter((l) => l.dir === 'spend');
+  const info = cat.info[id] || {};
+  const lead = g.length ? `성공 보상 ${g.length}종을 함께 가져옵니다` : sp.length ? `비용 ${sp.length}종을 함께 가져옵니다` : '반복 지급·소모가 없어요';
+  return `<h3>${esc(c.name)}</h3><p><b id="find-lead">${lead}</b></p>
+    <details ${g.length + sp.length <= 6 ? 'open' : ''}><summary class="small">함께 들어오는 항목 보기</summary><ul class="small" id="find-links">${g.map((l) => `<li>${esc(iname(l.item))} +${l.qty} <span class="muted">성공마다</span></li>`).join('')}${sp.map((l) => `<li>${esc(iname(l.item))} −${l.qty} <span class="muted">비용</span></li>`).join('')}</ul></details>
+    ${info.minutes ? `<p class="small muted">실제 플레이: 성공 ${info.minutes.success}분 · 실패 ${info.minutes.fail}분. 미리보기의 실행 간격은 따로 정해요.</p>` : ''}
+    ${ex.length ? `<details class="small" id="find-ex"><summary>주기 계산에서 제외 ${ex.length}건 · 이유 보기</summary><ul>${ex.map((x) => `<li><b>${esc(x.when)}</b> ${esc(Object.entries(x.grant).map(([k, v]) => `${k} ${v}`).concat(x.items).join(', '))} — ${esc(x.reason)}</li>`).join('')}</ul></details>` : ''}
+    <button class="primary" id="find-add">흐름에 추가</button>`;
+}
+function importPicked(cat, id) {
+  const game = cat.game, d0 = cat.doc;
+  let newCid = null, reused = 0, added = 0, kept = 0;
+  mutate((d) => {
+    if (!d.study && !d.items.length && !d.contents.length) { d.study = cat.study; }
+    // 이 흐름의 항목이 어느 게임 것인지: source가 'game|path'면 그 게임, 옛 문서(경로만)는 문서의 study 게임으로 본다
+    const ownGame = (x) => (String(x.source || '').includes('|') ? x.source.split('|')[0] : (d.study ? (F.studyGame || {})[d.study] || d.study : null));
+    const tagOf = (x) => (String(x.source || '').includes('|') ? x.source : x.source ? srcTag(ownGame(x), x.source) : null);
+    const idMap = {};
+    const placeItem = (iid) => {
+      if (idMap[iid]) return idMap[iid];
+      const it = byId(d0.items, iid); if (!it) return null;
+      const tag = srcTag(game, it.source);
+      const same = d.items.find((x) => tagOf(x) === tag && x.kind === it.kind);
+      if (same) { reused += 1; idMap[iid] = same.id; return same.id; }
+      let nid = iid;
+      if (byId(d.items, nid)) nid = `${iid}/${game}`.slice(0, 80);        // 다른 게임(또는 직접 만든) 같은 ID: 합치지 않는다
+      let k = 2; while (byId(d.items, nid)) nid = `${iid}/${game}${k++}`.slice(0, 80);
+      if (it.origin && d0.regions && d0.regions[it.origin]) d.regions = { ...(d.regions || {}), [it.origin]: d.regions?.[it.origin] || d0.regions[it.origin] };
+      d.items.push({ ...clone(it), id: nid, source: tag });
+      added += 1; idMap[iid] = nid; return nid;
+    };
+    if (!id.startsWith('c:') && !id.startsWith('i:')) { F.item = placeItem(id); return; }
+    const c = byId(d0.contents, id);
+    const ctag = srcTag(game, c.source);
+    let cur = d.contents.find((x) => tagOf(x) === ctag);
+    if (!cur) {
+      let cid = id; let k = 2; while (byId(d.contents, cid)) cid = `${id}/${game}${k > 2 ? k : ''}`.slice(0, 80), k++;
+      cur = { ...clone(c), id: cid, source: ctag };
+      d.contents.push(cur); d.order = [...(d.order || []), cid]; newCid = cid;
+    }
+    for (const l of d0.links.filter((x) => x.content === id)) {
+      const iid = placeItem(l.item);
+      const ltag = srcTag(game, l.source);
+      const have = d.links.find((x) => tagOf(x) === ltag || (x.content === cur.id && x.item === iid && x.dir === l.dir));
+      if (have) { kept += 1; continue; }                               // 이미 있는 선: 사용자가 바꾼 수량을 유지
+      d.links.push({ id: nextId('l', d.links), content: cur.id, item: iid, dir: l.dir, qty: l.qty, source: ltag });
+    }
+    for (const u of (d0.unlocks || []).filter((x) => x.content === id)) {
+      const iid = placeItem(u.item);
+      if (!(d.unlocks || []).some((x) => x.content === cur.id && x.item === iid)) d.unlocks = [...(d.unlocks || []), { ...clone(u), content: cur.id, item: iid }];
+    }
+    F.item = (d.links.find((x) => x.content === cur.id) || {}).item || F.item;
+  }, null);
+  closeWizard();
+  toast(`흐름에 추가했어요 · 새 아이템 ${added} · 이미 있던 아이템 다시 씀 ${reused}${kept ? ` · 이미 있던 연결 ${kept}개는 수량을 그대로 둠` : ''}`);
+  const info = cat.info[id] || {};
+  if (newCid && byId(fContents(), newCid) && !byId(fContents(), newCid).schedule && id.startsWith('c:')) openWizard({ mode: 'importSched', content: newCid, step: 'schedule', type: 'battle', minutes: info.minutes });
 }
 
 window.viewFlow = viewFlow;

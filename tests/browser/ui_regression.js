@@ -39,28 +39,33 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // ---------------------------------------------------------------- 0. 전역 함수: 화면별 이름이 살아 있다
   await p.goto(BASE + '/');
-  await p.waitForSelector('#f-empty');
+  await p.waitForSelector('#f-start');
   const globals = await p.evaluate(() => ({
     undo: typeof undo === 'function' && /M\.undo/.test(undo.toString()),
     redo: typeof redo === 'function' && /M\.redo/.test(redo.toString()),
     bindChart: typeof bindChart === 'function' && /q-run/.test(bindChart.toString()),
     niceStep: typeof niceStep === 'function' && niceStep.length === 1 && /range/.test(niceStep.toString()),
     openPayoutFlowMap: typeof openPayoutFlowMap === 'function' && /map\/run/.test(openPayoutFlowMap.toString()),
+    atlas: typeof atlasRender === 'function' && typeof viewPlayers === 'function',
     flowHidden: typeof flowUndo === 'undefined' && typeof openFlowDoc === 'undefined' && typeof viewFlow === 'function',
   }));
   for (const [k, v] of Object.entries(globals)) check(v, `전역 함수가 자기 화면 것: ${k}`);
 
-  // ---------------------------------------------------------------- 1. 첫 화면·메뉴 세 묶음
+  // ---------------------------------------------------------------- 1. 첫 화면·메뉴
   check(await p.isVisible('nav a.navtop.on[data-nav=flow]'), '기본 진입 = 흐름 편집');
   const groups = await p.$$eval('nav > a.navtop, nav > details > summary', (els) => els.map((e) => e.textContent.trim()));
-  check(JSON.stringify(groups) === JSON.stringify(['흐름 편집', '플레이 실험', '고급 도구']), '상단 메뉴 세 묶음', groups.join(' / '));
+  check(JSON.stringify(groups) === JSON.stringify(['흐름 편집', '보상·성장 지도', '플레이 실험', '게임 설정과 분석']), '상단 메뉴', groups.join(' / '));
   const play = await p.$$eval('details[data-group=play] a', (els) => els.map((e) => e.textContent.trim()));
   const tools = await p.$$eval('details[data-group=tools] a', (els) => els.map((e) => e.textContent.trim()));
-  check(play.join(',') === '새 실험,실행 기록,결과·판정', '플레이 실험 하위', play.join(','));
-  check(tools.join(',') === '게임 팩 지도,설계 작업대,지급 정책 비교,과거 스타일 비교', '고급 도구 하위', tools.join(','));
+  check(play.join(',') === '새 실험,실행 기록,결과,플레이 성향 비교', '플레이 실험 하위', play.join(','));
+  check(tools.join(',') === '게임 데이터 표,보상 주는 방법 비교,이전 실험 비교', '게임 설정과 분석 하위', tools.join(','));
+  check((await p.textContent('#guide')).includes('얼마나 자주 주고 얼마나 쓸지'), '메뉴 한 줄 안내(흐름 편집)');
+  const startBtns = await p.$$eval('#f-start button', (els) => els.map((e) => e.textContent.trim()));
+  check(startBtns.join(',') === '마지막 등대 예시 열기,표에서 찾기,빈 흐름 만들기', '빈 화면 시작 버튼', startBtns.join(','));
+  check(!(await p.isVisible('#f-add-content')), '시작 화면에서는 편집 도구를 접음');
+  await p.click('#f-start-empty'); await p.waitForSelector('#f-empty');
   check(await p.isVisible('#f-add-content') && !(await p.isVisible('#f-import')) && !(await p.isVisible('#f-new')), '+ 콘텐츠 추가는 보이고 파일 작업은 파일 메뉴에 묶임');
-  check((await p.textContent('#f-open-map')).includes('원본 게임 팩 지도'), '다른 화면 링크 이름: 원본 게임 팩 지도');
-  if (OUT) await p.screenshot({ path: `${OUT}/first_screen.png` });
+  check((await p.textContent('#f-open-map')).includes('보상·성장 지도'), '다른 화면 링크 이름: 보상·성장 지도');
 
   // ---------------------------------------------------------------- 2. 시연(시작 0, 채집 5분 +3, 제작 10분, 조회 30분)
   await p.click('#f-add-content'); await p.click('[data-type=gather]'); await p.click('[data-every="5"]');
@@ -103,9 +108,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await p2.close();
 
   // ---------------------------------------------------------------- 3. 게임 지도 ↔ 흐름 편집 왕복: 실행 취소가 화면별
-  await p.click('details[data-group=tools] > summary'); await p.click('details[data-group=tools] a[data-nav=map]');
-  await p.waitForSelector('#m-svg .node', { timeout: 120000 });
-  await p.goto(BASE + '/#/map/expedition'); await p.waitForSelector('#m-svg .node', { timeout: 120000 });
+  await p.click('nav a.navtop[data-nav=map]');
+  await p.waitForSelector('#atlas', { timeout: 120000 });
+  check(await p.evaluate(() => M.sid) === 'last_light', '보상·성장 지도 기본 게임 = 마지막 등대', await p.evaluate(() => M.sid));
+  await p.goto(BASE + '/#/map/expedition'); await p.waitForSelector('#atlas', { timeout: 120000 });
+  await p.click('#a-to-graph'); await p.waitForSelector('#m-svg .node', { timeout: 120000 });
   check(await p.isDisabled('#m-undo'), '지도 실행 취소 버튼: 흐름 편집 이력과 무관(지도 변경 없음 → 비활성)');
   await p.evaluate(() => { M.sel = { type: 'node', id: 'activity:x26_r2_sieve' }; renderMap(); });
   const inp = '[data-set="reward_rules.R/x26_r2_sieve/first.grant.alloy_chip"]';
@@ -170,6 +177,99 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const cyc = await p.isVisible('#ledger-cyc');
     check(ok && (src.startsWith('run:') || cyc), `장부 열기: ${src}${src.startsWith('example') ? ' (회차별 이월·유입·지출·환전·회차 말·정합)' : ''}`, `${txt.slice(0, 80)}… 회차표 ${cyc}`);
   }
+
+
+  // ---------------------------------------------------------------- 7. 마지막 등대: 접힌 지도에서 철광석의 출처·비용(1366×768, 3번 이내)
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: OUT ? 2 : 1 });
+  const q = await ctx.newPage();
+  q.on('pageerror', (e) => errors.push('pageerror(지도) ' + e.message));
+  q.on('dialog', (d) => d.accept());
+  await q.goto(BASE + '/');
+  await q.waitForSelector('#f-start');
+  if (OUT) await q.screenshot({ path: `${OUT}/01_first_launch.png` });
+  await q.goto(BASE + '/#/map'); await q.waitForSelector('#atlas', { timeout: 120000 });
+  const heads = await q.$$eval('.a-col h2', (els) => els.map((e) => e.textContent.replace('→', '').trim()));
+  check(heads.join(',') === '얻는 곳,얻는 것,쓰는 곳', '지도 세 열(목표 열은 접힘)', heads.join(','));
+  check((await q.$$('.a-item')).length === 3 && !(await q.$('#a-detail')) && !(await q.$('#m-chart')), '처음에는 분류만(공용 재화 3개만 개별), 상세·그래프 접힘', String((await q.$$('.a-item')).length));
+  check((await q.textContent('#a-lead')).includes('어디서 얻고 어디에 쓸까요?'), '지도 제목 아래 한 줄');
+  if (OUT) await q.screenshot({ path: `${OUT}/02_map_collapsed.png` });
+  await q.click('[data-a-toggle="재료"]'); await q.click('[data-a-toggle="재료/잿빛 선별장"]'); await q.click('[data-a-pick="currency:ore"]');
+  await q.waitForSelector('#a-detail');
+  const v = async (path) => q.$eval(`#a-detail [data-a-set="${path}"]`, (e) => e.value).catch(() => null);
+  const oreIn = await v('reward_rules.R/f_ore/repeat.grant.ore'), oreOut = await v('investments.t1_craft.cost.ore');
+  check(oreIn === '4' && oreOut === '7', '3번 클릭: 광맥 정찰 성공마다 4 · 경비대 장비 제작 비용 7', `${oreIn} / ${oreOut}`);
+  const lit = await q.$eval('[data-a-pick="activity:f_ore"]', (e) => e.className + ' ' + e.textContent).catch(() => '');
+  check(/lit/.test(lit) && /성공마다 4/.test(lit), '얻는 곳 열에 광맥 정찰 강조·수량', lit.replace(/\s+/g, ' '));
+  if (OUT) await q.screenshot({ path: `${OUT}/03_ore_selected.png` });
+  await q.click('#a-detail [data-a-pick="investment:t1_craft"]'); await q.waitForSelector('#a-detail [data-a-list="cost"]');
+  const craft = (await q.textContent('#a-detail')).replace(/\s+/g, ' ');
+  const cv = [await v('investments.t1_craft.cost.ore'), await v('investments.t1_craft.cost.hanner')];
+  check(cv.join(',') === '7,5' && /가지고 있어야 하는 것/.test(craft) && /설계도/.test(await q.textContent('#a-detail [data-a-list="req"]')),
+    '경비대 장비 제작: 실제로 쓰는 것 철광석 7·골드 5, 설계도는 가지고 있어야 하는 것', cv.join(','));
+  // 수량 수정 → 변경안 생성·플레이 결과는 이전 표시 → 실행 취소
+  await q.fill('#a-detail [data-a-set="investments.t1_craft.cost.ore"]', '6'); await q.dispatchEvent('#a-detail [data-a-set="investments.t1_craft.cost.ore"]', 'change');
+  await q.waitForFunction(() => M.changes.length === 1, null, { timeout: 30000 });
+  check(await q.isVisible('#a-stale'), '수량 수정 뒤 플레이 실험 결과는 수정 전 값으로 표시');
+  await q.click('#m-undo'); await q.waitForFunction(() => M.changes.length === 0, null, { timeout: 30000 });
+  check(await v('investments.t1_craft.cost.ore') === '7', '지도 실행 취소: 비용 7 복원');
+  await q.click('#a-collapse');
+  check(!(await q.$('#a-detail')) && (await q.$$('.a-item')).length === 3, '전체 접기');
+  await q.click('#a-find-btn'); await q.fill('#a-q', '철광'); await q.waitForTimeout(400);
+  check(!!(await q.$('#a-hits [data-a-pick="currency:ore"]')), '지도 표에서 찾기: 철광석');
+
+  // ---------------------------------------------------------------- 8. 흐름 예시 02(읽기 전용 원본 → 내 사본)
+  await q.goto(BASE + '/#/flow/31e1f457a1a2'); await q.waitForSelector('#f-sum'); await q.waitForTimeout(500);
+  const qsum = async () => { await q.waitForTimeout(350); const g = async (k) => (await q.textContent(`#f-sum [data-k=${k}]`)).trim(); return `${await g('produced')}/${await g('consumed')}/${await g('end')}`; };
+  const endOf = async (it) => { await q.selectOption('#f-item', it); return (await qsum()).split('/')[2]; };
+  check(await q.isVisible('#f-ro'), '예시는 읽기 전용 표시');
+  const skip19 = await q.$$eval('.fl-pt.skip', (els) => els.map((e) => Number(e.dataset.t)));
+  const e0 = [await endOf('hanner'), await endOf('ore'), await endOf('alloy_chip')];
+  check(e0.join(',') === '6,2,1' && JSON.stringify(skip19) === '[19]', '흐름 02: 19분 합금 1 부족 → 충전 연속타 건너뜀, 골드 6·철광석 2·합금 1', `${e0} skip ${skip19}`);
+  if (OUT) await q.screenshot({ path: `${OUT}/05a_flow02_before.png`, fullPage: true });
+  await q.click('[data-lwrap="l8"] [data-qty]'); await q.fill('[data-lwrap="l8"] input[data-qtyin]', '2'); await q.press('[data-lwrap="l8"] input[data-qtyin]', 'Enter');
+  const e1 = [await endOf('hanner'), await endOf('ore'), await endOf('alloy_chip')];
+  check(e1.join(',') === '3,2,0' && (await q.$$('.fl-pt.skip')).length === 0, '선별 2: 골드 3·철광석 2·합금 0, 부족 없음', e1.join(','));
+  if (OUT) await q.screenshot({ path: `${OUT}/05b_flow02_after.png`, fullPage: true });
+  await q.click('#f-undo');
+  check([await endOf('hanner'), await endOf('ore'), await endOf('alloy_chip')].join(',') === '6,2,1', '실행 취소: 원래 잔고');
+  await q.click('[data-lwrap="l8"] [data-qty]'); await q.fill('[data-lwrap="l8"] input[data-qtyin]', '2'); await q.press('[data-lwrap="l8"] input[data-qtyin]', 'Enter');
+  await q.click('#f-save'); await q.waitForTimeout(700);
+  const copyId = (q.url().match(/#\/flow\/(\w+)$/) || [])[1];
+  const orig = await api('GET', '/api/flows/31e1f457a1a2');
+  check(copyId && copyId !== '31e1f457a1a2' && await q.isVisible('#f-copy') && orig.readonly && orig.doc.links.find((l) => l.id === 'l8').qty === 1,
+    '저장하면 내 사본(원본 예시 수량 그대로)', `${copyId}`);
+
+  // ---------------------------------------------------------------- 9. 표에서 찾기 → 흐름에 추가(같은 출처는 한 벌, 다른 게임 같은 ID는 별도)
+  await q.goto(BASE + '/#/flow'); await q.evaluate(() => location.reload()); await q.waitForSelector('#f-start');
+  await q.click('#f-start-find'); await q.waitForSelector('#find-box');
+  await q.fill('#find-q', '광맥'); await q.waitForTimeout(300); await q.click('[data-fpick="c:f_ore"]');
+  const lead = await q.textContent('#find-lead');
+  check(/성공 보상 4종/.test(lead) && /철광석 \+4/.test(await q.textContent('#find-links')), '광맥 정찰: 성공 보상 4종(철광석 +4)', lead);
+  check(/주기 계산에서 제외/.test(await q.textContent('#find-ex summary')), '반복이 아닌 보상: 주기 계산에서 제외 · 이유 보기');
+  if (OUT) await q.screenshot({ path: `${OUT}/04_lookup_import.png` });
+  await q.click('#find-add'); await q.waitForSelector('[data-every="10"]');
+  check(/몇 분마다 실행할까요/.test(await q.textContent('#w-box h2')), '활동 추가 뒤 「몇 분마다 실행할까요?」');
+  await q.click('[data-every="10"]'); await q.waitForTimeout(400);
+  await q.click('#f-search'); await q.fill('#find-q', '경비대 장비 제작'); await q.waitForTimeout(300); await q.click('[data-fpick="i:t1_craft"]');
+  check(/보유 조건/.test(await q.textContent('#find-ex')), '제작: 설계도는 보유 조건(소모선 아님)');
+  await q.click('#find-add'); await q.waitForTimeout(400);
+  await q.click('#f-search'); await q.fill('#find-q', '광맥'); await q.waitForTimeout(300); await q.click('[data-fpick="c:f_ore"]'); await q.click('#find-add'); await q.waitForTimeout(400);
+  const names = await q.$$eval('.fl-i [data-iname]', (els) => els.map((e) => e.value));
+  check(names.filter((n) => n === '철광석').length === 1 && names.filter((n) => n === '골드').length === 1, '같은 출처 두 번: 철광석·골드 한 벌', names.join(','));
+  await q.click('#f-search'); await q.selectOption('#find-sid', 'campaign'); await q.waitForTimeout(600); await q.fill('#find-q', '광석'); await q.waitForTimeout(300);
+  await q.click('[data-fpick="ore"]'); await q.click('#find-add'); await q.waitForTimeout(400);
+  const names2 = await q.$$eval('.fl-i [data-iname]', (els) => els.map((e) => e.value));
+  check(names2.includes('광석') && names2.filter((n) => n === '철광석').length === 1, '다른 게임의 같은 ID(ore)는 합치지 않음', names2.join(','));
+
+  // ---------------------------------------------------------------- 10. 플레이 성향 비교
+  await q.goto(BASE + '/#/players'); await q.waitForSelector('#pl-table', { timeout: 60000 });
+  const rows = await q.$$eval('#pl-table tbody tr', (els) => els.length);
+  check(rows === 5 && /성향/.test(await q.textContent('#guide')), '플레이 성향 비교: 5개 성향', String(rows));
+  if (OUT) await q.screenshot({ path: `${OUT}/06_player_styles.png` });
+  await q.selectOption('#pl-src', 'policy_fix'); await q.waitForSelector('#pl-table');
+  const fx = await q.$$eval('#pl-table tbody tr', (els) => els.map((e) => e.children[1].textContent.replace(/\s+/g, '')));
+  check(fx.length === 16 && fx[0].startsWith('105/120') && fx[2].startsWith('76/120'), '정책 수정 전후: 이전 규칙 C 105 · A 76 재현', fx.slice(0, 4).join(' '));
+  await ctx.close();
 
   check(errors.length === 0, '브라우저 오류 없음', errors.join(' | '));
   await browser.close();

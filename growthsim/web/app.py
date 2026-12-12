@@ -74,6 +74,8 @@ STUDIES = {
 }
 EXAMPLE_FLOWS = ROOT / "packs" / "last_light_examples" / "flows"   # 읽기 전용 원본 흐름(편집하면 사용자 사본)
 STYLES_RESULT = "results/styles_compare.json"          # 두 스타일 직접 비교(서버 고정 경로)
+PLAYER_RESULTS = {"styles": "results/last_light_styles.json",        # 플레이 성향 비교(서버 고정 경로)
+                  "policy_fix": "results/last_light_policy_fix.json"}  # 정책 수정 전후 A~H
 
 
 def pack_info(pack):
@@ -1390,6 +1392,12 @@ def make_handler(app: App):
                         if not f.exists():
                             raise ApiError(404, "두 스타일 비교 결과가 없습니다(results/styles_compare.json)")
                         return self._json(_read_json(f))
+                    if path == "/api/players":
+                        out = {}
+                        for k, rel in PLAYER_RESULTS.items():
+                            f = ROOT / rel
+                            out[k] = _read_json(f) if f.exists() else None
+                        return self._json(out)
                     if path == "/api/results":
                         return self._json(app.list_results())
                     m = re.fullmatch(r"/api/results/((?:example|run):\w+)", path)
@@ -1478,6 +1486,30 @@ def make_handler(app: App):
                         if b.get("format") == "csv":
                             return self._csv(rows, f"policy_{b.get('study')}_draft.csv")
                         return self._json({"columns": COLUMNS, "rows": rows})
+                    if path == "/api/flow/catalog":
+                        # 표에서 찾기: 원본·저장한 변경안·지금 고치는 표(저장 안 함)의 값으로 목록을 만든다(데이터로만 읽음)
+                        sid = b.get("study")
+                        if sid not in STUDIES:
+                            raise ApiError(400, "없는 게임입니다")
+                        st = app.studies.get(sid)
+                        src = "원본"
+                        if isinstance(b.get("pack"), dict):
+                            _sid, _st, patch = app.candidate_from_body({"study": sid, "pack": b["pack"]})
+                            pk, src = merge_patch(st["baseline_pack"], patch), "지금 고치는 표(저장 안 함)"
+                        elif b.get("draft"):
+                            d = app.store.get_draft(b["draft"])
+                            if d["study"] != sid:
+                                raise ApiError(400, "다른 게임의 변경안입니다")
+                            pk, src = merge_patch(st["baseline_pack"], d["patch"]), f"변경안 {d.get('project') or d['name']}"
+                        else:
+                            pk = st["baseline_pack"]
+                        try:
+                            cat = fl.catalog(pk, sid)
+                        except (fl.FlowError, KeyError, TypeError, AttributeError, ValueError) as e:
+                            raise ApiError(400, f"표의 값을 흐름으로 읽을 수 없어요: {e}")
+                        cat["doc"]["name"] = str(STUDIES[sid]["label"])[:60]
+                        return self._json({**cat, "study": sid, "game": (pk.get("pack") or {}).get("id") or sid,
+                                           "label": STUDIES[sid]["label"], "values": src})
                     if path == "/api/drafts":
                         name = b.get("name")
                         if not isinstance(name, str) or not 1 <= len(name.strip()) <= 60:

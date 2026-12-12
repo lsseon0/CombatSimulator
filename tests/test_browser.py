@@ -32,7 +32,7 @@ def scripts():
 
 class ScriptGlobals(unittest.TestCase):
     def test_index_loads_all_screens(self):
-        self.assertEqual(scripts(), ["app.js", "map.js", "payout.js", "flow.js"])
+        self.assertEqual(scripts(), ["app.js", "map.js", "atlas.js", "payout.js", "flow.js", "players.js"])
 
     def test_no_top_level_name_collisions(self):
         seen = {}

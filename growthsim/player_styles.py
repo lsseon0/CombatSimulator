@@ -273,6 +273,7 @@ def run_styles(pack, styles=None, cohorts=None, seeds=(3101, 3102, 3103), runs=4
         "currency_names": {c: v.get("name", c) for c, v in pack["currencies"].items()},
         "currency_kinds": {c: resources.kind_of(pack, c) for c in pack["currencies"]},
         "investment_names": {i: v.get("name", i) for i, v in pack["investments"].items()},
+        "action_names": {a: (v or {}).get("name", a) for a, v in (pack.get("actions") or {}).items()},
         "investment_groups": {i: categories.use_group(i, v) for i, v in pack["investments"].items()},
         "content_names": {c: v.get("name", c) for c, v in pack["contents"].items()},
         "cells": cells,

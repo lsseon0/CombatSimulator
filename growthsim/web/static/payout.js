@@ -1,4 +1,4 @@
-// 지급 정책 비교: 재화 하나를 누가·어디서·어떤 조건으로·몇 개 받는지 바꾼 후보를 기준안(고정)과 나란히 보고,
+// 보상 주는 방법 비교: 재화 하나를 누가·어디서·어떤 조건으로·몇 개 받는지 바꾼 후보를 기준안(고정)과 나란히 보고,
 // 같은 비교 엔진(growth compare)으로 실행한 결과를 판정·기록한다. 계산·판정은 서버(엔진)가 하고 여기서는 보여 주기만 한다.
 'use strict';
 
@@ -28,8 +28,8 @@ async function payoutList(sid, cur) {
   const ss = await studies();
   const list = await api('GET', `/api/payout${sid ? `?study=${encodeURIComponent(sid)}` : ''}`);
   const rows = list.filter((x) => !cur || x.currency === cur);
-  app().innerHTML = `<h1>지급 정책 비교 기록</h1>
-    <p class="small muted">맵에서 재화를 누르고 「지급 정책 비교」를 누르면 새 비교가 만들어집니다.${sid ? ` <a href="#/map/${esc(sid)}">맵으로</a>` : ''}</p>
+  app().innerHTML = `<h1>보상 주는 방법 비교 기록</h1>
+    <p class="small muted">맵에서 재화를 누르고 「보상 주는 방법 비교」를 누르면 새 비교가 만들어집니다.${sid ? ` <a href="#/map/${esc(sid)}">맵으로</a>` : ''}</p>
     <div class="row"><button id="pl-example">예제 열기: 2회차 훈련 인장을 어디서 지급할까?(A·B·C)</button></div>
     ${tw(`<table id="pl-table"><thead><tr><th>이름</th><th>비교 기준</th><th>재화</th><th>후보</th><th class="num">결정</th><th>수정</th></tr></thead><tbody>${rows.map((x) => `<tr class="click" data-open="${esc(x.id)}"><td><a href="#/payout/${esc(x.id)}">${esc(x.name)}</a></td><td class="small">${esc((ss.find((s) => s.id === x.study) || {}).label || x.study)}</td><td>${esc(x.currency)}</td><td class="small">${esc(x.cands.join(' · ') || '-')}</td><td class="num">${x.decisions}</td><td class="small">${esc(x.updated)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">기록 없음</td></tr>'}</tbody></table>`)}`;
   $('#pl-example').onclick = async () => { const e = await api('POST', '/api/payout/example', { study: 'campaign_seal' }); location.hash = `#/payout/${e.id}`; };
@@ -51,7 +51,7 @@ function pollPayout() {
     const running = P.e.runs.some((r) => ['queued', 'running'].includes(r.status));
     if (before !== now) {
       const done = lastDone();
-      if (done && done.rid !== P.rid && !running) { await loadPayoutResult(done.rid); toast('실행 완료: 결과를 갱신했습니다(선택한 후보·코호트 유지)'); }
+      if (done && done.rid !== P.rid && !running) { await loadPayoutResult(done.rid); toast('실행 완료: 결과를 갱신했습니다(선택한 후보·플레이어 유지)'); }
       renderPayout();
     } else { const el = $('#p-runs'); if (el) el.innerHTML = runsHtml(); bindRuns(); }
     if (running) pollPayout();
@@ -66,7 +66,7 @@ function renderPayout() {
   const chips = keys.map((k) => `<button class="chip ${k === P.sel ? 'on' : ''}" data-csel="${esc(k)}">${k === e.base.key ? '기준안 ' : ''}${esc(k)} · ${esc(trunc(label(k), 28))}${k === e.base.key ? ' (고정)' : ''}</button>`).join('');
   const sel = e.cands.find((c) => c.key === P.sel);
   app().innerHTML = `
-  <div class="maphead"><h1>지급 정책 비교: ${esc(t.name)}</h1>
+  <div class="maphead"><h1>보상 주는 방법 비교: ${esc(t.name)}</h1>
     <span class="small muted">${esc(e.name)} · 기준안은 비교를 시작한 순간의 설정으로 고정됩니다 · <a href="#/map/${esc(e.study)}${e.base.draft ? '/' + esc(e.base.draft) : ''}">맵으로</a> · <a href="#/payout/list/${esc(e.study)}/${esc(e.currency)}">비교 기록</a></span></div>
   <div class="row" id="p-chips">${chips}<button id="p-clone" title="선택한 안(기준안이면 기준안)을 복제해 새 후보를 만듭니다">+ 후보 복제</button>${e.cands.length ? '' : '<button id="p-example" class="link">예제 후보 B·C 불러오기</button>'}</div>
   ${sel ? `<div class="card" id="p-edit"><div class="row"><label class="f grow">후보 이름<input type="text" id="p-label" value="${esc(sel.label)}" maxlength="80"></label><button id="p-del">후보 삭제</button></div>
@@ -76,7 +76,7 @@ function renderPayout() {
   <h2>실행</h2>
   <div class="card" id="p-runbox">${runBoxHtml()}</div>
   <div id="p-runs">${runsHtml()}</div>
-  <section id="p-result">${P.res ? resultHtml() : '<div class="card muted">아직 결과가 없습니다. 「빠른 비교」를 누르거나 대표 결과를 여세요.</div>'}</section>
+  <section id="p-result">${P.res ? resultHtml() : '<div class="card muted">아직 결과가 없습니다. 「변경 전후 비교」를 누르거나 대표 결과를 여세요.</div>'}</section>
   <h2>결정 기록</h2>
   <div class="card" id="p-decide">${decideHtml()}</div>
   <div id="p-decisions">${decisionsHtml()}</div>`;
@@ -118,17 +118,17 @@ function runBoxHtml() {
   const all = (P.res && P.res.cohorts) || ['novice_25', 'expert_25', 'novice_50', 'expert_50'];
   const chosen = c.pCohorts || all;
   const ex = (M.studies || []).find((s) => s.id === P.e.study);
-  return `<div class="row"><span class="small">코호트</span>${['novice_25', 'expert_25', 'novice_50', 'expert_50'].map((co) => `<label class="small"><input type="checkbox" data-pco="${co}" ${chosen.includes(co) ? 'checked' : ''}> ${esc(co)}</label>`).join('')}
-    <label class="f">빠른 비교 인원(시드당)<input type="number" id="p-qruns" min="10" max="2000" value="${c.pRuns || 60}"></label>
-    <button class="primary" id="p-quick" ${P.busy ? 'disabled' : ''}>빠른 비교</button>
-    <button id="p-formal" ${P.busy ? 'disabled' : ''} title="후보별 1,000명 × 시드 3개 × 네 코호트(오래 걸림)">정식 실험(1,000명 × 시드 3)</button>
+  return `<div class="row"><span class="small">실험할 플레이어</span>${['novice_25', 'expert_25', 'novice_50', 'expert_50'].map((co) => `<label class="small"><input type="checkbox" data-pco="${co}" ${chosen.includes(co) ? 'checked' : ''}> ${esc(co)}</label>`).join('')}
+    <label class="f">변경 전후 비교 인원(시드당)<input type="number" id="p-qruns" min="10" max="2000" value="${c.pRuns || 60}"></label>
+    <button class="primary" id="p-quick" ${P.busy ? 'disabled' : ''}>변경 전후 비교</button>
+    <button id="p-formal" ${P.busy ? 'disabled' : ''} title="후보별 1,000명 × 시드 3개 × 네 플레이어 묶음(오래 걸림)">정식 실험(1,000명 × 시드 3)</button>
     ${ex && ex.example && P.e.study === 'campaign_seal' ? `<button class="link" id="p-rep">대표 결과 열기(1,000명 × 시드 3)</button>` : ''}</div>
-    <div class="small muted">기준안·후보·미도입 참조를 같은 시드·코호트·관측 범위로 실행합니다. 동일 활동 재생(기준안 활동 기록에 각 지급 규칙 적용)과 경로 선택 허용(판정)을 함께 돌립니다.</div>`;
+    <div class="small muted">기준안·후보·미도입 참조를 같은 시드·플레이어·관측 범위로 실행합니다. 동일 활동 재생(기준안 활동 기록에 각 지급 규칙 적용)과 경로 선택 허용(판정)을 함께 돌립니다.</div>`;
 }
 function runsHtml() {
   const rs = [...P.e.runs].reverse();
   if (!rs.length) return '';
-  return tw(`<table id="p-runlist" class="small"><thead><tr><th>실행</th><th>종류</th><th>상태</th><th>표본</th><th>생성</th><th></th></tr></thead><tbody>${rs.map((r) => `<tr class="${r.rid === P.rid ? 'sel' : ''}"><td><code>${esc(r.rid)}</code></td><td>${r.kind === 'formal' ? '정식' : '빠른'}</td><td>${statusBadge(r.status)}${r.stale ? ' <span class="badge v-none">수정 전 설정</span>' : ''}</td><td>${r.runs}명 × 시드 ${(r.seeds || []).join(',')} · ${r.cohorts.length}코호트</td><td>${esc(r.created)}</td><td>${r.status === 'done' ? `<a href="#/payout/${esc(P.e.id)}/${esc(r.rid)}" data-openrun="${esc(r.rid)}">결과 보기</a>` : r.error ? esc(trunc(r.error, 60)) : ''}</td></tr>`).join('')}</tbody></table>`);
+  return tw(`<table id="p-runlist" class="small"><thead><tr><th>실행</th><th>종류</th><th>상태</th><th>표본</th><th>생성</th><th></th></tr></thead><tbody>${rs.map((r) => `<tr class="${r.rid === P.rid ? 'sel' : ''}"><td><code>${esc(r.rid)}</code></td><td>${r.kind === 'formal' ? '정식' : '빠른'}</td><td>${statusBadge(r.status)}${r.stale ? ' <span class="badge v-none">수정 전 설정</span>' : ''}</td><td>${r.runs}명 × 시드 ${(r.seeds || []).join(',')} · ${r.cohorts.length}결과를 볼 플레이어</td><td>${esc(r.created)}</td><td>${r.status === 'done' ? `<a href="#/payout/${esc(P.e.id)}/${esc(r.rid)}" data-openrun="${esc(r.rid)}">결과 보기</a>` : r.error ? esc(trunc(r.error, 60)) : ''}</td></tr>`).join('')}</tbody></table>`);
 }
 
 function resultHtml() {
@@ -139,14 +139,14 @@ function resultHtml() {
     const v = r.verdicts[k]; if (!v) return '';
     const w = v.weakest;
     return `<li data-head="${esc(k)}">${vbadge(v.verdict)} <b>${esc(lab(k))}</b> — ${w ? `가장 취약: <b>${esc(w.cohort_label)}</b> · ${esc(w.goal || '')} ${w.deadline_text ? `(${esc(w.deadline_text)})` : ''} · 관측 ${rng(w.range, w.metric.startsWith('achievement_delta') ? pp : pct)} vs 기준 ${w.metric.startsWith('achievement_delta') ? `하락 ≤ ${pct(-w.threshold, 0).replace('%', '%p')}` : `≥ ${pct(w.threshold, 0)}`} → <b class="${w.margin < 0 ? 'err' : ''}">${pp(w.margin)}</b>
-      <button class="link" data-flow="${esc(k)}" data-co="${esc(w.cohort)}" data-goal="${esc(w.goal || '')}">맵에서 재화 흐름 보기</button>` : '평가할 검사 없음'}${v.missing.length ? ` <span class="small muted">(검사 누락 ${v.missing.length}건: 실행하지 않은 코호트·모드)</span>` : ''}</li>`;
+      <button class="link" data-flow="${esc(k)}" data-co="${esc(w.cohort)}" data-goal="${esc(w.goal || '')}">맵에서 재화 흐름 보기</button>` : '평가할 검사 없음'}${v.missing.length ? ` <span class="small muted">(검사 누락 ${v.missing.length}건: 실행하지 않은 플레이어·모드)</span>` : ''}</li>`;
   }).join('');
   const cos = r.cohorts.map((x) => `<option value="${esc(x)}" ${x === co ? 'selected' : ''}>${esc(r.cohort_labels[x] || x)}</option>`).join('');
   return `<h2>결과 <code class="small">${esc(r.rid)}</code> <span class="small muted">${esc(r.title || '')} · 후보당 ${r.runs_per_seed}명 × 시드 ${r.seeds.join(', ')} · 판정 기준 ${esc(r.acceptance_version?.id || r.acceptance.id || '')}${r.acceptance_version?.version ? `/${esc(r.acceptance_version.version)}` : ''}</span></h2>
     ${r.stale ? '<div class="stale" id="p-stale">수정 전 결과: 이 실행 뒤에 후보(지급 규칙)를 바꿨습니다. 아래 판정은 실행 당시 설정 기준입니다. 다시 실행하면 갱신됩니다.</div>' : ''}
-    ${r.runs_per_seed < 1000 || r.seeds.length < 3 ? '<div class="small muted">빠른 비교 표본입니다. 채택 판단은 정식 실험(1,000명 × 시드 3)으로 하세요.</div>' : ''}
+    ${r.runs_per_seed < 1000 || r.seeds.length < 3 ? '<div class="small muted">변경 전후 비교 표본입니다. 채택 판단은 정식 실험(1,000명 × 시드 3)으로 하세요.</div>' : ''}
     <ul class="headline" id="p-head">${heads}</ul>
-    <div class="row"><label class="f">코호트(표 기준)<select id="p-co">${cos}</select></label><span class="small muted">모든 표는 같은 코호트 기준입니다. 판정 표는 네 코호트를 모두 보여 줍니다.</span></div>
+    <div class="row"><label class="f">결과를 볼 플레이어(표 기준)<select id="p-co">${cos}</select></label><span class="small muted">모든 표는 같은 결과를 볼 플레이어 기준입니다. 판정 표는 네 플레이어 묶음를 모두 보여 줍니다.</span></div>
     ${fixedHtml(r, co)}${linkedHtml(r, co)}${verdictHtml(r)}${followHtml(r, co)}`;
 }
 
@@ -202,10 +202,10 @@ function verdictHtml(r) {
   }).join('');
   return `<h3>판정(기존 통과·불통과·보류 규칙, ${esc(r.acceptance.id || '')})</h3>
     ${tw(`<table id="p-verdict"><thead><tr><th>후보</th>${rules.map((rl) => `<th>${esc(rl.label || rl.id)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`)}
-    <p class="small muted">미달·보류 항목을 누르면 같은 후보·코호트·목표 기한 구간이 선택된 맵에서 ${esc(r.currency_name)} 흐름을 봅니다.</p>`;
+    <p class="small muted">미달·보류 항목을 누르면 같은 후보·결과를 볼 플레이어·목표 기한 구간이 선택된 맵에서 ${esc(r.currency_name)} 흐름을 봅니다.</p>`;
 }
 
-function worstGoal(r, k, co, goals) {                 // 여러 목표 규칙: 그 코호트에서 가장 크게 떨어진 목표
+function worstGoal(r, k, co, goals) {                 // 여러 목표 규칙: 그 결과를 볼 플레이어에서 가장 크게 떨어진 목표
   const L = r.linked[k]?.[co]; if (!L) return goals[0];
   return goals.filter((g) => L.goals[g] && L.goals[g].delta_ref != null).sort((a, b) => L.goals[a].delta_ref - L.goals[b].delta_ref)[0] || goals[0];
 }
@@ -225,12 +225,12 @@ function decideHtml() {
     ${Object.entries(DECISION).map(([k, l]) => `<label class="small"><input type="radio" name="d-dec" value="${k}" ${k === 'more' ? 'checked' : ''}> ${l}</label>`).join('')}
     <label class="f grow">이유<textarea id="d-reason" rows="2" maxlength="2000" placeholder="예: 초보·25분에서 N1이 기준에 못 미침. 지급량 조정안을 추가로 실험"></textarea></label>
     <button class="primary" id="d-save">결정 저장</button></div>
-    <div class="small muted">후보 스냅숏(팩 해시)·실행 ID(${esc(r.rid)})·시드·엔진·판정 기준 버전·가장 취약한 코호트가 함께 저장됩니다.</div>`;
+    <div class="small muted">후보 스냅숏(팩 해시)·실행 ID(${esc(r.rid)})·시드·엔진·판정 기준 버전·가장 취약한 플레이어 묶음이 함께 저장됩니다.</div>`;
 }
 function decisionsHtml() {
   const ds = [...(P.e.decisions || [])].reverse();
   if (!ds.length) return '';
-  return tw(`<table id="p-declist" class="small"><thead><tr><th>시각</th><th>결정</th><th>후보</th><th>판정</th><th>가장 취약한 코호트</th><th>이유</th><th>근거</th><th></th></tr></thead><tbody>${ds.map((d) => `<tr data-dec="${esc(d.id)}"><td>${esc(d.at)}</td><td><b>${esc(DECISION[d.decision])}</b></td><td>${esc(d.cand)} ${esc(trunc(d.cand_label || '', 24))}</td><td>${vbadge(d.verdict)}${d.stale ? ' <span class="badge v-none">수정 전 결과</span>' : ''}</td>
+  return tw(`<table id="p-declist" class="small"><thead><tr><th>시각</th><th>결정</th><th>후보</th><th>판정</th><th>가장 취약한 결과를 볼 플레이어</th><th>이유</th><th>근거</th><th></th></tr></thead><tbody>${ds.map((d) => `<tr data-dec="${esc(d.id)}"><td>${esc(d.at)}</td><td><b>${esc(DECISION[d.decision])}</b></td><td>${esc(d.cand)} ${esc(trunc(d.cand_label || '', 24))}</td><td>${vbadge(d.verdict)}${d.stale ? ' <span class="badge v-none">수정 전 결과</span>' : ''}</td>
     <td>${d.weakest ? `${esc(d.weakest.cohort_label)} · ${esc(d.weakest.goal || '')} ${rng(d.weakest.range, d.weakest.metric.startsWith('achievement_delta') ? pp : pct)}` : '-'}</td><td>${esc(d.reason)}</td>
     <td>실행 <code>${esc(d.rid)}</code> · 시드 ${esc((d.seeds || []).join(','))} × ${d.runs_per_seed}명 · 스냅숏 <code>${esc((d.snapshot_sha256 || '').slice(0, 12))}</code> · 엔진 ${esc((d.engine?.commit || '').slice(0, 7))}${d.engine?.dirty ? '+' : ''} · 기준 ${esc(d.acceptance?.id || '')}/${esc(d.acceptance?.version || '')}</td>
     <td><a href="#/payout/${esc(P.e.id)}/${esc(d.rid)}" data-reopen="${esc(d.rid)}">다시 열기</a> · <a href="#/map/run/${esc(d.rid)}/${esc(d.cand)}">당시 설정</a></td></tr>`).join('')}</tbody></table>`);
@@ -246,19 +246,19 @@ function nextKey() { const used = new Set([P.e.base.key, ...P.e.cands.map((c) =>
 async function runPayout(kind) {
   const c = M.chart;
   const cohorts = $$('[data-pco]').filter((x) => x.checked).map((x) => x.dataset.pco);
-  if (!cohorts.length) { toast('코호트를 하나 이상 고르세요'); return; }
+  if (!cohorts.length) { toast('실험할 플레이어를 하나 이상 고르세요'); return; }
   c.pCohorts = cohorts; saveChart();
-  if (kind === 'formal' && !confirm('후보별 1,000명 × 시드 3개 × 선택한 코호트 × 두 모드로 실행합니다. 오래 걸립니다(수십 분 이상). 실행할까요?')) return;
+  if (kind === 'formal' && !confirm('후보별 1,000명 × 시드 3개 × 선택한 플레이어 × 두 모드로 실행합니다. 오래 걸립니다(수십 분 이상). 실행할까요?')) return;
   P.busy = true; renderPayout();
   try {
     await api('POST', `/api/payout/${P.e.id}/run`, { kind, cohorts, ...(kind === 'quick' ? { runs: c.pRuns || 60, seeds: [1] } : {}) });
     P.busy = false;
     P.e = await api('GET', `/api/payout/${P.e.id}`); renderPayout(); pollPayout();
-    toast(kind === 'formal' ? '정식 실험을 대기열에 넣었습니다' : '빠른 비교를 실행합니다');
+    toast(kind === 'formal' ? '정식 실험을 대기열에 넣었습니다' : '변경 전후 비교를 실행합니다');
   } catch (err) { P.busy = false; toast(err.message); renderPayout(); }
 }
 function openPayoutFlowMap(k, co, goal) {
-  // 같은 후보·코호트·목표 기한 구간을 고른 채로 맵(실행 당시 설정, 읽기 전용)에서 재화 흐름을 본다
+  // 같은 후보·결과를 볼 플레이어·목표 기한 구간을 고른 채로 맵(실행 당시 설정, 읽기 전용)에서 재화 흐름을 본다
   const r = P.res; const gd = r.goal_defs[goal];
   Object.assign(M.chart, { cur: r.currency, cohort: co, cand: k, modeUser: 'linked' });
   if (gd && gd.deadline?.unit === 'cycle_minutes') Object.assign(M.chart, { cycle: String(gd.cycle), lo: 0, hi: gd.deadline.value });
