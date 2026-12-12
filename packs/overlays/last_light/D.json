@@ -1,0 +1,14 @@
+{
+ "policies": {
+  "groups": {
+   "heavy_break": {
+    "priority_first": [
+     "heavy.mod.base",
+     "t1_craft",
+     "t1_mastery",
+     "heavy.mod.a"
+    ]
+   }
+  }
+ }
+}

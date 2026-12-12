@@ -1,0 +1,9226 @@
+{
+ "pack": {
+  "id": "last_light",
+  "version": "1.2.0",
+  "schema": "growth-pack/3",
+  "title": "마지막 등대 · 안개를 걷는 사람들",
+  "data_notice": "가상 액션 RPG의 경제 검토용 데이터입니다."
+ },
+ "currencies": {
+  "hanner": {
+   "name": "골드",
+   "kind": "currency",
+   "role": "지역 공용 화폐. 장비와 기술 교습, 야영지 설비에 함께 사용"
+  },
+  "ap": {
+   "name": "기술점",
+   "kind": "currency",
+   "role": "기술 배우기와 전투 방식 선택. 지역 이동 후에도 보유"
+  },
+  "trial_mark": {
+   "name": "도전 증표",
+   "kind": "currency",
+   "role": "후반 공용 훈련, 서리 장비 마무리와 4회차 탐사 일지에 사용"
+  },
+  "grip_leather": {
+   "name": "방수 가죽",
+   "kind": "material",
+   "role": "초반 장비와 방어·이동 기술",
+   "origin": "r1"
+  },
+  "ore": {
+   "name": "철광석",
+   "kind": "material",
+   "role": "장비 제작과 광맥 지도",
+   "origin": "r2"
+  },
+  "alloy_chip": {
+   "name": "합금 조각",
+   "kind": "material",
+   "role": "첫 장비 숙련과 기술 변형이 함께 쓰는 재료",
+   "origin": "r2"
+  },
+  "frostcore": {
+   "name": "서리 결정",
+   "kind": "material",
+   "role": "상급 장비와 기술 변형",
+   "origin": "r3"
+  },
+  "abyss": {
+   "name": "등대 유리",
+   "kind": "material",
+   "role": "최종 장비와 고급 기술",
+   "origin": "r4"
+  },
+  "xp": {
+   "name": "여정 경험치",
+   "kind": "progress",
+   "role": "누적 경험치로 여정 레벨 상승",
+   "spendable": false
+  },
+  "credit": {
+   "name": "보급 실적",
+   "kind": "progress",
+   "role": "3·6·10 달성 시 보급품 수령",
+   "spendable": false
+  }
+ },
+ "items": {
+  "bp_t1": {
+   "name": "경비대 장비 설계도",
+   "scope": "account"
+  },
+  "bp_t2": {
+   "name": "서리 장비 설계도",
+   "scope": "account"
+  },
+  "variant_manual": {
+   "name": "변형 교본",
+   "scope": "account"
+  },
+  "deep_manual": {
+   "name": "심화 교본",
+   "scope": "account"
+  },
+  "echo_sigil": {
+   "name": "회랑의 인장(장기 도전)",
+   "scope": "account"
+  },
+  "return_sigil": {
+   "name": "옛 야영지의 인장(2회차 복귀)",
+   "scope": "account"
+  }
+ },
+ "stats": {
+  "attack": {
+   "name": "공격",
+   "lines": {
+    "weapon": "주 장비",
+    "exclusive_node": "공격 훈련"
+   }
+  },
+  "survival": {
+   "name": "생존",
+   "lines": {
+    "common_node": "기초 훈련",
+    "stat_gear": "방어구"
+   }
+  }
+ },
+ "levels": {
+  "name": "여정 레벨",
+  "currency": "xp",
+  "thresholds": [
+   30,
+   80,
+   150,
+   240,
+   350,
+   480,
+   630,
+   800,
+   1000
+  ],
+  "basis": "virtual"
+ },
+ "slots": {
+  "weapon": {
+   "name": "무기"
+  },
+  "stat_gear": {
+   "name": "스탯 장비"
+  }
+ },
+ "gear": {
+  "t1_weapon": {
+   "name": "경비대 장비",
+   "slot": "weapon",
+   "ilvl": 10,
+   "tier": 1,
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "weapon",
+     "value": 1
+    }
+   ],
+   "basis": "virtual"
+  },
+  "t2_weapon": {
+   "name": "서리 장비",
+   "slot": "weapon",
+   "ilvl": 20,
+   "tier": 2,
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "weapon",
+     "value": 3
+    }
+   ],
+   "basis": "virtual"
+  },
+  "statgear_1": {
+   "name": "경비대 흉갑",
+   "slot": "stat_gear",
+   "ilvl": 10,
+   "tier": 1,
+   "effects": [
+    {
+     "stat": "survival",
+     "line": "stat_gear",
+     "value": 2
+    }
+   ],
+   "basis": "virtual"
+  },
+  "statgear_2": {
+   "name": "등대 수호복",
+   "slot": "stat_gear",
+   "ilvl": 20,
+   "tier": 2,
+   "effects": [
+    {
+     "stat": "survival",
+     "line": "stat_gear",
+     "value": 4
+    }
+   ],
+   "basis": "virtual"
+  }
+ },
+ "calendar": {
+  "sessions_per_day": 1,
+  "days_per_week": 7
+ },
+ "regions": {
+  "r1": {
+   "name": "물안개 나루"
+  },
+  "r2": {
+   "name": "잿빛 선별장"
+  },
+  "r3": {
+   "name": "서리 수문"
+  },
+  "r4": {
+   "name": "침수 등대"
+  }
+ },
+ "milestones": [
+  {
+   "id": "P00",
+   "name": "상륙",
+   "region": "r1",
+   "when": []
+  },
+  {
+   "id": "P01",
+   "name": "훈련 완료",
+   "region": "r1",
+   "when": [
+    {
+     "type": "cleared",
+     "content": "s01_training"
+    }
+   ]
+  },
+  {
+   "id": "P02",
+   "name": "야영지 개방",
+   "region": "r1",
+   "when": [
+    {
+     "type": "cleared",
+     "content": "s02_camp"
+    }
+   ]
+  },
+  {
+   "id": "P03",
+   "name": "동료 합류",
+   "region": "r2",
+   "when": [
+    {
+     "type": "cleared",
+     "content": "s03_companion"
+    }
+   ]
+  },
+  {
+   "id": "P04",
+   "name": "첫 보급 수령과 보급로 개통",
+   "region": "r2",
+   "when": [
+    {
+     "type": "cleared",
+     "content": "s04_supply"
+    },
+    {
+     "type": "claimed",
+     "claim": "C/supply_1"
+    }
+   ]
+  },
+  {
+   "id": "P05",
+   "name": "첫 설계도 확보",
+   "region": "r2",
+   "when": [
+    {
+     "type": "milestone",
+     "milestone": "P04"
+    },
+    {
+     "type": "item",
+     "item": "bp_t1"
+    }
+   ]
+  },
+  {
+   "id": "P06",
+   "name": "변형 교본 획득",
+   "region": "r3",
+   "when": [
+    {
+     "type": "cleared",
+     "content": "s05_variant"
+    }
+   ]
+  },
+  {
+   "id": "P07",
+   "name": "상급 설계도 확보",
+   "region": "r3",
+   "when": [
+    {
+     "type": "cleared",
+     "content": "s06_upper"
+    }
+   ]
+  },
+  {
+   "id": "P08",
+   "name": "심화 교본 획득",
+   "region": "r3",
+   "when": [
+    {
+     "type": "cleared",
+     "content": "s07_deep"
+    }
+   ]
+  },
+  {
+   "id": "P09",
+   "name": "등대 점화",
+   "region": "r4",
+   "when": [
+    {
+     "type": "cleared",
+     "content": "s08_final"
+    }
+   ]
+  },
+  {
+   "id": "P10",
+   "name": "추가 도전 완료",
+   "region": "r4",
+   "when": [
+    {
+     "type": "any",
+     "of": [
+      {
+       "type": "cleared",
+       "content": "o_select"
+      },
+      {
+       "type": "cleared",
+       "content": "o_long"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "P11",
+   "name": "다음 항해",
+   "region": "r4",
+   "when": [
+    {
+     "type": "cleared",
+     "content": "s09_epilogue"
+    }
+   ]
+  }
+ ],
+ "opportunity_types": {
+  "incoming": {
+   "name": "적 공격",
+   "side": "player"
+  },
+  "opening": {
+   "name": "빈틈",
+   "side": "player"
+  },
+  "combo": {
+   "name": "연계 구간",
+   "side": "player"
+  },
+  "stagger": {
+   "name": "적 경직",
+   "side": "player"
+  },
+  "cast": {
+   "name": "적 시전",
+   "side": "player"
+  },
+  "charge": {
+   "name": "충전 기회",
+   "side": "player"
+  },
+  "mark": {
+   "name": "표식 기회",
+   "side": "player"
+  },
+  "zone": {
+   "name": "거점 위치",
+   "side": "player"
+  },
+  "ally_incoming": {
+   "name": "동료 쪽 적 공격",
+   "side": "ally",
+   "as": "incoming"
+  },
+  "ally_opening": {
+   "name": "동료 쪽 빈틈",
+   "side": "ally",
+   "as": "opening"
+  }
+ },
+ "actors": {
+  "guard_sword": {
+   "name": "린 · 수호대장",
+   "group": "start",
+   "archetype": {
+    "style": "시작 선택",
+    "representative": "가드 후 반격"
+   },
+   "resources": {
+    "stance": {
+     "max": 3,
+     "start": 1,
+     "regen": 0.5
+    }
+   },
+   "basis": "virtual",
+   "start_choice": true,
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "s01_training"
+    }
+   ]
+  },
+  "flash_sword": {
+   "name": "이엘 · 검객",
+   "group": "start",
+   "archetype": {
+    "style": "시작 선택",
+    "representative": "회피 후 추격"
+   },
+   "resources": {
+    "momentum": {
+     "max": 3,
+     "start": 1,
+     "regen": 0.5
+    }
+   },
+   "basis": "virtual",
+   "start_choice": true,
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "s01_training"
+    }
+   ]
+  },
+  "heavy": {
+   "name": "로안 · 돌격대장",
+   "group": "start",
+   "archetype": {
+    "style": "시작 선택",
+    "representative": "충전 강타"
+   },
+   "resources": {
+    "charge": {
+     "max": 4,
+     "start": 0,
+     "regen": 1.0
+    }
+   },
+   "basis": "virtual",
+   "start_choice": true,
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "s01_training"
+    }
+   ]
+  },
+  "lancer": {
+   "name": "하란 · 창술가",
+   "group": "explore",
+   "archetype": {
+    "style": "탐색·동료·보급",
+    "representative": "거리 조절"
+   },
+   "resources": {
+    "reach": {
+     "max": 3,
+     "start": 1,
+     "regen": 0.5
+    }
+   },
+   "basis": "virtual",
+   "unlock": [
+    {
+     "type": "milestone",
+     "milestone": "P02"
+    }
+   ]
+  },
+  "twin": {
+   "name": "비아 · 쌍검사",
+   "group": "explore",
+   "archetype": {
+    "style": "탐색·동료·보급",
+    "representative": "자세 전환"
+   },
+   "resources": {
+    "flow": {
+     "max": 4,
+     "start": 1,
+     "regen": 0.5
+    }
+   },
+   "basis": "virtual",
+   "unlock": [
+    {
+     "type": "milestone",
+     "milestone": "P03"
+    }
+   ]
+  },
+  "warder": {
+   "name": "라헬 · 결계술사",
+   "group": "explore",
+   "archetype": {
+    "style": "탐색·동료·보급",
+    "representative": "결계 회수·반격"
+   },
+   "resources": {
+    "ward": {
+     "max": 3,
+     "start": 1,
+     "regen": 0.5
+    }
+   },
+   "basis": "virtual",
+   "unlock": [
+    {
+     "type": "milestone",
+     "milestone": "P04"
+    }
+   ]
+  },
+  "marksman": {
+   "name": "리오 · 표식 사수",
+   "group": "craft",
+   "archetype": {
+    "style": "제작·상위 도전",
+    "representative": "집중·표식 전이"
+   },
+   "resources": {
+    "focus": {
+     "max": 4,
+     "start": 1,
+     "regen": 0.5
+    }
+   },
+   "basis": "virtual",
+   "unlock": [
+    {
+     "type": "milestone",
+     "milestone": "P05"
+    }
+   ]
+  },
+  "suppressor": {
+   "name": "오른 · 제압 전문가",
+   "group": "craft",
+   "archetype": {
+    "style": "제작·상위 도전",
+    "representative": "경직 후 제압"
+   },
+   "resources": {
+    "grip": {
+     "max": 3,
+     "start": 0,
+     "regen": 0.5
+    }
+   },
+   "basis": "virtual",
+   "unlock": [
+    {
+     "type": "milestone",
+     "milestone": "P07"
+    }
+   ]
+  },
+  "pulse": {
+   "name": "세라 · 파동술사",
+   "group": "craft",
+   "archetype": {
+    "style": "제작·상위 도전",
+    "representative": "시전 중단 대응"
+   },
+   "resources": {
+    "pulse": {
+     "max": 3,
+     "start": 1,
+     "regen": 0.5
+    }
+   },
+   "basis": "virtual",
+   "unlock": [
+    {
+     "type": "milestone",
+     "milestone": "P08"
+    }
+   ]
+  },
+  "tempo": {
+   "name": "르네 · 리듬 검사",
+   "group": "craft",
+   "archetype": {
+    "style": "제작·상위 도전",
+    "representative": "연타 자원 축적·소비"
+   },
+   "resources": {
+    "beat": {
+     "max": 5,
+     "start": 0,
+     "regen": 0.0
+    }
+   },
+   "basis": "virtual",
+   "unlock": [
+    {
+     "type": "milestone",
+     "milestone": "P06"
+    }
+   ]
+  },
+  "bastion": {
+   "name": "브린 · 거점 수비병",
+   "group": "repeat",
+   "archetype": {
+    "style": "반복·선택 도전",
+    "representative": "거점 설치·이전"
+   },
+   "resources": {
+    "post": {
+     "max": 3,
+     "start": 1,
+     "regen": 0.3
+    }
+   },
+   "basis": "virtual",
+   "unlock": [
+    {
+     "type": "milestone",
+     "milestone": "P09"
+    }
+   ]
+  },
+  "echo": {
+   "name": "엘라 · 메아리 검사",
+   "group": "repeat",
+   "archetype": {
+    "style": "반복·선택 도전",
+    "representative": "직전 연계 재연·교체"
+   },
+   "resources": {
+    "echo": {
+     "max": 3,
+     "start": 0,
+     "regen": 0.5
+    }
+   },
+   "basis": "virtual",
+   "unlock": [
+    {
+     "type": "any",
+     "of": [
+      {
+       "type": "item",
+       "item": "echo_sigil"
+      },
+      {
+       "type": "item",
+       "item": "return_sigil"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "actions": {
+  "guard_sword.guard": {
+   "name": "가드",
+   "actor": "guard_sword",
+   "kind": "signature",
+   "initial": true,
+   "trigger": "incoming",
+   "produces": [
+    "guard_success"
+   ],
+   "category": "defense",
+   "effect": "block",
+   "basis": "virtual"
+  },
+  "guard_sword.counter": {
+   "name": "반격 변형: 가드 반격",
+   "actor": "guard_sword",
+   "kind": "variant",
+   "of": "guard_sword.guard",
+   "trigger": "incoming",
+   "requires": "guard_success",
+   "category": "counter",
+   "effect": "counter_hit",
+   "cost": {
+    "stance": 1
+   },
+   "basis": "virtual"
+  },
+  "guard_sword.protect": {
+   "name": "보호 변형: 엄호 자세",
+   "actor": "guard_sword",
+   "kind": "variant",
+   "of": "guard_sword.guard",
+   "trigger": "incoming",
+   "requires": "guard_success",
+   "category": "defense",
+   "effect": "follow_guard",
+   "cost": {},
+   "basis": "virtual"
+  },
+  "guard_sword.bash": {
+   "name": "방패 강타",
+   "actor": "guard_sword",
+   "kind": "active",
+   "trigger": "opening",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 1,
+   "cost": {},
+   "basis": "virtual",
+   "initial": true
+  },
+  "guard_sword.taunt": {
+   "name": "도발",
+   "actor": "guard_sword",
+   "kind": "active",
+   "trigger": "stagger",
+   "category": "resource",
+   "effect": "aggro",
+   "cooldown": 2,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "guard_sword.rally": {
+   "name": "결속",
+   "actor": "guard_sword",
+   "kind": "active",
+   "trigger": "combo",
+   "category": "resource",
+   "effect": "buff",
+   "cooldown": 2,
+   "cost": {
+    "stance": 2
+   },
+   "basis": "virtual"
+  },
+  "guard_sword.bulwark": {
+   "name": "성벽",
+   "actor": "guard_sword",
+   "kind": "active",
+   "trigger": "cast",
+   "category": "defense",
+   "effect": "interrupt",
+   "cooldown": 3,
+   "cost": {},
+   "basis": "virtual",
+   "cancelable": true
+  },
+  "flash_sword.dodge": {
+   "name": "회피",
+   "actor": "flash_sword",
+   "kind": "signature",
+   "initial": true,
+   "trigger": "incoming",
+   "produces": [
+    "dodge_success"
+   ],
+   "category": "evade",
+   "effect": "evade",
+   "basis": "virtual"
+  },
+  "flash_sword.pursue": {
+   "name": "추격 변형: 회피 추격",
+   "actor": "flash_sword",
+   "kind": "variant",
+   "of": "flash_sword.dodge",
+   "trigger": "incoming",
+   "requires": "dodge_success",
+   "category": "counter",
+   "effect": "chase_hit",
+   "cost": {
+    "momentum": 1
+   },
+   "basis": "virtual"
+  },
+  "flash_sword.reposition": {
+   "name": "재배치 변형: 거리 벌리기",
+   "actor": "flash_sword",
+   "kind": "variant",
+   "of": "flash_sword.dodge",
+   "trigger": "incoming",
+   "requires": "dodge_success",
+   "category": "evade",
+   "effect": "reposition",
+   "cost": {},
+   "basis": "virtual"
+  },
+  "flash_sword.quick": {
+   "name": "속참",
+   "actor": "flash_sword",
+   "kind": "active",
+   "trigger": "opening",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 0,
+   "cost": {},
+   "basis": "virtual",
+   "initial": true
+  },
+  "flash_sword.afterimage": {
+   "name": "잔상",
+   "actor": "flash_sword",
+   "kind": "active",
+   "trigger": "combo",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 2,
+   "cost": {
+    "momentum": 1
+   },
+   "basis": "virtual"
+  },
+  "flash_sword.dash_cut": {
+   "name": "돌진 베기",
+   "actor": "flash_sword",
+   "kind": "active",
+   "trigger": "stagger",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 1,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "flash_sword.blink": {
+   "name": "순보",
+   "actor": "flash_sword",
+   "kind": "active",
+   "trigger": "cast",
+   "category": "evade",
+   "effect": "interrupt",
+   "cooldown": 3,
+   "cost": {},
+   "basis": "virtual",
+   "cancelable": true
+  },
+  "heavy.charge_strike": {
+   "name": "충전 강타",
+   "actor": "heavy",
+   "kind": "signature",
+   "initial": true,
+   "trigger": "charge",
+   "produces": [
+    "charged"
+   ],
+   "category": "combo",
+   "effect": "heavy_hit",
+   "basis": "virtual"
+  },
+  "heavy.shockwave": {
+   "name": "충격파 변형",
+   "actor": "heavy",
+   "kind": "variant",
+   "of": "heavy.charge_strike",
+   "trigger": "charge",
+   "requires": "charged",
+   "category": "combo",
+   "effect": "area_hit",
+   "cost": {
+    "charge": 1
+   },
+   "basis": "virtual"
+  },
+  "heavy.armor_break": {
+   "name": "갑옷 파쇄 변형",
+   "actor": "heavy",
+   "kind": "variant",
+   "of": "heavy.charge_strike",
+   "trigger": "charge",
+   "requires": "charged",
+   "category": "combo",
+   "effect": "break",
+   "cost": {
+    "charge": 2
+   },
+   "basis": "virtual"
+  },
+  "heavy.swing": {
+   "name": "휘두르기",
+   "actor": "heavy",
+   "kind": "active",
+   "trigger": "opening",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 0,
+   "cost": {},
+   "basis": "virtual",
+   "initial": true
+  },
+  "heavy.slam": {
+   "name": "지면 강타",
+   "actor": "heavy",
+   "kind": "active",
+   "trigger": "stagger",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 2,
+   "cost": {
+    "charge": 1
+   },
+   "basis": "virtual"
+  },
+  "heavy.war_cry": {
+   "name": "함성",
+   "actor": "heavy",
+   "kind": "active",
+   "trigger": "combo",
+   "category": "resource",
+   "effect": "buff",
+   "cooldown": 3,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "heavy.iron_skin": {
+   "name": "강철 피부",
+   "actor": "heavy",
+   "kind": "active",
+   "trigger": "incoming",
+   "category": "defense",
+   "effect": "block",
+   "cooldown": 3,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "lancer.spacing": {
+   "name": "간격 잡기",
+   "actor": "lancer",
+   "kind": "signature",
+   "initial": true,
+   "trigger": "opening",
+   "produces": [
+    "spaced"
+   ],
+   "category": "evade",
+   "effect": "spacing",
+   "basis": "virtual"
+  },
+  "lancer.lunge": {
+   "name": "돌입 변형",
+   "actor": "lancer",
+   "kind": "variant",
+   "of": "lancer.spacing",
+   "trigger": "opening",
+   "requires": "spaced",
+   "category": "combo",
+   "effect": "lunge_hit",
+   "cost": {
+    "reach": 1
+   },
+   "basis": "virtual"
+  },
+  "lancer.sweep": {
+   "name": "쓸기 변형",
+   "actor": "lancer",
+   "kind": "variant",
+   "of": "lancer.spacing",
+   "trigger": "opening",
+   "requires": "spaced",
+   "category": "combo",
+   "effect": "area_hit",
+   "cost": {
+    "reach": 1
+   },
+   "basis": "virtual"
+  },
+  "lancer.thrust": {
+   "name": "찌르기",
+   "actor": "lancer",
+   "kind": "active",
+   "trigger": "stagger",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 0,
+   "cost": {},
+   "basis": "virtual",
+   "initial": true
+  },
+  "lancer.vault": {
+   "name": "장대 도약",
+   "actor": "lancer",
+   "kind": "active",
+   "trigger": "incoming",
+   "category": "evade",
+   "effect": "evade",
+   "cooldown": 2,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "lancer.pin": {
+   "name": "꿰기",
+   "actor": "lancer",
+   "kind": "active",
+   "trigger": "cast",
+   "category": "counter",
+   "effect": "interrupt",
+   "cooldown": 3,
+   "cost": {},
+   "basis": "virtual",
+   "cancelable": true
+  },
+  "lancer.whirl": {
+   "name": "회전창",
+   "actor": "lancer",
+   "kind": "active",
+   "trigger": "combo",
+   "category": "combo",
+   "effect": "area_hit",
+   "cooldown": 2,
+   "cost": {
+    "reach": 2
+   },
+   "basis": "virtual"
+  },
+  "twin.swap": {
+   "name": "자세 전환",
+   "actor": "twin",
+   "kind": "signature",
+   "initial": true,
+   "trigger": "combo",
+   "produces": [
+    "swapped"
+   ],
+   "category": "resource",
+   "effect": "stance_swap",
+   "basis": "virtual"
+  },
+  "twin.flurry": {
+   "name": "난무 변형",
+   "actor": "twin",
+   "kind": "variant",
+   "of": "twin.swap",
+   "trigger": "combo",
+   "requires": "swapped",
+   "category": "combo",
+   "effect": "flurry_hit",
+   "cost": {
+    "flow": 1
+   },
+   "basis": "virtual"
+  },
+  "twin.parry_stance": {
+   "name": "받아넘기기 변형",
+   "actor": "twin",
+   "kind": "variant",
+   "of": "twin.swap",
+   "trigger": "combo",
+   "requires": "swapped",
+   "category": "counter",
+   "effect": "parry",
+   "cost": {},
+   "basis": "virtual"
+  },
+  "twin.twin_cut": {
+   "name": "쌍참",
+   "actor": "twin",
+   "kind": "active",
+   "trigger": "opening",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 0,
+   "cost": {},
+   "basis": "virtual",
+   "initial": true
+  },
+  "twin.cross_guard": {
+   "name": "교차 막기",
+   "actor": "twin",
+   "kind": "active",
+   "trigger": "incoming",
+   "category": "defense",
+   "effect": "block",
+   "cooldown": 2,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "twin.rend": {
+   "name": "찢기",
+   "actor": "twin",
+   "kind": "active",
+   "trigger": "stagger",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 1,
+   "cost": {
+    "flow": 1
+   },
+   "basis": "virtual"
+  },
+  "twin.shadow": {
+   "name": "그림자 걸음",
+   "actor": "twin",
+   "kind": "active",
+   "trigger": "cast",
+   "category": "evade",
+   "effect": "interrupt",
+   "cooldown": 3,
+   "cost": {},
+   "basis": "virtual",
+   "cancelable": true
+  },
+  "warder.ward": {
+   "name": "결계",
+   "actor": "warder",
+   "kind": "signature",
+   "initial": true,
+   "trigger": "incoming",
+   "produces": [
+    "warded"
+   ],
+   "category": "defense",
+   "effect": "ward",
+   "basis": "virtual"
+  },
+  "warder.recall_burst": {
+   "name": "회수 폭발 변형",
+   "actor": "warder",
+   "kind": "variant",
+   "of": "warder.ward",
+   "trigger": "incoming",
+   "requires": "warded",
+   "category": "counter",
+   "effect": "ward_burst",
+   "cost": {
+    "ward": 1
+   },
+   "basis": "virtual"
+  },
+  "warder.ward_chain": {
+   "name": "결계 연결 변형",
+   "actor": "warder",
+   "kind": "variant",
+   "of": "warder.ward",
+   "trigger": "incoming",
+   "requires": "warded",
+   "category": "defense",
+   "effect": "ally_cover",
+   "cost": {},
+   "basis": "virtual"
+  },
+  "warder.seal": {
+   "name": "봉인",
+   "actor": "warder",
+   "kind": "active",
+   "trigger": "cast",
+   "category": "counter",
+   "effect": "interrupt",
+   "cooldown": 2,
+   "cost": {},
+   "basis": "virtual",
+   "cancelable": true,
+   "initial": true
+  },
+  "warder.barrier": {
+   "name": "방벽",
+   "actor": "warder",
+   "kind": "active",
+   "trigger": "opening",
+   "category": "defense",
+   "effect": "shield",
+   "cooldown": 2,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "warder.pulse_ward": {
+   "name": "결계 파동",
+   "actor": "warder",
+   "kind": "active",
+   "trigger": "combo",
+   "category": "combo",
+   "effect": "area_hit",
+   "cooldown": 2,
+   "cost": {
+    "ward": 1
+   },
+   "basis": "virtual"
+  },
+  "warder.sanctuary": {
+   "name": "성역",
+   "actor": "warder",
+   "kind": "active",
+   "trigger": "zone",
+   "category": "defense",
+   "effect": "zone_hold",
+   "cooldown": 3,
+   "cost": {
+    "ward": 2
+   },
+   "basis": "virtual"
+  },
+  "marksman.mark": {
+   "name": "표식",
+   "actor": "marksman",
+   "kind": "signature",
+   "initial": true,
+   "trigger": "mark",
+   "produces": [
+    "marked"
+   ],
+   "category": "resource",
+   "effect": "mark",
+   "basis": "virtual"
+  },
+  "marksman.transfer": {
+   "name": "표식 전이 변형",
+   "actor": "marksman",
+   "kind": "variant",
+   "of": "marksman.mark",
+   "trigger": "mark",
+   "requires": "marked",
+   "category": "combo",
+   "effect": "mark_transfer",
+   "cost": {
+    "focus": 1
+   },
+   "basis": "virtual"
+  },
+  "marksman.focus_shot": {
+   "name": "집중 사격 변형",
+   "actor": "marksman",
+   "kind": "variant",
+   "of": "marksman.mark",
+   "trigger": "mark",
+   "requires": "marked",
+   "category": "combo",
+   "effect": "focus_hit",
+   "cost": {
+    "focus": 2
+   },
+   "basis": "virtual"
+  },
+  "marksman.aimed": {
+   "name": "조준 사격",
+   "actor": "marksman",
+   "kind": "active",
+   "trigger": "opening",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 0,
+   "cost": {},
+   "basis": "virtual",
+   "initial": true
+  },
+  "marksman.retreat": {
+   "name": "후퇴 사격",
+   "actor": "marksman",
+   "kind": "active",
+   "trigger": "incoming",
+   "category": "evade",
+   "effect": "evade",
+   "cooldown": 2,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "marksman.pin_shot": {
+   "name": "고정 사격",
+   "actor": "marksman",
+   "kind": "active",
+   "trigger": "stagger",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 1,
+   "cost": {
+    "focus": 1
+   },
+   "basis": "virtual"
+  },
+  "marksman.volley": {
+   "name": "일제 사격",
+   "actor": "marksman",
+   "kind": "active",
+   "trigger": "combo",
+   "category": "combo",
+   "effect": "area_hit",
+   "cooldown": 3,
+   "cost": {
+    "focus": 2
+   },
+   "basis": "virtual"
+  },
+  "suppressor.suppress": {
+   "name": "제압",
+   "actor": "suppressor",
+   "kind": "signature",
+   "initial": true,
+   "trigger": "stagger",
+   "produces": [
+    "pinned"
+   ],
+   "category": "combo",
+   "effect": "pin",
+   "basis": "virtual"
+  },
+  "suppressor.crush": {
+   "name": "분쇄 변형",
+   "actor": "suppressor",
+   "kind": "variant",
+   "of": "suppressor.suppress",
+   "trigger": "stagger",
+   "requires": "pinned",
+   "category": "combo",
+   "effect": "crush",
+   "cost": {
+    "grip": 1
+   },
+   "basis": "virtual"
+  },
+  "suppressor.hold": {
+   "name": "구속 변형",
+   "actor": "suppressor",
+   "kind": "variant",
+   "of": "suppressor.suppress",
+   "trigger": "stagger",
+   "requires": "pinned",
+   "category": "defense",
+   "effect": "hold",
+   "cost": {},
+   "basis": "virtual"
+  },
+  "suppressor.shove": {
+   "name": "밀치기",
+   "actor": "suppressor",
+   "kind": "active",
+   "trigger": "opening",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 0,
+   "cost": {},
+   "basis": "virtual",
+   "initial": true
+  },
+  "suppressor.brace": {
+   "name": "버티기",
+   "actor": "suppressor",
+   "kind": "active",
+   "trigger": "incoming",
+   "category": "defense",
+   "effect": "block",
+   "cooldown": 2,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "suppressor.grapple": {
+   "name": "붙잡기",
+   "actor": "suppressor",
+   "kind": "active",
+   "trigger": "cast",
+   "category": "counter",
+   "effect": "interrupt",
+   "cooldown": 3,
+   "cost": {},
+   "basis": "virtual",
+   "cancelable": true
+  },
+  "suppressor.quake": {
+   "name": "진동",
+   "actor": "suppressor",
+   "kind": "active",
+   "trigger": "combo",
+   "category": "combo",
+   "effect": "area_hit",
+   "cooldown": 3,
+   "cost": {
+    "grip": 2
+   },
+   "basis": "virtual"
+  },
+  "pulse.disrupt": {
+   "name": "맥동 차단",
+   "actor": "pulse",
+   "kind": "signature",
+   "initial": true,
+   "trigger": "cast",
+   "produces": [
+    "disrupted"
+   ],
+   "category": "counter",
+   "effect": "interrupt",
+   "basis": "virtual"
+  },
+  "pulse.echo_pulse": {
+   "name": "잔향 변형",
+   "actor": "pulse",
+   "kind": "variant",
+   "of": "pulse.disrupt",
+   "trigger": "cast",
+   "requires": "disrupted",
+   "category": "combo",
+   "effect": "pulse_hit",
+   "cost": {
+    "pulse": 1
+   },
+   "basis": "virtual"
+  },
+  "pulse.shield_pulse": {
+   "name": "보호막 변형",
+   "actor": "pulse",
+   "kind": "variant",
+   "of": "pulse.disrupt",
+   "trigger": "cast",
+   "requires": "disrupted",
+   "category": "defense",
+   "effect": "ally_cover",
+   "cost": {},
+   "basis": "virtual"
+  },
+  "pulse.bolt": {
+   "name": "맥동탄",
+   "actor": "pulse",
+   "kind": "active",
+   "trigger": "opening",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 0,
+   "cost": {},
+   "basis": "virtual",
+   "initial": true
+  },
+  "pulse.phase": {
+   "name": "위상 회피",
+   "actor": "pulse",
+   "kind": "active",
+   "trigger": "incoming",
+   "category": "evade",
+   "effect": "evade",
+   "cooldown": 2,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "pulse.surge": {
+   "name": "과충전",
+   "actor": "pulse",
+   "kind": "active",
+   "trigger": "combo",
+   "category": "resource",
+   "effect": "buff",
+   "cooldown": 3,
+   "cost": {
+    "pulse": 1
+   },
+   "basis": "virtual"
+  },
+  "pulse.field": {
+   "name": "맥동장",
+   "actor": "pulse",
+   "kind": "active",
+   "trigger": "zone",
+   "category": "defense",
+   "effect": "zone_hold",
+   "cooldown": 3,
+   "cost": {
+    "pulse": 2
+   },
+   "basis": "virtual"
+  },
+  "tempo.beat": {
+   "name": "박자 베기",
+   "actor": "tempo",
+   "kind": "signature",
+   "initial": true,
+   "trigger": "combo",
+   "produces": [
+    "on_beat"
+   ],
+   "category": "resource",
+   "effect": "beat_hit",
+   "basis": "virtual"
+  },
+  "tempo.finisher": {
+   "name": "마무리 변형",
+   "actor": "tempo",
+   "kind": "variant",
+   "of": "tempo.beat",
+   "trigger": "combo",
+   "requires": "on_beat",
+   "category": "combo",
+   "effect": "finisher",
+   "cost": {
+    "beat": 3
+   },
+   "basis": "virtual"
+  },
+  "tempo.tempo_guard": {
+   "name": "박자 막기 변형",
+   "actor": "tempo",
+   "kind": "variant",
+   "of": "tempo.beat",
+   "trigger": "combo",
+   "requires": "on_beat",
+   "category": "defense",
+   "effect": "follow_guard",
+   "cost": {
+    "beat": 2
+   },
+   "basis": "virtual"
+  },
+  "tempo.tap": {
+   "name": "가벼운 베기",
+   "actor": "tempo",
+   "kind": "active",
+   "trigger": "opening",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 0,
+   "cost": {},
+   "basis": "virtual",
+   "initial": true
+  },
+  "tempo.syncopate": {
+   "name": "엇박 회피",
+   "actor": "tempo",
+   "kind": "active",
+   "trigger": "incoming",
+   "category": "evade",
+   "effect": "evade",
+   "cooldown": 2,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "tempo.accent": {
+   "name": "강박",
+   "actor": "tempo",
+   "kind": "active",
+   "trigger": "stagger",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 1,
+   "cost": {
+    "beat": 1
+   },
+   "basis": "virtual"
+  },
+  "tempo.rest": {
+   "name": "쉼표",
+   "actor": "tempo",
+   "kind": "active",
+   "trigger": "cast",
+   "category": "counter",
+   "effect": "interrupt",
+   "cooldown": 3,
+   "cost": {},
+   "basis": "virtual",
+   "cancelable": true
+  },
+  "bastion.entrench": {
+   "name": "거점 설치",
+   "actor": "bastion",
+   "kind": "signature",
+   "initial": true,
+   "trigger": "zone",
+   "produces": [
+    "entrenched"
+   ],
+   "category": "defense",
+   "effect": "zone_hold",
+   "basis": "virtual"
+  },
+  "bastion.relocate": {
+   "name": "거점 이전 변형",
+   "actor": "bastion",
+   "kind": "variant",
+   "of": "bastion.entrench",
+   "trigger": "zone",
+   "requires": "entrenched",
+   "category": "evade",
+   "effect": "relocate",
+   "cost": {
+    "post": 1
+   },
+   "basis": "virtual"
+  },
+  "bastion.fortify": {
+   "name": "요새화 변형",
+   "actor": "bastion",
+   "kind": "variant",
+   "of": "bastion.entrench",
+   "trigger": "zone",
+   "requires": "entrenched",
+   "category": "defense",
+   "effect": "fortify",
+   "cost": {
+    "post": 1
+   },
+   "basis": "virtual"
+  },
+  "bastion.volley_post": {
+   "name": "거점 사격",
+   "actor": "bastion",
+   "kind": "active",
+   "trigger": "opening",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 0,
+   "cost": {},
+   "basis": "virtual",
+   "initial": true
+  },
+  "bastion.wall": {
+   "name": "방벽 세우기",
+   "actor": "bastion",
+   "kind": "active",
+   "trigger": "incoming",
+   "category": "defense",
+   "effect": "block",
+   "cooldown": 2,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "bastion.mine": {
+   "name": "지뢰",
+   "actor": "bastion",
+   "kind": "active",
+   "trigger": "stagger",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 2,
+   "cost": {
+    "post": 1
+   },
+   "basis": "virtual"
+  },
+  "bastion.signal": {
+   "name": "신호탄",
+   "actor": "bastion",
+   "kind": "active",
+   "trigger": "cast",
+   "category": "counter",
+   "effect": "interrupt",
+   "cooldown": 3,
+   "cost": {},
+   "basis": "virtual",
+   "cancelable": true
+  },
+  "echo.echo": {
+   "name": "메아리",
+   "actor": "echo",
+   "kind": "signature",
+   "initial": true,
+   "trigger": "combo",
+   "produces": [
+    "echoed"
+   ],
+   "category": "combo",
+   "effect": "echo_hit",
+   "basis": "virtual"
+  },
+  "echo.replay": {
+   "name": "재연 변형",
+   "actor": "echo",
+   "kind": "variant",
+   "of": "echo.echo",
+   "trigger": "combo",
+   "requires": "echoed",
+   "category": "combo",
+   "effect": "replay_combo",
+   "cost": {
+    "echo": 1
+   },
+   "basis": "virtual"
+  },
+  "echo.swap_combo": {
+   "name": "연계 교체 변형",
+   "actor": "echo",
+   "kind": "variant",
+   "of": "echo.echo",
+   "trigger": "combo",
+   "requires": "echoed",
+   "category": "resource",
+   "effect": "swap_combo",
+   "cost": {
+    "echo": 1
+   },
+   "basis": "virtual"
+  },
+  "echo.ring": {
+   "name": "울림 베기",
+   "actor": "echo",
+   "kind": "active",
+   "trigger": "opening",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 0,
+   "cost": {},
+   "basis": "virtual",
+   "initial": true
+  },
+  "echo.fade": {
+   "name": "흐림",
+   "actor": "echo",
+   "kind": "active",
+   "trigger": "incoming",
+   "category": "evade",
+   "effect": "evade",
+   "cooldown": 2,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "echo.resound": {
+   "name": "공명",
+   "actor": "echo",
+   "kind": "active",
+   "trigger": "stagger",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 1,
+   "cost": {
+    "echo": 1
+   },
+   "basis": "virtual"
+  },
+  "echo.hush": {
+   "name": "정적",
+   "actor": "echo",
+   "kind": "active",
+   "trigger": "cast",
+   "category": "counter",
+   "effect": "interrupt",
+   "cooldown": 3,
+   "cost": {},
+   "basis": "virtual",
+   "cancelable": true
+  }
+ },
+ "builds": {
+  "guard_sword.b1": {
+   "name": "린 · 기본 / 가드 반격",
+   "actor": "guard_sword",
+   "default": true,
+   "actives": [
+    "guard_sword.taunt",
+    "guard_sword.bash",
+    "guard_sword.rally",
+    "guard_sword.bulwark"
+   ],
+   "variants": [
+    "guard_sword.counter",
+    "guard_sword.protect"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "guard_sword.taunt",
+     "guard_sword.bash"
+    ],
+    "variants": [
+     "guard_sword.counter"
+    ]
+   }
+  },
+  "guard_sword.b2": {
+   "name": "린 · 대안 / 엄호 자세",
+   "actor": "guard_sword",
+   "actives": [
+    "guard_sword.taunt",
+    "guard_sword.bash",
+    "guard_sword.rally",
+    "guard_sword.bulwark"
+   ],
+   "variants": [
+    "guard_sword.protect",
+    "guard_sword.counter"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "guard_sword.taunt",
+     "guard_sword.bash"
+    ],
+    "variants": [
+     "guard_sword.protect"
+    ]
+   }
+  },
+  "flash_sword.b1": {
+   "name": "이엘 · 기본 / 회피 추격",
+   "actor": "flash_sword",
+   "default": true,
+   "actives": [
+    "flash_sword.afterimage",
+    "flash_sword.quick",
+    "flash_sword.dash_cut",
+    "flash_sword.blink"
+   ],
+   "variants": [
+    "flash_sword.pursue",
+    "flash_sword.reposition"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "flash_sword.afterimage",
+     "flash_sword.quick"
+    ],
+    "variants": [
+     "flash_sword.pursue"
+    ]
+   }
+  },
+  "flash_sword.b2": {
+   "name": "이엘 · 대안 / 거리 벌리기",
+   "actor": "flash_sword",
+   "actives": [
+    "flash_sword.afterimage",
+    "flash_sword.quick",
+    "flash_sword.dash_cut",
+    "flash_sword.blink"
+   ],
+   "variants": [
+    "flash_sword.reposition",
+    "flash_sword.pursue"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "flash_sword.afterimage",
+     "flash_sword.quick"
+    ],
+    "variants": [
+     "flash_sword.reposition"
+    ]
+   }
+  },
+  "heavy.b1": {
+   "name": "로안 · 기본 / 충격파 변형",
+   "actor": "heavy",
+   "default": true,
+   "actives": [
+    "heavy.slam",
+    "heavy.swing",
+    "heavy.war_cry",
+    "heavy.iron_skin"
+   ],
+   "variants": [
+    "heavy.shockwave",
+    "heavy.armor_break"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "heavy.slam",
+     "heavy.swing"
+    ],
+    "variants": [
+     "heavy.shockwave"
+    ]
+   }
+  },
+  "heavy.b2": {
+   "name": "로안 · 대안 / 갑옷 파쇄 변형",
+   "actor": "heavy",
+   "actives": [
+    "heavy.slam",
+    "heavy.swing",
+    "heavy.war_cry",
+    "heavy.iron_skin"
+   ],
+   "variants": [
+    "heavy.armor_break",
+    "heavy.shockwave"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "heavy.slam",
+     "heavy.swing"
+    ],
+    "variants": [
+     "heavy.armor_break"
+    ]
+   }
+  },
+  "lancer.b1": {
+   "name": "하란 · 기본 / 돌입 변형",
+   "actor": "lancer",
+   "default": true,
+   "actives": [
+    "lancer.vault",
+    "lancer.thrust",
+    "lancer.pin",
+    "lancer.whirl"
+   ],
+   "variants": [
+    "lancer.lunge",
+    "lancer.sweep"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "lancer.vault",
+     "lancer.thrust"
+    ],
+    "variants": [
+     "lancer.lunge"
+    ]
+   }
+  },
+  "lancer.b2": {
+   "name": "하란 · 대안 / 쓸기 변형",
+   "actor": "lancer",
+   "actives": [
+    "lancer.vault",
+    "lancer.thrust",
+    "lancer.pin",
+    "lancer.whirl"
+   ],
+   "variants": [
+    "lancer.sweep",
+    "lancer.lunge"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "lancer.vault",
+     "lancer.thrust"
+    ],
+    "variants": [
+     "lancer.sweep"
+    ]
+   }
+  },
+  "twin.b1": {
+   "name": "비아 · 기본 / 난무 변형",
+   "actor": "twin",
+   "default": true,
+   "actives": [
+    "twin.cross_guard",
+    "twin.twin_cut",
+    "twin.rend",
+    "twin.shadow"
+   ],
+   "variants": [
+    "twin.flurry",
+    "twin.parry_stance"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "twin.cross_guard",
+     "twin.twin_cut"
+    ],
+    "variants": [
+     "twin.flurry"
+    ]
+   }
+  },
+  "twin.b2": {
+   "name": "비아 · 대안 / 받아넘기기 변형",
+   "actor": "twin",
+   "actives": [
+    "twin.cross_guard",
+    "twin.twin_cut",
+    "twin.rend",
+    "twin.shadow"
+   ],
+   "variants": [
+    "twin.parry_stance",
+    "twin.flurry"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "twin.cross_guard",
+     "twin.twin_cut"
+    ],
+    "variants": [
+     "twin.parry_stance"
+    ]
+   }
+  },
+  "warder.b1": {
+   "name": "라헬 · 기본 / 회수 폭발 변형",
+   "actor": "warder",
+   "default": true,
+   "actives": [
+    "warder.barrier",
+    "warder.seal",
+    "warder.pulse_ward",
+    "warder.sanctuary"
+   ],
+   "variants": [
+    "warder.recall_burst",
+    "warder.ward_chain"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "warder.barrier",
+     "warder.seal"
+    ],
+    "variants": [
+     "warder.recall_burst"
+    ]
+   }
+  },
+  "warder.b2": {
+   "name": "라헬 · 대안 / 결계 연결 변형",
+   "actor": "warder",
+   "actives": [
+    "warder.barrier",
+    "warder.seal",
+    "warder.pulse_ward",
+    "warder.sanctuary"
+   ],
+   "variants": [
+    "warder.ward_chain",
+    "warder.recall_burst"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "warder.barrier",
+     "warder.seal"
+    ],
+    "variants": [
+     "warder.ward_chain"
+    ]
+   }
+  },
+  "marksman.b1": {
+   "name": "리오 · 기본 / 표식 전이 변형",
+   "actor": "marksman",
+   "default": true,
+   "actives": [
+    "marksman.retreat",
+    "marksman.aimed",
+    "marksman.pin_shot",
+    "marksman.volley"
+   ],
+   "variants": [
+    "marksman.transfer",
+    "marksman.focus_shot"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "marksman.retreat",
+     "marksman.aimed"
+    ],
+    "variants": [
+     "marksman.transfer"
+    ]
+   }
+  },
+  "marksman.b2": {
+   "name": "리오 · 대안 / 집중 사격 변형",
+   "actor": "marksman",
+   "actives": [
+    "marksman.retreat",
+    "marksman.aimed",
+    "marksman.pin_shot",
+    "marksman.volley"
+   ],
+   "variants": [
+    "marksman.focus_shot",
+    "marksman.transfer"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "marksman.retreat",
+     "marksman.aimed"
+    ],
+    "variants": [
+     "marksman.focus_shot"
+    ]
+   }
+  },
+  "suppressor.b1": {
+   "name": "오른 · 기본 / 분쇄 변형",
+   "actor": "suppressor",
+   "default": true,
+   "actives": [
+    "suppressor.brace",
+    "suppressor.shove",
+    "suppressor.grapple",
+    "suppressor.quake"
+   ],
+   "variants": [
+    "suppressor.crush",
+    "suppressor.hold"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "suppressor.brace",
+     "suppressor.shove"
+    ],
+    "variants": [
+     "suppressor.crush"
+    ]
+   }
+  },
+  "suppressor.b2": {
+   "name": "오른 · 대안 / 구속 변형",
+   "actor": "suppressor",
+   "actives": [
+    "suppressor.brace",
+    "suppressor.shove",
+    "suppressor.grapple",
+    "suppressor.quake"
+   ],
+   "variants": [
+    "suppressor.hold",
+    "suppressor.crush"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "suppressor.brace",
+     "suppressor.shove"
+    ],
+    "variants": [
+     "suppressor.hold"
+    ]
+   }
+  },
+  "pulse.b1": {
+   "name": "세라 · 기본 / 잔향 변형",
+   "actor": "pulse",
+   "default": true,
+   "actives": [
+    "pulse.phase",
+    "pulse.bolt",
+    "pulse.surge",
+    "pulse.field"
+   ],
+   "variants": [
+    "pulse.echo_pulse",
+    "pulse.shield_pulse"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "pulse.phase",
+     "pulse.bolt"
+    ],
+    "variants": [
+     "pulse.echo_pulse"
+    ]
+   }
+  },
+  "pulse.b2": {
+   "name": "세라 · 대안 / 보호막 변형",
+   "actor": "pulse",
+   "actives": [
+    "pulse.phase",
+    "pulse.bolt",
+    "pulse.surge",
+    "pulse.field"
+   ],
+   "variants": [
+    "pulse.shield_pulse",
+    "pulse.echo_pulse"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "pulse.phase",
+     "pulse.bolt"
+    ],
+    "variants": [
+     "pulse.shield_pulse"
+    ]
+   }
+  },
+  "tempo.b1": {
+   "name": "르네 · 기본 / 마무리 변형",
+   "actor": "tempo",
+   "default": true,
+   "actives": [
+    "tempo.syncopate",
+    "tempo.tap",
+    "tempo.accent",
+    "tempo.rest"
+   ],
+   "variants": [
+    "tempo.finisher",
+    "tempo.tempo_guard"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "tempo.syncopate",
+     "tempo.tap"
+    ],
+    "variants": [
+     "tempo.finisher"
+    ]
+   }
+  },
+  "tempo.b2": {
+   "name": "르네 · 대안 / 박자 막기 변형",
+   "actor": "tempo",
+   "actives": [
+    "tempo.syncopate",
+    "tempo.tap",
+    "tempo.accent",
+    "tempo.rest"
+   ],
+   "variants": [
+    "tempo.tempo_guard",
+    "tempo.finisher"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "tempo.syncopate",
+     "tempo.tap"
+    ],
+    "variants": [
+     "tempo.tempo_guard"
+    ]
+   }
+  },
+  "bastion.b1": {
+   "name": "브린 · 기본 / 거점 이전 변형",
+   "actor": "bastion",
+   "default": true,
+   "actives": [
+    "bastion.wall",
+    "bastion.volley_post",
+    "bastion.mine",
+    "bastion.signal"
+   ],
+   "variants": [
+    "bastion.relocate",
+    "bastion.fortify"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "bastion.wall",
+     "bastion.volley_post"
+    ],
+    "variants": [
+     "bastion.relocate"
+    ]
+   }
+  },
+  "bastion.b2": {
+   "name": "브린 · 대안 / 요새화 변형",
+   "actor": "bastion",
+   "actives": [
+    "bastion.wall",
+    "bastion.volley_post",
+    "bastion.mine",
+    "bastion.signal"
+   ],
+   "variants": [
+    "bastion.fortify",
+    "bastion.relocate"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "bastion.wall",
+     "bastion.volley_post"
+    ],
+    "variants": [
+     "bastion.fortify"
+    ]
+   }
+  },
+  "echo.b1": {
+   "name": "엘라 · 기본 / 재연 변형",
+   "actor": "echo",
+   "default": true,
+   "actives": [
+    "echo.fade",
+    "echo.ring",
+    "echo.resound",
+    "echo.hush"
+   ],
+   "variants": [
+    "echo.replay",
+    "echo.swap_combo"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "echo.fade",
+     "echo.ring"
+    ],
+    "variants": [
+     "echo.replay"
+    ]
+   }
+  },
+  "echo.b2": {
+   "name": "엘라 · 대안 / 연계 교체 변형",
+   "actor": "echo",
+   "actives": [
+    "echo.fade",
+    "echo.ring",
+    "echo.resound",
+    "echo.hush"
+   ],
+   "variants": [
+    "echo.swap_combo",
+    "echo.replay"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "echo.fade",
+     "echo.ring"
+    ],
+    "variants": [
+     "echo.swap_combo"
+    ]
+   }
+  }
+ },
+ "party": {
+  "active_slots": 2,
+  "companion_slots": 1,
+  "companion_requires": [
+   {
+    "type": "any",
+    "of": [
+     {
+      "type": "milestone",
+      "milestone": "P03"
+     },
+     {
+      "type": "cycle",
+      "min": 2
+     }
+    ]
+   }
+  ],
+  "companion_weight": 0.5,
+  "note": "동료 장비 공격·생존 합의 절반을 전투 성공률 보정에 더한다(가상)"
+ },
+ "campaign": {
+  "max_cycles": 5,
+  "complete_when": [
+   {
+    "type": "milestone",
+    "milestone": "P11"
+   }
+  ],
+  "carry": "여정 레벨, 캐릭터, 기술, 설계도, 장비, 남은 재화와 재료 유지",
+  "reset": "회차 한정 활동의 성공 기록과 보상 횟수, 진행 단계 초기화",
+  "inventory_caps": {
+   "hanner": 100,
+   "ore": 40
+  },
+  "exchange": [],
+  "note": "모든 재고 이월. 비교용 상한은 기본 꺼짐."
+ },
+ "contents": {
+  "s00_prologue": {
+   "name": "구조선 상륙",
+   "kind": "story",
+   "region": "r1",
+   "minutes": {
+    "success": 6,
+    "fail": 4
+   },
+   "unlock": [],
+   "opportunities": {
+    "incoming": 2,
+    "opening": 1,
+    "combo": 1
+   },
+   "interrupt": 0.1,
+   "cycle_reset": true
+  },
+  "s01_training": {
+   "name": "경비대 훈련",
+   "kind": "story",
+   "region": "r1",
+   "minutes": {
+    "success": 8,
+    "fail": 5
+   },
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "s00_prologue"
+    }
+   ],
+   "opportunities": {
+    "incoming": 3,
+    "opening": 2,
+    "combo": 1,
+    "charge": 1,
+    "mark": 1
+   },
+   "interrupt": 0.1,
+   "cycle_reset": true
+  },
+  "f_explore": {
+   "name": "강변 순찰",
+   "kind": "field",
+   "region": "r1",
+   "minutes": {
+    "success": 8,
+    "fail": 5
+   },
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "s01_training"
+    }
+   ],
+   "opportunities": {
+    "incoming": 3,
+    "opening": 2,
+    "combo": 1.5,
+    "charge": 2,
+    "mark": 1,
+    "stagger": 1,
+    "zone": 0.5,
+    "ally_incoming": 1,
+    "ally_opening": 1
+   },
+   "interrupt": 0.1
+  },
+  "s02_camp": {
+   "name": "야영지 세우기",
+   "kind": "story",
+   "region": "r1",
+   "minutes": {
+    "success": 10,
+    "fail": 6
+   },
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "s01_training"
+    },
+    {
+     "type": "level",
+     "min": 2
+    }
+   ],
+   "opportunities": {
+    "incoming": 3,
+    "opening": 2,
+    "combo": 1,
+    "stagger": 1,
+    "zone": 1
+   },
+   "interrupt": 0.1,
+   "cycle_reset": true
+  },
+  "s03_companion": {
+   "name": "길잡이 구출",
+   "kind": "story",
+   "region": "r2",
+   "minutes": {
+    "success": 10,
+    "fail": 6
+   },
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "s02_camp"
+    }
+   ],
+   "opportunities": {
+    "incoming": 3,
+    "opening": 2,
+    "combo": 1.5,
+    "stagger": 1,
+    "ally_incoming": 1,
+    "ally_opening": 1
+   },
+   "interrupt": 0.1,
+   "cycle_reset": true
+  },
+  "f_ore": {
+   "name": "광맥 정찰",
+   "kind": "field",
+   "region": "r2",
+   "minutes": {
+    "success": 7,
+    "fail": 4
+   },
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "s02_camp"
+    }
+   ],
+   "opportunities": {
+    "incoming": 2,
+    "opening": 2,
+    "combo": 1,
+    "charge": 2,
+    "mark": 1,
+    "ally_opening": 1
+   },
+   "interrupt": 0.1
+  },
+  "s04_supply": {
+   "name": "보급로 열기",
+   "kind": "story",
+   "region": "r2",
+   "minutes": {
+    "success": 12,
+    "fail": 7
+   },
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "s03_companion"
+    },
+    {
+     "type": "level",
+     "min": 3
+    }
+   ],
+   "opportunities": {
+    "incoming": 4,
+    "opening": 2,
+    "combo": 1.5,
+    "cast": 1,
+    "stagger": 1,
+    "ally_incoming": 1,
+    "ally_opening": 1
+   },
+   "interrupt": 0.1,
+   "cycle_reset": true
+  },
+  "b_region": {
+   "name": "초소장 격파",
+   "kind": "boss",
+   "region": "r2",
+   "minutes": {
+    "success": 12,
+    "fail": 8
+   },
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "s04_supply"
+    }
+   ],
+   "opportunities": {
+    "incoming": 5,
+    "opening": 3,
+    "combo": 2,
+    "cast": 1,
+    "stagger": 2,
+    "charge": 1,
+    "mark": 1,
+    "ally_incoming": 2,
+    "ally_opening": 1
+   },
+   "interrupt": 0.25
+  },
+  "m_special": {
+   "name": "보급대 구출",
+   "kind": "mission",
+   "region": "r2",
+   "minutes": {
+    "success": 12,
+    "fail": 8
+   },
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "s04_supply"
+    },
+    {
+     "type": "level",
+     "min": 4
+    }
+   ],
+   "opportunities": {
+    "incoming": 4,
+    "opening": 2,
+    "combo": 2,
+    "cast": 1,
+    "zone": 1,
+    "mark": 1,
+    "ally_incoming": 1,
+    "ally_opening": 1
+   },
+   "interrupt": 0.1
+  },
+  "s05_variant": {
+   "name": "기술 전수",
+   "kind": "story",
+   "region": "r3",
+   "minutes": {
+    "success": 12,
+    "fail": 7
+   },
+   "unlock": [
+    {
+     "type": "milestone",
+     "milestone": "P05"
+    },
+    {
+     "type": "level",
+     "min": 5
+    }
+   ],
+   "opportunities": {
+    "incoming": 4,
+    "opening": 2,
+    "combo": 2,
+    "stagger": 1,
+    "charge": 1,
+    "ally_incoming": 1,
+    "ally_opening": 1
+   },
+   "interrupt": 0.1,
+   "cycle_reset": true
+  },
+  "f_frost": {
+   "name": "설원 추적",
+   "kind": "field",
+   "region": "r3",
+   "minutes": {
+    "success": 13,
+    "fail": 8
+   },
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "s05_variant"
+    }
+   ],
+   "opportunities": {
+    "incoming": 4,
+    "opening": 3,
+    "combo": 2,
+    "cast": 1,
+    "stagger": 1,
+    "charge": 1,
+    "mark": 1,
+    "zone": 0.5,
+    "ally_incoming": 1.5,
+    "ally_opening": 1
+   },
+   "interrupt": 0.1
+  },
+  "s06_upper": {
+   "name": "수문장 결투",
+   "kind": "story",
+   "region": "r3",
+   "minutes": {
+    "success": 15,
+    "fail": 9
+   },
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "s05_variant"
+    },
+    {
+     "type": "level",
+     "min": 6
+    }
+   ],
+   "opportunities": {
+    "incoming": 5,
+    "opening": 3,
+    "combo": 2,
+    "cast": 1.5,
+    "stagger": 1.5,
+    "charge": 1,
+    "mark": 1,
+    "ally_incoming": 2,
+    "ally_opening": 1
+   },
+   "interrupt": 0.1,
+   "cycle_reset": true
+  },
+  "s07_deep": {
+   "name": "심화 훈련",
+   "kind": "story",
+   "region": "r3",
+   "minutes": {
+    "success": 14,
+    "fail": 8
+   },
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "s06_upper"
+    },
+    {
+     "type": "level",
+     "min": 7
+    }
+   ],
+   "opportunities": {
+    "incoming": 4,
+    "opening": 3,
+    "combo": 2.5,
+    "cast": 1.5,
+    "stagger": 1.5,
+    "charge": 1,
+    "mark": 1,
+    "zone": 1,
+    "ally_incoming": 1.5,
+    "ally_opening": 1.5
+   },
+   "interrupt": 0.1,
+   "cycle_reset": true
+  },
+  "s08_final": {
+   "name": "등대 불 밝히기",
+   "kind": "story",
+   "region": "r4",
+   "minutes": {
+    "success": 18,
+    "fail": 11
+   },
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "s07_deep"
+    },
+    {
+     "type": "level",
+     "min": 8
+    }
+   ],
+   "opportunities": {
+    "incoming": 6,
+    "opening": 3,
+    "combo": 3,
+    "cast": 2,
+    "stagger": 2,
+    "charge": 1,
+    "mark": 1,
+    "zone": 1,
+    "ally_incoming": 2,
+    "ally_opening": 2
+   },
+   "interrupt": 0.25,
+   "cycle_reset": true
+  },
+  "e_abyss": {
+   "name": "지하 수로 정화",
+   "kind": "endgame",
+   "region": "r4",
+   "minutes": {
+    "success": 15,
+    "fail": 10
+   },
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "s08_final"
+    }
+   ],
+   "opportunities": {
+    "incoming": 5,
+    "opening": 3,
+    "combo": 3,
+    "cast": 1.5,
+    "stagger": 2,
+    "charge": 1,
+    "mark": 1,
+    "zone": 1,
+    "ally_incoming": 2,
+    "ally_opening": 2
+   },
+   "interrupt": 0.1
+  },
+  "o_select": {
+   "name": "봉인 탑 도전",
+   "kind": "optional",
+   "region": "r4",
+   "minutes": {
+    "success": 14,
+    "fail": 9
+   },
+   "unlock": [
+    {
+     "type": "milestone",
+     "milestone": "P09"
+    }
+   ],
+   "opportunities": {
+    "incoming": 5,
+    "opening": 3,
+    "combo": 2,
+    "cast": 2,
+    "stagger": 1.5,
+    "zone": 1.5,
+    "ally_incoming": 2,
+    "ally_opening": 1
+   },
+   "interrupt": 0.25,
+   "cycle_reset": true,
+   "optional": true
+  },
+  "o_long": {
+   "name": "메아리 회랑",
+   "kind": "optional",
+   "region": "r4",
+   "minutes": {
+    "success": 20,
+    "fail": 13
+   },
+   "unlock": [
+    {
+     "type": "milestone",
+     "milestone": "P09"
+    },
+    {
+     "type": "level",
+     "min": 9
+    }
+   ],
+   "opportunities": {
+    "incoming": 7,
+    "opening": 4,
+    "combo": 3,
+    "cast": 2,
+    "stagger": 2,
+    "charge": 1,
+    "mark": 1,
+    "zone": 1.5,
+    "ally_incoming": 2.5,
+    "ally_opening": 2
+   },
+   "interrupt": 0.25,
+   "cycle_reset": true,
+   "optional": true
+  },
+  "s09_epilogue": {
+   "name": "다음 항해 준비",
+   "kind": "story",
+   "region": "r4",
+   "minutes": {
+    "success": 8,
+    "fail": 5
+   },
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "s08_final"
+    }
+   ],
+   "opportunities": {
+    "incoming": 2,
+    "opening": 2,
+    "combo": 1
+   },
+   "interrupt": 0.1,
+   "cycle_reset": true
+  },
+  "f_return": {
+   "name": "옛 야영지 수색",
+   "kind": "field",
+   "region": "r1",
+   "minutes": {
+    "success": 9,
+    "fail": 6
+   },
+   "unlock": [
+    {
+     "type": "cycle",
+     "min": 2
+    },
+    {
+     "type": "cleared",
+     "content": "s02_camp"
+    }
+   ],
+   "opportunities": {
+    "incoming": 3,
+    "opening": 2,
+    "combo": 1.5,
+    "stagger": 1,
+    "zone": 1,
+    "ally_incoming": 1,
+    "ally_opening": 1
+   },
+   "interrupt": 0.1
+  },
+  "x26_r1_jetty": {
+   "name": "부두 복구",
+   "kind": "mission",
+   "region": "r1",
+   "minutes": {
+    "success": 5,
+    "fail": 3
+   },
+   "unlock": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P00"
+    }
+   ],
+   "cycle_reset": true,
+   "optional": true,
+   "opportunities": {
+    "incoming": 2,
+    "opening": 2,
+    "combo": 1,
+    "cast": 3,
+    "ally_opening": 2
+   },
+   "interrupt": 0.1,
+   "pattern": "interrupt",
+   "design": {
+    "action_focus": "적이 계류줄을 풀려고 모여드는 시전 순간 짧은 공격으로 끊고 빠진다",
+    "role": "지역 의뢰"
+   },
+   "basis": "virtual"
+  },
+  "x26_r1_drybank": {
+   "name": "갈대밭 추적",
+   "kind": "field",
+   "region": "r1",
+   "minutes": {
+    "success": 7,
+    "fail": 4
+   },
+   "unlock": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P01"
+    }
+   ],
+   "cycle_reset": true,
+   "optional": true,
+   "opportunities": {
+    "incoming": 2,
+    "opening": 3,
+    "combo": 2,
+    "mark": 2,
+    "ally_opening": 1
+   },
+   "interrupt": 0.04,
+   "pattern": "pursuit",
+   "design": {
+    "action_focus": "흙턱을 사이에 두고 짧게 이동해 추격자의 옆구리에 선다",
+    "role": "탐색"
+   },
+   "basis": "virtual"
+  },
+  "x26_r1_bell": {
+   "name": "방어 훈련",
+   "kind": "optional",
+   "region": "r1",
+   "minutes": {
+    "success": 5,
+    "fail": 3
+   },
+   "unlock": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P01"
+    }
+   ],
+   "cycle_reset": true,
+   "optional": true,
+   "opportunities": {
+    "incoming": 4,
+    "opening": 2,
+    "stagger": 1,
+    "ally_incoming": 2,
+    "ally_opening": 1
+   },
+   "interrupt": 0.06,
+   "pattern": "guard",
+   "design": {
+    "action_focus": "두 번 연속 공격 뒤 늦게 이어지는 세 번째 공격을 보고 방어 타이밍을 고른다",
+    "role": "선택 도전"
+   },
+   "basis": "virtual"
+  },
+  "x26_r1_footbridge": {
+   "name": "널다리 수문장",
+   "kind": "boss",
+   "region": "r1",
+   "minutes": {
+    "success": 10,
+    "fail": 6
+   },
+   "unlock": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P02"
+    }
+   ],
+   "cycle_reset": true,
+   "optional": true,
+   "opportunities": {
+    "incoming": 4,
+    "opening": 2,
+    "stagger": 1,
+    "ally_incoming": 2,
+    "ally_opening": 1
+   },
+   "interrupt": 0.06,
+   "pattern": "guard",
+   "design": {
+    "action_focus": "긴 찌르기 직후에만 접근해 한 번 반격하고 다음 찌르기 전에 물러난다",
+    "role": "정예 도전"
+   },
+   "basis": "virtual"
+  },
+  "x26_r1_hound": {
+   "name": "분실 우편 회수",
+   "kind": "mission",
+   "region": "r1",
+   "minutes": {
+    "success": 8,
+    "fail": 5
+   },
+   "unlock": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P02"
+    }
+   ],
+   "cycle_reset": true,
+   "optional": true,
+   "opportunities": {
+    "incoming": 2,
+    "opening": 3,
+    "combo": 2,
+    "mark": 2,
+    "ally_opening": 1
+   },
+   "interrupt": 0.04,
+   "pattern": "pursuit",
+   "design": {
+    "action_focus": "낮게 파고드는 사냥개의 두 차례 돌진 사이에서 추적 표식과 연계를 쓴다",
+    "role": "지역 의뢰"
+   },
+   "basis": "virtual"
+  },
+  "x26_r1_ebb": {
+   "name": "썰물길 탐사",
+   "kind": "field",
+   "region": "r1",
+   "minutes": {
+    "success": 9,
+    "fail": 5
+   },
+   "unlock": [
+    {
+     "type": "cycle",
+     "min": 2
+    },
+    {
+     "type": "milestone",
+     "milestone": "P02"
+    }
+   ],
+   "cycle_reset": true,
+   "optional": true,
+   "opportunities": {
+    "incoming": 2,
+    "opening": 2,
+    "combo": 1,
+    "cast": 3,
+    "ally_opening": 2
+   },
+   "interrupt": 0.1,
+   "pattern": "interrupt",
+   "design": {
+    "action_focus": "파도를 부르는 적 사이를 회피 기동으로 좁혀 긴 시전을 먼저 끊는다",
+    "role": "탐색"
+   },
+   "basis": "virtual"
+  },
+  "x26_r2_chain": {
+   "name": "광차 끌어올리기",
+   "kind": "mission",
+   "region": "r2",
+   "minutes": {
+    "success": 7,
+    "fail": 4
+   },
+   "unlock": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P03"
+    }
+   ],
+   "cycle_reset": true,
+   "optional": true,
+   "opportunities": {
+    "incoming": 2,
+    "opening": 4,
+    "stagger": 1,
+    "zone": 3,
+    "ally_incoming": 1,
+    "ally_opening": 1,
+    "charge": 4
+   },
+   "interrupt": 0.07,
+   "pattern": "hold",
+   "design": {
+    "action_focus": "인양 도중 양쪽 통로를 번갈아 들어오는 적으로부터 지킨다",
+    "role": "지역 의뢰"
+   },
+   "basis": "virtual"
+  },
+  "x26_r2_sieve": {
+   "name": "합금 선별",
+   "kind": "field",
+   "region": "r2",
+   "minutes": {
+    "success": 7,
+    "fail": 4
+   },
+   "unlock": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P04"
+    }
+   ],
+   "cycle_reset": true,
+   "optional": true,
+   "opportunities": {
+    "incoming": 2,
+    "opening": 4,
+    "stagger": 3,
+    "charge": 4,
+    "ally_opening": 1
+   },
+   "interrupt": 0.08,
+   "pattern": "break",
+   "design": {
+    "action_focus": "선별대를 엄폐로 삼아 선회하다가 장갑병이 멈추는 순간 충전 공격을 넣는다",
+    "role": "탐색"
+   },
+   "basis": "virtual"
+  },
+  "x26_r2_hammer": {
+   "name": "제련소 파수꾼",
+   "kind": "boss",
+   "region": "r2",
+   "minutes": {
+    "success": 12,
+    "fail": 7
+   },
+   "unlock": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P04"
+    }
+   ],
+   "cycle_reset": true,
+   "optional": true,
+   "opportunities": {
+    "incoming": 4,
+    "opening": 2,
+    "stagger": 1,
+    "ally_incoming": 2,
+    "ally_opening": 1
+   },
+   "interrupt": 0.06,
+   "pattern": "guard",
+   "design": {
+    "action_focus": "망치가 바닥에 박힌 동안 옆으로 돌아 장시간의 빈틈을 활용한다",
+    "role": "정예 도전"
+   },
+   "basis": "virtual"
+  },
+  "x26_r2_guard": {
+   "name": "교대 훈련",
+   "kind": "optional",
+   "region": "r2",
+   "minutes": {
+    "success": 6,
+    "fail": 4
+   },
+   "unlock": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P03"
+    }
+   ],
+   "cycle_reset": true,
+   "optional": true,
+   "opportunities": {
+    "incoming": 1,
+    "opening": 2,
+    "combo": 1,
+    "mark": 2,
+    "ally_incoming": 2,
+    "ally_opening": 2
+   },
+   "interrupt": 0.05,
+   "pattern": "relay",
+   "design": {
+    "action_focus": "훈련 상대가 낸 빈틈에 짧은 연속기를 넣고 동료 배정 시 추격을 연계한다",
+    "role": "선택 도전"
+   },
+   "basis": "virtual"
+  },
+  "x26_r2_wagon": {
+   "name": "광차 호송",
+   "kind": "mission",
+   "region": "r2",
+   "minutes": {
+    "success": 11,
+    "fail": 6
+   },
+   "unlock": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P05"
+    }
+   ],
+   "cycle_reset": true,
+   "optional": true,
+   "opportunities": {
+    "incoming": 2,
+    "opening": 2,
+    "combo": 1,
+    "cast": 3,
+    "ally_opening": 2
+   },
+   "interrupt": 0.1,
+   "pattern": "interrupt",
+   "design": {
+    "action_focus": "광차가 정지하는 두 구간에서 적의 시전을 먼저 끊는다",
+    "role": "지역 의뢰"
+   },
+   "basis": "virtual"
+  },
+  "x26_r2_redoubt": {
+   "name": "산성 봉화 수리",
+   "kind": "optional",
+   "region": "r2",
+   "minutes": {
+    "success": 9,
+    "fail": 5
+   },
+   "unlock": [
+    {
+     "type": "cycle",
+     "min": 2
+    },
+    {
+     "type": "milestone",
+     "milestone": "P04"
+    }
+   ],
+   "cycle_reset": true,
+   "optional": true,
+   "opportunities": {
+    "incoming": 1,
+    "opening": 2,
+    "combo": 1,
+    "mark": 2,
+    "ally_incoming": 2,
+    "ally_opening": 2
+   },
+   "interrupt": 0.05,
+   "pattern": "relay",
+   "design": {
+    "action_focus": "문 앞의 방패병을 유인하고 뒤따르는 동료에게 후속 공격 기회를 만든다",
+    "role": "선택 도전"
+   },
+   "basis": "virtual"
+  },
+  "x26_r3_shunt": {
+   "name": "수문 방어",
+   "kind": "mission",
+   "region": "r3",
+   "minutes": {
+    "success": 9,
+    "fail": 5
+   },
+   "unlock": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P06"
+    }
+   ],
+   "cycle_reset": true,
+   "optional": true,
+   "opportunities": {
+    "incoming": 2,
+    "opening": 2,
+    "stagger": 1,
+    "zone": 3,
+    "ally_incoming": 1,
+    "ally_opening": 1
+   },
+   "interrupt": 0.07,
+   "pattern": "hold",
+   "design": {
+    "action_focus": "좁은 수문 발판을 지키면서 회전 공격을 넘기고 적을 측면으로 유인한다",
+    "role": "지역 의뢰"
+   },
+   "basis": "virtual"
+  },
+  "x26_r3_glass": {
+   "name": "빙벽 결정 채집",
+   "kind": "field",
+   "region": "r3",
+   "minutes": {
+    "success": 8,
+    "fail": 4
+   },
+   "unlock": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P07"
+    }
+   ],
+   "cycle_reset": true,
+   "optional": true,
+   "opportunities": {
+    "incoming": 2,
+    "opening": 3,
+    "combo": 2,
+    "mark": 2,
+    "ally_opening": 1
+   },
+   "interrupt": 0.04,
+   "pattern": "pursuit",
+   "design": {
+    "action_focus": "선회하는 고드름 아래를 통과해 적의 측면으로 진입한다",
+    "role": "탐색"
+   },
+   "basis": "virtual"
+  },
+  "x26_r3_ringer": {
+   "name": "종탑 파수장",
+   "kind": "boss",
+   "region": "r3",
+   "minutes": {
+    "success": 14,
+    "fail": 8
+   },
+   "unlock": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P07"
+    }
+   ],
+   "cycle_reset": true,
+   "optional": true,
+   "opportunities": {
+    "incoming": 4,
+    "opening": 2,
+    "stagger": 1,
+    "ally_incoming": 2,
+    "ally_opening": 1
+   },
+   "interrupt": 0.06,
+   "pattern": "guard",
+   "design": {
+    "action_focus": "종소리로 구별되는 짧은 후려치기와 지연 공격에 다른 대응을 고른다",
+    "role": "정예 도전"
+   },
+   "basis": "virtual"
+  },
+  "x26_r3_pursuit": {
+   "name": "추격 훈련",
+   "kind": "optional",
+   "region": "r3",
+   "minutes": {
+    "success": 7,
+    "fail": 4
+   },
+   "unlock": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P08"
+    }
+   ],
+   "cycle_reset": true,
+   "optional": true,
+   "opportunities": {
+    "incoming": 2,
+    "opening": 3,
+    "combo": 2,
+    "mark": 2,
+    "ally_opening": 1
+   },
+   "interrupt": 0.04,
+   "pattern": "pursuit",
+   "design": {
+    "action_focus": "첫 회피 후 거리를 벌리는 상대에게 추격 액션을 한 번 연결한다",
+    "role": "선택 도전"
+   },
+   "basis": "virtual"
+  },
+  "x26_r3_brazier": {
+   "name": "화로실 구조",
+   "kind": "mission",
+   "region": "r3",
+   "minutes": {
+    "success": 12,
+    "fail": 7
+   },
+   "unlock": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P08"
+    }
+   ],
+   "cycle_reset": true,
+   "optional": true,
+   "opportunities": {
+    "incoming": 2,
+    "opening": 1,
+    "stagger": 3,
+    "charge": 3,
+    "ally_opening": 1
+   },
+   "interrupt": 0.08,
+   "pattern": "break",
+   "design": {
+    "action_focus": "붕괴하는 바닥을 피해 이동하며 적의 빈틈에서만 긴 기술을 쓴다",
+    "role": "지역 의뢰"
+   },
+   "basis": "virtual"
+  },
+  "x26_r3_echo": {
+   "name": "새벽 합동 훈련",
+   "kind": "optional",
+   "region": "r3",
+   "minutes": {
+    "success": 10,
+    "fail": 5
+   },
+   "unlock": [
+    {
+     "type": "cycle",
+     "min": 3
+    },
+    {
+     "type": "milestone",
+     "milestone": "P06"
+    }
+   ],
+   "cycle_reset": true,
+   "optional": true,
+   "opportunities": {
+    "incoming": 1,
+    "opening": 2,
+    "combo": 1,
+    "mark": 2,
+    "ally_incoming": 2,
+    "ally_opening": 2
+   },
+   "interrupt": 0.05,
+   "pattern": "relay",
+   "design": {
+    "action_focus": "동료의 표식 뒤에 짧은 연계를 넣고 안전한 거리로 돌아온다",
+    "role": "선택 도전"
+   },
+   "basis": "virtual"
+  },
+  "x26_r4_beacon": {
+   "name": "등대 봉인 해제",
+   "kind": "mission",
+   "region": "r4",
+   "minutes": {
+    "success": 10,
+    "fail": 6
+   },
+   "unlock": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P09"
+    }
+   ],
+   "cycle_reset": true,
+   "optional": true,
+   "opportunities": {
+    "incoming": 2,
+    "opening": 2,
+    "combo": 1,
+    "cast": 3,
+    "ally_opening": 2
+   },
+   "interrupt": 0.1,
+   "pattern": "interrupt",
+   "design": {
+    "action_focus": "봉인종이 울리는 틈에 적의 시전을 끊고 무리에서 빠져나간다",
+    "role": "지역 의뢰"
+   },
+   "basis": "virtual"
+  },
+  "x26_r4_reeds": {
+   "name": "난파선 수색",
+   "kind": "field",
+   "region": "r4",
+   "minutes": {
+    "success": 9,
+    "fail": 5
+   },
+   "unlock": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P09"
+    }
+   ],
+   "cycle_reset": true,
+   "optional": true,
+   "opportunities": {
+    "incoming": 2,
+    "opening": 2,
+    "stagger": 1,
+    "zone": 3,
+    "ally_incoming": 1,
+    "ally_opening": 1
+   },
+   "interrupt": 0.07,
+   "pattern": "hold",
+   "design": {
+    "action_focus": "좁은 갑판에서 큰 적의 몸 방향을 읽고 후방을 차지한다",
+    "role": "탐색"
+   },
+   "basis": "virtual"
+  },
+  "x26_r4_warden": {
+   "name": "해안 문지기",
+   "kind": "boss",
+   "region": "r4",
+   "minutes": {
+    "success": 16,
+    "fail": 8
+   },
+   "unlock": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P10"
+    }
+   ],
+   "cycle_reset": true,
+   "optional": true,
+   "opportunities": {
+    "incoming": 2,
+    "opening": 1,
+    "stagger": 3,
+    "charge": 3,
+    "ally_opening": 1
+   },
+   "interrupt": 0.08,
+   "pattern": "break",
+   "design": {
+    "action_focus": "세 차례 범위 공격 뒤 한 번의 경직 기회에 자원을 집중한다",
+    "role": "정예 도전"
+   },
+   "basis": "virtual"
+  },
+  "x26_r4_pillar": {
+   "name": "침수 발판 건너기",
+   "kind": "optional",
+   "region": "r4",
+   "minutes": {
+    "success": 8,
+    "fail": 5
+   },
+   "unlock": [
+    {
+     "type": "cycle",
+     "min": 2
+    },
+    {
+     "type": "milestone",
+     "milestone": "P09"
+    }
+   ],
+   "cycle_reset": true,
+   "optional": true,
+   "opportunities": {
+    "incoming": 2,
+    "opening": 2,
+    "stagger": 1,
+    "zone": 3,
+    "ally_incoming": 1,
+    "ally_opening": 1
+   },
+   "interrupt": 0.07,
+   "pattern": "hold",
+   "design": {
+    "action_focus": "차례로 가라앉는 발판을 옮겨 다니며 돌진 공격을 유도한다",
+    "role": "선택 도전"
+   },
+   "basis": "virtual"
+  },
+  "x26_r4_mirror": {
+   "name": "쌍둥이 파수장",
+   "kind": "endgame",
+   "region": "r4",
+   "minutes": {
+    "success": 15,
+    "fail": 8
+   },
+   "unlock": [
+    {
+     "type": "cycle",
+     "min": 4
+    },
+    {
+     "type": "milestone",
+     "milestone": "P10"
+    }
+   ],
+   "cycle_reset": true,
+   "optional": true,
+   "opportunities": {
+    "incoming": 1,
+    "opening": 2,
+    "combo": 1,
+    "mark": 2,
+    "ally_incoming": 2,
+    "ally_opening": 2
+   },
+   "interrupt": 0.05,
+   "pattern": "relay",
+   "design": {
+    "action_focus": "교대로 빈틈을 보이는 두 그림자 사이에서 표식과 공격 대상을 전환한다",
+    "role": "반복 도전"
+   },
+   "basis": "virtual"
+  },
+  "x26_r4_lantern": {
+   "name": "마지막 부표 수리",
+   "kind": "endgame",
+   "region": "r4",
+   "minutes": {
+    "success": 18,
+    "fail": 10
+   },
+   "unlock": [
+    {
+     "type": "cycle",
+     "min": 5
+    },
+    {
+     "type": "milestone",
+     "milestone": "P10"
+    }
+   ],
+   "cycle_reset": true,
+   "optional": true,
+   "opportunities": {
+    "incoming": 2,
+    "opening": 1,
+    "stagger": 3,
+    "charge": 3,
+    "ally_opening": 1
+   },
+   "interrupt": 0.08,
+   "pattern": "break",
+   "design": {
+    "action_focus": "연속전에서 회피와 자원 회수 기회를 확보한 뒤 마지막 빈틈에 변형 액션을 쓴다",
+    "role": "반복 도전"
+   },
+   "basis": "virtual"
+  }
+ },
+ "reward_rules": {
+  "R/s00_prologue/repeat": {
+   "content": "s00_prologue",
+   "when": "success",
+   "grant": {
+    "xp": 10
+   }
+  },
+  "R/s01_training/repeat": {
+   "content": "s01_training",
+   "when": "success",
+   "grant": {
+    "xp": 14,
+    "hanner": 3
+   }
+  },
+  "R/f_explore/repeat": {
+   "content": "f_explore",
+   "when": "success",
+   "grant": {
+    "xp": 16,
+    "grip_leather": 1,
+    "hanner": 1,
+    "credit": 1
+   }
+  },
+  "R/s02_camp/repeat": {
+   "content": "s02_camp",
+   "when": "success",
+   "grant": {
+    "xp": 18,
+    "hanner": 3
+   }
+  },
+  "R/s03_companion/repeat": {
+   "content": "s03_companion",
+   "when": "success",
+   "grant": {
+    "xp": 18,
+    "hanner": 1
+   }
+  },
+  "R/f_ore/repeat": {
+   "content": "f_ore",
+   "when": "success",
+   "grant": {
+    "xp": 12,
+    "ore": 4,
+    "hanner": 2,
+    "credit": 1
+   }
+  },
+  "R/s04_supply/repeat": {
+   "content": "s04_supply",
+   "when": "success",
+   "grant": {
+    "xp": 20,
+    "hanner": 3,
+    "credit": 1
+   }
+  },
+  "R/b_region/repeat": {
+   "content": "b_region",
+   "when": "success",
+   "grant": {
+    "xp": 24,
+    "ore": 1,
+    "hanner": 4,
+    "credit": 1
+   }
+  },
+  "R/m_special/repeat": {
+   "content": "m_special",
+   "when": "success",
+   "grant": {
+    "xp": 22,
+    "hanner": 3,
+    "ap": 1,
+    "credit": 2
+   }
+  },
+  "R/s05_variant/repeat": {
+   "content": "s05_variant",
+   "when": "success",
+   "grant": {
+    "xp": 24,
+    "ap": 1
+   }
+  },
+  "R/f_frost/repeat": {
+   "content": "f_frost",
+   "when": "success",
+   "grant": {
+    "xp": 26,
+    "frostcore": 1,
+    "hanner": 4
+   }
+  },
+  "R/s06_upper/repeat": {
+   "content": "s06_upper",
+   "when": "success",
+   "grant": {
+    "xp": 30,
+    "frostcore": 1,
+    "hanner": 4
+   }
+  },
+  "R/s07_deep/repeat": {
+   "content": "s07_deep",
+   "when": "success",
+   "grant": {
+    "xp": 30,
+    "hanner": 5
+   }
+  },
+  "R/s08_final/repeat": {
+   "content": "s08_final",
+   "when": "success",
+   "grant": {
+    "xp": 36,
+    "abyss": 1,
+    "hanner": 5
+   }
+  },
+  "R/e_abyss/repeat": {
+   "content": "e_abyss",
+   "when": "success",
+   "grant": {
+    "xp": 30,
+    "abyss": 2,
+    "hanner": 6
+   }
+  },
+  "R/o_select/repeat": {
+   "content": "o_select",
+   "when": "success",
+   "grant": {
+    "xp": 28,
+    "abyss": 2,
+    "hanner": 2,
+    "trial_mark": 1
+   }
+  },
+  "R/o_long/repeat": {
+   "content": "o_long",
+   "when": "success",
+   "grant": {
+    "xp": 40,
+    "abyss": 3,
+    "trial_mark": 2
+   }
+  },
+  "R/s09_epilogue/repeat": {
+   "content": "s09_epilogue",
+   "when": "success",
+   "grant": {
+    "xp": 8
+   }
+  },
+  "R/f_return/repeat": {
+   "content": "f_return",
+   "when": "success",
+   "grant": {
+    "xp": 16,
+    "grip_leather": 3,
+    "hanner": 4
+   }
+  },
+  "R/s00_prologue/first": {
+   "content": "s00_prologue",
+   "when": "first_success",
+   "grant": {
+    "ap": 1
+   }
+  },
+  "R/s01_training/first": {
+   "content": "s01_training",
+   "when": "first_success",
+   "grant": {
+    "ap": 1
+   }
+  },
+  "R/s02_camp/first": {
+   "content": "s02_camp",
+   "when": "first_success",
+   "grant": {
+    "ap": 1,
+    "grip_leather": 2
+   }
+  },
+  "R/s03_companion/first": {
+   "content": "s03_companion",
+   "when": "first_success",
+   "grant": {
+    "ap": 1
+   }
+  },
+  "R/b_region/first": {
+   "content": "b_region",
+   "when": "first_success",
+   "grant": {
+    "ap": 1,
+    "alloy_chip": 2
+   },
+   "items": [
+    "bp_t1"
+   ]
+  },
+  "R/m_special/first": {
+   "content": "m_special",
+   "when": "first_success",
+   "grant": {
+    "ap": 2
+   },
+   "items": [
+    "bp_t1"
+   ]
+  },
+  "R/s05_variant/first": {
+   "content": "s05_variant",
+   "when": "first_success",
+   "grant": {
+    "ap": 1
+   },
+   "items": [
+    "variant_manual"
+   ]
+  },
+  "R/s06_upper/first": {
+   "content": "s06_upper",
+   "when": "first_success",
+   "grant": {
+    "ap": 2
+   },
+   "items": [
+    "bp_t2"
+   ]
+  },
+  "R/s07_deep/first": {
+   "content": "s07_deep",
+   "when": "first_success",
+   "grant": {
+    "ap": 1,
+    "hanner": 2
+   },
+   "items": [
+    "deep_manual"
+   ]
+  },
+  "R/s08_final/first": {
+   "content": "s08_final",
+   "when": "first_success",
+   "grant": {
+    "ap": 2
+   }
+  },
+  "R/o_long/first": {
+   "content": "o_long",
+   "when": "first_success",
+   "grant": {
+    "ap": 2
+   },
+   "items": [
+    "echo_sigil"
+   ]
+  },
+  "R/f_return/first": {
+   "content": "f_return",
+   "when": "first_success",
+   "grant": {
+    "ap": 2
+   },
+   "items": [
+    "return_sigil"
+   ]
+  },
+  "R/s04_supply/cycle": {
+   "content": "s04_supply",
+   "when": "cycle_first_success",
+   "grant": {
+    "hanner": 2
+   },
+   "basis": "virtual"
+  },
+  "R/s06_upper/cycle": {
+   "content": "s06_upper",
+   "when": "cycle_first_success",
+   "grant": {
+    "ap": 1
+   },
+   "basis": "virtual"
+  },
+  "R/s08_final/cycle": {
+   "content": "s08_final",
+   "when": "cycle_first_success",
+   "grant": {
+    "trial_mark": 1,
+    "ap": 1
+   },
+   "basis": "virtual"
+  },
+  "R/s09_epilogue/cycle": {
+   "content": "s09_epilogue",
+   "when": "cycle_first_success",
+   "grant": {
+    "hanner": 4
+   },
+   "basis": "virtual"
+  },
+  "R/o_select/cycle": {
+   "content": "o_select",
+   "when": "cycle_first_success",
+   "grant": {
+    "trial_mark": 1
+   },
+   "basis": "virtual"
+  },
+  "R/x26_r1_jetty/repeat": {
+   "content": "x26_r1_jetty",
+   "when": "success",
+   "grant": {
+    "grip_leather": 1,
+    "hanner": 1
+   },
+   "basis": "virtual"
+  },
+  "R/x26_r1_jetty/first": {
+   "content": "x26_r1_jetty",
+   "when": "first_success",
+   "grant": {
+    "grip_leather": 1
+   },
+   "basis": "virtual",
+   "note": "반복 지급과 합산. 실패는 자격을 소모하지 않는다"
+  },
+  "R/x26_r1_drybank/repeat": {
+   "content": "x26_r1_drybank",
+   "when": "success",
+   "grant": {
+    "grip_leather": 2,
+    "hanner": 1
+   },
+   "basis": "virtual"
+  },
+  "R/x26_r1_bell/repeat": {
+   "content": "x26_r1_bell",
+   "when": "success",
+   "grant": {
+    "ap": 1
+   },
+   "basis": "virtual"
+  },
+  "R/x26_r1_bell/first": {
+   "content": "x26_r1_bell",
+   "when": "first_success",
+   "grant": {
+    "ap": 1
+   },
+   "basis": "virtual",
+   "note": "반복 지급과 합산. 실패는 자격을 소모하지 않는다"
+  },
+  "R/x26_r1_footbridge/repeat": {
+   "content": "x26_r1_footbridge",
+   "when": "success",
+   "grant": {
+    "ap": 2,
+    "hanner": 3
+   },
+   "basis": "virtual"
+  },
+  "R/x26_r1_footbridge/first": {
+   "content": "x26_r1_footbridge",
+   "when": "first_success",
+   "grant": {
+    "hanner": 1
+   },
+   "basis": "virtual",
+   "note": "반복 지급과 합산. 실패는 자격을 소모하지 않는다"
+  },
+  "R/x26_r1_hound/repeat": {
+   "content": "x26_r1_hound",
+   "when": "success",
+   "grant": {
+    "grip_leather": 2,
+    "ap": 1
+   },
+   "basis": "virtual"
+  },
+  "R/x26_r1_ebb/repeat": {
+   "content": "x26_r1_ebb",
+   "when": "success",
+   "grant": {
+    "grip_leather": 2,
+    "ap": 2
+   },
+   "basis": "virtual"
+  },
+  "R/x26_r1_ebb/first": {
+   "content": "x26_r1_ebb",
+   "when": "cycle_first_success",
+   "grant": {
+    "grip_leather": 1
+   },
+   "basis": "virtual",
+   "note": "반복 지급과 합산. 실패는 자격을 소모하지 않는다"
+  },
+  "R/x26_r2_chain/repeat": {
+   "content": "x26_r2_chain",
+   "when": "success",
+   "grant": {
+    "ore": 2,
+    "hanner": 1
+   },
+   "basis": "virtual"
+  },
+  "R/x26_r2_chain/first": {
+   "content": "x26_r2_chain",
+   "when": "first_success",
+   "grant": {
+    "ore": 1
+   },
+   "basis": "virtual",
+   "note": "반복 지급과 합산. 실패는 자격을 소모하지 않는다"
+  },
+  "R/x26_r2_sieve/repeat": {
+   "content": "x26_r2_sieve",
+   "when": "success",
+   "grant": {
+    "alloy_chip": 1,
+    "ore": 1
+   },
+   "basis": "virtual"
+  },
+  "R/x26_r2_sieve/first": {
+   "content": "x26_r2_sieve",
+   "when": "first_success",
+   "grant": {
+    "alloy_chip": 1
+   },
+   "basis": "virtual",
+   "note": "반복 지급과 합산. 실패는 자격을 소모하지 않는다"
+  },
+  "R/x26_r2_hammer/repeat": {
+   "content": "x26_r2_hammer",
+   "when": "success",
+   "grant": {
+    "alloy_chip": 3,
+    "hanner": 2
+   },
+   "basis": "virtual"
+  },
+  "R/x26_r2_guard/repeat": {
+   "content": "x26_r2_guard",
+   "when": "success",
+   "grant": {
+    "ap": 1,
+    "hanner": 1
+   },
+   "basis": "virtual"
+  },
+  "R/x26_r2_guard/first": {
+   "content": "x26_r2_guard",
+   "when": "first_success",
+   "grant": {
+    "ap": 1
+   },
+   "basis": "virtual",
+   "note": "반복 지급과 합산. 실패는 자격을 소모하지 않는다"
+  },
+  "R/x26_r2_wagon/repeat": {
+   "content": "x26_r2_wagon",
+   "when": "success",
+   "grant": {
+    "ore": 3,
+    "alloy_chip": 1,
+    "hanner": 2
+   },
+   "basis": "virtual"
+  },
+  "R/x26_r2_redoubt/repeat": {
+   "content": "x26_r2_redoubt",
+   "when": "success",
+   "grant": {
+    "ore": 2,
+    "hanner": 1
+   },
+   "basis": "virtual"
+  },
+  "R/x26_r2_redoubt/first": {
+   "content": "x26_r2_redoubt",
+   "when": "cycle_first_success",
+   "grant": {
+    "hanner": 2
+   },
+   "basis": "virtual",
+   "note": "반복 지급과 합산. 실패는 자격을 소모하지 않는다"
+  },
+  "R/x26_r3_shunt/repeat": {
+   "content": "x26_r3_shunt",
+   "when": "success",
+   "grant": {
+    "frostcore": 1,
+    "ap": 1
+   },
+   "basis": "virtual"
+  },
+  "R/x26_r3_glass/repeat": {
+   "content": "x26_r3_glass",
+   "when": "success",
+   "grant": {
+    "frostcore": 1,
+    "hanner": 1
+   },
+   "basis": "virtual"
+  },
+  "R/x26_r3_glass/first": {
+   "content": "x26_r3_glass",
+   "when": "first_success",
+   "grant": {
+    "hanner": 2
+   },
+   "basis": "virtual",
+   "note": "반복 지급과 합산. 실패는 자격을 소모하지 않는다"
+  },
+  "R/x26_r3_ringer/repeat": {
+   "content": "x26_r3_ringer",
+   "when": "success",
+   "grant": {
+    "frostcore": 2,
+    "ap": 3
+   },
+   "basis": "virtual"
+  },
+  "R/x26_r3_ringer/first": {
+   "content": "x26_r3_ringer",
+   "when": "first_success",
+   "grant": {
+    "hanner": 2
+   },
+   "basis": "virtual",
+   "note": "반복 지급과 합산. 실패는 자격을 소모하지 않는다"
+  },
+  "R/x26_r3_pursuit/repeat": {
+   "content": "x26_r3_pursuit",
+   "when": "success",
+   "grant": {
+    "ap": 2,
+    "hanner": 1
+   },
+   "basis": "virtual"
+  },
+  "R/x26_r3_brazier/repeat": {
+   "content": "x26_r3_brazier",
+   "when": "success",
+   "grant": {
+    "hanner": 6,
+    "ap": 1
+   },
+   "basis": "virtual"
+  },
+  "R/x26_r3_echo/repeat": {
+   "content": "x26_r3_echo",
+   "when": "success",
+   "grant": {
+    "ap": 3,
+    "hanner": 1
+   },
+   "basis": "virtual"
+  },
+  "R/x26_r3_echo/first": {
+   "content": "x26_r3_echo",
+   "when": "cycle_first_success",
+   "grant": {
+    "trial_mark": 1
+   },
+   "basis": "virtual",
+   "note": "반복 지급과 합산. 실패는 자격을 소모하지 않는다"
+  },
+  "R/x26_r4_beacon/repeat": {
+   "content": "x26_r4_beacon",
+   "when": "success",
+   "grant": {
+    "abyss": 1,
+    "hanner": 2
+   },
+   "basis": "virtual"
+  },
+  "R/x26_r4_beacon/first": {
+   "content": "x26_r4_beacon",
+   "when": "first_success",
+   "grant": {
+    "ap": 1
+   },
+   "basis": "virtual",
+   "note": "반복 지급과 합산. 실패는 자격을 소모하지 않는다"
+  },
+  "R/x26_r4_reeds/repeat": {
+   "content": "x26_r4_reeds",
+   "when": "success",
+   "grant": {
+    "hanner": 5,
+    "ap": 1
+   },
+   "basis": "virtual"
+  },
+  "R/x26_r4_warden/repeat": {
+   "content": "x26_r4_warden",
+   "when": "success",
+   "grant": {
+    "abyss": 2,
+    "trial_mark": 2
+   },
+   "basis": "virtual"
+  },
+  "R/x26_r4_warden/first": {
+   "content": "x26_r4_warden",
+   "when": "first_success",
+   "grant": {
+    "hanner": 3
+   },
+   "basis": "virtual",
+   "note": "반복 지급과 합산. 실패는 자격을 소모하지 않는다"
+  },
+  "R/x26_r4_pillar/repeat": {
+   "content": "x26_r4_pillar",
+   "when": "success",
+   "grant": {
+    "trial_mark": 1,
+    "ap": 2
+   },
+   "basis": "virtual"
+  },
+  "R/x26_r4_mirror/repeat": {
+   "content": "x26_r4_mirror",
+   "when": "success",
+   "grant": {
+    "abyss": 2,
+    "hanner": 2,
+    "ap": 1
+   },
+   "basis": "virtual"
+  },
+  "R/x26_r4_mirror/first": {
+   "content": "x26_r4_mirror",
+   "when": "cycle_first_success",
+   "grant": {
+    "trial_mark": 1
+   },
+   "basis": "virtual",
+   "note": "반복 지급과 합산. 실패는 자격을 소모하지 않는다"
+  },
+  "R/x26_r4_lantern/repeat": {
+   "content": "x26_r4_lantern",
+   "when": "success",
+   "grant": {
+    "trial_mark": 3,
+    "hanner": 2
+   },
+   "basis": "virtual"
+  },
+  "R/x26_r4_lantern/first": {
+   "content": "x26_r4_lantern",
+   "when": "cycle_first_success",
+   "grant": {
+    "trial_mark": 1
+   },
+   "basis": "virtual",
+   "note": "반복 지급과 합산. 실패는 자격을 소모하지 않는다"
+  }
+ },
+ "reward_plans": {
+  "A": {
+   "name": "기본 지급",
+   "note": "가상"
+  }
+ },
+ "claims": {
+  "C/level_2": {
+   "name": "여정 레벨 2",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "level",
+     "min": 2
+    }
+   ],
+   "grant": {
+    "ap": 1
+   }
+  },
+  "C/level_3": {
+   "name": "여정 레벨 3",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "level",
+     "min": 3
+    }
+   ],
+   "grant": {
+    "ap": 1
+   }
+  },
+  "C/level_4": {
+   "name": "여정 레벨 4",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "level",
+     "min": 4
+    }
+   ],
+   "grant": {
+    "ap": 1
+   }
+  },
+  "C/level_5": {
+   "name": "여정 레벨 5",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "level",
+     "min": 5
+    }
+   ],
+   "grant": {
+    "ap": 1
+   }
+  },
+  "C/level_6": {
+   "name": "여정 레벨 6",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "level",
+     "min": 6
+    }
+   ],
+   "grant": {
+    "ap": 1
+   }
+  },
+  "C/level_7": {
+   "name": "여정 레벨 7",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "level",
+     "min": 7
+    }
+   ],
+   "grant": {
+    "ap": 1
+   }
+  },
+  "C/level_8": {
+   "name": "여정 레벨 8",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "level",
+     "min": 8
+    }
+   ],
+   "grant": {
+    "ap": 1
+   }
+  },
+  "C/level_9": {
+   "name": "여정 레벨 9",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "level",
+     "min": 9
+    }
+   ],
+   "grant": {
+    "ap": 1
+   }
+  },
+  "C/level_10": {
+   "name": "여정 레벨 10",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "level",
+     "min": 10
+    }
+   ],
+   "grant": {
+    "ap": 1
+   }
+  },
+  "C/supply_1": {
+   "name": "지역 보급 1단계(보급 실적 3)",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "earned",
+     "currency": "credit",
+     "min": 3
+    }
+   ],
+   "grant": {
+    "hanner": 5
+   },
+   "basis": "requested_spec"
+  },
+  "C/supply_2": {
+   "name": "지역 보급 2단계(보급 실적 6)",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "earned",
+     "currency": "credit",
+     "min": 6
+    }
+   ],
+   "grant": {
+    "ore": 4,
+    "ap": 1
+   },
+   "basis": "requested_spec",
+   "site": {
+    "region": "r2",
+    "earn_on": [
+     "f_ore"
+    ],
+    "note": "그 회차에 현지 활동 성공 정산에서만 미수령 자격 생성, 현재 지역이 수령 지역일 때 묶음 1회 정산"
+   }
+  },
+  "C/supply_3": {
+   "name": "지역 보급 3단계(보급 실적 10)",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "earned",
+     "currency": "credit",
+     "min": 10
+    }
+   ],
+   "grant": {
+    "hanner": 8
+   },
+   "basis": "requested_spec"
+  },
+  "C/cycle_supply": {
+   "name": "회차 보급 상자(회차마다 1회)",
+   "limit": "cycle",
+   "requires": [
+    {
+     "type": "milestone",
+     "milestone": "P04"
+    }
+   ],
+   "grant": {
+    "hanner": 5,
+    "ore": 3
+   },
+   "basis": "virtual",
+   "site": {
+    "region": "r2",
+    "earn_on": [
+     "f_ore"
+    ],
+    "note": "그 회차에 현지 활동 성공 정산에서만 미수령 자격 생성, 현재 지역이 수령 지역일 때 묶음 1회 정산"
+   }
+  }
+ },
+ "investments": {
+  "node_common_1": {
+   "name": "기초 체력",
+   "scope": "account",
+   "requires": [],
+   "cost": {
+    "ap": 1
+   },
+   "effects": [
+    {
+     "stat": "survival",
+     "line": "common_node",
+     "value": 1
+    }
+   ]
+  },
+  "node_common_2": {
+   "name": "지구력 훈련",
+   "scope": "account",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "node_common_1"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "grip_leather": 2
+   },
+   "effects": [
+    {
+     "stat": "survival",
+     "line": "common_node",
+     "value": 1
+    }
+   ]
+  },
+  "node_common_3": {
+   "name": "극한 적응",
+   "scope": "account",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "node_common_2"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "trial_mark": 2
+   },
+   "effects": [
+    {
+     "stat": "survival",
+     "line": "common_node",
+     "value": 1
+    }
+   ]
+  },
+  "node_excl_1": {
+   "name": "기초 공격 훈련",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "node_common_1"
+    }
+   ],
+   "cost": {
+    "ap": 1,
+    "hanner": 2
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "exclusive_node",
+     "value": 1
+    }
+   ]
+  },
+  "node_excl_2": {
+   "name": "고급 공격 훈련",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "node_excl_1"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "hanner": 4
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "exclusive_node",
+     "value": 1
+    }
+   ]
+  },
+  "t1_craft": {
+   "name": "경비대 장비 제작",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "item",
+     "item": "bp_t1"
+    }
+   ],
+   "cost": {
+    "ore": 7,
+    "hanner": 5
+   },
+   "effects": [],
+   "makes_gear": "t1_weapon",
+   "basis": "virtual"
+  },
+  "t1_mastery": {
+   "name": "경비대 장비 숙련",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "t1_craft"
+    },
+    {
+     "type": "gear",
+     "gear": "t1_weapon"
+    }
+   ],
+   "cost": {
+    "alloy_chip": 2,
+    "hanner": 3
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "weapon",
+     "value": 1,
+     "gear": "t1_weapon"
+    }
+   ],
+   "basis": "virtual"
+  },
+  "t2_craft": {
+   "name": "서리 장비 제작",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "item",
+     "item": "bp_t2"
+    },
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    }
+   ],
+   "cost": {
+    "ore": 5,
+    "frostcore": 1,
+    "hanner": 9
+   },
+   "effects": [],
+   "makes_gear": "t2_weapon",
+   "basis": "virtual"
+  },
+  "t2_mastery": {
+   "name": "서리 장비 숙련",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "t2_craft"
+    },
+    {
+     "type": "gear",
+     "gear": "t2_weapon"
+    }
+   ],
+   "cost": {
+    "frostcore": 3,
+    "hanner": 5
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "weapon",
+     "value": 1,
+     "gear": "t2_weapon"
+    }
+   ],
+   "basis": "virtual"
+  },
+  "statgear_1": {
+   "name": "경비대 흉갑 제작",
+   "scope": "character",
+   "requires": [],
+   "cost": {
+    "grip_leather": 3,
+    "ore": 3,
+    "hanner": 6
+   },
+   "effects": [],
+   "makes_gear": "statgear_1"
+  },
+  "statgear_2": {
+   "name": "등대 수호복 제작",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "statgear_1"
+    },
+    {
+     "type": "item",
+     "item": "bp_t2"
+    }
+   ],
+   "cost": {
+    "grip_leather": 5,
+    "abyss": 2,
+    "hanner": 14
+   },
+   "effects": [],
+   "makes_gear": "statgear_2"
+  },
+  "t2_refine": {
+   "name": "등대 장인의 마무리",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "t2_mastery"
+    }
+   ],
+   "cost": {
+    "abyss": 2,
+    "trial_mark": 2,
+    "hanner": 14
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "weapon",
+     "value": 1,
+     "gear": "t2_weapon"
+    }
+   ]
+  },
+  "guard_sword.taunt.learn": {
+   "name": "도발 배우기",
+   "scope": "character",
+   "actor": "guard_sword",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "node_excl_1"
+    }
+   ],
+   "cost": {
+    "ap": 1,
+    "hanner": 2
+   },
+   "effects": [],
+   "teaches": [
+    "guard_sword.taunt"
+   ]
+  },
+  "guard_sword.rally.learn": {
+   "name": "결속 배우기",
+   "scope": "character",
+   "actor": "guard_sword",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "guard_sword.taunt.learn"
+    },
+    {
+     "type": "invested",
+     "investment": "node_excl_2"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "hanner": 4
+   },
+   "effects": [],
+   "teaches": [
+    "guard_sword.rally"
+   ]
+  },
+  "guard_sword.bulwark.learn": {
+   "name": "성벽 배우기",
+   "scope": "character",
+   "actor": "guard_sword",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "guard_sword.rally.learn"
+    },
+    {
+     "type": "item",
+     "item": "deep_manual"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "hanner": 6
+   },
+   "effects": [],
+   "teaches": [
+    "guard_sword.bulwark"
+   ]
+  },
+  "guard_sword.counter.learn": {
+   "name": "가드 반격 변형",
+   "scope": "character",
+   "actor": "guard_sword",
+   "requires": [
+    {
+     "type": "item",
+     "item": "variant_manual"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "grip_leather": 1
+   },
+   "effects": [],
+   "teaches": [
+    "guard_sword.counter"
+   ]
+  },
+  "guard_sword.protect.learn": {
+   "name": "엄호 자세 변형",
+   "scope": "character",
+   "actor": "guard_sword",
+   "requires": [
+    {
+     "type": "item",
+     "item": "variant_manual"
+    },
+    {
+     "type": "invested",
+     "investment": "guard_sword.counter.learn"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "grip_leather": 2
+   },
+   "effects": [],
+   "teaches": [
+    "guard_sword.protect"
+   ]
+  },
+  "flash_sword.afterimage.learn": {
+   "name": "잔상 배우기",
+   "scope": "character",
+   "actor": "flash_sword",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "node_excl_1"
+    }
+   ],
+   "cost": {
+    "ap": 1,
+    "hanner": 2
+   },
+   "effects": [],
+   "teaches": [
+    "flash_sword.afterimage"
+   ]
+  },
+  "flash_sword.dash_cut.learn": {
+   "name": "돌진 베기 배우기",
+   "scope": "character",
+   "actor": "flash_sword",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "flash_sword.afterimage.learn"
+    },
+    {
+     "type": "invested",
+     "investment": "node_excl_2"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "hanner": 4
+   },
+   "effects": [],
+   "teaches": [
+    "flash_sword.dash_cut"
+   ]
+  },
+  "flash_sword.blink.learn": {
+   "name": "순보 배우기",
+   "scope": "character",
+   "actor": "flash_sword",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "flash_sword.dash_cut.learn"
+    },
+    {
+     "type": "item",
+     "item": "deep_manual"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "hanner": 6
+   },
+   "effects": [],
+   "teaches": [
+    "flash_sword.blink"
+   ]
+  },
+  "flash_sword.pursue.learn": {
+   "name": "회피 추격 변형",
+   "scope": "character",
+   "actor": "flash_sword",
+   "requires": [
+    {
+     "type": "item",
+     "item": "variant_manual"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "grip_leather": 1
+   },
+   "effects": [],
+   "teaches": [
+    "flash_sword.pursue"
+   ]
+  },
+  "flash_sword.reposition.learn": {
+   "name": "거리 벌리기 변형",
+   "scope": "character",
+   "actor": "flash_sword",
+   "requires": [
+    {
+     "type": "item",
+     "item": "variant_manual"
+    },
+    {
+     "type": "invested",
+     "investment": "flash_sword.pursue.learn"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "grip_leather": 2
+   },
+   "effects": [],
+   "teaches": [
+    "flash_sword.reposition"
+   ]
+  },
+  "heavy.slam.learn": {
+   "name": "지면 강타 배우기",
+   "scope": "character",
+   "actor": "heavy",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "node_excl_1"
+    }
+   ],
+   "cost": {
+    "ap": 1,
+    "hanner": 2
+   },
+   "effects": [],
+   "teaches": [
+    "heavy.slam"
+   ]
+  },
+  "heavy.war_cry.learn": {
+   "name": "함성 배우기",
+   "scope": "character",
+   "actor": "heavy",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "heavy.slam.learn"
+    },
+    {
+     "type": "invested",
+     "investment": "node_excl_2"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "hanner": 4
+   },
+   "effects": [],
+   "teaches": [
+    "heavy.war_cry"
+   ]
+  },
+  "heavy.iron_skin.learn": {
+   "name": "강철 피부 배우기",
+   "scope": "character",
+   "actor": "heavy",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "heavy.war_cry.learn"
+    },
+    {
+     "type": "item",
+     "item": "deep_manual"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "hanner": 6
+   },
+   "effects": [],
+   "teaches": [
+    "heavy.iron_skin"
+   ]
+  },
+  "heavy.shockwave.learn": {
+   "name": "충격파 변형",
+   "scope": "character",
+   "actor": "heavy",
+   "requires": [
+    {
+     "type": "item",
+     "item": "variant_manual"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "grip_leather": 1
+   },
+   "effects": [],
+   "teaches": [
+    "heavy.shockwave"
+   ]
+  },
+  "heavy.armor_break.learn": {
+   "name": "갑옷 파쇄 변형",
+   "scope": "character",
+   "actor": "heavy",
+   "requires": [
+    {
+     "type": "item",
+     "item": "variant_manual"
+    },
+    {
+     "type": "invested",
+     "investment": "heavy.shockwave.learn"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "grip_leather": 2
+   },
+   "effects": [],
+   "teaches": [
+    "heavy.armor_break"
+   ]
+  },
+  "lancer.vault.learn": {
+   "name": "장대 도약 배우기",
+   "scope": "character",
+   "actor": "lancer",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "node_excl_1"
+    }
+   ],
+   "cost": {
+    "ap": 1,
+    "hanner": 2
+   },
+   "effects": [],
+   "teaches": [
+    "lancer.vault"
+   ]
+  },
+  "lancer.pin.learn": {
+   "name": "꿰기 배우기",
+   "scope": "character",
+   "actor": "lancer",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "lancer.vault.learn"
+    },
+    {
+     "type": "invested",
+     "investment": "node_excl_2"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "hanner": 4
+   },
+   "effects": [],
+   "teaches": [
+    "lancer.pin"
+   ]
+  },
+  "lancer.whirl.learn": {
+   "name": "회전창 배우기",
+   "scope": "character",
+   "actor": "lancer",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "lancer.pin.learn"
+    },
+    {
+     "type": "item",
+     "item": "deep_manual"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "hanner": 6
+   },
+   "effects": [],
+   "teaches": [
+    "lancer.whirl"
+   ]
+  },
+  "lancer.lunge.learn": {
+   "name": "돌입 변형",
+   "scope": "character",
+   "actor": "lancer",
+   "requires": [
+    {
+     "type": "item",
+     "item": "variant_manual"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "grip_leather": 1
+   },
+   "effects": [],
+   "teaches": [
+    "lancer.lunge"
+   ]
+  },
+  "lancer.sweep.learn": {
+   "name": "쓸기 변형",
+   "scope": "character",
+   "actor": "lancer",
+   "requires": [
+    {
+     "type": "item",
+     "item": "variant_manual"
+    },
+    {
+     "type": "invested",
+     "investment": "lancer.lunge.learn"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "grip_leather": 2
+   },
+   "effects": [],
+   "teaches": [
+    "lancer.sweep"
+   ]
+  },
+  "twin.cross_guard.learn": {
+   "name": "교차 막기 배우기",
+   "scope": "character",
+   "actor": "twin",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "node_excl_1"
+    }
+   ],
+   "cost": {
+    "ap": 1,
+    "hanner": 2
+   },
+   "effects": [],
+   "teaches": [
+    "twin.cross_guard"
+   ]
+  },
+  "twin.rend.learn": {
+   "name": "찢기 배우기",
+   "scope": "character",
+   "actor": "twin",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "twin.cross_guard.learn"
+    },
+    {
+     "type": "invested",
+     "investment": "node_excl_2"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "hanner": 4
+   },
+   "effects": [],
+   "teaches": [
+    "twin.rend"
+   ]
+  },
+  "twin.shadow.learn": {
+   "name": "그림자 걸음 배우기",
+   "scope": "character",
+   "actor": "twin",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "twin.rend.learn"
+    },
+    {
+     "type": "item",
+     "item": "deep_manual"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "hanner": 6
+   },
+   "effects": [],
+   "teaches": [
+    "twin.shadow"
+   ]
+  },
+  "twin.flurry.learn": {
+   "name": "난무 변형",
+   "scope": "character",
+   "actor": "twin",
+   "requires": [
+    {
+     "type": "item",
+     "item": "variant_manual"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "grip_leather": 1
+   },
+   "effects": [],
+   "teaches": [
+    "twin.flurry"
+   ]
+  },
+  "twin.parry_stance.learn": {
+   "name": "받아넘기기 변형",
+   "scope": "character",
+   "actor": "twin",
+   "requires": [
+    {
+     "type": "item",
+     "item": "variant_manual"
+    },
+    {
+     "type": "invested",
+     "investment": "twin.flurry.learn"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "grip_leather": 2
+   },
+   "effects": [],
+   "teaches": [
+    "twin.parry_stance"
+   ]
+  },
+  "warder.barrier.learn": {
+   "name": "방벽 배우기",
+   "scope": "character",
+   "actor": "warder",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "node_excl_1"
+    }
+   ],
+   "cost": {
+    "ap": 1,
+    "hanner": 2
+   },
+   "effects": [],
+   "teaches": [
+    "warder.barrier"
+   ]
+  },
+  "warder.pulse_ward.learn": {
+   "name": "결계 파동 배우기",
+   "scope": "character",
+   "actor": "warder",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "warder.barrier.learn"
+    },
+    {
+     "type": "invested",
+     "investment": "node_excl_2"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "hanner": 4
+   },
+   "effects": [],
+   "teaches": [
+    "warder.pulse_ward"
+   ]
+  },
+  "warder.sanctuary.learn": {
+   "name": "성역 배우기",
+   "scope": "character",
+   "actor": "warder",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "warder.pulse_ward.learn"
+    },
+    {
+     "type": "item",
+     "item": "deep_manual"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "hanner": 6
+   },
+   "effects": [],
+   "teaches": [
+    "warder.sanctuary"
+   ]
+  },
+  "warder.recall_burst.learn": {
+   "name": "회수 폭발 변형",
+   "scope": "character",
+   "actor": "warder",
+   "requires": [
+    {
+     "type": "item",
+     "item": "variant_manual"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "grip_leather": 1
+   },
+   "effects": [],
+   "teaches": [
+    "warder.recall_burst"
+   ]
+  },
+  "warder.ward_chain.learn": {
+   "name": "결계 연결 변형",
+   "scope": "character",
+   "actor": "warder",
+   "requires": [
+    {
+     "type": "item",
+     "item": "variant_manual"
+    },
+    {
+     "type": "invested",
+     "investment": "warder.recall_burst.learn"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "grip_leather": 2
+   },
+   "effects": [],
+   "teaches": [
+    "warder.ward_chain"
+   ]
+  },
+  "marksman.retreat.learn": {
+   "name": "후퇴 사격 배우기",
+   "scope": "character",
+   "actor": "marksman",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "node_excl_1"
+    }
+   ],
+   "cost": {
+    "ap": 1,
+    "hanner": 2
+   },
+   "effects": [],
+   "teaches": [
+    "marksman.retreat"
+   ]
+  },
+  "marksman.pin_shot.learn": {
+   "name": "고정 사격 배우기",
+   "scope": "character",
+   "actor": "marksman",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "marksman.retreat.learn"
+    },
+    {
+     "type": "invested",
+     "investment": "node_excl_2"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "hanner": 4
+   },
+   "effects": [],
+   "teaches": [
+    "marksman.pin_shot"
+   ]
+  },
+  "marksman.volley.learn": {
+   "name": "일제 사격 배우기",
+   "scope": "character",
+   "actor": "marksman",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "marksman.pin_shot.learn"
+    },
+    {
+     "type": "item",
+     "item": "deep_manual"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "hanner": 6
+   },
+   "effects": [],
+   "teaches": [
+    "marksman.volley"
+   ]
+  },
+  "marksman.transfer.learn": {
+   "name": "표식 전이 변형",
+   "scope": "character",
+   "actor": "marksman",
+   "requires": [
+    {
+     "type": "item",
+     "item": "variant_manual"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "grip_leather": 1
+   },
+   "effects": [],
+   "teaches": [
+    "marksman.transfer"
+   ]
+  },
+  "marksman.focus_shot.learn": {
+   "name": "집중 사격 변형",
+   "scope": "character",
+   "actor": "marksman",
+   "requires": [
+    {
+     "type": "item",
+     "item": "variant_manual"
+    },
+    {
+     "type": "invested",
+     "investment": "marksman.transfer.learn"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "grip_leather": 2
+   },
+   "effects": [],
+   "teaches": [
+    "marksman.focus_shot"
+   ]
+  },
+  "suppressor.brace.learn": {
+   "name": "버티기 배우기",
+   "scope": "character",
+   "actor": "suppressor",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "node_excl_1"
+    }
+   ],
+   "cost": {
+    "ap": 1,
+    "hanner": 2
+   },
+   "effects": [],
+   "teaches": [
+    "suppressor.brace"
+   ]
+  },
+  "suppressor.grapple.learn": {
+   "name": "붙잡기 배우기",
+   "scope": "character",
+   "actor": "suppressor",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "suppressor.brace.learn"
+    },
+    {
+     "type": "invested",
+     "investment": "node_excl_2"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "hanner": 4
+   },
+   "effects": [],
+   "teaches": [
+    "suppressor.grapple"
+   ]
+  },
+  "suppressor.quake.learn": {
+   "name": "진동 배우기",
+   "scope": "character",
+   "actor": "suppressor",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "suppressor.grapple.learn"
+    },
+    {
+     "type": "item",
+     "item": "deep_manual"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "hanner": 6
+   },
+   "effects": [],
+   "teaches": [
+    "suppressor.quake"
+   ]
+  },
+  "suppressor.crush.learn": {
+   "name": "분쇄 변형",
+   "scope": "character",
+   "actor": "suppressor",
+   "requires": [
+    {
+     "type": "item",
+     "item": "variant_manual"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "grip_leather": 1
+   },
+   "effects": [],
+   "teaches": [
+    "suppressor.crush"
+   ]
+  },
+  "suppressor.hold.learn": {
+   "name": "구속 변형",
+   "scope": "character",
+   "actor": "suppressor",
+   "requires": [
+    {
+     "type": "item",
+     "item": "variant_manual"
+    },
+    {
+     "type": "invested",
+     "investment": "suppressor.crush.learn"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "grip_leather": 2
+   },
+   "effects": [],
+   "teaches": [
+    "suppressor.hold"
+   ]
+  },
+  "pulse.phase.learn": {
+   "name": "위상 회피 배우기",
+   "scope": "character",
+   "actor": "pulse",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "node_excl_1"
+    }
+   ],
+   "cost": {
+    "ap": 1,
+    "hanner": 2
+   },
+   "effects": [],
+   "teaches": [
+    "pulse.phase"
+   ]
+  },
+  "pulse.surge.learn": {
+   "name": "과충전 배우기",
+   "scope": "character",
+   "actor": "pulse",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "pulse.phase.learn"
+    },
+    {
+     "type": "invested",
+     "investment": "node_excl_2"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "hanner": 4
+   },
+   "effects": [],
+   "teaches": [
+    "pulse.surge"
+   ]
+  },
+  "pulse.field.learn": {
+   "name": "맥동장 배우기",
+   "scope": "character",
+   "actor": "pulse",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "pulse.surge.learn"
+    },
+    {
+     "type": "item",
+     "item": "deep_manual"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "hanner": 6
+   },
+   "effects": [],
+   "teaches": [
+    "pulse.field"
+   ]
+  },
+  "pulse.echo_pulse.learn": {
+   "name": "잔향 변형",
+   "scope": "character",
+   "actor": "pulse",
+   "requires": [
+    {
+     "type": "item",
+     "item": "variant_manual"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "grip_leather": 1
+   },
+   "effects": [],
+   "teaches": [
+    "pulse.echo_pulse"
+   ]
+  },
+  "pulse.shield_pulse.learn": {
+   "name": "보호막 변형",
+   "scope": "character",
+   "actor": "pulse",
+   "requires": [
+    {
+     "type": "item",
+     "item": "variant_manual"
+    },
+    {
+     "type": "invested",
+     "investment": "pulse.echo_pulse.learn"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "grip_leather": 2
+   },
+   "effects": [],
+   "teaches": [
+    "pulse.shield_pulse"
+   ]
+  },
+  "tempo.syncopate.learn": {
+   "name": "엇박 회피 배우기",
+   "scope": "character",
+   "actor": "tempo",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "node_excl_1"
+    }
+   ],
+   "cost": {
+    "ap": 1,
+    "hanner": 2
+   },
+   "effects": [],
+   "teaches": [
+    "tempo.syncopate"
+   ]
+  },
+  "tempo.accent.learn": {
+   "name": "강박 배우기",
+   "scope": "character",
+   "actor": "tempo",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "tempo.syncopate.learn"
+    },
+    {
+     "type": "invested",
+     "investment": "node_excl_2"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "hanner": 4
+   },
+   "effects": [],
+   "teaches": [
+    "tempo.accent"
+   ]
+  },
+  "tempo.rest.learn": {
+   "name": "쉼표 배우기",
+   "scope": "character",
+   "actor": "tempo",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "tempo.accent.learn"
+    },
+    {
+     "type": "item",
+     "item": "deep_manual"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "hanner": 6
+   },
+   "effects": [],
+   "teaches": [
+    "tempo.rest"
+   ]
+  },
+  "tempo.finisher.learn": {
+   "name": "마무리 변형",
+   "scope": "character",
+   "actor": "tempo",
+   "requires": [
+    {
+     "type": "item",
+     "item": "variant_manual"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "grip_leather": 1
+   },
+   "effects": [],
+   "teaches": [
+    "tempo.finisher"
+   ]
+  },
+  "tempo.tempo_guard.learn": {
+   "name": "박자 막기 변형",
+   "scope": "character",
+   "actor": "tempo",
+   "requires": [
+    {
+     "type": "item",
+     "item": "variant_manual"
+    },
+    {
+     "type": "invested",
+     "investment": "tempo.finisher.learn"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "grip_leather": 2
+   },
+   "effects": [],
+   "teaches": [
+    "tempo.tempo_guard"
+   ]
+  },
+  "bastion.wall.learn": {
+   "name": "방벽 세우기 배우기",
+   "scope": "character",
+   "actor": "bastion",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "node_excl_1"
+    }
+   ],
+   "cost": {
+    "ap": 1,
+    "hanner": 2
+   },
+   "effects": [],
+   "teaches": [
+    "bastion.wall"
+   ]
+  },
+  "bastion.mine.learn": {
+   "name": "지뢰 배우기",
+   "scope": "character",
+   "actor": "bastion",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "bastion.wall.learn"
+    },
+    {
+     "type": "invested",
+     "investment": "node_excl_2"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "hanner": 4
+   },
+   "effects": [],
+   "teaches": [
+    "bastion.mine"
+   ]
+  },
+  "bastion.signal.learn": {
+   "name": "신호탄 배우기",
+   "scope": "character",
+   "actor": "bastion",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "bastion.mine.learn"
+    },
+    {
+     "type": "item",
+     "item": "deep_manual"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "hanner": 6
+   },
+   "effects": [],
+   "teaches": [
+    "bastion.signal"
+   ]
+  },
+  "bastion.relocate.learn": {
+   "name": "거점 이전 변형",
+   "scope": "character",
+   "actor": "bastion",
+   "requires": [
+    {
+     "type": "item",
+     "item": "variant_manual"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "grip_leather": 1
+   },
+   "effects": [],
+   "teaches": [
+    "bastion.relocate"
+   ]
+  },
+  "bastion.fortify.learn": {
+   "name": "요새화 변형",
+   "scope": "character",
+   "actor": "bastion",
+   "requires": [
+    {
+     "type": "item",
+     "item": "variant_manual"
+    },
+    {
+     "type": "invested",
+     "investment": "bastion.relocate.learn"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "grip_leather": 2
+   },
+   "effects": [],
+   "teaches": [
+    "bastion.fortify"
+   ]
+  },
+  "echo.fade.learn": {
+   "name": "흐림 배우기",
+   "scope": "character",
+   "actor": "echo",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "node_excl_1"
+    }
+   ],
+   "cost": {
+    "ap": 1,
+    "hanner": 2
+   },
+   "effects": [],
+   "teaches": [
+    "echo.fade"
+   ]
+  },
+  "echo.resound.learn": {
+   "name": "공명 배우기",
+   "scope": "character",
+   "actor": "echo",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "echo.fade.learn"
+    },
+    {
+     "type": "invested",
+     "investment": "node_excl_2"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "hanner": 4
+   },
+   "effects": [],
+   "teaches": [
+    "echo.resound"
+   ]
+  },
+  "echo.hush.learn": {
+   "name": "정적 배우기",
+   "scope": "character",
+   "actor": "echo",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "echo.resound.learn"
+    },
+    {
+     "type": "item",
+     "item": "deep_manual"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "hanner": 6
+   },
+   "effects": [],
+   "teaches": [
+    "echo.hush"
+   ]
+  },
+  "echo.replay.learn": {
+   "name": "재연 변형",
+   "scope": "character",
+   "actor": "echo",
+   "requires": [
+    {
+     "type": "item",
+     "item": "variant_manual"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "grip_leather": 1
+   },
+   "effects": [],
+   "teaches": [
+    "echo.replay"
+   ]
+  },
+  "echo.swap_combo.learn": {
+   "name": "연계 교체 변형",
+   "scope": "character",
+   "actor": "echo",
+   "requires": [
+    {
+     "type": "item",
+     "item": "variant_manual"
+    },
+    {
+     "type": "invested",
+     "investment": "echo.replay.learn"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "grip_leather": 2
+   },
+   "effects": [],
+   "teaches": [
+    "echo.swap_combo"
+   ]
+  },
+  "guard_sword.mod.base": {
+   "name": "방패 강타 연계 준비",
+   "scope": "character",
+   "actor": "guard_sword",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P02"
+    }
+   ],
+   "cost": {
+    "grip_leather": 2,
+    "hanner": 2
+   },
+   "effects": [],
+   "mod": {
+    "action": "guard_sword.bash",
+    "kind": "foundation",
+    "effect": "set_marker",
+    "trigger": "action_success",
+    "window": 3,
+    "resource": "stance",
+    "param": "3",
+    "condition": "guard_sword.bash"
+   },
+   "design": {
+    "trigger": "방패 강타 성공",
+    "effect": "성공 뒤 3번의 전투 기회 동안 변형 기술을 이을 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "guard_sword.mod.a": {
+   "name": "강타 후 반격",
+   "scope": "character",
+   "actor": "guard_sword",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P04"
+    },
+    {
+     "type": "invested",
+     "investment": "guard_sword.mod.base"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "hanner": 2
+   },
+   "effects": [],
+   "mod": {
+    "action": "guard_sword.bash",
+    "kind": "variant",
+    "effect": "followup",
+    "trigger": "incoming",
+    "window": 3,
+    "resource": "stance",
+    "param": "counter",
+    "condition": null,
+    "group": "guard_sword.bash.mod"
+   },
+   "design": {
+    "trigger": "방패 강타 성공 후 3번의 기회 안에 적의 공격",
+    "effect": "후속 행동을 한 번 시도할 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "guard_sword.mod.b": {
+   "name": "동료 보호",
+   "scope": "character",
+   "actor": "guard_sword",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P04"
+    },
+    {
+     "type": "invested",
+     "investment": "guard_sword.mod.base"
+    }
+   ],
+   "cost": {
+    "ap": 1,
+    "grip_leather": 3
+   },
+   "effects": [],
+   "mod": {
+    "action": "guard_sword.bash",
+    "kind": "variant",
+    "effect": "guard_ally",
+    "trigger": "ally_incoming",
+    "window": 3,
+    "resource": "stance",
+    "param": "timing_retry",
+    "condition": "ally_present",
+    "group": "guard_sword.bash.mod"
+   },
+   "design": {
+    "trigger": "방패 강타 성공 후 3번의 기회 안에 동료가 공격받는 순간",
+    "effect": "동료가 다음 빈틈에 입력 실패 시 한 번 재시도"
+   },
+   "basis": "virtual"
+  },
+  "flash_sword.mod.base": {
+   "name": "속참 연계 준비",
+   "scope": "character",
+   "actor": "flash_sword",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P02"
+    }
+   ],
+   "cost": {
+    "grip_leather": 2,
+    "ap": 1
+   },
+   "effects": [],
+   "mod": {
+    "action": "flash_sword.quick",
+    "kind": "foundation",
+    "effect": "set_marker",
+    "trigger": "action_success",
+    "window": 2,
+    "resource": "momentum",
+    "param": "2",
+    "condition": "flash_sword.quick"
+   },
+   "design": {
+    "trigger": "속참 성공",
+    "effect": "성공 뒤 2번의 전투 기회 동안 변형 기술을 이을 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "flash_sword.mod.a": {
+   "name": "회피 후 추격",
+   "scope": "character",
+   "actor": "flash_sword",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P04"
+    },
+    {
+     "type": "invested",
+     "investment": "flash_sword.mod.base"
+    }
+   ],
+   "cost": {
+    "grip_leather": 3,
+    "hanner": 3
+   },
+   "effects": [],
+   "mod": {
+    "action": "flash_sword.quick",
+    "kind": "variant",
+    "effect": "followup",
+    "trigger": "incoming",
+    "window": 2,
+    "resource": "momentum",
+    "param": "pursue",
+    "condition": null,
+    "group": "flash_sword.quick.mod"
+   },
+   "design": {
+    "trigger": "속참 성공 후 2번의 기회 안에 적의 공격",
+    "effect": "후속 행동을 한 번 시도할 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "flash_sword.mod.b": {
+   "name": "회피 자원 회복",
+   "scope": "character",
+   "actor": "flash_sword",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P04"
+    },
+    {
+     "type": "invested",
+     "investment": "flash_sword.mod.base"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "hanner": 3
+   },
+   "effects": [],
+   "mod": {
+    "action": "flash_sword.quick",
+    "kind": "variant",
+    "effect": "restore",
+    "trigger": "incoming",
+    "window": 2,
+    "resource": "momentum",
+    "param": "1",
+    "condition": null,
+    "group": "flash_sword.quick.mod"
+   },
+   "design": {
+    "trigger": "속참 성공 후 2번의 기회 안에 적의 공격",
+    "effect": "전투 자원 1 회복. 최대치 초과분 소멸"
+   },
+   "basis": "virtual"
+  },
+  "heavy.mod.base": {
+   "name": "휘두르기 연계 준비",
+   "scope": "character",
+   "actor": "heavy",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P02"
+    }
+   ],
+   "cost": {
+    "grip_leather": 2,
+    "hanner": 2
+   },
+   "effects": [],
+   "mod": {
+    "action": "heavy.swing",
+    "kind": "foundation",
+    "effect": "set_marker",
+    "trigger": "action_success",
+    "window": 5,
+    "resource": "charge",
+    "param": "5",
+    "condition": "heavy.swing"
+   },
+   "design": {
+    "trigger": "휘두르기 성공",
+    "effect": "다음 다섯 번의 전투 기회 동안 변형 기술을 이을 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "heavy.mod.a": {
+   "name": "충전 연속타",
+   "scope": "character",
+   "actor": "heavy",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P05"
+    },
+    {
+     "type": "invested",
+     "investment": "heavy.mod.base"
+    }
+   ],
+   "cost": {
+    "alloy_chip": 2,
+    "hanner": 3
+   },
+   "effects": [],
+   "mod": {
+    "action": "heavy.swing",
+    "kind": "variant",
+    "effect": "followup",
+    "trigger": "charge",
+    "window": 5,
+    "resource": "charge",
+    "param": "charge_chain",
+    "condition": null,
+    "group": "heavy.swing.mod"
+   },
+   "design": {
+    "trigger": "휘두르기 성공 후 5번의 기회 안에 충전",
+    "effect": "후속 행동을 한 번 시도할 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "heavy.mod.b": {
+   "name": "경직 후 강타",
+   "scope": "character",
+   "actor": "heavy",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P05"
+    },
+    {
+     "type": "invested",
+     "investment": "heavy.mod.base"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "ore": 2
+   },
+   "effects": [],
+   "mod": {
+    "action": "heavy.swing",
+    "kind": "variant",
+    "effect": "followup",
+    "trigger": "stagger",
+    "window": 5,
+    "resource": "charge",
+    "param": "heavy_strike",
+    "condition": null,
+    "group": "heavy.swing.mod"
+   },
+   "design": {
+    "trigger": "휘두르기 성공 후 5번의 기회 안에 경직",
+    "effect": "후속 행동을 한 번 시도할 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "lancer.mod.base": {
+   "name": "찌르기 연계 준비",
+   "scope": "character",
+   "actor": "lancer",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P04"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "hanner": 2
+   },
+   "effects": [],
+   "mod": {
+    "action": "lancer.thrust",
+    "kind": "foundation",
+    "effect": "set_marker",
+    "trigger": "action_success",
+    "window": 2,
+    "resource": "reach",
+    "param": "2",
+    "condition": "lancer.thrust"
+   },
+   "design": {
+    "trigger": "찌르기 성공",
+    "effect": "성공 뒤 2번의 전투 기회 동안 변형 기술을 이을 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "lancer.mod.a": {
+   "name": "도약 연계",
+   "scope": "character",
+   "actor": "lancer",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P06"
+    },
+    {
+     "type": "invested",
+     "investment": "lancer.mod.base"
+    }
+   ],
+   "cost": {
+    "grip_leather": 4,
+    "hanner": 1
+   },
+   "effects": [],
+   "mod": {
+    "action": "lancer.thrust",
+    "kind": "variant",
+    "effect": "followup",
+    "trigger": "incoming",
+    "window": 2,
+    "resource": "reach",
+    "param": "vault",
+    "condition": null,
+    "group": "lancer.thrust.mod"
+   },
+   "design": {
+    "trigger": "찌르기 성공 후 2번의 기회 안에 적의 공격",
+    "effect": "후속 행동을 한 번 시도할 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "lancer.mod.b": {
+   "name": "시전 견제",
+   "scope": "character",
+   "actor": "lancer",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P06"
+    },
+    {
+     "type": "invested",
+     "investment": "lancer.mod.base"
+    }
+   ],
+   "cost": {
+    "alloy_chip": 2,
+    "ap": 2
+   },
+   "effects": [],
+   "mod": {
+    "action": "lancer.thrust",
+    "kind": "variant",
+    "effect": "followup",
+    "trigger": "cast",
+    "window": 2,
+    "resource": "reach",
+    "param": "interrupt",
+    "condition": null,
+    "group": "lancer.thrust.mod"
+   },
+   "design": {
+    "trigger": "찌르기 성공 후 2번의 기회 안에 적의 시전",
+    "effect": "후속 행동을 한 번 시도할 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "twin.mod.base": {
+   "name": "쌍참 연계 준비",
+   "scope": "character",
+   "actor": "twin",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P04"
+    }
+   ],
+   "cost": {
+    "grip_leather": 2,
+    "hanner": 2
+   },
+   "effects": [],
+   "mod": {
+    "action": "twin.twin_cut",
+    "kind": "foundation",
+    "effect": "set_marker",
+    "trigger": "action_success",
+    "window": 2,
+    "resource": "flow",
+    "param": "2",
+    "condition": "twin.twin_cut"
+   },
+   "design": {
+    "trigger": "쌍참 성공",
+    "effect": "성공 뒤 2번의 전투 기회 동안 변형 기술을 이을 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "twin.mod.a": {
+   "name": "교차 방어",
+   "scope": "character",
+   "actor": "twin",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P06"
+    },
+    {
+     "type": "invested",
+     "investment": "twin.mod.base"
+    }
+   ],
+   "cost": {
+    "ap": 4,
+    "hanner": 1
+   },
+   "effects": [],
+   "mod": {
+    "action": "twin.twin_cut",
+    "kind": "variant",
+    "effect": "followup",
+    "trigger": "incoming",
+    "window": 2,
+    "resource": "flow",
+    "param": "cross_guard",
+    "condition": null,
+    "group": "twin.twin_cut.mod"
+   },
+   "design": {
+    "trigger": "쌍참 성공 후 2번의 기회 안에 적의 공격",
+    "effect": "후속 행동을 한 번 시도할 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "twin.mod.b": {
+   "name": "연속기 회복",
+   "scope": "character",
+   "actor": "twin",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P06"
+    },
+    {
+     "type": "invested",
+     "investment": "twin.mod.base"
+    }
+   ],
+   "cost": {
+    "alloy_chip": 2,
+    "grip_leather": 2
+   },
+   "effects": [],
+   "mod": {
+    "action": "twin.twin_cut",
+    "kind": "variant",
+    "effect": "restore",
+    "trigger": "combo",
+    "window": 2,
+    "resource": "flow",
+    "param": "2",
+    "condition": null,
+    "group": "twin.twin_cut.mod"
+   },
+   "design": {
+    "trigger": "쌍참 성공 후 2번의 기회 안에 연계",
+    "effect": "전투 자원 2 회복. 최대치 초과분 소멸"
+   },
+   "basis": "virtual"
+  },
+  "warder.mod.base": {
+   "name": "봉인 연계 준비",
+   "scope": "character",
+   "actor": "warder",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P05"
+    }
+   ],
+   "cost": {
+    "ap": 5
+   },
+   "effects": [],
+   "mod": {
+    "action": "warder.seal",
+    "kind": "foundation",
+    "effect": "set_marker",
+    "trigger": "action_success",
+    "window": 3,
+    "resource": "ward",
+    "param": "3",
+    "condition": "warder.seal"
+   },
+   "design": {
+    "trigger": "봉인 성공",
+    "effect": "성공 뒤 3번의 전투 기회 동안 변형 기술을 이을 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "warder.mod.a": {
+   "name": "결계 회수",
+   "scope": "character",
+   "actor": "warder",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P07"
+    },
+    {
+     "type": "invested",
+     "investment": "warder.mod.base"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "hanner": 2
+   },
+   "effects": [],
+   "mod": {
+    "action": "warder.seal",
+    "kind": "variant",
+    "effect": "restore",
+    "trigger": "zone",
+    "window": 3,
+    "resource": "ward",
+    "param": "2",
+    "condition": null,
+    "group": "warder.seal.mod"
+   },
+   "design": {
+    "trigger": "봉인 성공 후 3번의 기회 안에 거점",
+    "effect": "전투 자원 2 회복. 최대치 초과분 소멸"
+   },
+   "basis": "virtual"
+  },
+  "warder.mod.b": {
+   "name": "동료 연계",
+   "scope": "character",
+   "actor": "warder",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P07"
+    },
+    {
+     "type": "invested",
+     "investment": "warder.mod.base"
+    }
+   ],
+   "cost": {
+    "alloy_chip": 2,
+    "hanner": 2
+   },
+   "effects": [],
+   "mod": {
+    "action": "warder.seal",
+    "kind": "variant",
+    "effect": "followup",
+    "trigger": "ally_opening",
+    "window": 3,
+    "resource": "ward",
+    "param": "ally_combo",
+    "condition": "ally_present",
+    "group": "warder.seal.mod"
+   },
+   "design": {
+    "trigger": "봉인 성공 후 3번의 기회 안에 동료의 빈틈",
+    "effect": "후속 행동을 한 번 시도할 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "marksman.mod.base": {
+   "name": "조준 사격 연계 준비",
+   "scope": "character",
+   "actor": "marksman",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 2
+    },
+    {
+     "type": "milestone",
+     "milestone": "P05"
+    }
+   ],
+   "cost": {
+    "grip_leather": 3,
+    "hanner": 4
+   },
+   "effects": [],
+   "mod": {
+    "action": "marksman.aimed",
+    "kind": "foundation",
+    "effect": "set_marker",
+    "trigger": "action_success",
+    "window": 3,
+    "resource": "focus",
+    "param": "3",
+    "condition": "marksman.aimed"
+   },
+   "design": {
+    "trigger": "조준 사격 성공",
+    "effect": "성공 뒤 3번의 전투 기회 동안 변형 기술을 이을 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "marksman.mod.a": {
+   "name": "집중 회복",
+   "scope": "character",
+   "actor": "marksman",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 2
+    },
+    {
+     "type": "milestone",
+     "milestone": "P06"
+    },
+    {
+     "type": "invested",
+     "investment": "marksman.mod.base"
+    }
+   ],
+   "cost": {
+    "ap": 4,
+    "hanner": 2
+   },
+   "effects": [],
+   "mod": {
+    "action": "marksman.aimed",
+    "kind": "variant",
+    "effect": "restore",
+    "trigger": "mark",
+    "window": 3,
+    "resource": "focus",
+    "param": "2",
+    "condition": null,
+    "group": "marksman.aimed.mod"
+   },
+   "design": {
+    "trigger": "조준 사격 성공 후 3번의 기회 안에 표식",
+    "effect": "전투 자원 2 회복. 최대치 초과분 소멸"
+   },
+   "basis": "virtual"
+  },
+  "marksman.mod.b": {
+   "name": "동료 추격",
+   "scope": "character",
+   "actor": "marksman",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 2
+    },
+    {
+     "type": "milestone",
+     "milestone": "P06"
+    },
+    {
+     "type": "invested",
+     "investment": "marksman.mod.base"
+    }
+   ],
+   "cost": {
+    "alloy_chip": 3,
+    "hanner": 2
+   },
+   "effects": [],
+   "mod": {
+    "action": "marksman.aimed",
+    "kind": "variant",
+    "effect": "followup",
+    "trigger": "ally_opening",
+    "window": 3,
+    "resource": "focus",
+    "param": "ally_pursue",
+    "condition": "ally_present",
+    "group": "marksman.aimed.mod"
+   },
+   "design": {
+    "trigger": "조준 사격 성공 후 3번의 기회 안에 동료의 빈틈",
+    "effect": "후속 행동을 한 번 시도할 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "suppressor.mod.base": {
+   "name": "밀치기 연계 준비",
+   "scope": "character",
+   "actor": "suppressor",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 2
+    },
+    {
+     "type": "milestone",
+     "milestone": "P07"
+    }
+   ],
+   "cost": {
+    "alloy_chip": 3,
+    "ore": 3
+   },
+   "effects": [],
+   "mod": {
+    "action": "suppressor.shove",
+    "kind": "foundation",
+    "effect": "set_marker",
+    "trigger": "action_success",
+    "window": 2,
+    "resource": "grip",
+    "param": "2",
+    "condition": "suppressor.shove"
+   },
+   "design": {
+    "trigger": "밀치기 성공",
+    "effect": "성공 뒤 2번의 전투 기회 동안 변형 기술을 이을 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "suppressor.mod.a": {
+   "name": "경직 후 제압",
+   "scope": "character",
+   "actor": "suppressor",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 2
+    },
+    {
+     "type": "milestone",
+     "milestone": "P08"
+    },
+    {
+     "type": "invested",
+     "investment": "suppressor.mod.base"
+    }
+   ],
+   "cost": {
+    "grip_leather": 4,
+    "frostcore": 2
+   },
+   "effects": [],
+   "mod": {
+    "action": "suppressor.shove",
+    "kind": "variant",
+    "effect": "followup",
+    "trigger": "stagger",
+    "window": 2,
+    "resource": "grip",
+    "param": "suppress",
+    "condition": null,
+    "group": "suppressor.shove.mod"
+   },
+   "design": {
+    "trigger": "밀치기 성공 후 2번의 기회 안에 경직",
+    "effect": "후속 행동을 한 번 시도할 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "suppressor.mod.b": {
+   "name": "동료 엄호",
+   "scope": "character",
+   "actor": "suppressor",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 2
+    },
+    {
+     "type": "milestone",
+     "milestone": "P08"
+    },
+    {
+     "type": "invested",
+     "investment": "suppressor.mod.base"
+    }
+   ],
+   "cost": {
+    "ap": 4,
+    "hanner": 1
+   },
+   "effects": [],
+   "mod": {
+    "action": "suppressor.shove",
+    "kind": "variant",
+    "effect": "guard_ally",
+    "trigger": "ally_incoming",
+    "window": 2,
+    "resource": "grip",
+    "param": "timing_retry",
+    "condition": "ally_present",
+    "group": "suppressor.shove.mod"
+   },
+   "design": {
+    "trigger": "밀치기 성공 후 2번의 기회 안에 동료가 공격받는 순간",
+    "effect": "동료가 다음 빈틈에 입력 실패 시 한 번 재시도"
+   },
+   "basis": "virtual"
+  },
+  "pulse.mod.base": {
+   "name": "맥동탄 연계 준비",
+   "scope": "character",
+   "actor": "pulse",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 3
+    },
+    {
+     "type": "milestone",
+     "milestone": "P08"
+    }
+   ],
+   "cost": {
+    "ap": 4,
+    "frostcore": 2
+   },
+   "effects": [],
+   "mod": {
+    "action": "pulse.bolt",
+    "kind": "foundation",
+    "effect": "set_marker",
+    "trigger": "action_success",
+    "window": 3,
+    "resource": "pulse",
+    "param": "3",
+    "condition": "pulse.bolt"
+   },
+   "design": {
+    "trigger": "맥동탄 성공",
+    "effect": "성공 뒤 3번의 전투 기회 동안 변형 기술을 이을 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "pulse.mod.a": {
+   "name": "시전 중 추격",
+   "scope": "character",
+   "actor": "pulse",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 3
+    },
+    {
+     "type": "milestone",
+     "milestone": "P09"
+    },
+    {
+     "type": "invested",
+     "investment": "pulse.mod.base"
+    }
+   ],
+   "cost": {
+    "alloy_chip": 4,
+    "abyss": 2
+   },
+   "effects": [],
+   "mod": {
+    "action": "pulse.bolt",
+    "kind": "variant",
+    "effect": "followup",
+    "trigger": "cast",
+    "window": 3,
+    "resource": "pulse",
+    "param": "interrupt",
+    "condition": null,
+    "group": "pulse.bolt.mod"
+   },
+   "design": {
+    "trigger": "맥동탄 성공 후 3번의 기회 안에 적의 시전",
+    "effect": "후속 행동을 한 번 시도할 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "pulse.mod.b": {
+   "name": "파동 회복",
+   "scope": "character",
+   "actor": "pulse",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 3
+    },
+    {
+     "type": "milestone",
+     "milestone": "P09"
+    },
+    {
+     "type": "invested",
+     "investment": "pulse.mod.base"
+    }
+   ],
+   "cost": {
+    "grip_leather": 4,
+    "trial_mark": 2
+   },
+   "effects": [],
+   "mod": {
+    "action": "pulse.bolt",
+    "kind": "variant",
+    "effect": "restore",
+    "trigger": "combo",
+    "window": 3,
+    "resource": "pulse",
+    "param": "2",
+    "condition": null,
+    "group": "pulse.bolt.mod"
+   },
+   "design": {
+    "trigger": "맥동탄 성공 후 3번의 기회 안에 연계",
+    "effect": "전투 자원 2 회복. 최대치 초과분 소멸"
+   },
+   "basis": "virtual"
+  },
+  "tempo.mod.base": {
+   "name": "가벼운 베기 연계 준비",
+   "scope": "character",
+   "actor": "tempo",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 2
+    },
+    {
+     "type": "milestone",
+     "milestone": "P06"
+    }
+   ],
+   "cost": {
+    "ap": 5
+   },
+   "effects": [],
+   "mod": {
+    "action": "tempo.tap",
+    "kind": "foundation",
+    "effect": "set_marker",
+    "trigger": "action_success",
+    "window": 2,
+    "resource": "beat",
+    "param": "2",
+    "condition": "tempo.tap"
+   },
+   "design": {
+    "trigger": "가벼운 베기 성공",
+    "effect": "성공 뒤 2번의 전투 기회 동안 변형 기술을 이을 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "tempo.mod.a": {
+   "name": "박자 회복",
+   "scope": "character",
+   "actor": "tempo",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 2
+    },
+    {
+     "type": "milestone",
+     "milestone": "P08"
+    },
+    {
+     "type": "invested",
+     "investment": "tempo.mod.base"
+    }
+   ],
+   "cost": {
+    "grip_leather": 4,
+    "hanner": 2
+   },
+   "effects": [],
+   "mod": {
+    "action": "tempo.tap",
+    "kind": "variant",
+    "effect": "restore",
+    "trigger": "combo",
+    "window": 2,
+    "resource": "beat",
+    "param": "2",
+    "condition": null,
+    "group": "tempo.tap.mod"
+   },
+   "design": {
+    "trigger": "가벼운 베기 성공 후 2번의 기회 안에 연계",
+    "effect": "전투 자원 2 회복. 최대치 초과분 소멸"
+   },
+   "basis": "virtual"
+  },
+  "tempo.mod.b": {
+   "name": "시전 중 연타",
+   "scope": "character",
+   "actor": "tempo",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 2
+    },
+    {
+     "type": "milestone",
+     "milestone": "P08"
+    },
+    {
+     "type": "invested",
+     "investment": "tempo.mod.base"
+    }
+   ],
+   "cost": {
+    "alloy_chip": 3,
+    "hanner": 1
+   },
+   "effects": [],
+   "mod": {
+    "action": "tempo.tap",
+    "kind": "variant",
+    "effect": "followup",
+    "trigger": "cast",
+    "window": 2,
+    "resource": "beat",
+    "param": "interrupt",
+    "condition": null,
+    "group": "tempo.tap.mod"
+   },
+   "design": {
+    "trigger": "가벼운 베기 성공 후 2번의 기회 안에 적의 시전",
+    "effect": "후속 행동을 한 번 시도할 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "bastion.mod.base": {
+   "name": "거점 사격 연계 준비",
+   "scope": "character",
+   "actor": "bastion",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 3
+    },
+    {
+     "type": "milestone",
+     "milestone": "P09"
+    }
+   ],
+   "cost": {
+    "alloy_chip": 4,
+    "frostcore": 2
+   },
+   "effects": [],
+   "mod": {
+    "action": "bastion.volley_post",
+    "kind": "foundation",
+    "effect": "set_marker",
+    "trigger": "action_success",
+    "window": 3,
+    "resource": "post",
+    "param": "3",
+    "condition": "bastion.volley_post"
+   },
+   "design": {
+    "trigger": "거점 사격 성공",
+    "effect": "성공 뒤 3번의 전투 기회 동안 변형 기술을 이을 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "bastion.mod.a": {
+   "name": "거점 엄호",
+   "scope": "character",
+   "actor": "bastion",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 3
+    },
+    {
+     "type": "milestone",
+     "milestone": "P10"
+    },
+    {
+     "type": "invested",
+     "investment": "bastion.mod.base"
+    }
+   ],
+   "cost": {
+    "grip_leather": 5,
+    "abyss": 2
+   },
+   "effects": [],
+   "mod": {
+    "action": "bastion.volley_post",
+    "kind": "variant",
+    "effect": "guard_ally",
+    "trigger": "ally_incoming",
+    "window": 3,
+    "resource": "post",
+    "param": "timing_retry",
+    "condition": "ally_present",
+    "group": "bastion.volley_post.mod"
+   },
+   "design": {
+    "trigger": "거점 사격 성공 후 3번의 기회 안에 동료가 공격받는 순간",
+    "effect": "동료가 다음 빈틈에 입력 실패 시 한 번 재시도"
+   },
+   "basis": "virtual"
+  },
+  "bastion.mod.b": {
+   "name": "거점 추격",
+   "scope": "character",
+   "actor": "bastion",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 3
+    },
+    {
+     "type": "milestone",
+     "milestone": "P10"
+    },
+    {
+     "type": "invested",
+     "investment": "bastion.mod.base"
+    }
+   ],
+   "cost": {
+    "ap": 5,
+    "trial_mark": 1
+   },
+   "effects": [],
+   "mod": {
+    "action": "bastion.volley_post",
+    "kind": "variant",
+    "effect": "followup",
+    "trigger": "zone",
+    "window": 3,
+    "resource": "post",
+    "param": "relocate",
+    "condition": null,
+    "group": "bastion.volley_post.mod"
+   },
+   "design": {
+    "trigger": "거점 사격 성공 후 3번의 기회 안에 거점",
+    "effect": "후속 행동을 한 번 시도할 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "echo.mod.base": {
+   "name": "울림 베기 연계 준비",
+   "scope": "character",
+   "actor": "echo",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 4
+    },
+    {
+     "type": "milestone",
+     "milestone": "P10"
+    }
+   ],
+   "cost": {
+    "alloy_chip": 4,
+    "abyss": 2
+   },
+   "effects": [],
+   "mod": {
+    "action": "echo.ring",
+    "kind": "foundation",
+    "effect": "set_marker",
+    "trigger": "action_success",
+    "window": 3,
+    "resource": "echo",
+    "param": "3",
+    "condition": "echo.ring"
+   },
+   "design": {
+    "trigger": "울림 베기 성공",
+    "effect": "성공 뒤 3번의 전투 기회 동안 변형 기술을 이을 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "echo.mod.a": {
+   "name": "울림 연계",
+   "scope": "character",
+   "actor": "echo",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 4
+    },
+    {
+     "type": "milestone",
+     "milestone": "P10"
+    },
+    {
+     "type": "invested",
+     "investment": "echo.mod.base"
+    }
+   ],
+   "cost": {
+    "ap": 5,
+    "trial_mark": 1
+   },
+   "effects": [],
+   "mod": {
+    "action": "echo.ring",
+    "kind": "variant",
+    "effect": "followup",
+    "trigger": "combo",
+    "window": 3,
+    "resource": "echo",
+    "param": "echo_chain",
+    "condition": null,
+    "group": "echo.ring.mod"
+   },
+   "design": {
+    "trigger": "울림 베기 성공 후 3번의 기회 안에 연계",
+    "effect": "후속 행동을 한 번 시도할 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "echo.mod.b": {
+   "name": "울림 견제",
+   "scope": "character",
+   "actor": "echo",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 4
+    },
+    {
+     "type": "milestone",
+     "milestone": "P10"
+    },
+    {
+     "type": "invested",
+     "investment": "echo.mod.base"
+    }
+   ],
+   "cost": {
+    "grip_leather": 5,
+    "trial_mark": 2
+   },
+   "effects": [],
+   "mod": {
+    "action": "echo.ring",
+    "kind": "variant",
+    "effect": "followup",
+    "trigger": "cast",
+    "window": 3,
+    "resource": "echo",
+    "param": "interrupt",
+    "condition": null,
+    "group": "echo.ring.mod"
+   },
+   "design": {
+    "trigger": "울림 베기 성공 후 3번의 기회 안에 적의 시전",
+    "effect": "후속 행동을 한 번 시도할 수 있다."
+   },
+   "basis": "virtual"
+  },
+  "eq26_wrap": {
+   "name": "방해 극복",
+   "scope": "account",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P02"
+    }
+   ],
+   "cost": {
+    "grip_leather": 3,
+    "hanner": 4
+   },
+   "effects": [],
+   "slot": "weapon_mod",
+   "design": {
+    "axis": "equipment",
+    "effect": "장착 중에 적이 내 기술을 처음 끊으면 전투 자원 1 회복. 전투당 한 번, 직접 입력을 놓친 경우 제외.",
+    "metric": "적 시전 취소 건수, 감개 발동 수, 상한 차감 후 실제 회복량"
+   },
+   "basis": "virtual"
+  },
+  "camp26_chart": {
+   "name": "광맥 지도",
+   "scope": "account",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P02"
+    }
+   ],
+   "cost": {
+    "ore": 2,
+    "ap": 1
+   },
+   "effects": [],
+   "slot": "camp",
+   "design": {
+    "axis": "camp",
+    "effect": "지도를 얻은 뒤 회차마다 처음 광맥 정찰에 성공하면 철광석 2개 추가.",
+    "metric": "철광석 추가 획득량과 경비대 장비 제작 시각"
+   },
+   "basis": "virtual",
+   "grants_on": [
+    {
+     "method": "activity_success",
+     "contents": [
+      "f_ore"
+     ],
+     "region": "r2",
+     "grant": {
+      "ore": 2
+     },
+     "limit": "cycle_first_while_owned"
+    }
+   ]
+  },
+  "ally26_signal": {
+   "name": "방어 후 동료 지원",
+   "scope": "account",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P03"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "grip_leather": 2
+   },
+   "effects": [],
+   "slot": "ally_order",
+   "design": {
+    "axis": "companion",
+    "effect": "동료 배정 후 장착. 첫 방어 성공 뒤 동료가 다음 빈틈을 노릴 때 자원별 1 회복. 전투당 한 번.",
+    "metric": "동료 등록 기회 대비 실행률과 자원 보충량"
+   },
+   "basis": "virtual"
+  },
+  "camp26_cache": {
+   "name": "합동 보급함",
+   "scope": "account",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P04"
+    },
+    {
+     "type": "invested",
+     "investment": "camp26_chart"
+    }
+   ],
+   "cost": {
+    "grip_leather": 4,
+    "hanner": 5
+   },
+   "effects": [],
+   "slot": "camp",
+   "design": {
+    "axis": "camp",
+    "effect": "이번 회차에 강변 순찰과 광맥 정찰을 모두 성공하면 기술점 2점 수령. 회차당 한 번.",
+    "metric": "추가 기술점 수령량"
+   },
+   "basis": "virtual",
+   "grants_on": [
+    {
+     "method": "manual_claim",
+     "contents": [
+      "f_explore",
+      "f_ore"
+     ],
+     "region": null,
+     "grant": {
+      "ap": 2
+     },
+     "limit": "cycle_once"
+    }
+   ]
+  },
+  "camp26_survey": {
+   "name": "심해 탐사 일지",
+   "scope": "account",
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 4
+    },
+    {
+     "type": "milestone",
+     "milestone": "P09"
+    },
+    {
+     "type": "invested",
+     "investment": "camp26_cache"
+    }
+   ],
+   "cost": {
+    "alloy_chip": 5,
+    "trial_mark": 2,
+    "ap": 2
+   },
+   "effects": [],
+   "slot": "camp",
+   "design": {
+    "axis": "camp",
+    "effect": "이번 회차에 봉인 탑 도전과 메아리 회랑을 모두 성공하면 침수 등대에서 등대 유리 3개 수령. 회차당 한 번.",
+    "metric": "수령한 등대 유리 수"
+   },
+   "basis": "virtual",
+   "grants_on": [
+    {
+     "method": "manual_claim",
+     "contents": [
+      "o_select",
+      "o_long"
+     ],
+     "region": "r4",
+     "grant": {
+      "abyss": 3
+     },
+     "limit": "cycle_once"
+    }
+   ]
+  }
+ },
+ "goals": {
+  "G0": {
+   "stage": "G0",
+   "name": "경비대 장비 숙련 · 공격 +2",
+   "population": "all",
+   "scope": "character",
+   "required_investments": [
+    "t1_craft",
+    "t1_mastery"
+   ],
+   "target": {
+    "stat": "attack",
+    "lines": [
+     "weapon"
+    ],
+    "min": 2
+   },
+   "deadline": {
+    "unit": "play_minutes",
+    "value": 150
+   },
+   "basis": "requested_spec",
+   "purpose": "장비 성장"
+  },
+  "C1A": {
+   "stage": "C1",
+   "name": "등대 점화 후 귀환",
+   "population": "all",
+   "scope": "account",
+   "cycle": 1,
+   "required_investments": [],
+   "target": {
+    "type": "milestone",
+    "milestone": "P11",
+    "min": 1
+   },
+   "deadline": {
+    "unit": "cycle_minutes",
+    "value": 420
+   },
+   "basis": "virtual",
+   "purpose": "1회차: 완주"
+  },
+  "C1B": {
+   "stage": "C1",
+   "name": "첫 장비 숙련과 기술 변형, 동료 배정",
+   "population": "all",
+   "scope": "character",
+   "cycle": 1,
+   "required_investments": [
+    "t1_craft",
+    "t1_mastery"
+   ],
+   "target": {
+    "type": "conditions",
+    "all": [
+     {
+      "type": "learned_count",
+      "kind": "variant",
+      "min": 1
+     },
+     {
+      "type": "companion_assigned"
+     }
+    ],
+    "min": 1
+   },
+   "deadline": {
+    "unit": "cycle_minutes",
+    "value": 420
+   },
+   "basis": "virtual",
+   "purpose": "1회차: 성장축 개방"
+  },
+  "C2": {
+   "stage": "C2",
+   "name": "리오의 첫 기술 조합 장착",
+   "population": "all",
+   "scope": "character",
+   "cycle": 2,
+   "actor": "marksman",
+   "required_investments": [
+    "t1_craft",
+    "t1_mastery"
+   ],
+   "target": {
+    "type": "build",
+    "build": "marksman.b1",
+    "min": 1
+   },
+   "deadline": {
+    "unit": "cycle_minutes",
+    "value": 300
+   },
+   "basis": "virtual",
+   "purpose": "리오의 첫 기술 조합 장착"
+  },
+  "C3": {
+   "stage": "C3",
+   "name": "주력 기술 4종·변형 2종과 서리 장비 숙련",
+   "population": "all",
+   "scope": "character",
+   "cycle": 3,
+   "required_investments": [
+    "t2_craft",
+    "t2_mastery"
+   ],
+   "target": {
+    "type": "conditions",
+    "all": [
+     {
+      "type": "learned_count",
+      "kind": "active",
+      "min": 4
+     },
+     {
+      "type": "learned_count",
+      "kind": "variant",
+      "min": 2
+     }
+    ],
+    "min": 1
+   },
+   "deadline": {
+    "unit": "cycle_minutes",
+    "value": 300
+   },
+   "basis": "virtual",
+   "purpose": "주력 기술 4종·변형 2종과 서리 장비 숙련"
+  },
+  "C4": {
+   "stage": "C4",
+   "name": "등대의 추가 도전",
+   "population": "all",
+   "scope": "account",
+   "cycle": 4,
+   "required_investments": [],
+   "target": {
+    "type": "milestone",
+    "milestone": "P10",
+    "min": 1
+   },
+   "deadline": {
+    "unit": "cycle_minutes",
+    "value": 300
+   },
+   "basis": "virtual",
+   "purpose": "4회차 이후: 선택 도전·재화 누적"
+  },
+  "C5": {
+   "stage": "C5",
+   "name": "다섯 번째 항해 마무리",
+   "population": "all",
+   "scope": "account",
+   "cycle": 5,
+   "required_investments": [],
+   "target": {
+    "type": "milestone",
+    "milestone": "P11",
+    "min": 1
+   },
+   "deadline": {
+    "unit": "cycle_minutes",
+    "value": 300
+   },
+   "basis": "virtual",
+   "purpose": "5회차: 같은 규칙·데이터로 실행"
+  },
+  "X1": {
+   "stage": "X1",
+   "name": "린의 방패 강타 변형 장착",
+   "population": "all",
+   "scope": "character",
+   "cycle": 1,
+   "actor": "guard_sword",
+   "group": "guard_solo",
+   "required_investments": [
+    "guard_sword.mod.base"
+   ],
+   "target": {
+    "type": "conditions",
+    "min": 1,
+    "all": [
+     {
+      "type": "equipped_action",
+      "action": "guard_sword.bash"
+     },
+     {
+      "type": "any",
+      "of": [
+       {
+        "type": "mod_equipped",
+        "investment": "guard_sword.mod.a"
+       },
+       {
+        "type": "mod_equipped",
+        "investment": "guard_sword.mod.b"
+       }
+      ]
+     }
+    ]
+   },
+   "deadline": {
+    "unit": "cycle_minutes",
+    "value": 180
+   },
+   "design_target": {
+    "min": 0.65,
+    "basis": "entrants",
+    "note": "기획 목표값(초안 가정). 측정 달성률과 구분"
+   },
+   "diagnostics": "변형 장착까지 필요한 재화·지역 재료 확인",
+   "purpose": "기술 변형 장착",
+   "basis": "virtual"
+  },
+  "X3": {
+   "stage": "X3",
+   "name": "로안의 충전 연속타 장착",
+   "population": "all",
+   "scope": "character",
+   "cycle": 1,
+   "actor": "heavy",
+   "group": "heavy_break",
+   "required_investments": [
+    "heavy.mod.base",
+    "heavy.mod.a"
+   ],
+   "target": {
+    "type": "conditions",
+    "min": 1,
+    "all": [
+     {
+      "type": "equipped_action",
+      "action": "heavy.swing"
+     },
+     {
+      "type": "mod_equipped",
+      "investment": "heavy.mod.a"
+     }
+    ]
+   },
+   "deadline": {
+    "unit": "cycle_minutes",
+    "value": 240
+   },
+   "design_target": {
+    "min": 0.6,
+    "basis": "entrants",
+    "note": "기획 목표값(초안 가정). 측정 달성률과 구분"
+   },
+   "diagnostics": "변형 장착까지 필요한 재화·지역 재료 확인",
+   "purpose": "기술 변형 장착",
+   "basis": "virtual"
+  }
+ },
+ "profiles": {
+  "novice": {
+   "name": "초보",
+   "timing": 0.55,
+   "success": {
+    "s00_prologue": 0.95,
+    "s01_training": 0.9,
+    "f_explore": 0.8,
+    "s02_camp": 0.75,
+    "s03_companion": 0.7,
+    "f_ore": 0.8,
+    "s04_supply": 0.6,
+    "b_region": 0.5,
+    "m_special": 0.55,
+    "s05_variant": 0.5,
+    "f_frost": 0.5,
+    "s06_upper": 0.4,
+    "s07_deep": 0.4,
+    "s08_final": 0.3,
+    "e_abyss": 0.45,
+    "o_select": 0.4,
+    "o_long": 0.25,
+    "s09_epilogue": 0.95,
+    "f_return": 0.8,
+    "x26_r1_jetty": 0.91,
+    "x26_r1_drybank": 0.82,
+    "x26_r1_bell": 0.86,
+    "x26_r1_footbridge": 0.66,
+    "x26_r1_hound": 0.76,
+    "x26_r1_ebb": 0.78,
+    "x26_r2_chain": 0.85,
+    "x26_r2_sieve": 0.84,
+    "x26_r2_hammer": 0.61,
+    "x26_r2_guard": 0.87,
+    "x26_r2_wagon": 0.74,
+    "x26_r2_redoubt": 0.75,
+    "x26_r3_shunt": 0.8,
+    "x26_r3_glass": 0.82,
+    "x26_r3_ringer": 0.57,
+    "x26_r3_pursuit": 0.78,
+    "x26_r3_brazier": 0.68,
+    "x26_r3_echo": 0.71,
+    "x26_r4_beacon": 0.75,
+    "x26_r4_reeds": 0.81,
+    "x26_r4_warden": 0.55,
+    "x26_r4_pillar": 0.73,
+    "x26_r4_mirror": 0.6,
+    "x26_r4_lantern": 0.53
+   }
+  },
+  "expert": {
+   "name": "숙련",
+   "timing": 0.8,
+   "success": {
+    "s00_prologue": 0.99,
+    "s01_training": 0.98,
+    "f_explore": 0.93,
+    "s02_camp": 0.9,
+    "s03_companion": 0.88,
+    "f_ore": 0.95,
+    "s04_supply": 0.82,
+    "b_region": 0.75,
+    "m_special": 0.8,
+    "s05_variant": 0.75,
+    "f_frost": 0.72,
+    "s06_upper": 0.65,
+    "s07_deep": 0.65,
+    "s08_final": 0.55,
+    "e_abyss": 0.7,
+    "o_select": 0.62,
+    "o_long": 0.48,
+    "s09_epilogue": 0.99,
+    "f_return": 0.93,
+    "x26_r1_jetty": 0.97,
+    "x26_r1_drybank": 0.94,
+    "x26_r1_bell": 0.96,
+    "x26_r1_footbridge": 0.87,
+    "x26_r1_hound": 0.9,
+    "x26_r1_ebb": 0.91,
+    "x26_r2_chain": 0.96,
+    "x26_r2_sieve": 0.95,
+    "x26_r2_hammer": 0.87,
+    "x26_r2_guard": 0.97,
+    "x26_r2_wagon": 0.9,
+    "x26_r2_redoubt": 0.91,
+    "x26_r3_shunt": 0.93,
+    "x26_r3_glass": 0.94,
+    "x26_r3_ringer": 0.84,
+    "x26_r3_pursuit": 0.94,
+    "x26_r3_brazier": 0.88,
+    "x26_r3_echo": 0.9,
+    "x26_r4_beacon": 0.9,
+    "x26_r4_reeds": 0.94,
+    "x26_r4_warden": 0.83,
+    "x26_r4_pillar": 0.91,
+    "x26_r4_mirror": 0.86,
+    "x26_r4_lantern": 0.81
+   }
+  }
+ },
+ "cohorts": {
+  "novice_25": {
+   "profile": "novice",
+   "session_minutes": 25,
+   "label": "초보·25분"
+  },
+  "expert_25": {
+   "profile": "expert",
+   "session_minutes": 25,
+   "label": "숙련·25분"
+  },
+  "novice_50": {
+   "profile": "novice",
+   "session_minutes": 50,
+   "label": "초보·50분"
+  },
+  "expert_50": {
+   "profile": "expert",
+   "session_minutes": 50,
+   "label": "숙련·50분"
+  }
+ },
+ "combat": {
+  "stat_bonus_per_point": 0.012,
+  "min_rate": 0.05,
+  "max_rate": 0.97,
+  "note": "공격과 생존 1점당 성공률 +1.2%p. 기술 변형은 사용 기회로 측정한다."
+ },
+ "observation": {
+  "max_sessions": 40,
+  "min_minutes": 2000,
+  "note": "관측 40세션(25분 코호트 1000분·50분 코호트 2000분) 또는 5회차 완주까지(가상)"
+ },
+ "policies": {
+  "choice": {
+   "type": "goal_directed",
+   "item_weight": 1000,
+   "story_min_rate": 0.35
+  },
+  "investment_priority": {
+   "balanced": [
+    "node_common_1",
+    "t1_craft",
+    "t1_mastery",
+    "node_excl_1",
+    "guard_sword.taunt.learn",
+    "flash_sword.afterimage.learn",
+    "heavy.slam.learn",
+    "lancer.vault.learn",
+    "twin.cross_guard.learn",
+    "warder.barrier.learn",
+    "marksman.retreat.learn",
+    "suppressor.brace.learn",
+    "pulse.phase.learn",
+    "tempo.syncopate.learn",
+    "bastion.wall.learn",
+    "echo.fade.learn",
+    "guard_sword.counter.learn",
+    "flash_sword.pursue.learn",
+    "heavy.shockwave.learn",
+    "lancer.lunge.learn",
+    "twin.flurry.learn",
+    "warder.recall_burst.learn",
+    "marksman.transfer.learn",
+    "suppressor.crush.learn",
+    "pulse.echo_pulse.learn",
+    "tempo.finisher.learn",
+    "bastion.relocate.learn",
+    "echo.replay.learn",
+    "node_excl_2",
+    "guard_sword.rally.learn",
+    "flash_sword.dash_cut.learn",
+    "heavy.war_cry.learn",
+    "lancer.pin.learn",
+    "twin.rend.learn",
+    "warder.pulse_ward.learn",
+    "marksman.pin_shot.learn",
+    "suppressor.grapple.learn",
+    "pulse.surge.learn",
+    "tempo.accent.learn",
+    "bastion.mine.learn",
+    "echo.resound.learn",
+    "t2_craft",
+    "t2_mastery",
+    "guard_sword.bulwark.learn",
+    "flash_sword.blink.learn",
+    "heavy.iron_skin.learn",
+    "lancer.whirl.learn",
+    "twin.shadow.learn",
+    "warder.sanctuary.learn",
+    "marksman.volley.learn",
+    "suppressor.quake.learn",
+    "pulse.field.learn",
+    "tempo.rest.learn",
+    "bastion.signal.learn",
+    "echo.hush.learn",
+    "guard_sword.protect.learn",
+    "flash_sword.reposition.learn",
+    "heavy.armor_break.learn",
+    "lancer.sweep.learn",
+    "twin.parry_stance.learn",
+    "warder.ward_chain.learn",
+    "marksman.focus_shot.learn",
+    "suppressor.hold.learn",
+    "pulse.shield_pulse.learn",
+    "tempo.tempo_guard.learn",
+    "bastion.fortify.learn",
+    "echo.swap_combo.learn",
+    "node_common_2",
+    "statgear_1",
+    "statgear_2",
+    "t2_refine",
+    "node_common_3",
+    "guard_sword.mod.base",
+    "guard_sword.mod.a",
+    "guard_sword.mod.b",
+    "flash_sword.mod.base",
+    "flash_sword.mod.a",
+    "flash_sword.mod.b",
+    "heavy.mod.base",
+    "heavy.mod.a",
+    "heavy.mod.b",
+    "lancer.mod.base",
+    "lancer.mod.a",
+    "lancer.mod.b",
+    "twin.mod.base",
+    "twin.mod.a",
+    "twin.mod.b",
+    "warder.mod.base",
+    "warder.mod.a",
+    "warder.mod.b",
+    "marksman.mod.base",
+    "marksman.mod.a",
+    "marksman.mod.b",
+    "suppressor.mod.base",
+    "suppressor.mod.a",
+    "suppressor.mod.b",
+    "pulse.mod.base",
+    "pulse.mod.a",
+    "pulse.mod.b",
+    "tempo.mod.base",
+    "tempo.mod.a",
+    "tempo.mod.b",
+    "bastion.mod.base",
+    "bastion.mod.a",
+    "bastion.mod.b",
+    "echo.mod.base",
+    "echo.mod.a",
+    "echo.mod.b",
+    "eq26_wrap",
+    "camp26_chart",
+    "ally26_signal",
+    "camp26_cache",
+    "camp26_survey"
+   ],
+   "weapon_first": [
+    "node_common_1",
+    "t1_craft",
+    "t1_mastery",
+    "node_excl_1",
+    "t2_craft",
+    "t2_mastery",
+    "node_excl_2",
+    "guard_sword.taunt.learn",
+    "flash_sword.afterimage.learn",
+    "heavy.slam.learn",
+    "lancer.vault.learn",
+    "twin.cross_guard.learn",
+    "warder.barrier.learn",
+    "marksman.retreat.learn",
+    "suppressor.brace.learn",
+    "pulse.phase.learn",
+    "tempo.syncopate.learn",
+    "bastion.wall.learn",
+    "echo.fade.learn",
+    "guard_sword.rally.learn",
+    "flash_sword.dash_cut.learn",
+    "heavy.war_cry.learn",
+    "lancer.pin.learn",
+    "twin.rend.learn",
+    "warder.pulse_ward.learn",
+    "marksman.pin_shot.learn",
+    "suppressor.grapple.learn",
+    "pulse.surge.learn",
+    "tempo.accent.learn",
+    "bastion.mine.learn",
+    "echo.resound.learn",
+    "guard_sword.bulwark.learn",
+    "flash_sword.blink.learn",
+    "heavy.iron_skin.learn",
+    "lancer.whirl.learn",
+    "twin.shadow.learn",
+    "warder.sanctuary.learn",
+    "marksman.volley.learn",
+    "suppressor.quake.learn",
+    "pulse.field.learn",
+    "tempo.rest.learn",
+    "bastion.signal.learn",
+    "echo.hush.learn",
+    "guard_sword.counter.learn",
+    "flash_sword.pursue.learn",
+    "heavy.shockwave.learn",
+    "lancer.lunge.learn",
+    "twin.flurry.learn",
+    "warder.recall_burst.learn",
+    "marksman.transfer.learn",
+    "suppressor.crush.learn",
+    "pulse.echo_pulse.learn",
+    "tempo.finisher.learn",
+    "bastion.relocate.learn",
+    "echo.replay.learn",
+    "guard_sword.protect.learn",
+    "flash_sword.reposition.learn",
+    "heavy.armor_break.learn",
+    "lancer.sweep.learn",
+    "twin.parry_stance.learn",
+    "warder.ward_chain.learn",
+    "marksman.focus_shot.learn",
+    "suppressor.hold.learn",
+    "pulse.shield_pulse.learn",
+    "tempo.tempo_guard.learn",
+    "bastion.fortify.learn",
+    "echo.swap_combo.learn",
+    "node_common_2",
+    "statgear_1",
+    "statgear_2",
+    "t2_refine",
+    "node_common_3",
+    "guard_sword.mod.base",
+    "guard_sword.mod.a",
+    "guard_sword.mod.b",
+    "flash_sword.mod.base",
+    "flash_sword.mod.a",
+    "flash_sword.mod.b",
+    "heavy.mod.base",
+    "heavy.mod.a",
+    "heavy.mod.b",
+    "lancer.mod.base",
+    "lancer.mod.a",
+    "lancer.mod.b",
+    "twin.mod.base",
+    "twin.mod.a",
+    "twin.mod.b",
+    "warder.mod.base",
+    "warder.mod.a",
+    "warder.mod.b",
+    "marksman.mod.base",
+    "marksman.mod.a",
+    "marksman.mod.b",
+    "suppressor.mod.base",
+    "suppressor.mod.a",
+    "suppressor.mod.b",
+    "pulse.mod.base",
+    "pulse.mod.a",
+    "pulse.mod.b",
+    "tempo.mod.base",
+    "tempo.mod.a",
+    "tempo.mod.b",
+    "bastion.mod.base",
+    "bastion.mod.a",
+    "bastion.mod.b",
+    "echo.mod.base",
+    "echo.mod.a",
+    "echo.mod.b",
+    "eq26_wrap",
+    "camp26_chart",
+    "ally26_signal",
+    "camp26_cache",
+    "camp26_survey"
+   ],
+   "action_first": [
+    "node_common_1",
+    "t1_craft",
+    "t1_mastery",
+    "node_excl_1",
+    "node_excl_2",
+    "guard_sword.taunt.learn",
+    "flash_sword.afterimage.learn",
+    "heavy.slam.learn",
+    "lancer.vault.learn",
+    "twin.cross_guard.learn",
+    "warder.barrier.learn",
+    "marksman.retreat.learn",
+    "suppressor.brace.learn",
+    "pulse.phase.learn",
+    "tempo.syncopate.learn",
+    "bastion.wall.learn",
+    "echo.fade.learn",
+    "guard_sword.rally.learn",
+    "flash_sword.dash_cut.learn",
+    "heavy.war_cry.learn",
+    "lancer.pin.learn",
+    "twin.rend.learn",
+    "warder.pulse_ward.learn",
+    "marksman.pin_shot.learn",
+    "suppressor.grapple.learn",
+    "pulse.surge.learn",
+    "tempo.accent.learn",
+    "bastion.mine.learn",
+    "echo.resound.learn",
+    "guard_sword.bulwark.learn",
+    "flash_sword.blink.learn",
+    "heavy.iron_skin.learn",
+    "lancer.whirl.learn",
+    "twin.shadow.learn",
+    "warder.sanctuary.learn",
+    "marksman.volley.learn",
+    "suppressor.quake.learn",
+    "pulse.field.learn",
+    "tempo.rest.learn",
+    "bastion.signal.learn",
+    "echo.hush.learn",
+    "guard_sword.counter.learn",
+    "flash_sword.pursue.learn",
+    "heavy.shockwave.learn",
+    "lancer.lunge.learn",
+    "twin.flurry.learn",
+    "warder.recall_burst.learn",
+    "marksman.transfer.learn",
+    "suppressor.crush.learn",
+    "pulse.echo_pulse.learn",
+    "tempo.finisher.learn",
+    "bastion.relocate.learn",
+    "echo.replay.learn",
+    "guard_sword.protect.learn",
+    "flash_sword.reposition.learn",
+    "heavy.armor_break.learn",
+    "lancer.sweep.learn",
+    "twin.parry_stance.learn",
+    "warder.ward_chain.learn",
+    "marksman.focus_shot.learn",
+    "suppressor.hold.learn",
+    "pulse.shield_pulse.learn",
+    "tempo.tempo_guard.learn",
+    "bastion.fortify.learn",
+    "echo.swap_combo.learn",
+    "t2_craft",
+    "t2_mastery",
+    "node_common_2",
+    "statgear_1",
+    "statgear_2",
+    "t2_refine",
+    "node_common_3",
+    "guard_sword.mod.base",
+    "guard_sword.mod.a",
+    "guard_sword.mod.b",
+    "flash_sword.mod.base",
+    "flash_sword.mod.a",
+    "flash_sword.mod.b",
+    "heavy.mod.base",
+    "heavy.mod.a",
+    "heavy.mod.b",
+    "lancer.mod.base",
+    "lancer.mod.a",
+    "lancer.mod.b",
+    "twin.mod.base",
+    "twin.mod.a",
+    "twin.mod.b",
+    "warder.mod.base",
+    "warder.mod.a",
+    "warder.mod.b",
+    "marksman.mod.base",
+    "marksman.mod.a",
+    "marksman.mod.b",
+    "suppressor.mod.base",
+    "suppressor.mod.a",
+    "suppressor.mod.b",
+    "pulse.mod.base",
+    "pulse.mod.a",
+    "pulse.mod.b",
+    "tempo.mod.base",
+    "tempo.mod.a",
+    "tempo.mod.b",
+    "bastion.mod.base",
+    "bastion.mod.a",
+    "bastion.mod.b",
+    "echo.mod.base",
+    "echo.mod.a",
+    "echo.mod.b",
+    "eq26_wrap",
+    "camp26_chart",
+    "ally26_signal",
+    "camp26_cache",
+    "camp26_survey"
+   ]
+  },
+  "investment_timing": {
+   "immediate": "우선순위대로 즉시",
+   "reserve": "상위 항목 비용 보호",
+   "hold": "투자 안 함(검증용)"
+  },
+  "actor_plans": {
+   "guard_main": {
+    "1": {
+     "control": "guard_sword",
+     "companions": [
+      "lancer"
+     ],
+     "builds": {
+      "guard_sword": "guard_sword.b1"
+     },
+     "note": "린 · 수호대장 조작"
+    },
+    "2": {
+     "control": "marksman",
+     "companions": [
+      "guard_sword"
+     ],
+     "builds": {
+      "marksman": "marksman.b1"
+     },
+     "note": "리오 · 표식 사수 조작"
+    },
+    "3": {
+     "control": "guard_sword",
+     "companions": [
+      "marksman"
+     ],
+     "builds": {
+      "guard_sword": "guard_sword.b1"
+     },
+     "note": "린 · 수호대장 조작"
+    },
+    "default": {
+     "control": "guard_sword",
+     "companions": [
+      "marksman"
+     ],
+     "note": "린 · 수호대장 조작"
+    }
+   },
+   "guard_protect": {
+    "1": {
+     "control": "guard_sword",
+     "companions": [
+      "lancer"
+     ],
+     "builds": {
+      "guard_sword": "guard_sword.b1"
+     },
+     "note": "린 · 수호대장 조작"
+    },
+    "2": {
+     "control": "marksman",
+     "companions": [
+      "guard_sword"
+     ],
+     "builds": {
+      "marksman": "marksman.b1"
+     },
+     "note": "리오 · 표식 사수 조작"
+    },
+    "3": {
+     "control": "guard_sword",
+     "companions": [
+      "marksman"
+     ],
+     "builds": {
+      "guard_sword": "guard_sword.b2"
+     },
+     "note": "린 · 수호대장 조작"
+    },
+    "default": {
+     "control": "guard_sword",
+     "companions": [
+      "marksman"
+     ],
+     "note": "린 · 수호대장 조작",
+     "builds": {
+      "guard_sword": "guard_sword.b2"
+     }
+    }
+   },
+   "companion_twin": {
+    "1": {
+     "control": "guard_sword",
+     "companions": [
+      "lancer"
+     ],
+     "builds": {
+      "guard_sword": "guard_sword.b1"
+     },
+     "note": "린 · 수호대장 조작"
+    },
+    "2": {
+     "control": "marksman",
+     "companions": [
+      "guard_sword"
+     ],
+     "builds": {
+      "marksman": "marksman.b1"
+     },
+     "note": "리오 · 표식 사수 조작"
+    },
+    "3": {
+     "control": "guard_sword",
+     "companions": [
+      "twin"
+     ],
+     "builds": {
+      "guard_sword": "guard_sword.b1"
+     },
+     "note": "린 · 수호대장 조작"
+    },
+    "default": {
+     "control": "guard_sword",
+     "companions": [
+      "twin"
+     ],
+     "note": "린 · 수호대장 조작"
+    }
+   },
+   "exp_guard": {
+    "1": {
+     "control": "guard_sword",
+     "companions": [
+      "lancer"
+     ],
+     "builds": {
+      "guard_sword": "guard_sword.b1"
+     },
+     "note": "린 · 수호대장 조작",
+     "mods": {
+      "guard_sword.bash.mod": "guard_sword.mod.a"
+     }
+    },
+    "2": {
+     "control": "marksman",
+     "companions": [
+      "guard_sword"
+     ],
+     "builds": {
+      "marksman": "marksman.b1"
+     },
+     "note": "리오 · 표식 사수 조작"
+    },
+    "3": {
+     "control": "guard_sword",
+     "companions": [
+      "marksman"
+     ],
+     "builds": {
+      "guard_sword": "guard_sword.b1"
+     },
+     "note": "린 · 수호대장 조작"
+    },
+    "default": {
+     "control": "guard_sword",
+     "companions": [
+      "marksman"
+     ],
+     "note": "린 · 수호대장 조작"
+    }
+   },
+   "exp_heavy": {
+    "1": {
+     "control": "heavy",
+     "companions": [
+      "lancer"
+     ],
+     "builds": {
+      "heavy": "heavy.b1"
+     },
+     "mods": {
+      "heavy.swing.mod": "heavy.mod.a"
+     },
+     "note": "로안 · 돌격대장 조작"
+    },
+    "2": {
+     "control": "marksman",
+     "companions": [
+      "guard_sword"
+     ],
+     "builds": {
+      "marksman": "marksman.b1"
+     },
+     "note": "리오 · 표식 사수 조작"
+    },
+    "3": {
+     "control": "guard_sword",
+     "companions": [
+      "marksman"
+     ],
+     "builds": {
+      "guard_sword": "guard_sword.b1"
+     },
+     "note": "린 · 수호대장 조작"
+    },
+    "default": {
+     "control": "guard_sword",
+     "companions": [
+      "marksman"
+     ],
+     "note": "린 · 수호대장 조작"
+    }
+   }
+  },
+  "defaults": {
+   "plan": "A",
+   "priority": "balanced",
+   "timing": "immediate",
+   "claims": true,
+   "options": {
+    "limits": false,
+    "inventory_cap": false,
+    "exchange": false
+   },
+   "actor_plan": "guard_main",
+   "evaluation_actor": "guard_sword",
+   "max_cycles": 5,
+   "auto_next_cycle": true,
+   "cycle_linger_minutes": 240
+  },
+  "groups": {
+   "guard_solo": {
+    "name": "린 · 방패 강타 변형",
+    "actor_plan": "exp_guard",
+    "evaluation_actor": "guard_sword",
+    "priority_first": [
+     "guard_sword.mod.base",
+     "guard_sword.mod.a"
+    ],
+    "goals": [
+     "X1"
+    ]
+   },
+   "heavy_break": {
+    "name": "로안 · 충전 연속타",
+    "actor_plan": "exp_heavy",
+    "evaluation_actor": "heavy",
+    "priority_first": [
+     "heavy.mod.base",
+     "heavy.mod.a"
+    ],
+    "goals": [
+     "X3"
+    ]
+   }
+  }
+ },
+ "provenance": {
+  "legend": {
+   "official_rule": "공식 자료로 확인한 구조 규칙(수치 아님)",
+   "requested_spec": "요청 사양으로 정한 구조·수치(가상)",
+   "virtual": "가상 수치·가정"
+  },
+  "official_rules": [
+   {
+    "id": "journey_shared",
+    "rule": "여정 레벨은 모든 캐릭터가 공유한다",
+    "source": "2026-04 공식 AMA (docs/01)"
+   },
+   {
+    "id": "abilities_split",
+    "rule": "어빌리티는 공용과 캐릭터 전용으로 나뉜다",
+    "source": "2025 알파 성장 가이드 (docs/01)"
+   },
+   {
+    "id": "blueprint_or",
+    "rule": "설계도는 보스 처치 또는 특수 임무로 얻고 계정 단위, 제작은 캐릭터별",
+    "source": "2025 알파 성장 가이드 (docs/01)"
+   },
+   {
+    "id": "companion_shared",
+    "rule": "동료는 플레이 캐릭터와 같은 성장 항목을 쓰고 역할을 바꿔도 진행이 남는다",
+    "source": "동료 공식 공지 (docs/01)"
+   }
+  ],
+  "requested_structure": [
+   "마지막 등대 · 설계 수치",
+   "12명, 조작 캐릭터 1명과 동료 1명",
+   "경비대 장비 제작 공격 +1, 숙련 후 +2. 서리 장비 제작 +3, 숙련 후 +4.",
+   "지역 재료는 산지에서 얻고 모든 지역에서 쓴다."
+  ],
+  "unsupported": [
+   "가상 플레이 결과로 손맛이나 선호를 직접 판정할 수 없다."
+  ],
+  "expedition": {
+   "base": "vdf_expedition",
+   "delivery": "마지막 등대 · 43개 활동, 캐릭터 12명, 공용 재화 3종. 7f31c3c 기반 독립 가상 설정"
+  }
+ }
+}

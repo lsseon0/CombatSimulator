@@ -1,0 +1,17 @@
+{
+ "reward_rules": {
+  "R/b_region/first": {
+   "grant": {
+    "alloy_chip": null
+   }
+  },
+  "R/f_ore/bonus": {
+   "content": "f_ore",
+   "when": "first_success",
+   "grant": {
+    "alloy_chip": 2
+   },
+   "basis": "virtual"
+  }
+ }
+}
