@@ -18,6 +18,8 @@ import unittest
 import urllib.request
 from pathlib import Path
 
+from growthsim.growth_compare import acceptance_modes
+
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "growthsim" / "web" / "static"
 DECL = re.compile(r"^(?:async\s+)?function\s+([A-Za-z_$][\w$]*)|^(?:const|let|var)\s+([A-Za-z_$][\w$]*)", re.M)
@@ -48,6 +50,18 @@ class ScriptGlobals(unittest.TestCase):
         self.assertIn("(() => {", src)
         self.assertTrue(src.rstrip().endswith("})();"))
         self.assertIn("window.viewFlow = viewFlow;", src)
+
+
+class AcceptanceModes(unittest.TestCase):
+    def test_three_forms(self):
+        self.assertEqual(acceptance_modes({"mode": "fixed_activity"}), ["fixed_activity"])        # 과거 mode
+        self.assertEqual(acceptance_modes({"modes": ["linked", "fixed_activity"]}), ["linked", "fixed_activity"])
+        self.assertEqual(acceptance_modes({}), ["linked"])                                       # 값 생략
+
+    def test_web_uses_shared_helper(self):
+        src = (ROOT / "growthsim" / "web" / "app.py").read_text(encoding="utf-8")
+        self.assertNotIn("def acceptance_modes_of", src)
+        self.assertIn("acceptance_modes(acc)", src)
 
 
 def _free_port():

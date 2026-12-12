@@ -33,7 +33,7 @@ from urllib.parse import parse_qs, urlparse
 
 from .. import __version__, resources
 from ..growth_batch import pack_sha256
-from ..growth_compare import (EXPERIMENT_TYPES, METRICS, MODES, ROOT, _diff_paths, build_packs, check_acceptance_inputs,
+from ..growth_compare import (EXPERIMENT_TYPES, acceptance_modes, METRICS, MODES, ROOT, _diff_paths, build_packs, check_acceptance_inputs,
                               check_fixed, compare_document, load_spec, run_compare, signature)
 from ..growth_compare_report import format_compare
 from ..growth_table import COLUMNS, policy_rows, to_csv
@@ -745,7 +745,7 @@ class App:
             for k, why in incompatible.items():
                 warnings.append(f"{labels.get(k, k)}: 동일 활동 재생과 맞지 않음 — {why}")
             warnings += warn_fixed
-        if acc and set(acceptance_modes_of(acc)) - set(req["modes"]):
+        if acc and set(acceptance_modes(acc)) - set(req["modes"]):
             warnings.append("허용 기준 모드 중 실행하지 않는 모드가 있어 판정이 보류됩니다.")
         if purpose["kind"] == "quick":
             warnings.append("빠른 확인용 표본: " + ", ".join(purpose["reasons"]) + " — 채택 판단에 쓰지 마세요.")
@@ -756,7 +756,7 @@ class App:
                    "modes": req["modes"], "runs_per_seed": runs, "samples_per_cell": runs * len(seeds),
                    "cells": n_cells, "total_runs": n_cells * runs * len(seeds), "new_goals": new_goals,
                    "experiment_type": etype, "acceptance": acc, "warnings": warnings, "purpose": purpose,
-                   "verdict_mode": "linked" if etype == "linked_unlock" else (acceptance_modes_of(acc) if acc else ["linked"])}
+                   "verdict_mode": "linked" if etype == "linked_unlock" else (acceptance_modes(acc) if acc else ["linked"])}
         if dry:
             shutil.rmtree(d, ignore_errors=True)
             return summary
@@ -1262,10 +1262,6 @@ def _payout_sha(e):
     body = json.dumps({"base": e["base"]["patch"], "cands": [[c["key"], c["patch"]] for c in e["cands"]],
                        "currency": e["currency"]}, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(body.encode()).hexdigest()[:16]
-
-
-def acceptance_modes_of(acc):
-    return acc.get("modes") or [acc.get("mode", "linked")]
 
 
 

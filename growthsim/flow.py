@@ -21,7 +21,6 @@
 """
 from __future__ import annotations
 
-import copy
 import re
 
 FORMAT = "flow/1"
@@ -358,6 +357,3 @@ def empty(name="새 흐름"):
     return {"format": FORMAT, "name": name, "horizon": 30, "regions": {}, "items": [], "contents": [], "links": [],
             "order": [], "unlocks": []}
 
-
-def clone(doc):
-    return copy.deepcopy(doc)

@@ -1358,14 +1358,3 @@ function campHorizontal() {
         return `<tr><td>${candLabel(k)}</td>${opt.map((o) => { const v = ((c.optional_clears || {})[cyc] || {})[o]; return v ? `<td class="num">${pct(v.rate_entrants)}</td>` : `<td class="num na" title="이 후보(미도입 참조 등)에는 없는 콘텐츠">${NA}</td>`; }).join('')}<td class="small">${Object.entries(c.items).map(([i, v]) => `${esc(i)} ${pct(v.rate, 0)}`).join(', ')}</td></tr>`; }).join('')}</tbody></table></div>
         <div class="small muted">${cyc}회차 진입자 기준 클리어율.</div>`; });
 }
-function campLedger() {
-  const d = R.doc, cur = R.cur, cycs = Object.keys(campOf(d).cycles);
-  return `<h2>회차별 재화 장부: ${esc(cur)} ${esc(d.currency_names[cur] || '')}</h2><div class="small muted">그 회차 진입자 1인 평균 기초 + 유입 − 지출 (± 환전) = 회차 말. 장부는 발생 시각이 아니라 발생 회차로 나눕니다: 회차 종료 보상은 그 회차 유입, 이미 가진 재고는 다음 회차 기초, 회차 전환 환전은 신규 생산과 따로. 재고 상한 초과는 따로 표시합니다.</div>` +
-    modeBlocks((m) => `<table class="camp ledger" id="cyc-ledger" data-mode="${m}"><thead><tr><th>후보</th>${cycs.map((c) => `<th class="num">${c}회차 기초 +유입 / −지출 =말</th>`).join('')}<th class="num">상한 초과(버림)</th><th class="num">환전</th></tr></thead><tbody>${d.keys.map((k) => { const c = campCell(m, k); if (!c) return '';
-      const ov = Object.entries(c.overflow_mean).filter(([kk]) => kk.endsWith('|' + cur)).reduce((a, [, v]) => a + v, 0);
-      const ex = Object.entries(c.exchanged_mean).filter(([kk]) => kk.includes('|' + cur + '|') || kk.endsWith('|' + cur)).map(([kk, v]) => { const [cy, fr, to] = kk.split('|'); return `${esc(cy)}회차 전환 ${esc(d.currency_names[fr] || fr)}→${esc(d.currency_names[to] || to)} ${num(v, 1)}`; }).join(', ');
-      return `<tr><td>${candLabel(k)}</td>${cycs.map((x) => { const r = c.currency_by_cycle[x]; const v = r.entrants ? r.currencies[cur] : null;
-        const exc = v && (v.exchange_in || v.exchange_out) ? `<div class="small" data-k="exchange">환전 +${num(v.exchange_in || 0, 1)} / −${num(v.exchange_out || 0, 1)}</div>` : '';
-        const bal = r.balanced_rate != null && r.balanced_rate < 1 ? `<div class="small bad">장부 불일치 ${pct(1 - r.balanced_rate)}</div>` : '';
-        return `<td class="num">${v ? `${v.opening != null ? `<span class="muted" data-k="opening">${num(v.opening, 1)}</span> ` : ''}+${num(v.inflow, 1)} / −${num(v.spend, 1)} = <b>${num(v.end, 1)}</b>${exc}${bal}<div class="small muted">${r.entrants.toLocaleString()}명</div>` : '-'}</td>`; }).join('')}<td class="num">${ov ? num(ov, 1) : '-'}</td><td class="small">${ex || '-'}</td></tr>`; }).join('')}</tbody></table>`) + '<h2>목표 기한 기준 재화 장부</h2>';
-}
