@@ -1,0 +1,26 @@
+{
+ "id": "vdf_campaign_options",
+ "label": "디파잉 페이트 스타일 캠페인: 기본 · 3회차 보호 변형 · 3회차 동료 교체 · 재고 상한 · 환전",
+ "note": "가상 액터·수치·회차 규칙(원작 사양 아님). 동일 활동 재생(fixed_activity)은 기준 후보의 활동·발동 기회·회차 전환 기록을 그대로 재생해 같은 장비·같은 기회에서 액션 구성만 바꾼 차이를 본다. 경로 선택 허용(linked)은 후보마다 선택이 달라진다.",
+ "experiment_type": "exogenous_supply",
+ "base": {"pack": "packs/vdf_campaign.json", "overlays": [], "sets": []},
+ "baseline": "base",
+ "candidates": {
+  "base": {"label": "기본(엄호검 반격 변형·동료 표식 사수)"},
+  "protect": {"label": "3회차부터 엄호검 보호 변형(같은 장비)",
+              "patch": {"policies": {"defaults": {"actor_plan": "guard_protect"}}}},
+  "companion_twin": {"label": "3회차부터 동료 쌍날객",
+                     "patch": {"policies": {"defaults": {"actor_plan": "companion_twin"}}}},
+  "inventory_cap": {"label": "재고 상한 켬(Hanner 60·광석 40·전용 재료 30)",
+                    "patch": {"policies": {"defaults": {"options": {"inventory_cap": true}}}}},
+  "exchange": {"label": "회차 전환 시 환전 켬(Hanner 10 → 전용 재료 1, 20 보존)",
+               "patch": {"policies": {"defaults": {"options": {"exchange": true}}}}}
+ },
+ "focus_currencies": ["hanner", "ore", "char_mat", "ap", "abyss", "trial_mark", "cycle_seal"],
+ "focus_contents": ["b_region", "m_special", "o_select", "o_long", "f_return"],
+ "settings": {"plan": "A", "priority": "balanced", "timing": "immediate", "claims": true},
+ "cohorts": ["novice_25", "expert_25", "novice_50", "expert_50"],
+ "runs": 1000,
+ "seeds": [20261209, 20261210, 20261211],
+ "modes": ["fixed_activity", "linked"]
+}

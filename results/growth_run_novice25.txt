@@ -1,0 +1,37 @@
+=== 단일 실행: 초보·25분 · 보상안 A · 무기 우선 · 즉시 · 보급 수령 켬 ===
+#  1 회차 1    5.0분 용병 훈련  성공(0.85) [need:best] R/merc_training/repeat {'xp': 12, 'ore': 1, 'hanner': 2}; R/merc_training/first {'ap': 1} | 투자 node_recovery -{'ap': 1} | 해금 ruined_outpost | ★G0
+#  2 회차 1   10.0분 폐허 초소  실패(0.75) [unlock_path] 
+#  3 회차 1   18.0분 폐허 초소  성공(0.75) [unlock_path] R/ruined_outpost/repeat {'xp': 20, 'ore': 2, 'hanner': 3}; R/ruined_outpost/first {'ore': 2} | 해금 ore_scout,supply_escort,outpost_captain
+#  4 회차 1   23.0분 용병 훈련  성공(0.85) [need:best] R/merc_training/repeat {'xp': 12, 'ore': 1, 'hanner': 2} | 투자 armor -{'ore': 3, 'hanner': 6}
+#  5 회차 2   34.0분 초소 대장  성공(0.55) [need:best] R/outpost_captain/repeat {'xp': 25, 'ore': 1, 'hanner': 3}; R/outpost_captain/first {'ap': 1} bp_t1; R/outpost_captain/emblem_A {'emblem': 1} | 투자 node_counter -{'ap': 1} | 해금 snow_chase
+#  6 회차 2   41.0분 광맥 정찰  성공(0.80) [need:best] R/ore_scout/repeat {'xp': 14, 'ore': 4, 'hanner': 2} | 투자 t1_craft -{'ore': 7, 'hanner': 5}
+#  7 회차 2   46.0분 용병 훈련  성공(0.85) [need:best] R/merc_training/repeat {'xp': 12, 'ore': 1, 'hanner': 2}
+#  8 회차 3   57.0분 초소 대장  성공(0.55) [need:best] R/outpost_captain/repeat {'xp': 25, 'ore': 1, 'hanner': 3}; R/outpost_captain/emblem_A {'emblem': 1}
+#  9 회차 3   68.0분 초소 대장  성공(0.55) [need:best] R/outpost_captain/repeat {'xp': 25, 'ore': 1, 'hanner': 3}; R/outpost_captain/emblem_A {'emblem': 1} | 투자 t1_mastery -{'emblem': 3, 'hanner': 2} | ★G1
+# 10 회차 4   81.0분 설원 추격  성공(0.50) [need:best] R/snow_chase/repeat {'xp': 30, 'ore': 1, 'frostcore': 1, 'hanner': 4}; R/snow_chase/first {} bp_t2 | 투자 t2_craft -{'ore': 5, 'hanner': 5} | 해금 snow_final
+# 11 회차 4   86.0분 보급로 호위 실패(0.75) [explore:first_uncleared] 
+# 12 회차 4   91.0분 용병 훈련  성공(0.85) [idle:xp_per_minute] R/merc_training/repeat {'xp': 12, 'ore': 1, 'hanner': 2}
+# 13 회차 5  104.0분 설원 추격  성공(0.50) [need:best] R/snow_chase/repeat {'xp': 30, 'ore': 1, 'frostcore': 1, 'hanner': 4}
+# 14 회차 5  112.0분 보급로 호위 성공(0.75) [explore:first_uncleared] R/supply_escort/repeat {'xp': 14, 'ore': 1, 'hanner': 5}; R/supply_escort/first {'trust': 1} | 수령 C/escort_supply {'ore': 2, 'hanner': 2}
+# 15 회차 6  125.0분 설원 추격  성공(0.50) [need:best] R/snow_chase/repeat {'xp': 30, 'ore': 1, 'frostcore': 1, 'hanner': 4} | 투자 t2_mastery -{'frostcore': 3, 'hanner': 3} | ★G2
+# 16 회차 6  130.0분 용병 훈련  성공(0.85) [idle:xp_per_minute] R/merc_training/repeat {'xp': 12, 'ore': 1, 'hanner': 2}
+# 17 회차 6  135.0분 용병 훈련  성공(0.85) [idle:xp_per_minute] R/merc_training/repeat {'xp': 12, 'ore': 1, 'hanner': 2}
+# 18 회차 7  145.0분 설원 결전  실패(0.40) [explore:first_uncleared] 
+# 19 회차 7  150.0분 용병 훈련  성공(0.85) [idle:xp_per_minute] R/merc_training/repeat {'xp': 12, 'ore': 1, 'hanner': 2}
+# 20 회차 7  155.0분 용병 훈련  성공(0.85) [idle:xp_per_minute] R/merc_training/repeat {'xp': 12, 'ore': 1, 'hanner': 2}
+# 21 회차 7  160.0분 용병 훈련  성공(0.85) [idle:xp_per_minute] R/merc_training/repeat {'xp': 12, 'ore': 1, 'hanner': 2}
+# 22 회차 8  176.0분 설원 결전  성공(0.40) [explore:first_uncleared] R/snow_final/repeat {'xp': 35, 'frostcore': 1, 'hanner': 4}
+# 23 회차 8  181.0분 용병 훈련  성공(0.85) [idle:xp_per_minute] R/merc_training/repeat {'xp': 12, 'ore': 1, 'hanner': 2}
+# 24 회차 9  186.0분 용병 훈련  성공(0.85) [idle:xp_per_minute] R/merc_training/repeat {'xp': 12, 'ore': 1, 'hanner': 2}
+# 25 회차 9  191.0분 용병 훈련  성공(0.85) [idle:xp_per_minute] R/merc_training/repeat {'xp': 12, 'ore': 1, 'hanner': 2}
+# 26 회차 9  196.0분 용병 훈련  성공(0.85) [idle:xp_per_minute] R/merc_training/repeat {'xp': 12, 'ore': 1, 'hanner': 2}
+# 27 회차 9  201.0분 용병 훈련  성공(0.85) [idle:xp_per_minute] R/merc_training/repeat {'xp': 12, 'ore': 1, 'hanner': 2}
+
+목표 판정:
+  G0: 달성 · 해금 0분 · 투자 가능 5분 · 투자 완료 5분 · 목표 수치 5분
+  G1: 달성 · 해금 34분 · 투자 가능 68분 · 투자 완료 68분 · 목표 수치 68분
+  G2: 달성 · 해금 81분 · 투자 가능 125분 · 투자 완료 125분 · 목표 수치 125분
+잔액: 서리핵 1, Hanner 44, 광석 16, 신뢰 1, XP 416
+보조(보스 첫 성공): 초소 대장 34분, 설원 결전 176분
+
+JSON 저장: results/growth_run_novice25.json

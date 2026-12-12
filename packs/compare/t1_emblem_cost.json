@@ -1,0 +1,53 @@
+{
+  "id": "t1_emblem_cost",
+  "label": "T1 숙련 휘장 비용 3 → 4 (별도 예시)",
+  "note": "가상 수치",
+  "experiment_type": "exogenous_supply",
+  "base": {
+    "pack": "packs/frontier_v1.json",
+    "overlays": [],
+    "sets": []
+  },
+  "baseline": "emblem3",
+  "candidates": {
+    "emblem3": {
+      "label": "휘장 3(기준)"
+    },
+    "emblem4": {
+      "label": "휘장 4",
+      "overlays": [
+        "packs/overlays/t1_emblem_cost4.json"
+      ]
+    }
+  },
+  "settings": {
+    "plan": "A",
+    "priority": "weapon_first",
+    "timing": "immediate",
+    "claims": true
+  },
+  "cohorts": [
+    "novice_25",
+    "expert_25",
+    "novice_50",
+    "expert_50"
+  ],
+  "runs": 1000,
+  "seeds": [
+    20261208,
+    20261209,
+    20261210
+  ],
+  "modes": [
+    "fixed_activity",
+    "linked"
+  ],
+  "focus_currencies": [
+    "emblem",
+    "hanner"
+  ],
+  "focus_contents": [
+    "outpost_captain"
+  ],
+  "acceptance": "acceptance_t1.json"
+}

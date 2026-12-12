@@ -1,0 +1,43 @@
+=== 단일 실행: 숙련·50분 · 보상안 A · 무기 우선 · 즉시 · 보급 수령 켬 ===
+#  1 회차 1    5.0분 용병 훈련  성공(0.97) [need:best] R/merc_training/repeat {'xp': 12, 'ore': 1, 'hanner': 2}; R/merc_training/first {'ap': 1} | 투자 node_recovery -{'ap': 1} | 해금 ruined_outpost | ★G0
+#  2 회차 1   13.0분 폐허 초소  성공(0.92) [unlock_path] R/ruined_outpost/repeat {'xp': 20, 'ore': 2, 'hanner': 3}; R/ruined_outpost/first {'ore': 2} | 해금 ore_scout,supply_escort,outpost_captain
+#  3 회차 1   24.0분 초소 대장  성공(0.80) [need:best] R/outpost_captain/repeat {'xp': 25, 'ore': 1, 'hanner': 3}; R/outpost_captain/first {'ap': 1} bp_t1; R/outpost_captain/emblem_A {'emblem': 1} | 투자 armor -{'ore': 3, 'hanner': 6}; 투자 node_counter -{'ap': 1} | 해금 snow_chase
+#  4 회차 1   29.0분 보급로 호위 실패(0.92) [need:best] 
+#  5 회차 1   37.0분 보급로 호위 성공(0.92) [need:best] R/supply_escort/repeat {'xp': 14, 'ore': 1, 'hanner': 5}; R/supply_escort/first {'trust': 1} | 수령 C/escort_supply {'ore': 2, 'hanner': 2}
+#  6 회차 1   42.0분 용병 훈련  성공(0.97) [need:best] R/merc_training/repeat {'xp': 12, 'ore': 1, 'hanner': 2} | 투자 t1_craft -{'ore': 7, 'hanner': 5}
+#  7 회차 1   49.0분 광맥 정찰  성공(0.95) [explore:first_uncleared] R/ore_scout/repeat {'xp': 14, 'ore': 4, 'hanner': 2}
+#  8 회차 2   60.0분 초소 대장  성공(0.80) [need:best] R/outpost_captain/repeat {'xp': 25, 'ore': 1, 'hanner': 3}; R/outpost_captain/emblem_A {'emblem': 1}
+#  9 회차 2   71.0분 초소 대장  성공(0.80) [need:best] R/outpost_captain/repeat {'xp': 25, 'ore': 1, 'hanner': 3}; R/outpost_captain/emblem_A {'emblem': 1} | 투자 t1_mastery -{'emblem': 3, 'hanner': 2} | ★G1
+# 10 회차 2   84.0분 설원 추격  성공(0.75) [need:best] R/snow_chase/repeat {'xp': 30, 'ore': 1, 'frostcore': 1, 'hanner': 4}; R/snow_chase/first {} bp_t2 | 투자 t2_craft -{'ore': 5, 'hanner': 5} | 해금 snow_final
+# 11 회차 2   97.0분 설원 추격  성공(0.75) [need:best] R/snow_chase/repeat {'xp': 30, 'ore': 1, 'frostcore': 1, 'hanner': 4}
+# 12 회차 3  110.0분 설원 추격  성공(0.75) [need:best] R/snow_chase/repeat {'xp': 30, 'ore': 1, 'frostcore': 1, 'hanner': 4} | 투자 t2_mastery -{'frostcore': 3, 'hanner': 3} | ★G2
+# 13 회차 3  126.0분 설원 결전  성공(0.65) [explore:first_uncleared] R/snow_final/repeat {'xp': 35, 'frostcore': 1, 'hanner': 4}
+# 14 회차 3  134.0분 폐허 초소  성공(0.92) [idle:xp_per_minute] R/ruined_outpost/repeat {'xp': 20, 'ore': 2, 'hanner': 3}
+# 15 회차 3  142.0분 폐허 초소  성공(0.92) [idle:xp_per_minute] R/ruined_outpost/repeat {'xp': 20, 'ore': 2, 'hanner': 3}
+# 16 회차 3  147.0분 용병 훈련  성공(0.97) [idle:xp_per_minute] R/merc_training/repeat {'xp': 12, 'ore': 1, 'hanner': 2}
+# 17 회차 4  155.0분 폐허 초소  성공(0.92) [idle:xp_per_minute] R/ruined_outpost/repeat {'xp': 20, 'ore': 2, 'hanner': 3}
+# 18 회차 4  163.0분 폐허 초소  성공(0.92) [idle:xp_per_minute] R/ruined_outpost/repeat {'xp': 20, 'ore': 2, 'hanner': 3}
+# 19 회차 4  171.0분 폐허 초소  성공(0.92) [idle:xp_per_minute] R/ruined_outpost/repeat {'xp': 20, 'ore': 2, 'hanner': 3}
+# 20 회차 4  179.0분 폐허 초소  성공(0.92) [idle:xp_per_minute] R/ruined_outpost/repeat {'xp': 20, 'ore': 2, 'hanner': 3}
+# 21 회차 4  187.0분 폐허 초소  성공(0.92) [idle:xp_per_minute] R/ruined_outpost/repeat {'xp': 20, 'ore': 2, 'hanner': 3}
+# 22 회차 4  195.0분 폐허 초소  성공(0.92) [idle:xp_per_minute] R/ruined_outpost/repeat {'xp': 20, 'ore': 2, 'hanner': 3}
+# 23 회차 5  200.0분 폐허 초소  실패(0.92) [idle:xp_per_minute] 
+# 24 회차 5  208.0분 폐허 초소  성공(0.92) [idle:xp_per_minute] R/ruined_outpost/repeat {'xp': 20, 'ore': 2, 'hanner': 3}
+# 25 회차 5  213.0분 폐허 초소  실패(0.92) [idle:xp_per_minute] 
+# 26 회차 5  221.0분 폐허 초소  성공(0.92) [idle:xp_per_minute] R/ruined_outpost/repeat {'xp': 20, 'ore': 2, 'hanner': 3}
+# 27 회차 5  229.0분 폐허 초소  성공(0.92) [idle:xp_per_minute] R/ruined_outpost/repeat {'xp': 20, 'ore': 2, 'hanner': 3}
+# 28 회차 5  237.0분 폐허 초소  성공(0.92) [idle:xp_per_minute] R/ruined_outpost/repeat {'xp': 20, 'ore': 2, 'hanner': 3}
+# 29 회차 5  245.0분 폐허 초소  성공(0.92) [idle:xp_per_minute] R/ruined_outpost/repeat {'xp': 20, 'ore': 2, 'hanner': 3}
+# 30 회차 6  253.0분 폐허 초소  성공(0.92) [idle:xp_per_minute] R/ruined_outpost/repeat {'xp': 20, 'ore': 2, 'hanner': 3}
+# 31 회차 6  261.0분 폐허 초소  성공(0.92) [idle:xp_per_minute] R/ruined_outpost/repeat {'xp': 20, 'ore': 2, 'hanner': 3}
+
+목표 판정:
+  G0: 달성 · 해금 0분 · 투자 가능 5분 · 투자 완료 5분 · 목표 수치 5분
+  G1: 달성 · 해금 24분 · 투자 가능 71분 · 투자 완료 71분 · 목표 수치 71분
+  G2: 달성 · 해금 84분 · 투자 가능 110분 · 투자 완료 110분 · 목표 수치 110분
+  G3: 재료 부족 · 해금 110분 · 투자 가능 - · 투자 완료 - · 목표 수치 -
+잔액: 서리핵 1, Hanner 67, 광석 35, 신뢰 1, XP 584
+보조(보스 첫 성공): 초소 대장 24분, 설원 결전 126분
+
+[의도적 공급 부족 실험 — 검증 경고를 허용하고 실행함]
+  [보상안 A,B,C] goals.G3.required_investments[0]: t3_mastery ← 재화 rift_shard(균열 파편) 공급처 없음 (사용처 investments.t3_mastery.cost.rift_shard) — 의도적 공급 부족 허용: rift_shard(명령행 --allow-unsupplied)

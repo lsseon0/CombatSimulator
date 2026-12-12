@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="620" viewBox="0 0 1500 620" font-family="WenQuanYi Zen Hei, Noto Sans CJK KR, sans-serif">
+<rect width="1500" height="620" fill="#ffffff"/>
+<text x="60.0" y="42.0" font-size="22" fill="#191919" text-anchor="start" font-weight="700">보상 정책이 성장 경험을 바꾸는 지점 — 실험 B·C·D 요약</text>
+<text x="60.0" y="66.0" font-size="13" fill="#666666" text-anchor="start" font-weight="400">프로필당 5,000명 · seed 20261208 · 관측 10회차 · 모든 변형이 같은 시드와 run_index 사용. 수치는 docs/03의 포트폴리오용 가상값이며 원작 공식 데이터가 아닙니다.</text>
+<rect x="1170" y="30" width="14" height="14" rx="3" fill="#257de0"/>
+<text x="1190.0" y="42.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400">초보·25분</text>
+<rect x="1310" y="30" width="14" height="14" rx="3" fill="#f47230"/>
+<text x="1330.0" y="42.0" font-size="13" fill="#191919" text-anchor="start" font-weight="400">숙련·25분</text>
+<text x="70.0" y="108.0" font-size="17" fill="#191919" text-anchor="start" font-weight="700">B. 재료 병목: 숙련 1단계까지</text>
+<text x="70.0" y="130.0" font-size="12.5" fill="#666666" text-anchor="start" font-weight="400">도달자 P50 누적 분 · 위 = 도달률(미도달은 최종 보스 선클리어)</text>
+<line x1="70" x2="470" y1="500.0" y2="500.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="62.0" y="504.0" font-size="11" fill="#666666" text-anchor="end" font-weight="400">0</text>
+<line x1="70" x2="470" y1="417.5" y2="417.5" stroke="#e6e6e6" stroke-width="1"/>
+<text x="62.0" y="421.5" font-size="11" fill="#666666" text-anchor="end" font-weight="400">20</text>
+<line x1="70" x2="470" y1="335.0" y2="335.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="62.0" y="339.0" font-size="11" fill="#666666" text-anchor="end" font-weight="400">40</text>
+<line x1="70" x2="470" y1="252.5" y2="252.5" stroke="#e6e6e6" stroke-width="1"/>
+<text x="62.0" y="256.5" font-size="11" fill="#666666" text-anchor="end" font-weight="400">60</text>
+<line x1="70" x2="470" y1="170.0" y2="170.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="62.0" y="174.0" font-size="11" fill="#666666" text-anchor="end" font-weight="400">80</text>
+<g fill="#257de0"><path d="M84.0,500.0 V355.5 Q84.0,351.5 88.0,351.5 H115.0 Q119.0,351.5 119.0,355.5 V500.0 Z"/></g>
+<text x="101.5" y="344.5" font-size="11.5" fill="#191919" text-anchor="middle" font-weight="600">36분</text>
+<text x="101.5" y="329.5" font-size="11.5" fill="#666666" text-anchor="middle" font-weight="400">72%</text>
+<g fill="#f47230"><path d="M121.0,500.0 V376.1 Q121.0,372.1 125.0,372.1 H152.0 Q156.0,372.1 156.0,376.1 V500.0 Z"/></g>
+<text x="138.5" y="365.1" font-size="11.5" fill="#191919" text-anchor="middle" font-weight="600">31분</text>
+<text x="138.5" y="350.1" font-size="11.5" fill="#666666" text-anchor="middle" font-weight="400">51%</text>
+<text x="120.0" y="520.0" font-size="12" fill="#191919" text-anchor="middle" font-weight="600">B0</text>
+<text x="120.0" y="536.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">기준</text>
+<g fill="#257de0"><path d="M184.0,500.0 V355.5 Q184.0,351.5 188.0,351.5 H215.0 Q219.0,351.5 219.0,355.5 V500.0 Z"/></g>
+<text x="201.5" y="344.5" font-size="11.5" fill="#191919" text-anchor="middle" font-weight="600">36분</text>
+<text x="201.5" y="329.5" font-size="11.5" fill="#666666" text-anchor="middle" font-weight="400">72%</text>
+<g fill="#f47230"><path d="M221.0,500.0 V376.1 Q221.0,372.1 225.0,372.1 H252.0 Q256.0,372.1 256.0,376.1 V500.0 Z"/></g>
+<text x="238.5" y="365.1" font-size="11.5" fill="#191919" text-anchor="middle" font-weight="600">31분</text>
+<text x="238.5" y="350.1" font-size="11.5" fill="#666666" text-anchor="middle" font-weight="400">51%</text>
+<text x="220.0" y="520.0" font-size="12" fill="#191919" text-anchor="middle" font-weight="600">B1</text>
+<text x="220.0" y="536.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">보스 재료 중심</text>
+<g fill="#257de0"><path d="M284.0,500.0 V244.1 Q284.0,240.1 288.0,240.1 H315.0 Q319.0,240.1 319.0,244.1 V500.0 Z"/></g>
+<text x="301.5" y="233.1" font-size="11.5" fill="#191919" text-anchor="middle" font-weight="600">63분</text>
+<text x="301.5" y="218.1" font-size="11.5" fill="#666666" text-anchor="middle" font-weight="400">47%</text>
+<g fill="#f47230"><path d="M321.0,500.0 V310.1 Q321.0,306.1 325.0,306.1 H352.0 Q356.0,306.1 356.0,310.1 V500.0 Z"/></g>
+<text x="338.5" y="299.1" font-size="11.5" fill="#191919" text-anchor="middle" font-weight="600">47분</text>
+<text x="338.5" y="284.1" font-size="11.5" fill="#666666" text-anchor="middle" font-weight="400">33%</text>
+<text x="320.0" y="520.0" font-size="12" fill="#191919" text-anchor="middle" font-weight="600">B2</text>
+<text x="320.0" y="536.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">공용 중심</text>
+<g fill="#257de0"><path d="M384.0,500.0 V351.4 Q384.0,347.4 388.0,347.4 H415.0 Q419.0,347.4 419.0,351.4 V500.0 Z"/></g>
+<text x="401.5" y="340.4" font-size="11.5" fill="#191919" text-anchor="middle" font-weight="600">37분</text>
+<text x="401.5" y="325.4" font-size="11.5" fill="#666666" text-anchor="middle" font-weight="400">66%</text>
+<g fill="#f47230"><path d="M421.0,500.0 V376.1 Q421.0,372.1 425.0,372.1 H452.0 Q456.0,372.1 456.0,376.1 V500.0 Z"/></g>
+<text x="438.5" y="365.1" font-size="11.5" fill="#191919" text-anchor="middle" font-weight="600">31분</text>
+<text x="438.5" y="350.1" font-size="11.5" fill="#666666" text-anchor="middle" font-weight="400">42%</text>
+<text x="420.0" y="520.0" font-size="12" fill="#191919" text-anchor="middle" font-weight="600">B3</text>
+<text x="420.0" y="536.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">공용 희소</text>
+<line x1="70" x2="470" y1="500" y2="500" stroke="#bdbdbd" stroke-width="1"/>
+<text x="540.0" y="108.0" font-size="17" fill="#191919" text-anchor="start" font-weight="700">C. 장비와 숙련: 최종 보스 첫 시도</text>
+<text x="540.0" y="130.0" font-size="12.5" fill="#666666" text-anchor="start" font-weight="400">성장 고정 · 실제 첫 시도 성공 비율 · 공=공격, 생=생존</text>
+<line x1="540" x2="940" y1="500.0" y2="500.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="532.0" y="504.0" font-size="11" fill="#666666" text-anchor="end" font-weight="400">0%</text>
+<line x1="540" x2="940" y1="417.5" y2="417.5" stroke="#e6e6e6" stroke-width="1"/>
+<text x="532.0" y="421.5" font-size="11" fill="#666666" text-anchor="end" font-weight="400">25%</text>
+<line x1="540" x2="940" y1="335.0" y2="335.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="532.0" y="339.0" font-size="11" fill="#666666" text-anchor="end" font-weight="400">50%</text>
+<line x1="540" x2="940" y1="252.5" y2="252.5" stroke="#e6e6e6" stroke-width="1"/>
+<text x="532.0" y="256.5" font-size="11" fill="#666666" text-anchor="end" font-weight="400">75%</text>
+<line x1="540" x2="940" y1="170.0" y2="170.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="532.0" y="174.0" font-size="11" fill="#666666" text-anchor="end" font-weight="400">100%</text>
+<polyline points="606.7,420.1 740.0,378.4 873.3,350.1" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="606.7" cy="420.1" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="606.7" y="442.1" font-size="11.5" fill="#191919" text-anchor="middle" font-weight="600">24%</text>
+<circle cx="740.0" cy="378.4" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="740.0" y="400.4" font-size="11.5" fill="#191919" text-anchor="middle" font-weight="600">37%</text>
+<circle cx="873.3" cy="350.1" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="873.3" y="372.1" font-size="11.5" fill="#191919" text-anchor="middle" font-weight="600">45%</text>
+<polyline points="606.7,335.1 740.0,293.2 873.3,267.5" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="606.7" cy="335.1" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="606.7" y="323.1" font-size="11.5" fill="#191919" text-anchor="middle" font-weight="600">50%</text>
+<circle cx="740.0" cy="293.2" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="740.0" y="281.2" font-size="11.5" fill="#191919" text-anchor="middle" font-weight="600">63%</text>
+<circle cx="873.3" cy="267.5" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="873.3" y="255.5" font-size="11.5" fill="#191919" text-anchor="middle" font-weight="600">70%</text>
+<text x="606.7" y="520.0" font-size="12" fill="#191919" text-anchor="middle" font-weight="600">C0</text>
+<text x="606.7" y="536.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">공0/생0</text>
+<text x="740.0" y="520.0" font-size="12" fill="#191919" text-anchor="middle" font-weight="600">C1</text>
+<text x="740.0" y="536.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">공3/생0</text>
+<text x="873.3" y="520.0" font-size="12" fill="#191919" text-anchor="middle" font-weight="600">C2</text>
+<text x="873.3" y="536.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">공3/생2</text>
+<line x1="540" x2="940" y1="500" y2="500" stroke="#bdbdbd" stroke-width="1"/>
+<text x="1010.0" y="108.0" font-size="17" fill="#191919" text-anchor="start" font-weight="700">D. 최초 보상: 최종 보스 해금→첫 성공</text>
+<text x="1010.0" y="130.0" font-size="12.5" fill="#666666" text-anchor="start" font-weight="400">도달자 P50 분 · 구간 보스 2회 클리어 시 총 지급량 동일</text>
+<line x1="1010" x2="1410" y1="500.0" y2="500.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="1002.0" y="504.0" font-size="11" fill="#666666" text-anchor="end" font-weight="400">0</text>
+<line x1="1010" x2="1410" y1="417.5" y2="417.5" stroke="#e6e6e6" stroke-width="1"/>
+<text x="1002.0" y="421.5" font-size="11" fill="#666666" text-anchor="end" font-weight="400">10</text>
+<line x1="1010" x2="1410" y1="335.0" y2="335.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="1002.0" y="339.0" font-size="11" fill="#666666" text-anchor="end" font-weight="400">20</text>
+<line x1="1010" x2="1410" y1="252.5" y2="252.5" stroke="#e6e6e6" stroke-width="1"/>
+<text x="1002.0" y="256.5" font-size="11" fill="#666666" text-anchor="end" font-weight="400">30</text>
+<line x1="1010" x2="1410" y1="170.0" y2="170.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="1002.0" y="174.0" font-size="11" fill="#666666" text-anchor="end" font-weight="400">40</text>
+<g fill="#257de0"><path d="M1029.7,500.0 V215.2 Q1029.7,211.2 1033.7,211.2 H1071.7 Q1075.7,211.2 1075.7,215.2 V500.0 Z"/></g>
+<text x="1052.7" y="204.2" font-size="11.5" fill="#191919" text-anchor="middle" font-weight="600">35분</text>
+<g fill="#f47230"><path d="M1077.7,500.0 V339.0 Q1077.7,335.0 1081.7,335.0 H1119.7 Q1123.7,335.0 1123.7,339.0 V500.0 Z"/></g>
+<text x="1100.7" y="328.0" font-size="11.5" fill="#191919" text-anchor="middle" font-weight="600">20분</text>
+<text x="1076.7" y="520.0" font-size="12" fill="#191919" text-anchor="middle" font-weight="600">D0</text>
+<text x="1076.7" y="536.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">기준</text>
+<g fill="#257de0"><path d="M1163.0,500.0 V314.2 Q1163.0,310.2 1167.0,310.2 H1205.0 Q1209.0,310.2 1209.0,314.2 V500.0 Z"/></g>
+<text x="1186.0" y="303.2" font-size="11.5" fill="#191919" text-anchor="middle" font-weight="600">23분</text>
+<g fill="#f47230"><path d="M1211.0,500.0 V405.0 Q1211.0,401.0 1215.0,401.0 H1253.0 Q1257.0,401.0 1257.0,405.0 V500.0 Z"/></g>
+<text x="1234.0" y="394.0" font-size="11.5" fill="#191919" text-anchor="middle" font-weight="600">12분</text>
+<text x="1210.0" y="520.0" font-size="12" fill="#191919" text-anchor="middle" font-weight="600">D1</text>
+<text x="1210.0" y="536.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">최초 집중</text>
+<g fill="#257de0"><path d="M1296.3,500.0 V215.2 Q1296.3,211.2 1300.3,211.2 H1338.3 Q1342.3,211.2 1342.3,215.2 V500.0 Z"/></g>
+<text x="1319.3" y="204.2" font-size="11.5" fill="#191919" text-anchor="middle" font-weight="600">35분</text>
+<g fill="#f47230"><path d="M1344.3,500.0 V339.0 Q1344.3,335.0 1348.3,335.0 H1386.3 Q1390.3,335.0 1390.3,339.0 V500.0 Z"/></g>
+<text x="1367.3" y="328.0" font-size="11.5" fill="#191919" text-anchor="middle" font-weight="600">20분</text>
+<text x="1343.3" y="520.0" font-size="12" fill="#191919" text-anchor="middle" font-weight="600">D2</text>
+<text x="1343.3" y="536.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">반복으로 이전</text>
+<line x1="1010" x2="1410" y1="500" y2="500" stroke="#bdbdbd" stroke-width="1"/>
+<text x="60.0" y="598.0" font-size="11.5" fill="#666666" text-anchor="start" font-weight="400">자료: results/experiment_B.json · experiment_C.json · experiment_D.json (python3 -m growthsim experiment B|C|D --workers 4)</text>
+</svg>

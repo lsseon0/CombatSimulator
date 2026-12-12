@@ -1,0 +1,7 @@
+﻿pattern_id,name,purpose,interrupt_probability,incoming,opening,combo,stagger,cast,charge,mark,zone,ally_incoming,ally_opening
+guard,지연 방어,첫 공격과 지연타 구별,0.06,4,2,0,1,0,0,0,0,2,1
+pursuit,회피 후 추격,회피 뒤 추적·전이,0.04,2,3,2,0,0,0,2,0,0,1
+break,경직 집중,충전 뒤 짧은 경직 창에 소비,0.08,2,1,0,3,0,3,0,0,0,1
+interrupt,시전 차단,예고 시전과 차단 뒤 빈틈 구별,0.1,2,2,1,0,3,0,0,0,0,2
+relay,동료 교대,플레이어 행동 뒤 동료 개입,0.05,1,2,1,0,0,0,2,0,2,2
+hold,거점 방어,거점을 지키다 이동할 시점 선택,0.07,2,2,0,1,0,0,0,3,1,1
