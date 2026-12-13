@@ -11,6 +11,7 @@ from collections import Counter
 from . import categories
 from .pack import (PackError, check, check_all, cond_key, describe, level_of, level_need, options_of, player_styles,
                    unmet, variant_settings)
+from .state_trace import Tracer
 
 NEG_EPS = 1e-12
 
@@ -63,7 +64,7 @@ class GrowthSim:
         return object.__new__(cls)
 
     def __init__(self, pack, cohort, settings=None, seed=0, run_index=0, record=False, carryover=None,
-                 horizon_minutes=None):
+                 horizon_minutes=None, trace=False):
         """carryover: 기존 유저의 이월 잔고(기초 보유량). 유입이 아니므로 누적 획득(earned)에는 넣지 않는다.
         horizon_minutes: 관측 끝을 팩의 마지막 기한보다 늦게 잡을 때(여러 팩을 같은 기록으로 비교)."""
         self.pack = pack
@@ -168,7 +169,11 @@ class GrowthSim:
         self.stat_log = []                    # (분, 액터, 능력치, 계통, 값) 값이 바뀔 때만(검토 기록용)
         self._stat_last = {}
         self.first_short = {}
+        self.first_short_cyc = {}              # (회차, 재화) -> 그 회차에서 처음 부족을 본 시각
         self.style, self.style_id = {}, "standard"
+        # 검토 기록: 목표 판정 시점의 상태(바뀐 값만)와 지급·소비의 실제 처리 순서(0 지급, 1 소비)
+        self.tracer = Tracer() if trace else None
+        self._lseq = []
         self._init_extra()
         self._init_style()
         self._sync()
@@ -454,6 +459,7 @@ class GrowthSim:
             self.bal[cur] += n
             self.earned_total[cur] += n
             self.ledger_in.append((t, s, source, cur, n))
+            self._lseq.append(0)
             out[cur] = n
         if lv:
             for L in range(before + 1, self.level() + 1):
@@ -755,6 +761,7 @@ class GrowthSim:
                 continue
             self.bal[c] -= n
             self.ledger_out.append((t, s, iid, c, n))
+            self._lseq.append(1)
         if "chance" in inv and "chance" in self.options and not self._roll(iid, inv):
             return False
         ch = self.char[self.active]
@@ -812,6 +819,7 @@ class GrowthSim:
             t, s = self.now()
             self.bal[b["currency"]] -= 1
             self.ledger_out.append((t, s, iid, b["currency"], 1))
+            self._lseq.append(1)
             rate += b["bonus"]
             boosted = True
         rate = min(1.0, rate)
@@ -836,6 +844,8 @@ class GrowthSim:
         return self.stat(tg["stat"], tg.get("lines"), self.goals[gid]["scope"])
 
     def _check_goals(self):
+        if self.tracer is not None:
+            self.tracer.point(self)
         t = self.now()
         for gid, g in self.goals.items():
             if g["scope"] == "character" and not self.on_main():
@@ -913,6 +923,7 @@ class GrowthSim:
         if need and self.prereq_met(first):
             for c in need:
                 self.first_short.setdefault(c, self.play)
+                self.first_short_cyc.setdefault((getattr(self, "cycle", 1), c), self.play)
         return need, items, conds
 
     def _needs_target(self, pend):
@@ -1342,7 +1353,8 @@ def replay(pack, log, plan, claims=True, cohort=None):
     return sim
 
 
-def replay_growth(pack, log, settings, cohort, carryover=None, finished=True, record=False, seed=None, run_index=None):
+def replay_growth(pack, log, settings, cohort, carryover=None, finished=True, record=False, seed=None, run_index=None,
+                  trace=False):
     """성장 비교: 같은 활동 기록에 이 팩의 보상·비용과 같은 투자 정책을 적용한다(전투·시간 재추첨 없음).
 
     지급 감사용 replay와 달리 실제로 투자하고 성장 목표를 판정한다. finished는 원래 기록이 관측 끝까지
@@ -1351,7 +1363,7 @@ def replay_growth(pack, log, settings, cohort, carryover=None, finished=True, re
     # 사전 배정 그룹이 있는 팩(원정)은 원래 표본의 시드·번호로 다시 만든다: 그룹 배정·개조 파생 난수가 원래 실행과 같아야 한다.
     # 그 밖의 팩은 예전 방식 그대로(과거 결과 재현).
     ident = {"seed": seed, "run_index": run_index} if seed is not None and (pack.get("policies") or {}).get("groups") else {}
-    sim = GrowthSim(pack, cohort, settings, carryover=carryover, record=record, **ident)
+    sim = GrowthSim(pack, cohort, settings, carryover=carryover, record=record, trace=trace, **ident)
     for slot in log:
         sim.apply_slot(*slot)              # 캠페인 기록은 발동 기회·회차 전환 표시를 함께 담는다
     sim.finished = finished

@@ -20,6 +20,31 @@ CYC_HORIZON = 600       # 회차별 축 길이(분)
 SCHEMA = 2              # 2: 5분 구간 + 구간 끝 시점의 1인 누적 획득·소비(cum_in·cum_out). 1은 20분 구간뿐
 
 
+EXCHANGE_SRC = "@exchange"
+
+
+def ledger_rows(sim):
+    """엔진이 실제로 처리한 순서의 원장 행 [(분, 종류, 재화, 수량, 출처·사용처, 회차 ID)].
+    종류: in(활동·수령 지급) · xin(환전 유입) · out(성장 비용) · xout(환전 유출). 회차 ID는 엔진이 그 행을 만들 때의
+    회차다(같은 시각에 회차가 바뀌어도 시각으로 추정하지 않는다). 검토 기록과 지도 시계열이 모두 이 함수를 쓴다."""
+    if hasattr(sim, "_tag_ledger"):
+        sim._tag_ledger()
+        cin, cout = sim.ledger_cyc_in, sim.ledger_cyc_out
+    else:
+        cin = [1] * len(sim.ledger_in)
+        cout = [1] * len(sim.ledger_out)
+    ins = [(t, "xin" if src == EXCHANGE_SRC else "in", cur, q, src, cy)
+           for (t, _s, src, cur, q), cy in zip(sim.ledger_in, cin)]
+    outs = [(t, "xout" if iid == EXCHANGE_SRC else "out", cur, q, iid, cy)
+            for (t, _s, iid, cur, q), cy in zip(sim.ledger_out, cout)]
+    seq = getattr(sim, "_lseq", None)
+    if seq is not None and len(seq) == len(ins) + len(outs):
+        it = {0: iter(ins), 1: iter(outs)}
+        return [next(it[k]) for k in seq], True
+    # 처리 순서를 모르는 예전 엔진: 같은 시각은 지급 → 소비
+    return sorted(ins + outs, key=lambda x: (x[0], x[1] in ("out", "xout"))), False
+
+
 def balance_path(sim, cur):
     """거래 하나마다의 잔고 변화: [(분, 출처/사용처, 증감, 잔고)…]. 같은 시각이면 유입 → 지출 순(엔진 처리 순서)."""
     ev = [(t, 0, i, src, q) for i, (t, _s, src, c, q) in enumerate(sim.ledger_in) if c == cur]
@@ -38,13 +63,14 @@ def _empty_cur(nb):
             "cin": [0] * nb, "cout": [0] * nb, "src": {}, "snk": {}}
 
 
-def _add_axis(acc_cur, events, opening, origin, step, nb, end):
-    """한 표본·한 재화·한 축(origin 기준)의 구간 값을 누적기에 더한다. events = [(분, ±수량, 출처)] 시각순."""
+def _add_axis(acc_cur, events, opening, origin, step, nb, end, cycle=None):
+    """한 표본·한 재화·한 축(origin 기준)의 구간 값을 누적기에 더한다. events = [(분, ±수량, 출처, 회차 ID)] 처리 순서.
+    회차 축(cycle)이면 그 회차보다 앞선 회차 ID의 거래를 기초 잔고로 넘긴다(같은 시각의 회차 전환도 ID로 가른다)."""
     bal = opening
     j = 0
     n = len(events)
     cin = cout = 0                                       # 이 사람의 축 원점 이후 누적 획득·소비
-    while j < n and events[j][0] <= origin:            # 축 시작 전 거래는 기초 잔고에 넣는다
+    while cycle is not None and j < n and (events[j][3] or 1) < cycle:
         bal += events[j][1]
         j += 1
     for k in range(nb):
@@ -54,7 +80,7 @@ def _add_axis(acc_cur, events, opening, origin, step, nb, end):
         hi = origin + (k + 1) * step
         had = False
         while j < n and events[j][0] <= hi:
-            t, d, who = events[j]
+            t, d, who, _cy = events[j]
             bal += d
             if d > 0:
                 acc_cur["in"][k] += d
@@ -86,13 +112,12 @@ def add_run(acc, sim):
     acc["n"] += 1
     acc["end"][int(end // acc["step"])] += 1
     per = {}
-    for t, _s, src, cur, q in sim.ledger_in:
-        per.setdefault(cur, []).append((t, 0, q, src))
-    for t, _s, iid, cur, q in sim.ledger_out:
-        per.setdefault(cur, []).append((t, 1, -q, iid))
+    rows, _ordered = ledger_rows(sim)
+    for t, k, cur, q, who, cy in rows:
+        per.setdefault(cur, []).append((t, q if k in ("in", "xin") else -q, who, cy))
     curs = set(sim.pack["currencies"])
     for cur in curs:
-        ev = [(t, d, who) for t, _o, d, who in sorted(per.get(cur, []), key=lambda x: (x[0], x[1]))]
+        ev = per.get(cur, [])
         op = sim.opening.get(cur, 0)
         a = acc["abs"].setdefault(cur, _empty_cur(acc["nb"]))
         _add_axis(a, ev, op, 0.0, acc["step"], acc["nb"], max(end, 1e-9))
@@ -103,7 +128,7 @@ def add_run(acc, sim):
             cy = acc["cyc"].setdefault(str(c), {"entrants": Counter(), "cur": {}})
             cy["entrants"][cur] += 1
             ca = cy["cur"].setdefault(cur, _empty_cur(acc["cyc_nb"]))
-            _add_axis(ca, ev, op, float(s), acc["cyc_step"], acc["cyc_nb"], end)
+            _add_axis(ca, ev, op, float(s), acc["cyc_step"], acc["cyc_nb"], end, cycle=int(c))
 
 
 def _merge_cur(a, b):
@@ -183,7 +208,13 @@ def _final_cur(a):
     out["src_total"] = {w: round(sum(c.values()) / max(1, a["nobs"][0]), 4) for w, c in a["src"].items()}
     out["snk_total"] = {w: round(sum(c.values()) / max(1, a["nobs"][0]), 4) for w, c in a["snk"].items()}
     out["active"] = bool(sum(a["in"]) or sum(a["out"]))
+    out["held"] = _held(a)
     return out
+
+
+def _held(a):
+    """관측 중 누군가 이 재화를 갖고 있던 구간이 있는가(거래가 없어도 이월 재고가 있으면 남긴다)."""
+    return any(v for b in a["bal"] for v in b if v)
 
 
 def finalize(acc):
@@ -192,11 +223,12 @@ def finalize(acc):
         return None
     res = {"schema": SCHEMA, "n": acc["n"], "step": acc["step"], "horizon": acc["horizon"],
            "end": {str(k): v for k, v in sorted(acc["end"].items())},
-           # 거래가 한 번도 없는 재화는 뺀다(팩에는 있음: 화면은 「거래 없음」, 팩에 없으면 「해당 없음」)
-           "abs": {cur: _final_cur(a) for cur, a in acc["abs"].items() if sum(a["in"]) or sum(a["out"])},
+           # 거래도 보유도 한 번 없는 재화만 뺀다(이월 재고만 있는 회차도 남긴다. 화면: 거래 없음 · 재고 있음 구분)
+           "abs": {cur: _final_cur(a) for cur, a in acc["abs"].items() if sum(a["in"]) or sum(a["out"]) or _held(a)},
            "currencies": sorted(acc["abs"]),
            "cyc_step": acc["cyc_step"], "cyc": {}}
     for c, cy in sorted(acc["cyc"].items(), key=lambda x: int(x[0])):
         res["cyc"][c] = {"entrants": max(cy["entrants"].values()) if cy["entrants"] else 0,
-                         "cur": {cur: _final_cur(a) for cur, a in cy["cur"].items() if sum(a["in"]) or sum(a["out"])}}
+                         "cur": {cur: _final_cur(a) for cur, a in cy["cur"].items()
+                                 if sum(a["in"]) or sum(a["out"]) or _held(a)}}
     return res

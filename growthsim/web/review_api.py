@@ -170,45 +170,15 @@ class ReviewAPI:
         _write(p, d)
         return {"ok": True}
 
-    def from_goal(self, sid, gid):
-        """게임 목표의 조건만 검토 기준으로 복사한다(목표 자체·진행 조건은 바꾸지 않는다)."""
-        pack = self.pack(sid)
+    def from_goal(self, sid, gid, pack=None):
+        """게임 목표의 조건을 그대로 검토 기준으로 복사한다(목표 자체·진행 조건은 바꾸지 않는다).
+        조건은 엔진 형식 그대로 두고(learned_count·companion_assigned·중첩 any 포함), 회차 목표는 그 회차 동안만,
+        목표 대상 캐릭터의 상태로 판정한다(engine_view). 빠뜨리는 조건이 없다: 변환할 수 없으면 오류로 알린다."""
+        pack = pack or self.pack(sid)
         g = pack["goals"].get(gid)
         if not g:
             raise ReviewError(404, "없는 게임 목표입니다")
-        conds = [{"type": "invested", "investment": i} for i in g.get("required_investments", [])]
-        t = g.get("target") or {}
-        actor = g.get("actor")
-        if t.get("type") == "conditions":
-            conds += [_conv(c, actor) for c in t.get("all", [])]
-        elif t.get("type") == "build":
-            conds.append({"type": "build", "build": t["build"]})
-        elif t.get("type") == "milestone":
-            conds.append({"type": "milestone", "milestone": t["milestone"], **({"cycle": g["cycle"]} if g.get("cycle") else {})})
-        elif t.get("stat"):
-            conds.append({"type": "stat", "stat": t["stat"], "lines": t.get("lines") or [], "min": t.get("min", 0)})
-        conds = [c for c in conds if c]
-        d = g["deadline"]
-        m = {"key": "rate", "label": g.get("name", gid), "kind": "rate_by_deadline", "event": "goal",
-             "deadline_inclusive": d["value"], "unit": "ratio", "required": True}
-        if d["unit"] == "cycle_minutes":
-            m.update(clock="cycle_minutes", cycle=g["cycle"])
-        elif d["unit"] == "sessions":
-            m.update(clock="session")
-        else:
-            m["clock"] = "play_minutes"
-        dt = g.get("design_target") or {}
-        if "min" in dt:
-            m["min"] = dt["min"]
-        pop = {"subject": actor or "first_character"}
-        if g.get("group"):
-            grp = ((pack.get("policies") or {}).get("groups") or {}).get(g["group"]) or {}
-            if grp.get("evaluation_actor"):
-                pop["characters"] = [grp["evaluation_actor"]]
-        return {"format": rv.CRITERIA_SCHEMA, "label": f"{g.get('name', gid)} (게임 목표 {gid}에서)"[:80],
-                "source_goal": gid, "population": pop,
-                "events": {"goal": {"event": "first_all_true", "all": conds or [{"type": "cycle_entered", "cycle": 1}]}},
-                "metrics": [m]}
+        return goal_criteria(pack, gid)
 
     # ------------------------------------------------------------ 예시 실행
     def review_spec(self, sid):
@@ -541,21 +511,53 @@ def _brief(d):
             "doc": last["doc"]}
 
 
-def _conv(c, actor):
-    t = c.get("type")
-    if t in ("equipped_action", "mod_equipped", "learned"):
-        return dict(c)
-    if t == "any":
-        of = [_conv(x, actor) for x in c.get("of", [])]
-        of = [x for x in of if x]
-        return {"type": "any", "of": of} if of else None
-    if t in ("invested", "milestone", "earned", "balance", "cycle"):
-        if t == "cycle":
-            return {"type": "cycle_entered", "cycle": c.get("min", 1)}
-        return dict(c)
-    if t == "companion_assigned":
-        return {"type": "companion"}
-    return None                                         # 검토 기록이 아직 다루지 않는 조건(기록 부족)
+def goal_criteria(pack, gid):
+    """게임 목표 → 검토 기준 문서. 필수 성장 + 목표 조건(엔진 형식 그대로) + 회차 범위 + 대상 캐릭터 + 사전 배정 그룹."""
+    g = pack["goals"][gid]
+    conds = [{"type": "invested", "investment": i} for i in g.get("required_investments", [])]
+    t = g.get("target") or {}
+    typ = t.get("type")
+    if typ == "conditions":
+        conds += copy.deepcopy(t.get("all") or [])
+    elif typ == "build":
+        conds.append({"type": "build", "build": t["build"]})
+    elif typ == "milestone":
+        conds.append({"type": "milestone", "milestone": t["milestone"]})
+    elif typ == "gear_tier":
+        conds.append({"type": "gear_tier", "slot": t["slot"], "min": t["min"]})
+    elif "stat" in t:
+        c = {"type": "stat", "stat": t["stat"], "min": t.get("min", 0), "scope": g.get("scope", "character")}
+        if t.get("lines") is not None:
+            c["lines"] = list(t["lines"])
+        conds.append(c)
+    else:
+        raise ReviewError(400, f"이 게임 목표의 조건 종류({typ})는 검토 기준으로 옮길 수 없습니다")
+    if not conds:
+        raise ReviewError(400, "조건이 없는 게임 목표입니다")
+    ev = {"event": "first_all_true", "all": conds, "engine_view": True, "source_goal": gid}
+    if g.get("cycle"):
+        ev["cycle"] = g["cycle"]
+    if "campaign" not in pack and g.get("scope") == "character":
+        ev["main_only"] = True                         # 기본 엔진: 캐릭터 목표는 주 캐릭터를 조작할 때만 판정
+    d = g["deadline"]
+    m = {"key": "rate", "label": g.get("name", gid), "kind": "rate_by_deadline", "event": "goal",
+         "deadline_inclusive": d["value"], "unit": "ratio", "required": True}
+    if d["unit"] == "cycle_minutes":
+        m.update(clock="cycle_minutes", cycle=g["cycle"])
+    elif d["unit"] == "sessions":
+        m.update(clock="session")
+    else:
+        m["clock"] = "play_minutes"
+    dt = g.get("design_target") or {}
+    if "min" in dt:
+        m["min"] = dt["min"]
+    if "max" in dt:
+        m["max"] = dt["max"]
+    pop = {"subject": g.get("actor") or "first_character"}
+    if g.get("group"):
+        pop["groups"] = [g["group"]]
+    return {"format": rv.CRITERIA_SCHEMA, "label": f"{g.get('name', gid)} (게임 목표 {gid}에서)"[:80],
+            "source_goal": gid, "population": pop, "events": {"goal": ev}, "metrics": [m]}
 
 
 def _with_filters(crit, b):

@@ -175,7 +175,8 @@ def _linked_chunk(args):
     out = []
     acc = ts.new_acc(horizon)
     for i in range(lo, hi):
-        sim = GrowthSim(pack, cohort, settings, seed=seed, run_index=i, carryover=carry, horizon_minutes=horizon).run()
+        sim = GrowthSim(pack, cohort, settings, seed=seed, run_index=i, carryover=carry, horizon_minutes=horizon,
+                        trace=want_rec).run()
         s = sim.summary()
         ts.add_run(acc, sim)
         if keep_log:
@@ -195,7 +196,8 @@ def _fixed_chunk(args):
     out = []
     acc = ts.new_acc(horizon)
     for i, (log, finished) in enumerate(logs):
-        sim = replay_growth(pack, log, settings, cohort, carryover=carry, finished=finished, seed=seed, run_index=lo + i)
+        sim = replay_growth(pack, log, settings, cohort, carryover=carry, finished=finished, seed=seed, run_index=lo + i,
+                            trace=want_rec)
         ts.add_run(acc, sim)
         s = sim.summary()
         if want_rec:

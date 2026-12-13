@@ -744,6 +744,7 @@ class CampaignSim(GrowthSim):
             if k > 0:
                 self.bal[e["from"]] -= k * e["rate"]
                 self.ledger_out.append((t, s, EXCHANGE_SRC, e["from"], k * e["rate"]))
+                self._lseq.append(1)
                 self._grant(EXCHANGE_SRC, {e["to"]: k}, kind="claims")
                 self.exchanged[(self.cycle, e["from"], e["to"])] += k
 
@@ -1246,6 +1247,8 @@ class CampaignSim(GrowthSim):
         return self.stat_of(a, t["stat"], t.get("lines"), g["scope"])
 
     def _check_goals(self):
+        if self.tracer is not None:
+            self.tracer.point(self)
         t = self.now()
         for gid, g in self.goals.items():
             tr = self.goal_track[gid]
