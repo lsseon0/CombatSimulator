@@ -11,11 +11,13 @@
 from __future__ import annotations
 
 import json
+import math
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 
 from pathlib import Path
 
+from . import review
 from . import timeseries as ts
 from .growth import GrowthSim, replay_growth
 from .growth_batch import aggregate, pack_sha256
@@ -163,8 +165,13 @@ def check_fixed(spec, packs):
 
 # ---------------------------------------------------------------- 실행
 
+class Cancelled(Exception):
+    """사용자가 실행을 취소했다(진행 콜백이 False를 돌려줌)."""
+
+
 def _linked_chunk(args):
-    key, pack, cohort, settings, seed, lo, hi, carry, horizon, keep_log = args
+    key, pack, cohort, settings, seed, lo, hi, carry, horizon, keep_log, *rest = args
+    want_rec = bool(rest and rest[0])
     out = []
     acc = ts.new_acc(horizon)
     for i in range(lo, hi):
@@ -173,6 +180,8 @@ def _linked_chunk(args):
         ts.add_run(acc, sim)
         if keep_log:
             s["log"] = sim.log
+        if want_rec:
+            s["_rec"] = review.record(sim, s)
         out.append(s)
     if out:
         out[0]["_ts"] = acc                    # 재화 시계열 누적기(묶음당 하나, 셀 집계에서 합친다)
@@ -181,23 +190,41 @@ def _linked_chunk(args):
 
 def _fixed_chunk(args):
     key, pack, cohort, settings, logs, carry, horizon, *ident = args
-    seed, lo = ident if ident else (None, 0)
+    seed, lo = ident[:2] if ident else (None, 0)
+    want_rec = len(ident) > 2 and ident[2]
     out = []
     acc = ts.new_acc(horizon)
     for i, (log, finished) in enumerate(logs):
         sim = replay_growth(pack, log, settings, cohort, carryover=carry, finished=finished, seed=seed, run_index=lo + i)
         ts.add_run(acc, sim)
-        out.append(sim.summary())
+        s = sim.summary()
+        if want_rec:
+            s["_rec"] = review.record(sim, s)
+        out.append(s)
     if out:
         out[0]["_ts"] = acc
     return out
 
 
-def _pmap(fn, tasks, workers):
+def _pmap(fn, tasks, workers, tick=None):
+    """작업 묶음을 순서대로 실행한다. tick(묶음 하나 끝)이 False를 돌려주면 Cancelled."""
+    out = []
     if workers <= 1:
-        return list(map(fn, tasks))
+        for t in tasks:
+            out.append(fn(t))
+            if tick and tick() is False:
+                raise Cancelled()
+        return out
     with ProcessPoolExecutor(max_workers=workers) as ex:
-        return list(ex.map(fn, tasks, chunksize=1))
+        try:
+            for part in ex.map(fn, tasks, chunksize=1):
+                out.append(part)
+                if tick and tick() is False:
+                    raise Cancelled()
+        except Cancelled:
+            ex.shutdown(wait=False, cancel_futures=True)
+            raise
+    return out
 
 
 def carry_for(spec, cohort, override=None):
@@ -213,7 +240,9 @@ def _own(pack, carry):
 
 
 def run_compare(spec, runs=None, seeds=None, cohorts=None, workers=1, modes=None, carryover=None,
-                allow_unsupplied=()):
+                allow_unsupplied=(), records=False, progress=None):
+    """records: 표본별 검토 기록(review.record)을 out["records"][모드]["후보|코호트"]에 모은다(시드·표본 번호 순).
+    progress(끝난 묶음, 전체 묶음): False를 돌려주면 실행을 멈추고 Cancelled를 낸다."""
     packs = build_packs(spec, allow_unsupplied)
     warn_fixed, incompatible = check_fixed(spec, packs)
     check_acceptance_inputs(spec, packs)
@@ -231,12 +260,31 @@ def run_compare(spec, runs=None, seeds=None, cohorts=None, workers=1, modes=None
             if not any(cur in p["currencies"] for _l, p in packs.values()):
                 raise PackError(f"이월 잔고: 어느 후보에도 정의되지 않은 재화 {cur}")
     st = spec["settings"]
-    settings = {k: variant_settings(p, st.get("plan"), st.get("priority"), st.get("timing"), st.get("claims"),
-                                    st.get("options"), st.get("style"), st.get("needs_rule"))
-                for k, (_l, p) in packs.items()}
+    def cand_settings(k):
+        # 후보별 정책 덮어쓰기(플레이 성향 비교: 같은 팩·같은 시드에 성향만 다르게)
+        return {**st, **((spec["candidates"].get(k) or {}).get("settings") or {})}
+    settings = {}
+    for k, (_l, p) in packs.items():
+        cs = cand_settings(k)
+        settings[k] = variant_settings(p, cs.get("plan"), cs.get("priority"), cs.get("timing"), cs.get("claims"),
+                                       cs.get("options"), cs.get("style"), cs.get("needs_rule"))
+        if cs.get("reserve_others"):
+            settings[k]["reserve_others"] = True
     step = max(1, min(250, runs))
     keys = list(packs)
     need_linked = "linked" in modes
+    per_cell = len(seeds) * math.ceil(runs / step)
+    total = per_cell * len(cohorts) * ((len(keys) if need_linked else 1) + (len(keys) if "fixed_activity" in modes else 0))
+    done = [0]
+    rec_out = {"linked": {}, "fixed_activity": {}}
+
+    def tick():
+        done[0] += 1
+        return progress(done[0], total) if progress else None
+
+    def take_recs(mode, k, co, rows):
+        if records:
+            rec_out[mode][f"{k}|{co}"] = [r.pop("_rec") for sd in seeds for r in rows[sd]]
 
     def cell_agg(k, co, per_seed):
         allr = [r for sd in seeds for r in per_seed[sd]]
@@ -253,7 +301,7 @@ def run_compare(spec, runs=None, seeds=None, cohorts=None, workers=1, modes=None
 
     def run_cells(fn, tasks, owners):
         raw = defaultdict(list)
-        for own, part in zip(owners, _pmap(fn, tasks, workers)):
+        for own, part in zip(owners, _pmap(fn, tasks, workers, tick)):
             raw[own].extend(part)
         return raw
 
@@ -271,13 +319,14 @@ def run_compare(spec, runs=None, seeds=None, cohorts=None, workers=1, modes=None
             for sd in seeds:
                 for lo in range(0, runs, step):
                     tasks.append((k, packs[k][1], co, settings[k], sd, lo, min(runs, lo + step), carry, horizon,
-                                  k == base_key))
+                                  k == base_key, records and need_linked))
                     owners.append((k, co, sd))
             raw = run_cells(_linked_chunk, tasks, owners)
             if k == base_key:
                 for sd in seeds:
                     base_logs[(co, sd)] = [(r.pop("log"), r["finished"]) for r in raw[(k, co, sd)]]
             if need_linked:
+                take_recs("linked", k, co, {sd: raw[(k, co, sd)] for sd in seeds})
                 rows_by_mode["linked"][(k, co)] = cell_agg(k, co, {sd: raw[(k, co, sd)] for sd in seeds})
             del raw
     # 2) 고정 활동: 기준의 기록을 모든 후보에 적용
@@ -289,9 +338,11 @@ def run_compare(spec, runs=None, seeds=None, cohorts=None, workers=1, modes=None
                 for sd in seeds:
                     logs = base_logs[(co, sd)]
                     for lo in range(0, len(logs), step):
-                        tasks.append((k, packs[k][1], co, settings[k], logs[lo:lo + step], carry, horizon, sd, lo))
+                        tasks.append((k, packs[k][1], co, settings[k], logs[lo:lo + step], carry, horizon, sd, lo,
+                                      records))
                         owners.append((k, co, sd))
                 raw = run_cells(_fixed_chunk, tasks, owners)
+                take_recs("fixed_activity", k, co, {sd: raw[(k, co, sd)] for sd in seeds})
                 rows_by_mode["fixed_activity"][(k, co)] = cell_agg(k, co, {sd: raw[(k, co, sd)] for sd in seeds})
                 del raw
     del base_logs
@@ -315,6 +366,9 @@ def run_compare(spec, runs=None, seeds=None, cohorts=None, workers=1, modes=None
            "currency_names": {c: d["name"] for c, d in bp["currencies"].items()},
            "content_names": {c: d["name"] for _l, p in packs.values() for c, d in p["contents"].items()},
            "results": {m: {f"{k}|{co}": v for (k, co), v in rows.items()} for m, rows in results.items()}}
+    if records:
+        out["records"] = {m: v for m, v in rec_out.items() if v}
+    out["settings"] = {k: settings[k] for k in keys}
     out["deltas"] = deltas(out)
     out["acceptance"] = evaluate_acceptance(out, spec.get("acceptance"), spec, bp)
     return out, packs
@@ -338,10 +392,12 @@ def currency_stats(pack, results):
         # 부족은 목표(=기한)별로 따로 본다. 서로 다른 기한의 부족량을 더하지 않는다.
         by_goal = {}
         for gid, g in pack["goals"].items():
-            amt = [r["goals"][gid]["short_by"][cur] for r in results if cur in r["goals"][gid].get("short_by", {})]
-            unconf = sum(1 for r in results if cur in r["goals"][gid].get("short_by_unconfirmed", {}))
-            by_goal[gid] = {"deadline": g["deadline"], "count": len(amt), "rate": len(amt) / n if n else 0.0,
-                            "amount": _q(amt), "censored_unconfirmed": unconf}
+            # 분모: 그 목표의 대상(캐릭터·그룹 전용 목표는 배정된 인원). 배정되지 않은 표본은 세지 않는다.
+            own = [r for r in results if r["goals"][gid].get("assigned", True)]
+            amt = [r["goals"][gid]["short_by"][cur] for r in own if cur in r["goals"][gid].get("short_by", {})]
+            unconf = sum(1 for r in own if cur in r["goals"][gid].get("short_by_unconfirmed", {}))
+            by_goal[gid] = {"deadline": g["deadline"], "count": len(amt), "rate": len(amt) / len(own) if own else None,
+                            "population": len(own), "amount": _q(amt), "censored_unconfirmed": unconf}
         short_n = sum(1 for r in results if any(cur in r["goals"][gid].get("short_by", {}) for gid in pack["goals"]))
         src, snk = Counter(), Counter()
         for c in ct:

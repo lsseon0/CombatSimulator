@@ -116,6 +116,10 @@ class CampaignSim(GrowthSim):
             self.char[a].update(learned=set(), loadout={"actives": [], "variant": None}, equip_hist=set(),
                                 mod_equip={})
         self.companions = []
+        self.learn_log = {}                    # (액터, 액션) -> 처음 습득한 시각
+        self.loadout_log = []                  # (분, 액터, 액티브 목록, 변형) 장착이 바뀔 때마다
+        self.overflow_log = []                 # (분, 재화, 상한 때문에 받지 못한 양)
+        self.post_detail = defaultdict(list)   # "액터|개조" -> 장착 후 참가 활동 3번의 (기회, 시도, 성공)
         self.build = {}
         self.track = {a: {i: {"prereq_met": None, "investable": None, "invested": None} for i in self.invs}
                       for a in self.actors}
@@ -219,7 +223,10 @@ class CampaignSim(GrowthSim):
     def _unlock_actor(self, a, reason):
         self.actor_unlocks[a] = self.play
         ch = self.char[a]
-        ch["learned"].update(x for x, xd in self.actions.items() if xd["actor"] == a and xd.get("initial"))
+        init = [x for x, xd in self.actions.items() if xd["actor"] == a and xd.get("initial")]
+        ch["learned"].update(init)
+        for x in init:
+            self.learn_log.setdefault((a, x), self.play)
         self._auto_equip(a)
         self.horizontal["actor_unlocks"].append((self.cycle, self.play, a, reason))
         self._event({"type": "actor_unlock", "actor": a, "reason": reason})
@@ -333,6 +340,7 @@ class CampaignSim(GrowthSim):
         new = {"actives": actives, "variant": variant}
         if new != ch["loadout"]:
             ch["loadout"] = new
+            self.loadout_log.append((self.play, a, list(actives), variant))
             ch["equip_hist"].update(actives + ([variant] if variant else []))
             self._event({"type": "loadout", "actor": a, **new})
 
@@ -448,6 +456,8 @@ class CampaignSim(GrowthSim):
                 self.char[a]["done"][iid] = self.char[self.active]["done"].pop(iid)
             if inv.get("teaches"):
                 self.char[a]["learned"].update(inv["teaches"])
+                for x in inv["teaches"]:
+                    self.learn_log.setdefault((a, x), self.play)
                 self._auto_equip(a)
             md = inv.get("mod")
             if md and md["kind"] == "variant":
@@ -493,6 +503,7 @@ class CampaignSim(GrowthSim):
                     keep = min(n, max(0, cap - self.bal[cur]))
                     if n - keep:
                         self.overflow[(self.cycle, cur)] += n - keep
+                        self.overflow_log.append((self.play, cur, n - keep))
                     g2[cur] = keep
                 else:
                     g2[cur] = n
@@ -575,6 +586,22 @@ class CampaignSim(GrowthSim):
         if md and md.get("action") and md["action"] not in learned:
             return False
         return True
+
+    def _protectable(self, h):
+        inv = self.invs[h]
+        if self._future_cycle(inv) or self._sibling_done(h):
+            return False
+        if self.settings.get("reserve_others"):
+            return True                          # 명시적 보호 정책: 다른 캐릭터 몫도 남긴다
+        return self._owner_here(inv)
+
+    def _cond_view(self, h):
+        a = self.invs[h].get("actor")
+        return self._view(a) if a else self._view()
+
+    def _alt_group(self, h):
+        md = self.invs[h].get("mod")
+        return md.get("group") if md and md.get("kind") == "variant" else None
 
     def _skip_purchase(self, iid):
         # 정책: 목표는 A/B 중 하나. 같은 묶음의 다른 선택 개조를 이미 배웠으면 나머지는 사지 않는다
@@ -719,6 +746,9 @@ class CampaignSim(GrowthSim):
                 self.ledger_out.append((t, s, EXCHANGE_SRC, e["from"], k * e["rate"]))
                 self._grant(EXCHANGE_SRC, {e["to"]: k}, kind="claims")
                 self.exchanged[(self.cycle, e["from"], e["to"])] += k
+
+    def _stat_value(self, a, stat, line):
+        return self.stat_of(a, stat, [line], "character")
 
     # ------------------------------------------------------------ 전투 성공률(동료 장비 기여)
     def stat_of(self, a, stat, lines=None, scope="character"):
@@ -1063,11 +1093,33 @@ class CampaignSim(GrowthSim):
         # 비교에서 후보 간 동일함을 검사)에서 똑같은 기회가 다시 만들어진다. 대량 표본의 메모리를 줄인다.
         self.log[-1] = (c, s_ok, sess, m, (OPP_REF, self.seed, self.run_index, self.attempt_no))
         watch = self._post_equip_watch(snap, cyc)
+        detail = self._post_detail_watch(snap, cyc)
         self._simulate(content, opps, snap, msnap)
         for key, a, mod, before in watch:
             now = self.mod_stats[(cyc, a, mod)]
             self.post_equip[key].append((now["followup"] - before[0], now["followup_success"] - before[1]))
+        for key, a, mod, before in detail:
+            now = self.mod_stats.get((cyc, a, mod)) or Counter()
+            att = now["followup"] + now["guard_retry"]
+            suc = now["followup_success"] + now["guard_saved"]
+            self.post_detail[key].append((now["consumed"] - before[0], att - before[1], suc - before[2], self.play, cyc))
+        self._mark_stats(self.active)
         return ok
+
+    def _post_detail_watch(self, snap, cyc):
+        """장착한 모든 선택 개조(변형)에 대해, 장착 뒤 그 캐릭터가 참가한 처음 3번의 활동에서
+        후속 행동 기회(표지 소비)·시도·성공을 센다. 목표 개조만 보던 post_equip과 별도 기록(형식 유지)."""
+        if not self.classified:
+            return []
+        out = []
+        for a in {x[1] for x in snap}:
+            for mod in self.char[a]["mod_equip"].values():
+                key = f"{a}|{mod}"
+                if len(self.post_detail.get(key, ())) < 3:
+                    st = self.mod_stats.get((cyc, a, mod)) or Counter()
+                    out.append((key, a, mod, (st["consumed"], st["followup"] + st["guard_retry"],
+                                              st["followup_success"] + st["guard_saved"])))
+        return out
 
     def _post_equip_watch(self, snap, cyc):
         """목표 연계(사전 배정 그룹의 개조)를 장착한 뒤 그 캐릭터가 참가한 처음 3번의 활동: 후속 행동 기회·성공 기록용."""
@@ -1221,8 +1273,10 @@ class CampaignSim(GrowthSim):
                     self._pending_event["goals"].append(gid)
 
     def _rel(self, g, t):
+        """회차 목표의 시각을 그 회차 진입 후 경과 분으로 바꾼다. 기한이 cycle_minutes일 때만 바꾼다:
+        누적 플레이 기한(play_minutes)·접속 기한은 회차 목표라도 게임 시작 기준 시각 그대로 잰다."""
         cyc = g.get("cycle")
-        if t is None or not cyc:
+        if t is None or not cyc or g["deadline"]["unit"] != "cycle_minutes":
             return t
         st = self.cycle_starts.get(cyc)
         return None if st is None else (max(0.0, t[0] - st), t[1])   # 회차 진입 전에 이미 충족: 0분
@@ -1236,6 +1290,9 @@ class CampaignSim(GrowthSim):
             res["assigned"], res["group"] = True, self.group
         if self.classified:
             self._cause(gid, res)
+            if res.get("status") == "stat_short" and res.get("cause_short"):
+                # 필수 투자는 끝났지만 목표 조건의 선택 성장(A 또는 B)을 못 샀다: 공통 부족 재화를 부족으로 센다
+                res["short_by"] = dict(res["cause_short"])
         return res
 
     def _unassigned(self, gid):
@@ -1269,7 +1326,7 @@ class CampaignSim(GrowthSim):
         if res["achieved"]:
             res["cause"] = "achieved"
             return
-        if st in ("cycle_not_entered", "censored"):
+        if st in ("cycle_not_entered", "censored", "entered_late"):
             res["cause"] = st
             return
         a = res["actor"]
@@ -1280,10 +1337,12 @@ class CampaignSim(GrowthSim):
         dm = {"unit": "play_minutes" if d["unit"] == "cycle_minutes" else d["unit"], "value": d["value"]}
         within = lambda t: self._within(self._rel(g, t), dm)
         todo = [i for i in g["required_investments"] if not within(trk[i]["invested"])]
+        alt_of = {}
         for alts in self._or_mods(g):
             if not any(within(trk[x]["invested"]) for x in alts):
                 pref = sorted(alts, key=lambda x: self.priority.index(x) if x in self.priority else 10 ** 6)
                 todo.append(pref[0])
+                alt_of[pref[0]] = alts
         if not todo:
             # 필수 성장을 모두 샀는데 목표 미달: 장착 조건이 있으면 「구매 후 미장착」, 아니면 목표 조건(이정표·능력치) 미충족
             t = g.get("target") or {}
@@ -1296,11 +1355,26 @@ class CampaignSim(GrowthSim):
         if not within(trk[m]["prereq_met"]):
             res["cause"] = "prereq_locked"
             return
-        bal = self.balance_at((start or 0.0) + d["value"]) if dm["unit"] == "play_minutes" else self.balance_at_session(d["value"])
+        bal = self.balance_at(_abs_deadline(g, start)) if dm["unit"] == "play_minutes" else self.balance_at_session(d["value"])
         short = {c: n - bal[c] for c, n in self.invs[m].get("cost", {}).items() if bal[c] < n}
+        if m in alt_of:
+            # A 또는 B: 비용을 합산하지 않는다. 선행 조건을 갖춘 대안 중 하나라도 살 수 있으면 부족이 아니다.
+            # 모두 모자라면 대안별 부족량을 남기고, 공통으로 모자란 재화만 대표 부족(가장 적게 모자란 양)으로 센다.
+            alts = [x for x in alt_of[m] if within(trk[x]["prereq_met"])] or [m]
+            per = {x: {c: n - bal[c] for c, n in self.invs[x].get("cost", {}).items() if bal[c] < n} for x in alts}
+            if any(not v for v in per.values()):
+                short = {}
+            else:
+                common = set.intersection(*(set(v) for v in per.values()))
+                short = {c: min(v[c] for v in per.values()) for c in sorted(common)}
+                res["cause_short_alts"] = per
+                if not short:
+                    res["cause_alt_split"] = True
         res["cause_short"] = short
         kinds = {resources.kind_of(self.pack, c) for c in short}
-        if not short:
+        if not short and res.get("cause_alt_split"):
+            res["cause"] = "alt_short"               # 대안마다 다른 재화가 모자람
+        elif not short:
             res["cause"] = "withheld"
         elif kinds == {"material"}:
             res["cause"] = "material_only"
@@ -1331,11 +1405,13 @@ class CampaignSim(GrowthSim):
         completed = all(within(trk[i]["invested"]) for i in req)
         first = next((i for i in req if not within(trk[i]["invested"])), None)
         res["first_incomplete"] = first
-        abs_deadline = (start or 0.0) + d["value"]
+        abs_deadline = _abs_deadline(g, start)
         if res["achieved"]:
             reason = "achieved"
         elif cyc and not entered:
             reason = "cycle_not_entered"
+        elif cyc and d["unit"] == "play_minutes" and start > d["value"] + NEG_EPS:
+            reason = "entered_late"                  # 누적 기한이 회차 진입보다 먼저 끝났다(기한 안 성공 불가)
         elif completed:
             reason = "stat_short" if req else "prereq_locked"
             if not req:
@@ -1354,11 +1430,12 @@ class CampaignSim(GrowthSim):
                 res["short_by"] = {c: n - bal[c] for c, n in self.invs[first].get("cost", {}).items() if bal[c] < n}
             else:
                 reason = "withheld"
-        res["investable"] = reason in ("achieved", "stat_short", "withheld") or (not req and reason != "cycle_not_entered")
+        res["investable"] = reason in ("achieved", "stat_short", "withheld") or (
+            not req and reason not in ("cycle_not_entered", "entered_late"))
         res["completed"] = completed and entered
         res["target_met"] = within(tr["target_met"])
         observed = self.play >= abs_deadline - NEG_EPS if dm["unit"] == "play_minutes" else self.observed_until(d)
-        res["censored"] = not res["achieved"] and reason != "cycle_not_entered" and not observed
+        res["censored"] = not res["achieved"] and reason not in ("cycle_not_entered", "entered_late") and not observed
         res["status"] = "censored" if res["censored"] else reason
         if res["censored"] and "short_by" in res:
             res["short_by_unconfirmed"] = res.pop("short_by")
@@ -1471,6 +1548,14 @@ class CampaignSim(GrowthSim):
             "t1_craft": main.get("t1_craft", {}).get("invested") if "t1_craft" in main else None,
             "kinds": {c: resources.kind_of(self.pack, c) for c in self.pack["currencies"]},
         }
+
+
+def _abs_deadline(g, start):
+    """목표 기한의 게임 시작 기준 시각(분). cycle_minutes면 회차 진입 시각 + 기한, 그 밖에는 기한 그대로."""
+    d = g["deadline"]
+    if g.get("cycle") and d["unit"] == "cycle_minutes":
+        return (start or 0.0) + d["value"]
+    return d["value"]
 
 
 def action_status(c, evaluated=True):

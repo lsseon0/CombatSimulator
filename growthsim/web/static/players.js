@@ -4,7 +4,7 @@
 
 const PL = { src: 'styles', cohort: null, sel: null, cur: 'ore', data: null };
 const PL_CAUSE = { prereq_locked: '선행 조건이 안 열림', material_only: '재료만 부족', wallet_only: '공용 재화만 부족', both_short: '재료·재화 모두 부족',
-  bought_not_equipped: '사고도 장착 안 함', censored: '관측 종료', cycle_not_entered: '회차 미진입', withheld: '살 수 있었지만 안 삼', target_unmet: '성장은 했지만 목표 조건 미충족' };
+  bought_not_equipped: '사고도 장착 안 함', censored: '관측 종료', cycle_not_entered: '회차 미진입', entered_late: '기한 뒤 회차 진입', alt_short: '대안마다 다른 재화 부족', withheld: '살 수 있었지만 안 삼', target_unmet: '성장은 했지만 목표 조건 미충족' };
 const PL_REASON = { 'story:progress': '스토리 진행', 'unlock_path:earn': '잠긴 길을 열려고', 'need:best': '부족한 재화를 가장 빨리', 'need:tie_pack_order': '부족분 동률(팩 순서)',
   'idle:xp_per_minute': '할 일이 없어 경험치', 'explore:first_uncleared': '처음 가 보는 곳', 'style:first_items': '처음 얻는 보상(수집)', 'style:expected_time': '시간당 효율',
   'style:expected_time:tie': '시간당 효율(동률)' };

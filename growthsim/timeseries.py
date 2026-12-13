@@ -14,10 +14,10 @@ from __future__ import annotations
 import math
 from collections import Counter
 
-STEP = 20               # 누적 플레이 분 구간
-CYC_STEP = 20           # 회차 진입 후 경과 분 구간
+STEP = 5                # 누적 플레이 분 구간(5분: 150·175분 같은 기한이 구간 끝과 맞는다)
+CYC_STEP = 5            # 회차 진입 후 경과 분 구간
 CYC_HORIZON = 600       # 회차별 축 길이(분)
-SCHEMA = 1
+SCHEMA = 2              # 2: 5분 구간 + 구간 끝 시점의 1인 누적 획득·소비(cum_in·cum_out). 1은 20분 구간뿐
 
 
 def balance_path(sim, cur):
@@ -35,7 +35,7 @@ def balance_path(sim, cur):
 
 def _empty_cur(nb):
     return {"bal": [dict() for _ in range(nb)], "in": [0] * nb, "out": [0] * nb, "nobs": [0] * nb, "txn": [0] * nb,
-            "src": {}, "snk": {}}
+            "cin": [0] * nb, "cout": [0] * nb, "src": {}, "snk": {}}
 
 
 def _add_axis(acc_cur, events, opening, origin, step, nb, end):
@@ -43,6 +43,7 @@ def _add_axis(acc_cur, events, opening, origin, step, nb, end):
     bal = opening
     j = 0
     n = len(events)
+    cin = cout = 0                                       # 이 사람의 축 원점 이후 누적 획득·소비
     while j < n and events[j][0] <= origin:            # 축 시작 전 거래는 기초 잔고에 넣는다
         bal += events[j][1]
         j += 1
@@ -58,12 +59,16 @@ def _add_axis(acc_cur, events, opening, origin, step, nb, end):
             if d > 0:
                 acc_cur["in"][k] += d
                 acc_cur["src"].setdefault(who, Counter())[k] += d
+                cin += d
             else:
                 acc_cur["out"][k] -= d
                 acc_cur["snk"].setdefault(who, Counter())[k] -= d
+                cout -= d
             had = True
             j += 1
         acc_cur["nobs"][k] += 1
+        acc_cur["cin"][k] += cin
+        acc_cur["cout"][k] += cout
         if had:
             acc_cur["txn"][k] += 1
         b = acc_cur["bal"][k]
@@ -102,7 +107,11 @@ def add_run(acc, sim):
 
 
 def _merge_cur(a, b):
+    for key in ("cin", "cout"):
+        a.setdefault(key, [0] * len(a["in"]))
     for k in range(len(a["in"])):
+        a["cin"][k] += b.get("cin", [0] * len(a["in"]))[k]
+        a["cout"][k] += b.get("cout", [0] * len(a["in"]))[k]
         a["in"][k] += b["in"][k]
         a["out"][k] += b["out"][k]
         a["nobs"][k] += b["nobs"][k]
@@ -155,7 +164,7 @@ def _final_cur(a):
     nb = len(a["in"])
     last = max((k for k in range(nb) if a["nobs"][k]), default=-1) + 1
     out = {"nobs": a["nobs"][:last], "txn": a["txn"][:last], "p10": [], "p50": [], "p90": [], "mean": [],
-           "in": [], "out": []}
+           "in": [], "out": [], "cum_in": [], "cum_out": []}
     for k in range(last):
         n = a["nobs"][k]
         out["p10"].append(_pct(a["bal"][k], 0.10, n))
@@ -164,6 +173,9 @@ def _final_cur(a):
         out["mean"].append(round(sum(v * c for v, c in a["bal"][k].items()) / n, 4) if n else None)
         out["in"].append(round(a["in"][k] / n, 4) if n else None)          # 관측 중인 1인 평균
         out["out"].append(round(a["out"][k] / n, 4) if n else None)
+        # 구간 끝 시점에 관측 중인 사람 각자의 누적 획득·소비 평균(구간 평균을 이어 더하지 않는다)
+        out["cum_in"].append(round(a.get("cin", [0] * nb)[k] / n, 4) if n else None)
+        out["cum_out"].append(round(a.get("cout", [0] * nb)[k] / n, 4) if n else None)
     out["src"] = {w: {str(k): round(v / a["nobs"][k], 4) for k, v in sorted(c.items()) if k < last and a["nobs"][k]}
                   for w, c in a["src"].items()}
     out["snk"] = {w: {str(k): round(v / a["nobs"][k], 4) for k, v in sorted(c.items()) if k < last and a["nobs"][k]}

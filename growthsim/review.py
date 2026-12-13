@@ -1,0 +1,1283 @@
+"""성장·재화 검토: 저장된 플레이 기록(표본별 거래 원장과 성장 시각)으로 검토 기준을 판정한다.
+
+검토 기준(review-criteria/1)은 게임 팩의 goals와 따로 저장한다. 팩에 넣지 않으므로 기준을 만들거나 기한을 바꿔도
+자동 플레이의 활동 선택·구매 순서·회차 이동·난수 소비가 그대로다. 기준만 바꾸면 같은 기록으로 다시 계산하고,
+보상·비용·해금·정책을 바꾸면 새 실행이 필요하다.
+
+시간 기준은 서로 자동 변환하지 않는다.
+- play_minutes: 게임 시작 후 누적 플레이 분(기한 시각에 일어난 거래·성장 포함)
+- cycle_minutes: N회차 진입 후 경과 분(진입 전에 이미 가진 상태는 0분, 회차에서 새로 할 일은 진입 뒤 사건만)
+- session: N번째 접속이 끝날 때까지
+- since: 다른 사건(예: 제작) 뒤 경과 분
+
+판정은 대상 N명 중 성공 S명, 결과 미확인 U명(관측이 기한 전에 끝남)일 때 가능한 범위 [S/N, (S+U)/N] 전체가
+기준 안이어야 「기준 안」이다. 전부 하한 아래면 「미달」, 전부 상한 위면 「초과」, 걸치면 「판단 보류」, N=0이면 「대상 없음」.
+중앙값은 짝수 표본일 때 가운데 두 값의 평균이다.
+"""
+from __future__ import annotations
+
+import bisect
+import copy
+import math
+import re
+from collections import Counter, defaultdict
+
+RECORD_SCHEMA = "review-record/1"
+CRITERIA_SCHEMA = "review-criteria/1"
+EXCHANGE_SRC = "@exchange"
+INF = float("inf")
+EPS = 1e-6
+CLOCKS = ("play_minutes", "cycle_minutes", "session", "since")
+METRIC_KINDS = ("rate_by_deadline", "median_delay", "same_timestamp_rate", "value_at", "shortage_rate")
+COND_TYPES = ("invested", "stat", "earned", "balance", "cost_ready", "learned", "equipped_action", "mod_equipped",
+              "build", "actor_unlocked", "companion", "milestone", "cycle_entered", "all", "any")
+DENOMS = ("starters", "assigned", "entrants", "eligible", "both_observed")
+VERDICT_LABEL = {"in": "기준 안", "under": "미달", "over": "초과", "hold": "판단 보류", "no_target": "대상 없음",
+                 "measure": "측정만"}
+CAUSE_ORDER = ("not_entered", "unobserved", "prereq", "cost_short", "withheld", "not_equipped", "stat_short",
+               "condition")
+CAUSE_LABEL = {"not_entered": "회차 미진입", "unobserved": "끝까지 관측 못함", "prereq": "선행 미해금",
+               "cost_short": "비용 부족", "withheld": "지출 보류", "not_equipped": "미장착", "stat_short": "능력치 부족",
+               "condition": "조건 미충족", "entered_late": "기한 뒤 회차 진입"}
+ID_RE = re.compile(r"^[A-Za-z0-9_.\-]{1,60}$")
+
+
+class CriteriaError(ValueError):
+    def __init__(self, errors):
+        self.errors = errors
+        super().__init__("; ".join(f"{e['path']}: {e['message']}" for e in errors[:6]))
+
+
+# ====================================================================== 기록
+
+def record(sim, summary=None):
+    """실행이 끝난 sim 하나의 검토용 기록(JSON). 거래 원장·성장 시각·습득·장착·능력치 변화·보류 사유를 담는다.
+    시각은 누적 플레이 분. 원장 행: [분, 종류(in·out·xin·xout·over), 재화, 수량, 출처·사용처, 회차]."""
+    camp = hasattr(sim, "cycle_starts")
+    r = lambda x: None if x is None else round(float(x), 4)
+    led = []
+    if camp:
+        sim._tag_ledger()
+        cin, cout = sim.ledger_cyc_in, sim.ledger_cyc_out
+    else:
+        cin = [1] * len(sim.ledger_in)
+        cout = [1] * len(sim.ledger_out)
+    for (t, _s, src, cur, q), cy in zip(sim.ledger_in, cin):
+        led.append([r(t), "xin" if src == EXCHANGE_SRC else "in", cur, q, src, cy])
+    for (t, _s, iid, cur, q), cy in zip(sim.ledger_out, cout):
+        led.append([r(t), "xout" if iid == EXCHANGE_SRC else "out", cur, q, iid, cy])
+    for t, cur, q in getattr(sim, "overflow_log", []):
+        led.append([r(t), "over", cur, q, "", None])
+    order = {"in": 0, "xin": 0, "over": 0, "out": 1, "xout": 1}
+    led.sort(key=lambda x: (x[0], order[x[1]]))           # 같은 시각: 지급 → 소비(엔진 처리 순서)
+    if camp:
+        tracks = sim.track
+        main = sim.main
+    else:
+        main = sim.main
+        tracks = {main: sim.inv_track}
+    inv = {}
+    for a, tr in tracks.items():
+        row = {}
+        for iid, d in tr.items():
+            v = [r(d["prereq_met"][0]) if d["prereq_met"] else None,
+                 r(d["investable"][0]) if d["investable"] else None,
+                 r(d["invested"][0]) if d["invested"] else None]
+            if any(x is not None for x in v):
+                row[iid] = v
+        if row:
+            inv[a] = row
+    rec = {"schema": RECORD_SCHEMA, "seed": sim.seed, "run": sim.run_index, "cohort": sim.cohort_id,
+           "style": sim.style_id, "main": main, "end": r(sim.play), "sessions": sim.session,
+           "finished": bool(sim.finished), "session_starts": [r(x) for x in sim.session_starts],
+           "opening": {c: n for c, n in sim.opening.items() if n}, "final": {c: n for c, n in sim.bal.items() if n},
+           "ledger": led, "inv": inv, "stats": [[r(t), a, s, ln, v] for t, a, s, ln, v in sim.stat_log],
+           "holds": {i: {k: r(t) for k, t in v.items()} for i, v in sim.holds.items()},
+           "hold_detail": sim.hold_detail, "first_short": {c: r(t) for c, t in sim.first_short.items()},
+           "items": {it: r(t) for it, t in sim.items.items()}}
+    if camp:
+        rec.update({
+            "group": sim.group, "control_start": sim.control_start,
+            "cycles": {str(c): r(t) for c, t in sim.cycle_starts.items()},
+            "milestones": {str(c): {m: r(t) for m, t in ms.items()} for c, ms in sim.ms.items()},
+            "learned": _nest({(a, x): r(t) for (a, x), t in sim.learn_log.items()}),
+            "loadouts": [[r(t), a, acts, var] for t, a, acts, var in sim.loadout_log],
+            "mods": [[r(t), a, g, m] for t, a, g, m in getattr(sim, "mod_hist", [])],
+            "unlocks": {a: r(t) for a, t in sim.actor_unlocks.items()},
+            "companions": [[r(t), list(cs)] for _c, t, cs in sim.horizontal["companions"]],
+            "post": {k: [list(x) for x in v] for k, v in getattr(sim, "post_detail", {}).items()},
+        })
+    else:
+        rec.update({"group": None, "control_start": main, "cycles": {"1": 0.0}, "milestones": {}, "learned": {},
+                    "loadouts": [], "mods": [], "unlocks": {main: 0.0}, "companions": [], "post": {}})
+    if summary is not None:
+        rec["goals"] = {g: {"status": x.get("status"), "achieved": x.get("achieved")}
+                        for g, x in summary.get("goals", {}).items()}
+    return rec
+
+
+def _nest(d):
+    out = {}
+    for (a, x), t in d.items():
+        out.setdefault(a, {})[x] = t
+    return out
+
+
+# ====================================================================== 기록 위의 시간 함수
+
+class Rec:
+    """기록 하나를 판정용으로 감싼다(재화별 시각 정렬 거래, 능력치·장착 시간선 캐시)."""
+
+    def __init__(self, rec, pack):
+        self.r = rec
+        self.pack = pack
+        self.end = rec["end"]
+        self._cur = {}
+        self._cache = {}
+
+    # 기본 정보
+    @property
+    def main(self):
+        return self.r["main"]
+
+    def cycle_start(self, c):
+        return self.r.get("cycles", {}).get(str(c))
+
+    def session_of(self, t):
+        """시각 t가 속한 접속 번호(1부터). 접속 경계와 같은 시각의 사건은 앞 접속의 끝으로 본다."""
+        st = self.r.get("session_starts") or [0.0]
+        return max(1, bisect.bisect_left(st, t - EPS))
+
+    def session_end(self, k):
+        """접속 k가 끝나는 시각(다음 접속 시작). 마지막 접속이면 관측 끝."""
+        st = self.r.get("session_starts") or [0.0]
+        return st[k] if k < len(st) else self.end
+
+    # 재화
+    def rows(self, cur):
+        if cur not in self._cur:
+            self._cur[cur] = [x for x in self.r["ledger"] if x[2] == cur]
+        return self._cur[cur]
+
+    def totals(self, cur, t, since=None):
+        """(since, t] 구간(since 없으면 처음부터 t까지 포함)의 종류별 합계와 t 시점 잔고."""
+        out = Counter()
+        bal = self.r["opening"].get(cur, 0)
+        for tt, k, _c, q, who, _cy in self.rows(cur):
+            if tt > t + EPS:
+                break
+            if k in ("in", "xin"):
+                bal += q
+            elif k in ("out", "xout"):
+                bal -= q
+            if since is None or tt > since + EPS:
+                out[k] += q
+        out["bal"] = bal
+        return out
+
+    def balance(self, cur, t):
+        return self.totals(cur, t)["bal"]
+
+    def balance_steps(self, cur):
+        """[(시각, 그 시각 거래 후 잔고)] 시각순(같은 시각은 마지막 값)."""
+        key = ("bsteps", cur)
+        if key not in self._cache:
+            bal = self.r["opening"].get(cur, 0)
+            out = [(0.0, bal)]
+            for tt, k, _c, q, _w, _cy in self.rows(cur):
+                if k in ("in", "xin"):
+                    bal += q
+                elif k in ("out", "xout"):
+                    bal -= q
+                else:
+                    continue
+                if out and abs(out[-1][0] - tt) < EPS:
+                    out[-1] = (tt, bal)
+                else:
+                    out.append((tt, bal))
+            self._cache[key] = out
+        return self._cache[key]
+
+    # 성장
+    def inv(self, actor, iid):
+        """[선행 충족, 투자 가능, 투자] 시각."""
+        return (self.r["inv"].get(actor) or {}).get(iid) or [None, None, None]
+
+    def actor_of(self, iid, subject):
+        inv = self.pack["investments"].get(iid) or {}
+        return inv.get("actor") or subject
+
+    def stat_steps(self, actor, stat, lines):
+        key = ("stat", actor, stat, tuple(lines or ()))
+        if key not in self._cache:
+            lines = set(lines or self.pack.get("stats", {}).get(stat, {}).get("lines", {}))
+            cur = Counter()
+            out = [(0.0, 0)]
+            for t, a, s, ln, v in self.r.get("stats", []):
+                if a != actor or s != stat or ln not in lines:
+                    continue
+                cur[ln] = v
+                tot = sum(cur.values())
+                if abs(out[-1][0] - t) < EPS:
+                    out[-1] = (t, tot)
+                else:
+                    out.append((t, tot))
+            self._cache[key] = out
+        return self._cache[key]
+
+
+# ---------------------------------------------------------------- 구간 연산(참인 시간 구간 [시작, 끝))
+
+def _mono(t):
+    return [] if t is None else [(t, INF)]
+
+
+def _steps_to_intervals(steps, ok):
+    out, start = [], None
+    for t, v in steps:
+        if ok(v):
+            if start is None:
+                start = t
+        elif start is not None:
+            out.append((start, t))
+            start = None
+    if start is not None:
+        out.append((start, INF))
+    return out
+
+
+def _intersect(a, b):
+    out, i, j = [], 0, 0
+    while i < len(a) and j < len(b):
+        lo, hi = max(a[i][0], b[j][0]), min(a[i][1], b[j][1])
+        if lo < hi or (lo == hi and lo == INF):
+            out.append((lo, hi))
+        if a[i][1] < b[j][1]:
+            i += 1
+        else:
+            j += 1
+    return out
+
+
+def _union(lists):
+    allv = sorted(x for lst in lists for x in lst)
+    out = []
+    for lo, hi in allv:
+        if out and lo <= out[-1][1] + EPS:
+            out[-1] = (out[-1][0], max(out[-1][1], hi))
+        else:
+            out.append((lo, hi))
+    return out
+
+
+def first_true(iv, after=0.0):
+    for lo, hi in iv:
+        if hi > after + EPS or hi == INF:
+            return max(lo, after)
+    return None
+
+
+def held_at(iv, t):
+    return any(lo <= t + EPS and (hi == INF or hi > t + EPS) for lo, hi in iv)
+
+
+# ---------------------------------------------------------------- 조건 → 구간
+
+def intervals(R, cond, subject):
+    """조건이 참인 시간 구간 목록. subject = 이 기준의 대상 캐릭터(조건에 actor가 없을 때)."""
+    t = cond["type"]
+    pk = R.pack
+    if t == "all":
+        out = [(0.0, INF)]
+        for c in cond["of"]:
+            out = _intersect(out, intervals(R, c, subject))
+        return out
+    if t == "any":
+        return _union([intervals(R, c, subject) for c in cond["of"]])
+    if t == "invested":
+        a = cond.get("actor") or R.actor_of(cond["investment"], subject)
+        return _mono(R.inv(a, cond["investment"])[2])
+    if t == "stat":
+        a = cond.get("actor") or subject
+        return _steps_to_intervals(R.stat_steps(a, cond["stat"], cond.get("lines")), lambda v: v >= cond["min"])
+    if t == "earned":
+        st = 0.0
+        if cond.get("cycle"):
+            st = R.cycle_start(cond["cycle"])
+            if st is None:
+                return []
+        tot = 0
+        for tt, k, _c, q, _w, _cy in R.rows(cond["currency"]):
+            if k != "in" or (cond.get("cycle") and _cy != cond["cycle"]):
+                continue                               # 회차 지정: 그 회차 장부 행(진입 뒤 사건)만 센다
+            tot += q
+            if tot >= cond["min"]:
+                return [(tt, INF)]
+        return []
+    if t == "balance":
+        return _steps_to_intervals(R.balance_steps(cond["currency"]), lambda v: v >= cond["min"])
+    if t == "cost_ready":
+        cost = cond.get("cost") or (pk["investments"].get(cond.get("investment")) or {}).get("cost", {})
+        out = [(0.0, INF)]
+        for cur, n in cost.items():
+            if n > 0:
+                out = _intersect(out, _steps_to_intervals(R.balance_steps(cur), lambda v, n=n: v >= n))
+        return out
+    if t == "learned":
+        x = cond["action"]
+        a = (pk.get("actions") or {}).get(x, {}).get("actor") or subject
+        return _mono((R.r.get("learned", {}).get(a) or {}).get(x))
+    if t == "equipped_action":
+        x = cond["action"]
+        a = (pk.get("actions") or {}).get(x, {}).get("actor") or subject
+        steps = [(0.0, False)]
+        for tt, aa, acts, var in R.r.get("loadouts", []):
+            if aa == a:
+                steps.append((tt, x in acts or var == x))
+        return _steps_to_intervals(steps, bool)
+    if t == "mod_equipped":
+        iid = cond["investment"]
+        md = (pk["investments"].get(iid) or {}).get("mod") or {}
+        a = pk["investments"].get(iid, {}).get("actor") or subject
+        steps = [(0.0, False)]
+        for tt, aa, g, m in R.r.get("mods", []):
+            if aa == a and g == md.get("group"):
+                steps.append((tt, m == iid))
+        return _steps_to_intervals(steps, bool)
+    if t == "build":
+        bd = (pk.get("builds") or {}).get(cond["build"]) or {}
+        eq = bd.get("equip") or {}
+        parts = [{"type": "equipped_action", "action": x} for x in eq.get("actives", [])]
+        if eq.get("variants"):
+            parts.append({"type": "any", "of": [{"type": "equipped_action", "action": x} for x in eq["variants"]]})
+        parts += [{"type": "invested", "investment": c["investment"], "actor": bd.get("actor")}
+                  for c in bd.get("practical", []) if c.get("type") == "invested"]
+        return intervals(R, {"type": "all", "of": parts}, bd.get("actor") or subject)
+    if t == "actor_unlocked":
+        return _mono(R.r.get("unlocks", {}).get(cond["actor"]))
+    if t == "companion":
+        steps = [(0.0, False)]
+        for tt, cs in R.r.get("companions", []):
+            steps.append((tt, (cond.get("actor") in cs) if cond.get("actor") else bool(cs)))
+        return _steps_to_intervals(steps, bool)
+    if t == "milestone":
+        ms = R.r.get("milestones", {})
+        if cond.get("cycle"):
+            return _mono((ms.get(str(cond["cycle"])) or {}).get(cond["milestone"]))
+        ts = [v[cond["milestone"]] for v in ms.values() if cond["milestone"] in v]
+        return _mono(min(ts) if ts else None)
+    if t == "cycle_entered":
+        return _mono(R.cycle_start(cond["cycle"]))
+    raise CriteriaError([{"path": "type", "message": f"알 수 없는 조건 종류: {t}"}])
+
+
+def event_conds(ev):
+    """사건 정의 → 조건 하나. first_invested · first_all_true · first_any_true · 조건 그대로."""
+    e = ev.get("event")
+    if e == "first_invested":
+        return {"type": "invested", "investment": ev["investment"], **({"actor": ev["actor"]} if ev.get("actor") else {})}
+    if e == "first_all_true":
+        return {"type": "all", "of": ev["all"]}
+    if e == "first_any_true":
+        return {"type": "any", "of": ev["any"]}
+    return ev.get("cond") or ev
+
+
+# ====================================================================== 기준 검사
+
+def _err(errs, path, msg):
+    errs.append({"path": path, "message": msg})
+
+
+def _check_cond(c, pack, path, errs, depth=0):
+    if not isinstance(c, dict):
+        return _err(errs, path, "조건은 객체여야 합니다")
+    t = c.get("type")
+    if t not in COND_TYPES:
+        return _err(errs, path + ".type", f"알 수 없는 조건 종류: {t}")
+    invs, curs = pack["investments"], pack["currencies"]
+    if t in ("all", "any"):
+        of = c.get("of")
+        if not isinstance(of, list) or not of:
+            return _err(errs, path + ".of", "하나 이상의 조건이 필요합니다(빈 조건은 항상 성공)")
+        if depth > 4:
+            return _err(errs, path, "조건을 너무 깊게 묶었습니다")
+        for i, x in enumerate(of):
+            _check_cond(x, pack, f"{path}.of[{i}]", errs, depth + 1)
+        return
+    need = {"invested": ["investment"], "stat": ["stat", "min"], "earned": ["currency", "min"],
+            "balance": ["currency", "min"], "learned": ["action"], "equipped_action": ["action"],
+            "mod_equipped": ["investment"], "build": ["build"], "actor_unlocked": ["actor"],
+            "milestone": ["milestone"], "cycle_entered": ["cycle"], "cost_ready": [], "companion": []}[t]
+    for k in need:
+        if k not in c:
+            _err(errs, f"{path}.{k}", "값이 필요합니다")
+    if "investment" in c and c["investment"] not in invs:
+        _err(errs, path + ".investment", f"게임 데이터에 없는 성장: {c['investment']}")
+    if t == "cost_ready" and "investment" not in c and not isinstance(c.get("cost"), dict):
+        _err(errs, path, "성장 또는 비용을 지정하세요")
+    if "currency" in c:
+        if c["currency"] not in curs:
+            _err(errs, path + ".currency", f"게임 데이터에 없는 재화: {c['currency']}")
+        elif t == "balance" and (curs[c["currency"]].get("kind") == "progress" or curs[c["currency"]].get("spendable") is False):
+            pass                                   # 누적 기록도 보유량은 볼 수 있다
+    if t == "stat":
+        sd = pack.get("stats", {}).get(c.get("stat"))
+        if not sd:
+            _err(errs, path + ".stat", "게임 데이터에 없는 능력치")
+        else:
+            for ln in c.get("lines") or []:
+                if ln not in sd.get("lines", {}):
+                    _err(errs, path + ".lines", f"없는 계통: {ln}")
+    for k in ("min",):
+        if k in c and (isinstance(c[k], bool) or not isinstance(c[k], (int, float)) or c[k] < 0):
+            _err(errs, f"{path}.{k}", "0 이상의 수")
+    for k, coll in (("action", "actions"), ("build", "builds"), ("actor", "actors")):
+        if k in c and c[k] is not None and c[k] not in (pack.get(coll) or {}):
+            _err(errs, f"{path}.{k}", f"게임 데이터에 없는 항목: {c[k]}")
+    if t == "milestone" and c.get("milestone") not in {m["id"] for m in pack.get("milestones", [])}:
+        _err(errs, path + ".milestone", "게임 데이터에 없는 이정표")
+    mc = (pack.get("campaign") or {}).get("max_cycles", 1)
+    if "cycle" in c and c["cycle"] is not None and (not isinstance(c["cycle"], int) or not 1 <= c["cycle"] <= mc):
+        _err(errs, path + ".cycle", f"1~{mc} 회차")
+
+
+def validate(doc, pack):
+    """검토 기준 문서 검사. 경로와 한국어 사유 목록을 담은 CriteriaError. 통과하면 정리된 사본."""
+    errs = []
+    if not isinstance(doc, dict):
+        raise CriteriaError([{"path": "", "message": "기준은 객체여야 합니다"}])
+    d = copy.deepcopy(doc)
+    d.setdefault("format", CRITERIA_SCHEMA)
+    if not isinstance(d.get("label"), str) or not d["label"].strip() or len(d["label"]) > 80:
+        _err(errs, "label", "이름을 1~80자로 적으세요")
+    pop = d.setdefault("population", {})
+    if not isinstance(pop, dict):
+        _err(errs, "population", "대상은 객체")
+        pop = d["population"] = {}
+    for co in pop.get("cohorts") or []:
+        if co not in pack["cohorts"]:
+            _err(errs, "population.cohorts", f"없는 플레이 그룹: {co}")
+    for a in pop.get("characters") or []:
+        if a not in (pack.get("actors") or pack.get("characters") or {}):
+            _err(errs, "population.characters", f"없는 캐릭터: {a}")
+    if pop.get("cycle_entrants") is not None and not isinstance(pop["cycle_entrants"], int):
+        _err(errs, "population.cycle_entrants", "회차 번호")
+    for i, iid in enumerate(pop.get("completed") or []):
+        if iid not in pack["investments"]:
+            _err(errs, f"population.completed[{i}]", f"없는 성장: {iid}")
+    subj = pop.get("subject", "first_character")
+    if subj != "first_character" and subj not in (pack.get("actors") or pack.get("characters") or {}):
+        _err(errs, "population.subject", f"없는 캐릭터: {subj}")
+    evs = d.get("events")
+    if not isinstance(evs, dict) or not evs:
+        _err(errs, "events", "사건을 하나 이상 정하세요")
+        evs = {}
+    for name, ev in evs.items():
+        if not ID_RE.match(str(name)):
+            _err(errs, f"events.{name}", "사건 이름: 영문·숫자·밑줄")
+        if not isinstance(ev, dict):
+            _err(errs, f"events.{name}", "사건은 객체")
+            continue
+        e = ev.get("event")
+        if e == "first_invested":
+            if ev.get("investment") not in pack["investments"]:
+                _err(errs, f"events.{name}.investment", "게임 데이터에 없는 성장")
+        elif e in ("first_all_true", "first_any_true"):
+            key = "all" if e == "first_all_true" else "any"
+            lst = ev.get(key)
+            if not isinstance(lst, list) or not lst:
+                _err(errs, f"events.{name}.{key}", "조건이 비어 있으면 항상 성공합니다: 하나 이상 넣으세요")
+            else:
+                for i, c in enumerate(lst):
+                    _check_cond(c, pack, f"events.{name}.{key}[{i}]", errs)
+        elif e == "condition":
+            _check_cond(ev.get("cond"), pack, f"events.{name}.cond", errs)
+        else:
+            _err(errs, f"events.{name}.event", "first_invested · first_all_true · first_any_true · condition 중 하나")
+    ms = d.get("metrics")
+    if not isinstance(ms, list) or not ms:
+        _err(errs, "metrics", "측정 항목을 하나 이상 정하세요")
+        ms = []
+    keys = set()
+    for i, m in enumerate(ms):
+        p = f"metrics[{i}]"
+        if not isinstance(m, dict):
+            _err(errs, p, "측정 항목은 객체")
+            continue
+        if not ID_RE.match(str(m.get("key", ""))) or m["key"] in keys:
+            _err(errs, p + ".key", "서로 다른 영문 키")
+        keys.add(m.get("key"))
+        k = m.get("kind")
+        if k not in METRIC_KINDS:
+            _err(errs, p + ".kind", "측정 종류가 올바르지 않습니다")
+            continue
+        for ref in ("event", "start", "end"):
+            if ref in m and m[ref] not in evs:
+                _err(errs, f"{p}.{ref}", f"정의되지 않은 사건: {m[ref]}")
+        if k in ("rate_by_deadline", "value_at", "shortage_rate") and "event" not in m and k != "value_at":
+            _err(errs, p + ".event", "사건을 고르세요")
+        if k in ("median_delay", "same_timestamp_rate") and not ("start" in m and "end" in m):
+            _err(errs, p, "시작 사건과 끝 사건을 고르세요")
+        clock = m.get("clock", "play_minutes")
+        if clock not in CLOCKS:
+            _err(errs, p + ".clock", "시간 기준: 누적 플레이 분 · 회차 진입 후 분 · 접속 횟수 · 다른 성장 뒤 분")
+        if clock == "cycle_minutes" and not isinstance(m.get("cycle"), int):
+            _err(errs, p + ".cycle", "회차 진입 후 시간은 회차 번호가 필요합니다")
+        if clock == "since" and m.get("since") not in evs:
+            _err(errs, p + ".since", "기준이 되는 사건을 고르세요")
+        dl = m.get("deadline_inclusive")
+        if k in ("rate_by_deadline", "value_at", "shortage_rate") and (
+                isinstance(dl, bool) or not isinstance(dl, (int, float)) or dl <= 0):
+            _err(errs, p + ".deadline_inclusive", "기한은 0보다 큰 수")
+        if clock == "session" and dl is not None and (not isinstance(dl, int) or dl < 1):
+            _err(errs, p + ".deadline_inclusive", "접속 횟수는 1 이상의 정수")
+        unit = m.get("unit", "ratio")
+        for b in ("min", "max"):
+            v = m.get(b)
+            if v is None:
+                continue
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0:
+                _err(errs, f"{p}.{b}", "0 이상의 수")
+            elif unit == "ratio" and v > 1:
+                _err(errs, f"{p}.{b}", "비율은 0~100% 사이")
+        if isinstance(m.get("min"), (int, float)) and isinstance(m.get("max"), (int, float)) and m["min"] > m["max"]:
+            _err(errs, f"{p}.max", "최대가 최소보다 작습니다")
+        if k == "value_at":
+            if m.get("currency") not in pack["currencies"] and not m.get("stat"):
+                _err(errs, p + ".currency", "재화 또는 능력치를 고르세요")
+        if k == "shortage_rate" and m.get("investment") is not None and m["investment"] not in pack["investments"]:
+            _err(errs, p + ".investment", "게임 데이터에 없는 성장")
+        if "window" in m and m["window"] not in ("entire_run", "deadline"):
+            _err(errs, p + ".window", "entire_run 또는 deadline")
+    if errs:
+        raise CriteriaError(errs)
+    return d
+
+
+def is_empty_goal(doc):
+    """빈 조건(사건이 모두 빈 조건) 기준인가: 서버·화면이 저장 전에 거절한다."""
+    for ev in (doc.get("events") or {}).values():
+        lst = ev.get("all") if ev.get("event") == "first_all_true" else ev.get("any") if ev.get("event") == "first_any_true" else [1]
+        if lst:
+            return False
+    return True
+
+
+# ====================================================================== 판정
+
+def median(vals):
+    v = sorted(vals)
+    n = len(v)
+    if not n:
+        return None
+    return v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2
+
+
+def quantile(vals, q):
+    """선형 보간 분위수(P10·P90 표시용)."""
+    v = sorted(vals)
+    if not v:
+        return None
+    if len(v) == 1:
+        return v[0]
+    x = q * (len(v) - 1)
+    lo = int(math.floor(x))
+    hi = min(len(v) - 1, lo + 1)
+    return v[lo] + (v[hi] - v[lo]) * (x - lo)
+
+
+def verdict(lo, hi, mn=None, mx=None, n=None):
+    """가능한 범위 [lo, hi]를 기준 [mn, mx]와 비교. 경계 포함."""
+    if n == 0 or lo is None:
+        return "no_target"
+    if mn is None and mx is None:
+        return "measure"
+    lo_ok = mn is None or lo >= mn - EPS
+    hi_ok = mx is None or hi <= mx + EPS
+    if lo_ok and hi_ok:
+        return "in"
+    if mn is not None and hi < mn - EPS:
+        return "under"
+    if mx is not None and lo > mx + EPS:
+        return "over"
+    return "hold"
+
+
+def subject_of(R, crit):
+    s = (crit.get("population") or {}).get("subject", "first_character")
+    return R.main if s == "first_character" else s
+
+
+def in_population(R, crit):
+    pop = crit.get("population") or {}
+    r = R.r
+    if pop.get("cohorts") and r["cohort"] not in pop["cohorts"]:
+        return False
+    if pop.get("style") and pop["style"] != "any" and r.get("style", "standard") != pop["style"]:
+        return False
+    if pop.get("characters") and r["main"] not in pop["characters"]:
+        return False
+    if pop.get("groups") and r.get("group") not in pop["groups"]:
+        return False
+    if pop.get("cycle_entrants") and R.cycle_start(pop["cycle_entrants"]) is None:
+        return False
+    for iid in pop.get("completed") or []:
+        if R.inv(R.actor_of(iid, R.main), iid)[2] is None:
+            return False
+    return True
+
+
+class _Eval:
+    """한 기준·한 기록 묶음의 사건 시각 캐시."""
+
+    def __init__(self, crit, recs, pack):
+        self.crit, self.pack = crit, pack
+        self.R = [Rec(r, pack) if not isinstance(r, Rec) else r for r in recs]
+        self.pop = [R for R in self.R if in_population(R, crit)]
+        self._ev = {}
+
+    def ev_iv(self, R, name):
+        key = (id(R), name)
+        if key not in self._ev:
+            self._ev[key] = intervals(R, event_conds(self.crit["events"][name]), subject_of(R, self.crit))
+        return self._ev[key]
+
+    def ev_time(self, R, name, after=0.0):
+        return first_true(self.ev_iv(R, name), after)
+
+
+def _deadline_abs(R, m, ev):
+    """기한의 게임 시작 기준 시각과 사건 시각 기준점. (기한 절대 시각, 사건 탐색 시작, 상태) 상태: ok · not_entered · no_start."""
+    clock = m.get("clock", "play_minutes")
+    D = m.get("deadline_inclusive")
+    if clock == "play_minutes":
+        return (D if D is not None else INF), 0.0, "ok"
+    if clock == "cycle_minutes":
+        st = R.cycle_start(m["cycle"])
+        if st is None:
+            return None, None, "not_entered"
+        return (st + D if D is not None else INF), st, "ok"
+    if clock == "session":
+        return (R.session_end(int(D)) if D is not None else INF), 0.0, "ok"
+    if clock == "since":
+        st = ev.ev_time(R, m["since"])
+        if st is None:
+            return None, None, "no_start"
+        return (st + D if D is not None else INF), st, "ok"
+    raise CriteriaError([{"path": "clock", "message": "시간 기준이 올바르지 않습니다"}])
+
+
+def _rel(R, m, t, ev):
+    clock = m.get("clock", "play_minutes")
+    if t is None:
+        return None
+    if clock == "cycle_minutes":
+        return t - R.cycle_start(m["cycle"])
+    if clock == "since":
+        return t - ev.ev_time(R, m["since"])
+    if clock == "session":
+        return R.session_of(t)
+    return t
+
+
+def _denominator(R, m, ev, status):
+    d = m.get("denominator")
+    if d is None:
+        d = "entrants" if m.get("clock") == "cycle_minutes" else "eligible" if m.get("clock") == "since" else "starters"
+    if d == "starters":
+        return True
+    if d == "assigned":
+        a = (ev.crit.get("population") or {}).get("subject", "first_character")
+        return a == "first_character" or R.main == a or a in (R.r.get("unlocks") or {})
+    if d == "entrants":
+        return status != "not_entered"
+    if d == "eligible":
+        return status not in ("not_entered", "no_start")
+    return True
+
+
+def eval_rate(ev, m):
+    """기한 안 달성률: 대상별 성공·실패·미확인과 가능한 범위, 달성 시각 분위수, 미달 원인."""
+    hold_mode = m.get("hold", "first")              # first: 한 번이라도 · at_deadline: 기한 시점에 유지
+    rows = []
+    for R in ev.pop:
+        D, after, st = _deadline_abs(R, m, ev)
+        if st != "ok":
+            rows.append((R, st, None, None))
+            continue
+        iv = ev.ev_iv(R, m["event"])
+        if hold_mode == "at_deadline":
+            ok = held_at(iv, D)
+            t = first_true(iv, after) if ok else None
+        else:
+            t = first_true(iv, after)
+            ok = t is not None and t <= D + EPS
+        if ok:
+            rows.append((R, "achieved", t, D))
+        elif R.end + EPS < D:
+            rows.append((R, "unresolved", t, D))
+        else:
+            rows.append((R, "failed", t, D))
+    tgt = [x for x in rows if _denominator(x[0], m, ev, x[1])]
+    N = len(tgt)
+    S = sum(1 for x in tgt if x[1] == "achieved")
+    U = sum(1 for x in tgt if x[1] == "unresolved")
+    lo, hi = (S / N, (S + U) / N) if N else (None, None)
+    times = [_rel(x[0], m, x[2], ev) for x in tgt if x[1] == "achieved"]
+    causes, detail = Counter(), Counter()
+    short_cur = Counter()
+    for R, st, _t, D in tgt:
+        if st == "achieved":
+            continue
+        c = diagnose(R, ev.crit["events"][m["event"]], D, subject_of(R, ev.crit), st, ev.pack)
+        causes[c["cause"]] += 1
+        if c.get("investment"):
+            detail[(c["cause"], c["investment"])] += 1
+        for cur in c.get("short", {}):
+            short_cur[cur] += 1
+    excluded = Counter(x[1] for x in rows if not _denominator(x[0], m, ev, x[1]))
+    v = verdict(lo, hi, m.get("min"), m.get("max"), N)
+    return {"key": m["key"], "kind": m["kind"], "n": N, "achieved": S, "unresolved": U, "failed": N - S - U,
+            "lo": lo, "hi": hi, "value": lo if U == 0 else None, "verdict": v,
+            "times": {"p10": quantile(times, 0.1), "p50": median(times), "p90": quantile(times, 0.9)},
+            "causes": dict(causes), "cause_detail": [{"cause": k[0], "investment": k[1], "n": n}
+                                                      for k, n in detail.most_common(8)],
+            "short_currencies": dict(short_cur), "excluded": dict(excluded),
+            "denominator": m.get("denominator") or ("entrants" if m.get("clock") == "cycle_minutes" else
+                                                    "eligible" if m.get("clock") == "since" else "starters")}
+
+
+def _delays(ev, m):
+    """개인별 (끝 − 시작) 지연. 두 사건이 모두 관측된 사람만 값, 시작만 본 사람은 미완료(하한 = 관측 끝 − 시작)."""
+    win = m.get("window", "entire_run")
+    D = m.get("deadline_inclusive")
+    done, incomplete, no_start = [], [], 0
+    for R in ev.pop:
+        a = ev.ev_time(R, m["start"])
+        if a is None or (win == "deadline" and D is not None and a > D + EPS):
+            no_start += 1
+            continue
+        b = ev.ev_time(R, m["end"], a)
+        if b is not None and (win != "deadline" or D is None or b <= D + EPS):
+            done.append(round(b - a, 4))
+        else:
+            limit = R.end if win != "deadline" or D is None else min(R.end, D)
+            incomplete.append(max(0.0, limit - a))
+    return done, incomplete, no_start
+
+
+def eval_delay(ev, m):
+    done, inc, no_start = _delays(ev, m)
+    med = median(done)
+    lo = median(done + inc) if done or inc else None
+    hi = median(done + [INF] * len(inc)) if done or inc else None
+    v = verdict(lo, hi, m.get("min"), m.get("max"), len(done) + len(inc))
+    if hi == INF and v not in ("under", "no_target"):
+        v = "hold" if v != "over" else v
+    return {"key": m["key"], "kind": m["kind"], "n": len(done), "incomplete": len(inc), "no_start": no_start,
+            "value": med, "lo": lo, "hi": None if hi == INF else hi, "verdict": v,
+            "p10": quantile(done, 0.1), "p90": quantile(done, 0.9),
+            "buckets": _buckets(done)}
+
+
+def _buckets(vals):
+    b = Counter()
+    for x in vals:
+        b["0" if x <= EPS else "1-10" if x <= 10 else "11-25" if x <= 25 else "26+"] += 1
+    return {k: b.get(k, 0) for k in ("0", "1-10", "11-25", "26+")}
+
+
+def eval_same(ev, m):
+    done, inc, no_start = _delays(ev, m)
+    Z = sum(1 for x in done if x <= EPS)
+    B, U = len(done), len(inc)
+    lo = Z / (B + U) if B + U else None
+    hi = Z / B if B else (0.0 if U else None)
+    v = verdict(lo, hi, m.get("min"), m.get("max"), B + U)
+    return {"key": m["key"], "kind": m["kind"], "n": B, "same": Z, "incomplete": U, "no_start": no_start,
+            "value": Z / B if B and not U else None, "lo": lo, "hi": hi, "verdict": v}
+
+
+def eval_value(ev, m):
+    """기한 시점 보유량·능력치 분포(관측 중인 사람만). 중앙값을 기준과 비교."""
+    vals, unobs = [], 0
+    for R in ev.pop:
+        D, _after, st = _deadline_abs(R, m, ev)
+        if st != "ok":
+            continue
+        if R.end + EPS < D:
+            unobs += 1
+            continue
+        if m.get("currency"):
+            vals.append(R.balance(m["currency"], D))
+        else:
+            steps = R.stat_steps(m.get("actor") or subject_of(R, ev.crit), m["stat"], m.get("lines"))
+            vals.append(next((v for t, v in reversed(steps) if t <= D + EPS), 0))
+    med = median(vals)
+    v = verdict(med, med, m.get("min"), m.get("max"), len(vals)) if not unobs else (
+        "hold" if vals else "no_target")
+    return {"key": m["key"], "kind": m["kind"], "n": len(vals), "unresolved": unobs, "value": med,
+            "lo": med, "hi": med, "verdict": v, "mean": (sum(vals) / len(vals)) if vals else None,
+            "p10": quantile(vals, 0.1), "p90": quantile(vals, 0.9),
+            "zero": sum(1 for x in vals if x == 0)}
+
+
+def eval_shortage(ev, m):
+    """기한까지 사건을 못 이룬 대상 중 '비용 부족'이 첫 원인인 비율(허용 부족률과 비교). 분모 = 대상 인원."""
+    r = eval_rate(ev, {**m, "kind": "rate_by_deadline"})
+    n = r["n"]
+    k = r["causes"].get("cost_short", 0)
+    cur = m.get("currency")
+    if cur:
+        k = r["short_currencies"].get(cur, 0)
+    lo = k / n if n else None
+    hi = (k + r["unresolved"]) / n if n else None
+    v = verdict(lo, hi, m.get("min"), m.get("max"), n)
+    return {"key": m["key"], "kind": m["kind"], "n": n, "short": k, "unresolved": r["unresolved"], "lo": lo,
+            "hi": hi, "value": lo if not r["unresolved"] else None, "verdict": v, "causes": r["causes"],
+            "short_currencies": r["short_currencies"]}
+
+
+def evaluate(crit, recs, pack):
+    """기준 하나를 기록 묶음으로 판정한다. 기록만 읽는다(상태·원장을 바꾸지 않는다)."""
+    crit = validate(crit, pack)
+    ev = _Eval(crit, recs, pack)
+    out = []
+    fn = {"rate_by_deadline": eval_rate, "median_delay": eval_delay, "same_timestamp_rate": eval_same,
+          "value_at": eval_value, "shortage_rate": eval_shortage}
+    for m in crit["metrics"]:
+        res = fn[m["kind"]](ev, m)
+        res.update({"label": m.get("label") or m["key"], "required": bool(m.get("required", True)),
+                    "min": m.get("min"), "max": m.get("max"), "unit": m.get("unit", "ratio"),
+                    "clock": m.get("clock", "play_minutes"), "deadline": m.get("deadline_inclusive"),
+                    "cycle": m.get("cycle"), "verdict_label": VERDICT_LABEL[res["verdict"]]})
+        out.append(res)
+    req = [x for x in out if x["required"] and x["verdict"] != "measure"]
+    if not ev.pop:
+        overall = "no_target"
+    elif any(x["verdict"] in ("under", "over") for x in req):
+        overall = "out"
+    elif all(x["verdict"] == "in" for x in req) and req:
+        overall = "in"
+    elif not req:
+        overall = "measure"
+    else:
+        overall = "hold"
+    return {"criteria": crit.get("id"), "revision": crit.get("revision"), "label": crit["label"],
+            "population": len(ev.pop), "metrics": out, "overall": overall,
+            "overall_label": {"out": "벗어남", "in": "기준 안", "hold": "판단 보류", "no_target": "대상 없음",
+                              "measure": "측정만"}[overall]}
+
+
+# ---------------------------------------------------------------- 늦은 원인
+
+def _flatten(cond):
+    if cond["type"] == "all":
+        out = []
+        for c in cond["of"]:
+            out += _flatten(c)
+        return out
+    return [cond]
+
+
+def _invs_of(cond, pack):
+    """조건이 기대는 성장(대안 묶음은 목록)."""
+    t = cond["type"]
+    if t == "invested":
+        return [cond["investment"]]
+    if t == "mod_equipped":
+        return [cond["investment"]]
+    if t == "any":
+        out = []
+        for c in cond["of"]:
+            out += _invs_of(c, pack)
+        return out
+    if t == "cost_ready" and cond.get("investment"):
+        return [cond["investment"]]
+    return []
+
+
+def shortage(R, iids, actor, D, pack):
+    """기한 D 시점 잔고로 본 비용 부족. 대안(여러 성장 중 하나)이면 하나라도 살 수 있으면 부족이 아니고,
+    모두 모자라면 공통 부족 재화(가장 적게 모자란 양)와 대안별 부족을 돌려준다. 비용을 합산하지 않는다."""
+    per = {}
+    for iid in iids:
+        cost = (pack["investments"].get(iid) or {}).get("cost", {})
+        per[iid] = {c: n - R.balance(c, D) for c, n in cost.items() if n > 0 and R.balance(c, D) < n}
+    if not per or any(not v for v in per.values()):
+        return {}, per
+    common = set.intersection(*(set(v) for v in per.values()))
+    return {c: min(v[c] for v in per.values()) for c in sorted(common)}, per
+
+
+def diagnose(R, event, D, subject, status, pack):
+    """기한까지 사건을 못 이룬 한 사람의 첫 막힌 단계: 미진입 → 관측 끝 → 선행 미해금 → 비용 부족 → 지출 보류 → 미장착 → 능력치."""
+    if status == "not_entered":
+        return {"cause": "not_entered"}
+    if status == "unresolved":
+        return {"cause": "unobserved"}
+    if status == "no_start":
+        return {"cause": "condition"}
+    cond = event_conds(event)
+    for c in _flatten(cond):
+        iv = intervals(R, c, subject)
+        t0 = first_true(iv)
+        if held_at(iv, D) or (t0 is not None and t0 <= D + EPS):
+            continue
+        iids = _invs_of(c, pack)
+        if not iids:
+            return {"cause": "stat_short" if c["type"] == "stat" else "condition", "cond": c["type"]}
+        actor = R.actor_of(iids[0], subject)
+        done = [i for i in iids if (R.inv(R.actor_of(i, subject), i)[2] or INF) <= D + EPS]
+        if done:
+            return {"cause": "not_equipped", "investment": done[0]}
+        open_ = [i for i in iids if (R.inv(R.actor_of(i, subject), i)[0] or INF) <= D + EPS]
+        if not open_:
+            return {"cause": "prereq", "investment": iids[0],
+                    "requires": [x for x in (pack["investments"][iids[0]].get("requires") or [])][:4]}
+        short, per = shortage(R, open_, actor, D, pack)
+        if short or (per and all(per.values())):
+            return {"cause": "cost_short", "investment": open_[0], "short": short, "alts": per if len(per) > 1 else None}
+        hold = {k: t for i in open_ for k, t in (R.r.get("holds", {}).get(i) or {}).items() if t <= D + EPS}
+        return {"cause": "withheld", "investment": open_[0], "holds": hold}
+    return {"cause": "condition"}
+
+
+# ====================================================================== 재화 관리표
+
+def _observed(recs, T, clock="play_minutes", cycle=None):
+    """시각 T에 관측 중인 사람과 그 사람의 축 원점. cycle_minutes면 그 회차 진입자만, T는 진입 후 분."""
+    out = []
+    for R in recs:
+        o = 0.0
+        if clock == "cycle_minutes":
+            o = R.cycle_start(cycle)
+            if o is None:
+                continue
+        if R.end + EPS >= o + T:
+            out.append((R, o))
+    return out
+
+
+def wallet(recs, pack, T, clock="play_minutes", cycle=None, crit=None, event=None):
+    """재화 관리표: 시각 T까지(포함) 1인 평균 획득·소비·잔량, 잔고 0인 인원, 부족 인원(선택 기준 사건을 못 이룬
+    사람 중 이 재화가 비용 부족 원인). 분모는 T까지 관측된 사람(각자 거래를 먼저 계산한 뒤 평균)."""
+    Rs = [Rec(r, pack) if not isinstance(r, Rec) else r for r in recs]
+    obs = _observed(Rs, T, clock, cycle)
+    n = len(obs)
+    short = Counter()
+    short_n = 0
+    if crit and event:
+        ev = _Eval(crit, [R for R, _o in obs], pack)
+        for R, o in obs:
+            if not in_population(R, crit):
+                continue
+            t = ev.ev_time(R, event, o)
+            if t is not None and t <= o + T + EPS:
+                continue
+            c = diagnose(R, crit["events"][event], o + T, subject_of(R, crit), "failed", pack)
+            if c["cause"] == "cost_short":
+                short_n += 1
+                for cur in c.get("short") or {}:
+                    short[cur] += 1
+    rows = []
+    for cur, cd in pack["currencies"].items():
+        tot = Counter()
+        zero, bals = 0, []
+        for R, o in obs:
+            x = R.totals(cur, o + T, since=o if clock == "cycle_minutes" else None)
+            if clock == "cycle_minutes":
+                x["open"] = R.balance(cur, o)
+            tot.update({k: v for k, v in x.items() if k != "bal"})
+            bals.append(x["bal"])
+            zero += x["bal"] == 0
+        kind = cd.get("kind") or ("progress" if cd.get("spendable") is False else "currency")
+        rows.append({"currency": cur, "name": cd.get("name", cur), "kind": kind, "origin": cd.get("origin"),
+                     "earned": tot["in"] / n if n else None, "spent": tot["out"] / n if n else None,
+                     "exchange_in": tot["xin"] / n if n else None, "exchange_out": tot["xout"] / n if n else None,
+                     "overflow": tot["over"] / n if n else None, "opening": (tot["open"] / n) if n and clock == "cycle_minutes" else None,
+                     "balance": (sum(bals) / n) if n else None, "zero": zero, "short": short.get(cur, 0),
+                     "spendable": kind != "progress"})
+    return {"T": T, "clock": clock, "cycle": cycle, "observed": n, "population": len(Rs),
+            "short_people": short_n, "rows": rows}
+
+
+def wallet_detail(recs, pack, cur, T, clock="play_minutes", cycle=None, crit=None, event=None, step=None):
+    """재화 상세: 누적·시간당 생산·소비, 잔고 분위수, 지급처·사용처(1인 평균, 실제 수령 횟수), 첫 부족 시각, 지연된 성장,
+    시간 그래프(누적 획득·누적 소비·잔고 평균; 각 시점 관측 중인 사람만)."""
+    Rs = [Rec(r, pack) if not isinstance(r, Rec) else r for r in recs]
+    obs = _observed(Rs, T, clock, cycle)
+    n = len(obs)
+    src, snk, src_n, snk_n = Counter(), Counter(), Counter(), Counter()
+    bals, first_short = [], []
+    tot = Counter()
+    delayed = Counter()
+    for R, o in obs:
+        lo = o if clock == "cycle_minutes" else None
+        x = R.totals(cur, o + T, since=lo)
+        tot.update({k: v for k, v in x.items() if k != "bal"})
+        bals.append(x["bal"])
+        for tt, k, _c, q, who, _cy in R.rows(cur):
+            if tt > o + T + EPS:
+                break
+            if lo is not None and tt <= lo + EPS:
+                continue
+            if k == "in":
+                src[who] += q
+                src_n[who] += 1
+            elif k == "out":
+                snk[who] += q
+                snk_n[who] += 1
+            elif k in ("xin", "xout"):
+                (src if k == "xin" else snk)[EXCHANGE_SRC] += q
+        fs = R.r.get("first_short", {}).get(cur)
+        if fs is not None and fs <= o + T + EPS:
+            first_short.append(fs - o)
+        # 지연된 성장: T 시점에 선행 조건은 갖췄지만 이 재화가 모자라 아직 못 산 대상 캐릭터의 성장
+        subj = R.main
+        for iid, v in (R.r["inv"].get(subj) or {}).items():
+            pm, _ok, done = v
+            need = (pack["investments"].get(iid) or {}).get("cost", {}).get(cur, 0)
+            if need and pm is not None and pm <= o + T + EPS and (done is None or done > o + T + EPS) and x["bal"] < need:
+                delayed[iid] += 1
+    cd = pack["currencies"][cur]
+    hours = max(T, EPS) / 60.0
+    out = {"currency": cur, "name": cd.get("name", cur), "kind": cd.get("kind"), "origin": cd.get("origin"),
+           "role": cd.get("role"), "T": T, "clock": clock, "cycle": cycle, "observed": n,
+           "earned": tot["in"] / n if n else None, "spent": tot["out"] / n if n else None,
+           "balance": sum(bals) / n if n else None,
+           "earned_per_hour": tot["in"] / n / hours if n else None, "spent_per_hour": tot["out"] / n / hours if n else None,
+           "p10": quantile(bals, 0.1), "p50": median(bals), "p90": quantile(bals, 0.9),
+           "zero": sum(1 for b in bals if b == 0),
+           "overflow": tot["over"] / n if n else None,
+           "sources": [{"id": k, "per_player": v / n, "times": src_n[k] / n} for k, v in src.most_common()] if n else [],
+           "sinks": [{"id": k, "per_player": v / n, "times": snk_n[k] / n} for k, v in snk.most_common()] if n else [],
+           "first_short": {"n": len(first_short), "p50": median(first_short)},
+           "delayed": [{"investment": k, "n": v} for k, v in delayed.most_common(8)],
+           "uses": [{"investment": i, "cost": inv["cost"][cur]} for i, inv in pack["investments"].items()
+                    if inv.get("cost", {}).get(cur)][:30]}
+    if crit and event:
+        w = wallet(recs, pack, T, clock, cycle, crit, event)
+        out["short"] = next((r["short"] for r in w["rows"] if r["currency"] == cur), 0)
+    out["series"] = wallet_series(Rs, cur, clock, cycle, max(T, 1), step)
+    return out
+
+
+def wallet_series(Rs, cur, clock="play_minutes", cycle=None, until=None, step=None):
+    """시간 그래프 점: 각 시점에 관측 중인 사람의 누적 획득·누적 소비·잔고를 각자 계산한 뒤 평균한다.
+    관측 인원이 바뀌는 구간의 평균을 이어 더하지 않는다(각 점은 그 시점 관측자만의 평균)."""
+    if until is None:
+        until = max((R.end for R in Rs), default=0)
+    horizon = max([R.end - ((R.cycle_start(cycle) or 0) if clock == "cycle_minutes" else 0) for R in Rs] + [until])
+    step = step or max(1, int(math.ceil(horizon / 240)))
+    pts = []
+    t = 0.0
+    while t <= horizon + EPS:
+        obs = _observed(Rs, t, clock, cycle)
+        n = len(obs)
+        if not n:
+            break
+        e = s = b = 0
+        for R, o in obs:
+            x = R.totals(cur, o + t, since=o if clock == "cycle_minutes" else None)
+            e += x["in"]
+            s += x["out"]
+            b += x["bal"]
+        pts.append([round(t, 2), round(e / n, 4), round(s / n, 4), round(b / n, 4), n])
+        t += step
+    return {"step": step, "points": pts}
+
+
+def ledger_check(rec, pack=None):
+    """원장 검산: 재화마다 종료 잔고 = 시작 + 실제 획득 + 환전 유입 − 실제 소비 − 환전 유출. 넘친 양은 따로.
+    (재화 → {opening, in, xin, out, xout, over, end, final, ok})."""
+    out = {}
+    curs = set(rec["opening"]) | set(rec["final"]) | {x[2] for x in rec["ledger"]}
+    for cur in sorted(curs):
+        t = Counter()
+        for _tt, k, c, q, _w, _cy in rec["ledger"]:
+            if c == cur:
+                t[k] += q
+        op = rec["opening"].get(cur, 0)
+        end = op + t["in"] + t["xin"] - t["out"] - t["xout"]
+        fin = rec["final"].get(cur, 0)
+        out[cur] = {"opening": op, "in": t["in"], "xin": t["xin"], "out": t["out"], "xout": t["xout"],
+                    "over": t["over"], "end": end, "final": fin, "ok": end == fin}
+    return out
+
+
+# ====================================================================== 새 성장 비용 가늠
+
+def price_check(recs, pack, T, cost, eligible_event=None, crit=None, protect=(), subject=None, clock="play_minutes",
+                cycle=None):
+    """시각 T에 각자 실제 재고로 새 성장 비용을 낼 수 있는 사람 수. 사용 가능량 = max(0, 잔고 − 아직 끝내지 않은
+    보호 성장 비용 합). 이미 끝낸 성장 비용은 빼지 않는다. 여러 재화 비용은 같은 사람이 모두 충족해야 한 명이다."""
+    Rs = [Rec(r, pack) if not isinstance(r, Rec) else r for r in recs]
+    ev = _Eval(crit, Rs, pack) if crit else None
+    elig, ok = [], 0
+    short_by, protect_hit = Counter(), 0
+    out_of_target = 0
+    for R in Rs:
+        o = 0.0
+        if clock == "cycle_minutes":
+            o = R.cycle_start(cycle)
+            if o is None:
+                out_of_target += 1
+                continue
+        tT = o + T
+        if R.end + EPS < tT:
+            out_of_target += 1
+            continue
+        if crit and not in_population(R, crit):
+            out_of_target += 1
+            continue
+        if eligible_event and ev:
+            te = ev.ev_time(R, eligible_event)
+            if te is None or te > tT + EPS:
+                out_of_target += 1
+                continue
+        subj = subject or R.main
+        keep = Counter()
+        prot_any = False
+        for iid in protect:
+            a = R.actor_of(iid, subj)
+            if (R.inv(a, iid)[2] or INF) <= tT + EPS:
+                continue                              # 이미 끝낸 성장은 다시 빼지 않는다
+            prot_any = True
+            keep.update((pack["investments"].get(iid) or {}).get("cost", {}))
+        protect_hit += prot_any
+        avail = {c: max(0, R.balance(c, tT) - keep.get(c, 0)) for c in cost}
+        elig.append(avail)
+        miss = [c for c, n in cost.items() if n > 0 and avail[c] < n]
+        if not miss:
+            ok += 1
+        for c in miss:
+            short_by[c] += 1
+    n = len(elig)
+    return {"eligible": n, "affordable": ok, "rate": ok / n if n else None, "short_by": dict(short_by),
+            "protected_people": protect_hit, "out_of_target": out_of_target, "_avail": elig,
+            "verdict": "no_target" if not n else None}
+
+
+def price_search(recs, pack, T, ranges, rate_range=None, **kw):
+    """재화별 최소~최대 수량의 모든 조합(최대 400개)을 같은 사람들의 실제 재고로 시험한다. 가장 많이 부족한 재화와
+    목표 구매 가능률 범위에 드는 후보를 표시한다. 범위 밖이면 가장 가까운 조합과 이유를 함께 준다."""
+    base = price_check(recs, pack, T, {c: 0 for c in ranges}, **kw)
+    avail = base.pop("_avail")
+    n = len(avail)
+    curs = list(ranges)
+    combos = [{}]
+    for c in curs:
+        lo, hi = ranges[c]
+        combos = [dict(x, **{c: v}) for x in combos for v in range(int(lo), int(hi) + 1)]
+        if len(combos) > 400:
+            raise CriteriaError([{"path": "ranges", "message": "조합이 400개를 넘습니다: 범위를 줄이세요"}])
+    rows = []
+    for cost in combos:
+        ok = 0
+        sb = Counter()
+        for a in avail:
+            miss = [c for c, v in cost.items() if v > 0 and a.get(c, 0) < v]
+            ok += not miss
+            for c in miss:
+                sb[c] += 1
+        rate = ok / n if n else None
+        inside = None
+        if rate is not None and rate_range:
+            inside = rate_range[0] - EPS <= rate <= rate_range[1] + EPS
+        rows.append({"cost": cost, "affordable": ok, "rate": rate, "in_range": inside,
+                     "most_short": sb.most_common(1)[0][0] if sb else None, "short_by": dict(sb)})
+    nearest = None
+    if rate_range and rows and not any(r["in_range"] for r in rows) and n:
+        mid = (rate_range[0] + rate_range[1]) / 2
+        nearest = min(rows, key=lambda r: abs(r["rate"] - mid))
+    return {"eligible": n, "out_of_target": base["out_of_target"], "protected_people": base["protected_people"],
+            "rows": rows, "nearest": nearest}
+
+
+def contention(pack, cost, exclude=()):
+    """같은 재화를 쓰는 기존 성장(재화 경합)."""
+    out = defaultdict(list)
+    for iid, inv in pack["investments"].items():
+        if iid in exclude:
+            continue
+        for c, n in inv.get("cost", {}).items():
+            if c in cost and cost[c] and n:
+                out[c].append({"investment": iid, "name": inv.get("name", iid), "cost": n, "actor": inv.get("actor")})
+    return {c: v[:12] for c, v in out.items()}
+
+
+# ====================================================================== 액션 성장 단계
+
+FUNNEL = ("unlockable", "cost_ready", "learned", "equipped", "opportunity", "attempted", "succeeded")
+FUNNEL_LABEL = {"unlockable": "해금 가능", "cost_ready": "비용 확보", "learned": "습득", "equipped": "장착",
+                "opportunity": "기회 발생", "attempted": "행동 시도", "succeeded": "행동 성공"}
+POST_LABEL = {"no_opportunity": "기회 없음", "failed": "기회가 있었으나 실패", "success": "한 번 이상 성공",
+              "unobserved": "관측 부족", "not_equipped": "미장착"}
+
+
+def action_funnel(recs, pack, actor, mods, deadline=None, clock="play_minutes", cycle=None):
+    """캐릭터의 선택 기술(대안 목록 mods 중 하나)에 대한 단계별 인원. 배정자 = 그 캐릭터가 첫 캐릭터인 사람.
+    장착 뒤 그 캐릭터가 참가한 처음 세 활동: 기회 없음 / 기회가 있었으나 실패 / 한 번 이상 성공 / 관측 부족.
+    미장착은 '기회 없음'에 넣지 않는다. 전투 시간 단축·승률 같은 효과로 바꾸지 않는다."""
+    Rs = [Rec(r, pack) if not isinstance(r, Rec) else r for r in recs]
+    tgt = [R for R in Rs if R.main == actor]
+    stage = Counter()
+    post = Counter()
+    by_mod = Counter()
+    for R in tgt:
+        o = 0.0
+        if clock == "cycle_minutes":
+            o = R.cycle_start(cycle)
+            if o is None:
+                post["not_entered"] += 1
+                continue
+        D = o + deadline if deadline is not None else INF
+        tr = [R.inv(actor, m) for m in mods]
+        if any((t[0] or INF) <= D + EPS for t in tr):
+            stage["unlockable"] += 1
+        if any((t[1] or INF) <= D + EPS for t in tr):
+            stage["cost_ready"] += 1
+        learned = [m for m, t in zip(mods, tr) if (t[2] or INF) <= D + EPS]
+        if learned:
+            stage["learned"] += 1
+        eq = None
+        for tt, a, _g, m in R.r.get("mods", []):
+            if a == actor and m in mods and tt <= D + EPS:
+                eq = m
+                break
+        if not eq:
+            post["not_equipped"] += 1
+            continue
+        stage["equipped"] += 1
+        by_mod[eq] += 1
+        obs = R.r.get("post", {}).get(f"{actor}|{eq}") or []
+        opp = sum(x[0] for x in obs)
+        att = sum(x[1] for x in obs)
+        suc = sum(x[2] for x in obs)
+        if len(obs) < 3:
+            post["unobserved"] += 1
+            if opp:
+                stage["opportunity"] += 1
+            continue
+        if opp:
+            stage["opportunity"] += 1
+        if att:
+            stage["attempted"] += 1
+        if suc:
+            stage["succeeded"] += 1
+            post["success"] += 1
+        elif opp:
+            post["failed"] += 1
+        else:
+            post["no_opportunity"] += 1
+    observed = post["success"] + post["failed"] + post["no_opportunity"]
+    with_opp = post["success"] + post["failed"]
+    return {"actor": actor, "mods": list(mods), "assigned": len(tgt), "stages": {k: stage.get(k, 0) for k in FUNNEL},
+            "post": {k: post.get(k, 0) for k in ("success", "failed", "no_opportunity", "unobserved", "not_equipped",
+                                                   "not_entered")},
+            "observed3": observed, "with_opportunity": with_opp,
+            "success_rate_assigned": post["success"] / len(tgt) if tgt else None,
+            "success_rate_opportunity": post["success"] / with_opp if with_opp else None,
+            "equipped_by_mod": dict(by_mod)}

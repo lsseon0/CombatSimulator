@@ -163,6 +163,10 @@ class GrowthSim:
         # 정책 진단: 부족분 대상 규칙, 성향, 보류 사유(투자 -> {사유: 처음 본 시각}), 재화별 첫 부족 시각
         self.needs_rule = self.settings.get("needs_rule", "first_pending")
         self.holds = {}
+        self.hold_detail = {}
+        self.session_starts = []              # 접속 번호 k의 시작 시각(누적 분) = session_starts[k-1]
+        self.stat_log = []                    # (분, 액터, 능력치, 계통, 값) 값이 바뀔 때만(검토 기록용)
+        self._stat_last = {}
         self.first_short = {}
         self.style, self.style_id = {}, "standard"
         self._init_extra()
@@ -348,6 +352,7 @@ class GrowthSim:
     def start_session(self):
         self.session += 1
         self.session_used = 0.0
+        self.session_starts.append(self.play)
         if self.session in self.schedule:
             self.switch_character(self.schedule[self.session])
             self._settle()
@@ -619,18 +624,41 @@ class GrowthSim:
                 self._note(iid)
 
     def _protected_cost(self, iid):
-        """iid보다 우선순위가 높은 미완료 항목 중, 선행 조건이 충족됐거나 그 사슬에 있는 항목의 비용 합."""
-        prot, need = set(), Counter()
+        """iid보다 우선순위가 높은 미완료 항목 중, 선행 조건이 충족됐거나 그 사슬에 있는 항목의 비용 합과
+        재화별로 그 비용을 요구한 항목 목록. 지금 이 플레이어가 살 수 없는 항목(다른 캐릭터 전용, 다음 회차,
+        이미 대안을 산 선택 성장)은 보호하지 않는다(설정 reserve_others면 다른 캐릭터 항목도 보호).
+        A 또는 B처럼 같은 묶음의 대안은 하나(우선순위가 높은 것)만 보호한다: 대안 비용을 합산하지 않는다."""
+        prot, need, by = set(), Counter(), {}
+        alt_seen = set()
         for h in self.priority:
             if h == iid:
                 break
-            if h in self.done:
+            if h in self.done or not self._protectable(h):
                 continue
-            miss = unmet(self.invs[h].get("requires", []), self)
+            miss = unmet(self.invs[h].get("requires", []), self._cond_view(h))
             if all(c["type"] == "invested" and c["investment"] in prot for c in miss):
                 prot.add(h)
-                need.update(self.invs[h].get("cost", {}))
-        return need
+                grp = self._alt_group(h)
+                if grp is not None:
+                    if grp in alt_seen:
+                        continue
+                    alt_seen.add(grp)
+                for c, n in self.invs[h].get("cost", {}).items():
+                    if n > 0:
+                        need[c] += n
+                        by.setdefault(c, []).append(h)
+        return need, by
+
+    def _protectable(self, h):
+        """보호 대상이 될 수 있는 미완료 항목인가(확장 엔진: 소유 캐릭터·회차·대안 확인)."""
+        return True
+
+    def _cond_view(self, h):
+        return self
+
+    def _alt_group(self, h):
+        """같은 묶음의 대안(A 또는 B) 식별자. 기본 엔진에는 없다."""
+        return None
 
     def _skip_purchase(self, iid):
         return False                           # 확장 엔진의 정책 제외 훅
@@ -648,12 +676,17 @@ class GrowthSim:
                 nxt = self._style_next_cost()
                 short = sorted(c for c in cost if cost[c] > 0 and self.bal[c] - cost[c] < nxt.get(c, 0))
                 if short:
-                    self._hold(iid, "protect_next_gear:" + ",".join(short))
+                    self._hold(iid, "protect_next_gear:" + ",".join(short),
+                               {c: {"keep": nxt[c], "have": self.bal[c], "cost": cost[c], "for": [self._style_next_id]}
+                                for c in short})
                     continue
             if self.timing == "reserve" or self._reserve_only(iid):
-                prot = self._protected_cost(iid)
-                if any(self.bal[c] - cost.get(c, 0) < n for c, n in prot.items()):
-                    self._hold(iid, "reserve:" + ",".join(sorted(c for c, n in prot.items() if self.bal[c] - cost.get(c, 0) < n)))
+                # 이번 구매가 실제로 쓰는 재화만 본다: 쓰지 않는 재화가 상위 항목 몫보다 적어도 이 구매는 막지 않는다.
+                prot, by = self._protected_cost(iid)
+                short = sorted(c for c, n in prot.items() if cost.get(c, 0) > 0 and self.bal[c] - cost[c] < n)
+                if short:
+                    self._hold(iid, "reserve:" + ",".join(short),
+                               {c: {"keep": prot[c], "have": self.bal[c], "cost": cost[c], "for": by[c]} for c in short})
                     continue
             return iid
         return None
@@ -689,9 +722,11 @@ class GrowthSim:
 
     def _style_next_cost(self):
         prot = self.style.get("protect")
+        self._style_next_id = None
         for i in self.pending():
             inv = self.invs[i]
             if (categories.style_class(i, inv) in prot or categories.use_group(i, inv) in prot) and self.prereq_met(i):
+                self._style_next_id = i
                 return Counter(inv.get("cost", {}))      # 선행 조건을 갖춰 비용만 모으면 되는 다음 장비 단계
         return Counter()
 
@@ -699,8 +734,12 @@ class GrowthSim:
         """지금 장착해 쓸 수 있는 기술·연계인가(기본 엔진: 액션 개념 없음)."""
         return True
 
-    def _hold(self, iid, reason):
-        self.holds.setdefault(iid, {}).setdefault(reason, self.play)
+    def _hold(self, iid, reason, detail=None):
+        """구매 보류 기록: 사유별 처음 본 시각과(있으면) 어떤 상위 성장의 어떤 비용 때문인지."""
+        if reason not in self.holds.setdefault(iid, {}):
+            self.holds[iid][reason] = self.play
+            if detail:
+                self.hold_detail.setdefault(iid, {})[reason] = detail
 
     def invest(self, iid):
         """비용 차감 직전에도 투자 가능 여부를 기록한다(즉시 구매도 누락되지 않게)."""
@@ -741,7 +780,24 @@ class GrowthSim:
         elif any("gear" in e for e in inv.get("effects", [])):
             self._equip_update()
         self._note_all()
+        self._mark_stats(inv.get("actor") or self.active)
         return True
+
+    def _stat_value(self, a, stat, line):
+        return self.stat(stat, [line], "character") if a == self.active else None
+
+    def _mark_stats(self, a):
+        """능력치 계통별 현재 값을 기록한다(바뀐 것만). 검토 기준의 「특정 부위 능력치 도달」을 저장된 기록으로 다시 판정한다."""
+        t = self.play
+        for st, sd in self.pack.get("stats", {}).items():
+            for ln in sd.get("lines", {}):
+                v = self._stat_value(a, st, ln)
+                if v is None:
+                    continue
+                k = (a, st, ln)
+                if self._stat_last.get(k, 0) != v:
+                    self._stat_last[k] = v
+                    self.stat_log.append((t, a, st, ln, v))
 
     def _roll(self, iid, inv):
         """확률 강화 1회(비용은 이미 냄). 실패 보정(pity)·코어 부스트는 옵션이 켜졌을 때만."""
@@ -1235,6 +1291,7 @@ class GrowthSim:
             "choice_reasons": dict(self.choice_reasons),
             "style": self.style_id, "needs_rule": self.needs_rule,
             "holds": {i: dict(v) for i, v in self.holds.items()},
+            "hold_detail": {i: dict(v) for i, v in self.hold_detail.items()},
             "first_short": dict(self.first_short),
             "currency": self.currency_totals(hm if hm is not None else self.play),
             "mismatch": Counter(r for _n, _c, r in self.mismatch),

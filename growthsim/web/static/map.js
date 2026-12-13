@@ -438,6 +438,10 @@ function priorityInsert(p, iid, after) {
 }
 async function addNode(kind, at) {
   let nid;
+  if (kind === 'currency' && !at?.row) {
+    // 분류·산지를 먼저 받는다(지역 재료는 산지 필수, 누적 기록은 비용 연결 불가)
+    return newCurrencyDialog(M.pack, (id, row) => addNode('currency', { pos: at || null, row: [id, row] }));
+  }
   await edit((p) => {
     if (kind === 'activity') {
       const id = newId('contents', 'f_new_'); nid = `activity:${id}`;
@@ -446,14 +450,15 @@ async function addNode(kind, at) {
         unlock: clone(tmpl?.unlock || []), ...(tmpl?.opportunities ? { opportunities: clone(tmpl.opportunities) } : {}), ...(tmpl && 'interrupt' in tmpl ? { interrupt: tmpl.interrupt } : {}) };
       for (const pr of Object.values(p.profiles)) pr.success = { ...(pr.success || {}), [id]: pr.success?.f_ore ?? 0.8 };
     } else if (kind === 'currency') {
-      const id = newId('currencies', 'cur_new_'); nid = `currency:${id}`;
-      p.currencies[id] = { name: `새 재화 ${id.slice(8)}`, role: '신규(그래프 편집기)' };
+      const [id, row] = at.row; nid = `currency:${id}`;
+      p.currencies[id] = row;
     } else {
       const id = newId('investments', 'inv_new_'); nid = `investment:${id}`;
       p.investments[id] = { name: `새 성장 ${id.slice(8)}`, scope: 'character', requires: [], cost: {}, effects: [] };
       priorityInsert(p, id, null);
     }
   }, `${TYPE_LABEL[kind]} 추가`);
+  if (at && at.row) at = at.pos;
   if (at && nid) M.layout[nid] = at;
   M.sel = { type: 'node', id: nid };
   renderMap();
@@ -518,6 +523,10 @@ async function connect(a, b) {
   let fn = null, label = '';
   if (pair === 'activity>currency' && !(await originCheck('grant', B.key, { content: A.key }))) { renderMap(); return; }
   if (pair === 'claim>currency' && !(await originCheck('grant', B.key, { claim: A.key }))) { renderMap(); return; }
+  if (pair === 'currency>investment') {
+    const cd = M.pack.currencies[A.key] || {};
+    if (cd.kind === 'progress' || cd.spendable === false) { toast(`${A.label}은(는) 누적 기록이라 성장 비용으로 연결할 수 없어요`); renderMap(); return; }
+  }
   if (pair === 'currency>investment' && !(await originCheck('cost', A.key, { investment: B.key }))) { renderMap(); return; }
   if (pair === 'activity>currency') {
     const n = ask(`${A.label} 성공마다 ${B.label} 몇 개?`, '1'); if (n == null) return renderMap();
@@ -980,6 +989,7 @@ function chartsHtml(S, stale) {
   }).join('');
   const na = (X, lab) => (X.missing ? `${lab}: 결과 없음` : X.notEntered ? `${lab}: 이 회차 진입 표본 없음` : !X.d ? (X.known ? `${lab}: 거래 없음(잔고 0 유지)` : `${lab}: 해당 없음(이 팩에 없는 재화)`) : '');
   const notes = [na(B, '기준안'), na(C, '후보안')].filter(Boolean);
+  if ([S.series[bk], S.series[ck]].some((x) => x && (x.schema || 1) < 2)) notes.push(`옛 기록(${step}분 구간): 구간 끝이 아닌 시각은 다음 구간 끝 값입니다. 정확한 시각은 「변경 전후 비교」를 다시 실행하거나 성장·재화 검토에서 보세요.`);
   const chart1 = `<svg id="c-bal" viewBox="0 0 ${W} ${H1}" width="100%" role="img" aria-label="${esc(cur)} 잔고 중앙값과 P10~P90">${grid}${endX}${dls}${lines}<line id="c-x1" class="cross" y1="${T}" y2="${H1 - Bm}" x1="-10" x2="-10"/><rect x="${L}" y="${T}" width="${W - L - R}" height="${H1 - T - Bm}" fill="transparent" class="hover" data-chart="1"/></svg>`;
   // 막대: 구간별 생산(위) · 소비(아래), 선택 노드 기여분 진하게
   const sel = selectedContribution(cur);
@@ -1027,7 +1037,7 @@ function chartsHtml(S, stale) {
   // 누적 생산·누적 소비(관측 중인 1인 평균의 누계): 같은 가로축
   const H3 = 170;
   const cum = (arr) => { const o = []; let t = 0; for (let k = 0; k < arr.length; k++) { t += arr[k] || 0; o.push(t); } return o; };
-  const cs = series.filter(([, X]) => X.d).map(([key, X, col, lab]) => ({ key, col, lab, ci: cum(X.d.in), co: cum(X.d.out) }));
+  const cs = series.filter(([, X]) => X.d).map(([key, X, col, lab]) => ({ key, col, lab, ci: X.d.cum_in || cum(X.d.in), co: X.d.cum_out || cum(X.d.out) }));
   let cmax = 1;
   for (const x of cs) for (let k = k0; k < Math.min(k1, x.ci.length); k++) cmax = Math.max(cmax, x.ci[k], x.co[k]);
   const y3 = (v) => T + (1 - v / cmax) * (H3 - T - Bm);
@@ -1040,7 +1050,7 @@ function chartsHtml(S, stale) {
   const chart3 = `<svg id="c-cum" viewBox="0 0 ${W} ${H3}" width="100%" role="img" aria-label="누적 생산·누적 소비">${g3}${cs.map((x) => pl(x.ci, x.col, false, `cum-in-${x.key}`) + pl(x.co, x.col, true, `cum-out-${x.key}`)).join('')}${cends.map((e) => `<text x="${Math.min(W - R - 4, e.x - 4)}" y="${e.y - 4}" class="dlabel" text-anchor="end">${esc(e.lab)}</text>`).join('')}</svg>`;
   M.chartGeom = { lo, hi, step, L, R, W, xs, B, C, k0, k1 };
   return `${legend}${notes.length ? `<div class="small na" id="c-na">${notes.map(esc).join(' · ')}</div>` : ''}
-    <div class="chartbox"><div class="ctitle small">잔고(구간 끝 시점)</div>${chart1}<div class="ctitle small">누적 생산(실선)·누적 소비(점선) — 관측 중인 1인 평균의 누계</div>${chart3}<div class="ctitle small">구간별 생산량(위)·소비량(아래), ${step}분 구간 · 관측 중인 1인 평균</div>${chart2}<div id="c-tip" class="tip" hidden></div></div>${cline}`;
+    <div class="chartbox"><div class="ctitle small">잔고(구간 끝 시점)</div>${chart1}<div class="ctitle small">누적 생산(실선)·누적 소비(점선) — 각 시점에 관측 중인 사람 각자의 누적을 평균</div>${chart3}<div class="ctitle small">구간별 생산량(위)·소비량(아래), ${step}분 구간 · 관측 중인 1인 평균</div>${chart2}<div id="c-tip" class="tip" hidden></div></div>${cline}`;
 }
 function niceStep(range, n = 8) { const raw = Math.max(1e-9, range / n); const p = Math.pow(10, Math.floor(Math.log10(raw))); const m = raw / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
 
@@ -1103,7 +1113,7 @@ function bindChart() {
 
 // ------------------------------------------------------------------ 원정 진단: 목표 미달 원인 · 산지 재방문 · X3 장착 대 T1 제작
 const CAUSE_COLS = [['prereq_locked', '선행 미해금'], ['wallet_only', '재화만 부족'], ['material_only', '재료만 부족'], ['both_short', '둘 다 부족'], ['bought_not_equipped', '구매 후 미장착']];
-const CAUSE_OTHER = { cycle_not_entered: '회차 미진입', censored: '관측 종료(기한 전)', withheld: '구매 가능했으나 미구매', target_unmet: '성장 완료·목표 조건 미충족' };
+const CAUSE_OTHER = { entered_late: '기한 뒤 회차 진입', alt_short: '대안마다 다른 재화 부족', cycle_not_entered: '회차 미진입', censored: '관측 종료(기한 전)', withheld: '구매 가능했으나 미구매', target_unmet: '성장 완료·목표 조건 미충족' };
 function goalNeedsEquip(S, g) {
   const t = (S.goal_defs[g] || {}).target || {};
   const flat = (cs) => (cs || []).flatMap((c) => (c.type === 'any' ? flat(c.of) : [c]));

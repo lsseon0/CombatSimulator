@@ -34,7 +34,9 @@ from urllib.parse import parse_qs, urlparse
 from .. import __version__, resources
 from ..growth_batch import pack_sha256
 from ..growth_compare import (EXPERIMENT_TYPES, acceptance_modes, METRICS, MODES, ROOT, _diff_paths, build_packs, check_acceptance_inputs,
-                              check_fixed, compare_document, load_spec, run_compare, signature)
+                              check_fixed, compare_document, load_spec, run_compare, signature, Cancelled)
+from ..pack import player_styles
+from .review_api import EXPORT_COLUMNS as REVIEW_COLUMNS, ReviewAPI, ReviewError, to_csv as review_csv
 from ..growth_compare_report import format_compare
 from ..growth_table import COLUMNS, policy_rows, to_csv
 from ..meta import git_info, source_sha256
@@ -365,6 +367,7 @@ class Runner:
     def __init__(self, store: Store, workers: int):
         self.store, self.workers = store, workers
         self.q = queue.Queue()
+        self.cancel = set()                    # 취소 요청된 실행 ID
         self.thread = threading.Thread(target=self._loop, daemon=True, name="compare-runner")
 
     def start(self):
@@ -379,10 +382,23 @@ class Runner:
     def submit(self, rid):
         self.q.put(rid)
 
+    def request_cancel(self, rid):
+        st = self.store.status(rid)
+        if st["status"] == "queued":
+            self.store.set_status(rid, status="cancelled", finished=_now(), note="실행 전에 취소")
+        elif st["status"] == "running":
+            self.cancel.add(rid)
+            self.store.set_status(rid, cancel_requested=True)
+        else:
+            raise ApiError(409, f"취소할 수 없는 상태입니다({st['status']})")
+        return self.store.status(rid)
+
     def _loop(self):
         while True:
             rid = self.q.get()
             try:
+                if self.store.status(rid)["status"] == "cancelled":
+                    continue
                 self._run(rid)
             except Exception:                                    # 기록 자체가 깨진 경우
                 traceback.print_exc()
@@ -392,9 +408,26 @@ class Runner:
         req = _read_json(d / "request.json")
         self.store.set_status(rid, status="running", started=_now(), error=None)
         t0 = time.time()
+        last = [0.0]
+
+        def progress(done, total):
+            if rid in self.cancel:
+                return False
+            if time.time() - last[0] > 0.7 or done == total:
+                last[0] = time.time()
+                self.store.set_status(rid, progress={"done": done, "total": total,
+                                                     "pct": round(100 * done / max(1, total))})
+            return True
         try:
             spec = load_run_spec(d)
-            out, packs = run_compare(spec, req["runs"], req["seeds"], req["cohorts"], self.workers, req["modes"])
+            out, packs = run_compare(spec, req["runs"], req["seeds"], req["cohorts"], self.workers, req["modes"],
+                                     records=bool(req.get("records")), progress=progress)
+            recs = out.pop("records", None)
+            if recs is not None:
+                # 표본별 검토 기록(원장·성장 시각): 기준만 바꿀 때 이 기록으로 다시 판정한다
+                with gzip.open(d / "records.json.gz", "wt", encoding="utf-8") as f:
+                    json.dump({"schema": "review-records/1", "records": recs}, f, ensure_ascii=False,
+                              separators=(",", ":"))
             doc = compare_document(spec, out, packs, "web compare", ["web", "compare", rid])
             _write_json(d / "result.json", doc)
             (d / "report.txt").write_text(format_compare(out), encoding="utf-8")
@@ -402,6 +435,10 @@ class Runner:
             self.store.set_status(rid, status="done", finished=_now(), seconds=round(time.time() - t0, 1),
                                   verdicts={k: v["verdict"] for k, v in (acc.get("candidates") or {}).items()},
                                   complete=acc.get("complete"))
+        except Cancelled:
+            self.cancel.discard(rid)
+            self.store.set_status(rid, status="cancelled", finished=_now(), seconds=round(time.time() - t0, 1),
+                                  note="사용자가 실행 중에 취소")
         except Exception as e:                                   # 엔진 오류는 실패 상태로 남긴다
             self.store.set_status(rid, status="failed", finished=_now(), seconds=round(time.time() - t0, 1),
                                   error=str(e), errors=parse_errors(e) if isinstance(e, PackError) else None)
@@ -430,6 +467,7 @@ class App:
         self.studies = Studies()
         self.store = Store(data_dir)
         self.runner = Runner(self.store, workers)
+        self.review = ReviewAPI(self, _now)
         self._docs = {}
         self._doc_lock = threading.Lock()
         # 응답에서 서버 절대 경로를 지운다(저장소 안 → 상대 경로, 데이터 폴더 → webdata/…).
@@ -724,6 +762,11 @@ class App:
             entry = {"label": label}
             if patch:
                 entry["patch"] = patch
+            sty = c.get("style")
+            if sty not in (None, "", "standard"):
+                if sty not in player_styles(bp):
+                    raise ApiError(400, f"없는 플레이 성향: {sty}")
+                entry["settings"] = {"style": sty}
             cand_spec[c["key"]] = entry
             labels[c["key"]] = label
         if errors:
@@ -769,7 +812,8 @@ class App:
             shutil.rmtree(d, ignore_errors=True)
             raise ApiError(400, str(e), errors=parse_errors(e)) from None
         req = {"study": sid, "baseline": baseline, "cohorts": cohorts, "modes": [m for m in MODES if m in modes],
-               "runs": runs, "seeds": seeds, "experiment_type": etype, "labels": labels, "sources": sources}
+               "runs": runs, "seeds": seeds, "experiment_type": etype, "labels": labels, "sources": sources,
+               "records": b.get("records", True) is not False}
         purpose = _purpose(req, summ)
         new_goals = sorted(set(packs[baseline][1]["goals"]) - set(bp["goals"]))
         warnings = []
@@ -804,12 +848,109 @@ class App:
                   "baseline": baseline, "n_candidates": len(cands), "experiment_type": etype,
                   "engine": engine_id(), "base_pack": {"id": bp["pack"]["id"], "version": bp["pack"]["version"],
                                                        "sha256": pack_sha256(bp)},
-                  "summary": summary, "snapshot": True}
+                  "summary": summary, "snapshot": True, "records": req["records"],
+                  "styles": {c["key"]: c.get("style") or "standard" for c in cands},
+                  "sources": sources, "settings": spec0["settings"],
+                  "candidate_sha": {k: pack_sha256(packs[k][1]) for k in keys},
+                  "horizon": {"max_sessions": bp["observation"].get("max_sessions"),
+                              "min_minutes": bp["observation"].get("min_minutes")}}
+        if isinstance(b.get("criteria"), dict):            # 실행할 때 보던 검토 기준 버전(판정은 언제든 다시 계산)
+            status["criteria"] = {k: str(v)[:60] for k, v in b["criteria"].items() if k in ("id", "revision", "label")}
+        if isinstance(b.get("example"), dict):             # 검토 화면의 예시 실행(사용자 변경안과 구분해 표시)
+            status["example"] = {k: str(v)[:100] for k, v in b["example"].items() if k in ("preset", "label")}
         if isinstance(b.get("quick"), dict):                     # 그래프 편집기의 빠른 비교(초안·팩 해시)
             status["quick"] = {k: str(v)[:80] for k, v in b["quick"].items() if k in ("draft", "pack_sha", "cohort")}
         _write_json(d / "status.json", status)
         self.runner.submit(rid)
         return status
+
+    def apply_growth(self, b):
+        """새 성장 비용 가늠하기 → 고른 비용으로 새 성장을 변경안(초안)에 넣는다. 원본 게임 데이터는 바꾸지 않는다.
+        효과가 없으면 「소비만 하는 성장」(재화를 쓰기만 하는 곳)으로 들어간다."""
+        sid = b.get("study")
+        st = self.studies.get(sid)
+        bp = st["baseline_pack"]
+        g = b.get("growth") or {}
+        errs = []
+        if b.get("draft"):
+            d0 = self.store.get_draft(b["draft"])
+            if d0["study"] != sid:
+                raise ApiError(400, "다른 게임의 변경안입니다")
+            patch0 = d0["patch"]
+        else:
+            d0, patch0 = None, {}
+        pk = merge_patch(bp, patch0)
+        inv = pk["investments"]
+        name = g.get("name")
+        if not isinstance(name, str) or not 1 <= len(name.strip()) <= 40:
+            errs.append({"path": "name", "message": "이름 1~40자"})
+        iid = g.get("id") or ""
+        if not isinstance(iid, str) or not re.fullmatch(r"[a-z][a-z0-9_.]{1,39}", iid):
+            errs.append({"path": "id", "message": "ID: 영문 소문자로 시작, 영문·숫자·밑줄·점 2~40자"})
+        elif iid in inv:
+            errs.append({"path": "id", "message": "이미 있는 성장 ID입니다"})
+        cost = g.get("cost")
+        if not isinstance(cost, dict) or not cost:
+            errs.append({"path": "cost", "message": "비용을 하나 이상 넣으세요"})
+            cost = {}
+        for c, n in cost.items():
+            cd = pk["currencies"].get(c)
+            if not cd:
+                errs.append({"path": f"cost.{c}", "message": "없는 재화"})
+            elif cd.get("kind") == "progress" or cd.get("spendable") is False:
+                errs.append({"path": f"cost.{c}", "message": "누적 기록은 비용으로 쓸 수 없습니다"})
+            if isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= 9999:
+                errs.append({"path": f"cost.{c}", "message": "1 이상 정수"})
+        req = g.get("requires") or []
+        if not isinstance(req, list) or any(r not in inv for r in req):
+            errs.append({"path": "requires", "message": "선행 성장은 있는 성장 ID 목록"})
+            req = []
+        actor = g.get("actor") or None
+        actors = pk.get("actors") or {}
+        if actor and actor not in actors:
+            errs.append({"path": "actor", "message": "없는 캐릭터"})
+        cyc = g.get("cycle")
+        if cyc is not None and (isinstance(cyc, bool) or not isinstance(cyc, int) or not 1 <= cyc <= 99):
+            errs.append({"path": "cycle", "message": "해금 회차: 1 이상 정수"})
+        effects = []
+        for i, e in enumerate(g.get("effects") or []):
+            if not isinstance(e, dict) or e.get("stat") not in (pk.get("stats") or {}) or \
+                    isinstance(e.get("value"), bool) or not isinstance(e.get("value"), (int, float)):
+                errs.append({"path": f"effects[{i}]", "message": "능력치와 숫자 값"})
+                continue
+            ef = {"stat": e["stat"], "value": e["value"]}
+            if e.get("line"):
+                ef["line"] = str(e["line"])[:40]
+            effects.append(ef)
+        after = g.get("after") or (req[-1] if req else None)
+        if after is not None and after not in inv:
+            errs.append({"path": "after", "message": "우선순위 기준 성장이 없습니다"})
+        if errs:
+            raise ApiError(400, "새 성장을 넣을 수 없습니다", errors=errs)
+        new = copy.deepcopy(pk)
+        item = {"name": name.strip(), "scope": "character" if actor or any(
+            inv[r].get("scope") == "character" for r in req) else inv[req[0]].get("scope", "character") if req else "character",
+            "requires": [{"type": "invested", "investment": r} for r in req] + ([{"type": "cycle", "min": cyc}] if cyc else []),
+            "cost": dict(cost), "effects": effects, "basis": "virtual",
+            "design": {"note": str(g.get("note") or "새 성장 비용 가늠하기에서 추가")[:200]}}
+        if actor:
+            item["actor"] = actor
+        if not effects:
+            item["design"]["consume_only"] = True
+        new["investments"][iid] = item
+        for nm, lst in new["policies"]["investment_priority"].items():
+            pos = lst.index(after) + 1 if after in lst else len(lst)
+            lst.insert(pos, iid)
+        patch = make_patch(bp, new)
+        try:
+            self.studies.load_candidate(sid, patch)
+        except PackError as e:
+            raise ApiError(400, "새 성장을 넣으면 게임 데이터 검사를 통과하지 못합니다", errors=parse_errors(e)) from None
+        dname = (b.get("draft_name") or (d0 or {}).get("name") or f"새 성장 {name.strip()}")[:60]
+        d = self.store.save_draft(sid, dname, patch, d0["id"] if d0 else None,
+                                  base=None if d0 else self.base_revision(sid))
+        return {"draft": {k: d[k] for k in ("id", "name", "project", "updated")}, "investment": iid, "item": item,
+                "note": "변경안에 저장했습니다. 실제 구매율은 이 변경안으로 자동 플레이를 다시 실행해야 알 수 있어요."}
 
     def rerun(self, rid):
         """같은 스냅숏(팩·후보 패치·시드·코호트)으로 다시 실행한다. 초안이 바뀌어도 영향 없음."""
@@ -823,9 +964,14 @@ class App:
         for f in ("spec.json", "request.json", "base_pack.json", "reference_pack.json"):
             if (src / f).exists():
                 shutil.copyfile(src / f, d / f)
+        req = _read_json(d / "request.json")
+        req["records"] = True                                    # 다시 실행하면 검토 기록도 남긴다
+        _write_json(d / "request.json", req)
         status = {**{k: old.get(k) for k in ("study", "title", "purpose", "runs", "seeds", "cohorts", "modes", "labels",
                                               "baseline", "n_candidates", "experiment_type", "base_pack", "summary",
-                                              "snapshot")},
+                                              "snapshot", "styles", "sources", "settings", "candidate_sha", "horizon",
+                                              "criteria")},
+                  "records": True,
                   "id": nid, "status": "queued", "created": _now(), "started": None, "finished": None,
                   "seconds": None, "error": None, "rerun_of": rid, "engine": engine_id()}
         _write_json(d / "status.json", status)
@@ -1435,6 +1581,21 @@ def make_handler(app: App):
                     m = re.fullmatch(r"/api/results/((?:example|run):\w+)/pack", path)
                     if m:
                         return self._json(app.run_pack(m.group(1), (qs.get("cand") or [""])[0]))
+                    if path.startswith("/api/review/"):
+                        g = lambda k: (qs.get(k) or [None])[0]
+                        if path == "/api/review/criteria":
+                            return self._json(app.review.list(g("study")))
+                        m = re.fullmatch(r"/api/review/criteria/(\w+)", path)
+                        if m:
+                            return self._json(app.review.get(m.group(1), g("study")))
+                        if path == "/api/review/runs":
+                            app.studies.get(g("study"))
+                            return self._json(app.review.runs(g("study")))
+                        if path == "/api/review/examples":
+                            return self._json(app.review.examples(g("study")))
+                        if path == "/api/review/from_goal":
+                            return self._json(app.review.from_goal(g("study"), g("goal")))
+                        raise ApiError(404, "없는 주소")
                     if path == "/api/payout":
                         return self._json(app.payout_list((qs.get("study") or [None])[0]))
                     m = re.fullmatch(r"/api/payout/(\w+)", path)
@@ -1559,6 +1720,37 @@ def make_handler(app: App):
                     m = re.fullmatch(r"/api/runs/(\w+)/rerun", path)
                     if m:
                         return self._json(app.rerun(m.group(1)), 201)
+                    m = re.fullmatch(r"/api/runs/(\w+)/cancel", path)
+                    if m:
+                        return self._json(app.runner.request_cancel(m.group(1)))
+                    if path.startswith("/api/review/"):
+                        rv_ = app.review
+                        if path == "/api/review/criteria":
+                            return self._json(rv_.save(b), 201)
+                        m = re.fullmatch(r"/api/review/criteria/(\w+)/copy", path)
+                        if m:
+                            return self._json(rv_.copy(m.group(1), b.get("study")), 201)
+                        if path == "/api/review/check":
+                            return self._json(rv_.check(b))
+                        if path == "/api/review/example_run":
+                            return self._json(rv_.example_run(b), 201)
+                        if path == "/api/review/evaluate":
+                            return self._json(rv_.evaluate(b))
+                        if path == "/api/review/wallet":
+                            return self._json(rv_.wallet(b))
+                        if path == "/api/review/wallet_detail":
+                            return self._json(rv_.wallet_detail(b))
+                        if path == "/api/review/price":
+                            return self._json(rv_.price(b))
+                        if path == "/api/review/apply_growth":
+                            return self._json(app.apply_growth(b), 201)
+                        if path == "/api/review/actions":
+                            return self._json(rv_.actions(b))
+                        if path == "/api/review/export.csv":
+                            body = review_csv(rv_.export_rows(b), REVIEW_COLUMNS).encode("utf-8")
+                            return self._send(200, body, "text/csv; charset=utf-8",
+                                              {"Content-Disposition": "attachment; filename=\"review_compare.csv\""})
+                        raise ApiError(404, "없는 주소")
                     if path == "/api/grid":
                         return self._json(app.grid(b))
                     if path == "/api/runs":
@@ -1573,8 +1765,11 @@ def make_handler(app: App):
                     if m:
                         app.store.delete_flow(m.group(1))
                         return self._json({"ok": True})
+                    m = re.fullmatch(r"/api/review/criteria/(\w+)", path)
+                    if m:
+                        return self._json(app.review.delete(m.group(1)))
                     raise ApiError(404, "없는 주소")
-            except ApiError as e:
+            except (ApiError, ReviewError) as e:
                 return self._json({"error": str(e), **e.extra}, e.status)
             except fl.FlowError as e:
                 return self._json({"error": "흐름 문서 오류", "errors": [{"message": m} for m in e.errors]}, 400)

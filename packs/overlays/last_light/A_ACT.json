@@ -1,0 +1,16 @@
+{
+ "reward_rules": {
+  "R/b_region/first": {
+   "grant": {
+    "alloy_chip": null
+   }
+  }
+ },
+ "investments": {
+  "heavy.mod.a": {
+   "cost": {
+    "alloy_chip": 1
+   }
+  }
+ }
+}

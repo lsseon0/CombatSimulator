@@ -1,0 +1,91 @@
+{
+ "id": "last_light_review",
+ "label": "마지막 등대 · 성장·재화 검토: C(기본) · A(초소장 첫 합금 제거) · K3(숙련 합금 3) · A-액션(A + 로안 충전 연속타 합금 1)",
+ "note": "가상 데이터. 기준 = packs/last_light.json(기본안 C). 기본 게임 데이터는 바꾸지 않고 후보는 오버레이로만 둔다. 같은 시드·같은 표본 번호(짝수 = 린, 홀수 = 로안)로 짝지어 비교한다. 별도 검증 시드 4101·4102·4103 × 100명, 초보·25분. 부족분 규칙 reachable, 구매 보류는 이번 구매가 실제로 쓰는 재화와 지금 살 수 있는 상위 성장만 본다.",
+ "experiment_type": "linked_unlock",
+ "base": {
+  "pack": "packs/last_light.json",
+  "overlays": [],
+  "sets": []
+ },
+ "baseline": "C",
+ "settings": {
+  "plan": "A",
+  "priority": "balanced",
+  "timing": "immediate",
+  "claims": true,
+  "needs_rule": "reachable"
+ },
+ "cohorts": [
+  "novice_25"
+ ],
+ "runs": 100,
+ "seeds": [
+  4101,
+  4102,
+  4103
+ ],
+ "modes": [
+  "linked"
+ ],
+ "candidates": {
+  "C": {
+   "label": "C · 기본안 유지",
+   "patch": {}
+  },
+  "A": {
+   "label": "A · 초소장 첫 성공의 추가 합금 제거",
+   "overlays": [
+    "packs/overlays/last_light/A.json"
+   ]
+  },
+  "K3": {
+   "label": "K3 · 경비대 장비 숙련 합금 2→3",
+   "overlays": [
+    "packs/overlays/last_light/K3.json"
+   ]
+  },
+  "A_ACT": {
+   "label": "A-액션 · A + 로안 충전 연속타 합금 2→1",
+   "overlays": [
+    "packs/overlays/last_light/A_ACT.json"
+   ]
+  }
+ },
+ "presets": {
+  "quick": {
+   "label": "빠른 예시: C·A, 초보 25분, 시드 3101~3103 × 40명(약 30초)",
+   "candidates": [
+    "C",
+    "A"
+   ],
+   "cohorts": [
+    "novice_25"
+   ],
+   "seeds": [
+    3101,
+    3102,
+    3103
+   ],
+   "runs": 40
+  },
+  "scenario_d": {
+   "label": "검증 D: C·A·K3·A-액션, 초보 25분, 시드 4101~4103 × 100명",
+   "candidates": [
+    "C",
+    "A",
+    "K3",
+    "A_ACT"
+   ],
+   "cohorts": [
+    "novice_25"
+   ],
+   "seeds": [
+    4101,
+    4102,
+    4103
+   ],
+   "runs": 100
+  }
+ }
+}

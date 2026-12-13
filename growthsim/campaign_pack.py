@@ -254,6 +254,10 @@ def validate_v3(p, v, conds=None):
             v.err(f"{path}.target.build", "정의되지 않은 빌드")
         if t.get("type") in GOAL_TARGETS and t.get("min", 1) != 1:
             v.err(f"{path}.target.min", "조건형 목표의 min은 1입니다")
+        # 빈 조건 목표 금지: 조건 목록도 필수 투자도 없으면 아무 행동 없이 처음부터 성공한다(의미 없는 기준).
+        if (t.get("type") == "conditions" and not (t.get("all") or []) and isinstance(g.get("required_investments"), list)
+                and not g["required_investments"]):
+            v.err(f"{path}.target.all", "조건과 필수 투자가 모두 비어 있으면 항상 성공합니다: 조건을 하나 이상 넣으세요")
     # 캠페인 조건 목록의 형식·참조(콘텐츠·이정표·액션 등). 후보가 콘텐츠를 빼면 그 콘텐츠를 가리키는 이정표·해금 조건도
     # 함께 바꿔야 한다. 실행 중 KeyError 대신 검증에서 경로와 함께 거절한다.
     if conds is not None:

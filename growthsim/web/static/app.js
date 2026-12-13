@@ -17,7 +17,7 @@ const MODE_SUB = {
   fixed_activity: '고정 활동: 기준안의 활동 기록(콘텐츠·성공·시간)을 그대로 두고 후보의 비용·지급만 적용. 공급·비용만 바꾼 비교용',
   linked: '연결: 후보 규칙으로 해금·콘텐츠 선택·투자를 다시 실행(플레이어가 경로를 바꿀 수 있음). 콘텐츠·해금 변경의 기본 판정',
 };
-const STATUS_LABEL = { achieved: '달성', prereq_locked: '선행 미해금', material_short: '재료 부족', withheld: '투자 보류', stat_short: '목표 수치 부족', censored: '관측 중단', cycle_not_entered: '그 회차 미진입' };
+const STATUS_LABEL = { achieved: '달성', prereq_locked: '선행 미해금', material_short: '재료 부족', withheld: '투자 보류', stat_short: '목표 수치 부족', censored: '관측 중단', cycle_not_entered: '그 회차 미진입', entered_late: '기한 뒤 회차 진입' };
 const VERDICT = { pass: ['통과', '✓'], fail: ['불통과', '✕'], hold: ['보류', '?'] };
 const RUN_STATUS = { queued: '대기', running: '실행 중', done: '완료', failed: '실패' };
 const WHEN_LABEL = { success: '반복(성공마다)', first_success: '최초 성공', success_count_after: '조건부 1회', cycle_first_success: '회차마다 첫 성공' };
@@ -28,6 +28,55 @@ const METRIC_LABEL = {
   shortage_rate: '목표 기한 부족률', inflow_mean: '유입 평균', mismatch_slots: '불일치 슬롯(1인)', goal_gap_p50: '목표 간 간격 P50',
 };
 const PCT_METRICS = ['achievement_rate', 'achievement_rate_entrants', 'time_share', 'top_time_share', 'shortage_rate'];
+
+// ---------- 공용 대화상자(지도·표·검토 화면이 같이 씀) ----------
+function dlgOpen(html, bind, label = '대화상자') {
+  const box = $('#entity');
+  box.innerHTML = `<div class="dlg-in" role="dialog" aria-modal="true" aria-label="${esc(label)}">${html}</div>`;
+  box.classList.add('on');
+  const close = () => box.classList.remove('on');
+  if (bind) bind(box, close);
+  const first = box.querySelector('input,select,button'); if (first) first.focus();
+  return close;
+}
+const KIND_TEXT = { currency: '공용 재화', material: '지역 재료', progress: '누적 기록' };
+// 새 재화·재료: 분류(공용 재화 / 지역 재료 / 누적 기록)와 지역 재료의 산지를 받는다. 잘못된 값은 입력란 옆에 알린다.
+function newCurrencyDialog(pack, onOk, preset = {}) {
+  const regions = Object.entries(pack.regions || {});
+  const classified = Object.values(pack.currencies || {}).some((c) => c && c.kind);
+  dlgOpen(`<h3>새 재화·재료</h3><div class="small muted">재료는 산지 한 곳을 정해야 합니다. 누적 기록은 비용으로 쓸 수 없습니다.</div>
+    <div class="formgrid">
+      <label class="f">이름<input id="nc-name" type="text" value="${esc(preset.name || '')}" placeholder="예: 연마석"></label><div class="ferr" id="nc-name-err"></div>
+      <label class="f">분류<select id="nc-kind">${Object.entries(KIND_TEXT).map(([k, l]) => `<option value="${k}" ${preset.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><div class="ferr"></div>
+      <label class="f">산지<select id="nc-origin"><option value="">(고르세요)</option>${regions.map(([r, d]) => `<option value="${esc(r)}" ${preset.origin === r ? 'selected' : ''}>${esc(d.name || r)}</option>`).join('')}</select></label><div class="ferr" id="nc-origin-err"></div>
+      <label class="f">쓰는 곳 메모<input id="nc-role" type="text" value="${esc(preset.role || '')}" placeholder="예: 장비 연마"></label><div class="ferr"></div>
+      <details><summary class="small">고급 · 내부 ID</summary><label class="f">ID(영문)<input id="nc-id" type="text" value="${esc(preset.id || '')}" placeholder="비우면 자동"></label><div class="ferr" id="nc-id-err"></div></details>
+    </div>
+    <div class="row"><button class="primary" id="nc-ok">만들기</button><button id="nc-cancel">취소</button></div>`, (box, close) => {
+    const sync = () => { const m = $('#nc-kind').value === 'material'; $('#nc-origin').disabled = !m; if (!m) $('#nc-origin').value = ''; };
+    $('#nc-kind').onchange = sync; sync();
+    $('#nc-cancel').onclick = close;
+    $('#nc-ok').onclick = () => {
+      box.querySelectorAll('.ferr').forEach((e) => { e.textContent = ''; });
+      const name = $('#nc-name').value.trim(), kind = $('#nc-kind').value, origin = $('#nc-origin').value;
+      let id = $('#nc-id').value.trim();
+      let bad = false;
+      if (!name) { $('#nc-name-err').textContent = '이름을 적으세요'; bad = true; }
+      if (kind === 'material' && !origin) { $('#nc-origin-err').textContent = '지역 재료는 산지가 필요합니다'; bad = true; }
+      if (id && !/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(id)) { $('#nc-id-err').textContent = '영문으로 시작하는 영문·숫자·밑줄'; bad = true; }
+      if (id && pack.currencies[id]) { $('#nc-id-err').textContent = '이미 있는 ID'; bad = true; }
+      if (bad) return;
+      if (!id) { let k = 1; while (pack.currencies[`cur_new_${k}`]) k++; id = `cur_new_${k}`; }
+      const row = { name };
+      if ($('#nc-role').value.trim()) row.role = $('#nc-role').value.trim();
+      if (classified || kind !== 'currency') row.kind = kind;
+      if (kind === 'material') row.origin = origin;
+      if (kind === 'progress') row.spendable = false;
+      close();
+      onOk(id, row);
+    };
+  }, '새 재화·재료');
+}
 
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('on');
@@ -401,7 +450,7 @@ function ledgerCell(c, k) {
    <div class="grid2"><div class="card"><h3>잔고 정합</h3><div class="kv small">
       <div>기초</div><div>${q(x.opening)}</div><div>+ 유입</div><div>${q(x.inflow)}</div><div>− 지출</div><div>${q(x.spend)}</div><div>= 기말</div><div>${q(x.end)}</div>
       <div>정합(평균)</div><div data-k="reconcile" class="${rec ? '' : 'bad'}">${rec ? '기초 + 유입 − 지출 = 기말 (차이 0)' : `차이 ${num(x.reconcile_mean, 3)}`}</div></div></div>
-    <div class="card"><h3>목표 기한 시점 부족</h3>${goalsShort.length ? `<div class="kv small">${goalsShort.map(([g, s]) => `<div>${esc(g)} <span class="muted">${esc(deadlineText(s.deadline, (d.web.goal_defs[g] || {}).cycle))}</span></div><div>${pct(s.rate)} (${s.count}명, 부족량 P50 ${num(s.amount.p50, 0)})${s.censored_unconfirmed ? ` · 미확정 ${s.censored_unconfirmed}` : ''}</div>`).join('')}</div>` : '<div class="small muted">부족 없음</div>'}</div></div>
+    <div class="card"><h3>목표 기한 시점 부족</h3>${goalsShort.length ? `<div class="kv small">${goalsShort.map(([g, s]) => `<div>${esc(g)} <span class="muted">${esc(deadlineText(s.deadline, (d.web.goal_defs[g] || {}).cycle))}</span></div><div>${pct(s.rate)} (${s.count}${s.population != null ? '/' + s.population : ''}명${s.population != null ? ' · 대상 기준' : ''}, 부족량 P50 ${num(s.amount.p50, 0)})${s.censored_unconfirmed ? ` · 미확정 ${s.censored_unconfirmed}` : ''}</div>`).join('')}</div>` : '<div class="small muted">부족 없음</div>'}</div></div>
    <h3>지급처별 유입: 성공당 지급 · 분당 기대 유입 · 실제 실행 유입</h3>
    ${tw(`<table id="ledger-src"><thead><tr><th>지급 규칙</th><th>콘텐츠</th><th class="num">성공당 지급</th><th class="num">성공률(플레이어)</th><th class="num">성공/실패 시간(분)</th><th class="num">분당 기대 유입</th><th class="num">실제 시도/성공(1인)</th><th class="num">실제 유입(1인)</th><th class="num">실제 분당 유입</th></tr></thead><tbody>${x.sources.map((s) => `<tr><td class="small">${esc(s.id)}<div class="muted">${esc(WHEN_LABEL[s.when] || s.when)}</div></td><td><a href="#" data-ent="${esc(s.content)}" data-kind="content" data-cand="${esc(k)}">${esc(s.content_name)}</a></td><td class="num">${s.per_success}</td><td class="num">${pct(s.p_success)}</td><td class="num">${s.minutes.success}/${s.minutes.fail}</td><td class="num">${s.expected_per_minute == null ? '-' : num(s.expected_per_minute, 3)}</td><td class="num">${num(s.attempts_mean, 1)}/${num(s.success_mean, 1)}</td><td class="num"><b>${num(s.actual_mean, 2)}</b></td><td class="num">${s.actual_per_minute == null ? '-' : num(s.actual_per_minute, 3)}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">지급 규칙 없음</td></tr>'}
    ${Object.entries(x.other_sources).map(([s, v]) => `<tr><td class="small">${esc(s)}</td><td colspan="6" class="small muted">${s === '@exchange' ? '환전 유입(신규 생산 아님)' : '수령·이월 등'}</td><td class="num">${num(v, 2)}</td><td></td></tr>`).join('')}</tbody></table>`)}
@@ -630,13 +679,13 @@ function currenciesTab() {
   const c = D.cand, ln = L();
   const rows = Object.entries(c.currencies).filter(([id, x]) => keep('currencies', id, x.name)).map(([id, x]) => {
     const l = ln && ln.currencies[id];
-    return `<tr data-row="currencies.${esc(id)}"><td>${esc(id)}${newTag('currencies', id)}</td><td>${fld(['currencies', id, 'name'], 'text')}</td><td>${fld(['currencies', id, 'role'], 'text', { size: 26 })}</td><td>${fld(['currencies', id, 'spendable'], 'select', { options: [['', '예'], ['false', '아니오(조건·기록용)']] })}</td>
+    return `<tr data-row="currencies.${esc(id)}"><td>${esc(id)}${newTag('currencies', id)}</td><td>${fld(['currencies', id, 'name'], 'text')}</td><td>${x.kind ? `${esc(KIND_TEXT[x.kind] || x.kind)}${x.kind === 'material' ? ` · ${fld(['currencies', id, 'origin'], 'select', { options: Object.entries(c.regions || {}).map(([r, v]) => [r, v.name]) })}` : ''}` : '<span class="small muted">분류 없음</span>'}</td><td>${fld(['currencies', id, 'role'], 'text', { size: 26 })}</td><td>${fld(['currencies', id, 'spendable'], 'select', { options: [['', '예'], ['false', '아니오(조건·기록용)']] })}</td>
       <td class="small">${l ? (l.suppliers.length ? relLinks(l.suppliers.map((s) => [s.kind === 'claim' ? 'rules' : s.kind === 'exchange' ? 'currencies' : 'rules', s.id, `${s.id}(${s.amount})`])) : '<b class="bad">지급처 없음</b>') : ''}</td>
       <td class="small">${l ? (l.consumers.length ? relLinks(l.consumers.map((s) => [s.kind === 'exchange' ? 'currencies' : 'investments', s.id, `${s.id}(${s.amount})`])) : '<b class="bad">사용처 없음</b>') : ''}</td>
       <td>${!(id in D.base.currencies) ? `<button class="link" data-act="del" data-p='${esc(JSON.stringify(['currencies', id]))}'>삭제</button>` : ''}</td></tr>`;
   }).join('');
-  return `<h2>재화</h2>${tw(`<table id="cur-table"><thead><tr><th>ID</th><th>이름</th><th>용도</th><th>지출 가능</th><th>공급처(지급 규칙·수령·환전)</th><th>사용처(투자)</th><th></th></tr></thead><tbody>${rows}</tbody></table>`)}
-    ${addForm('cur', [['id', 'ID(영문)', 'train_seal'], ['name', '이름', '훈련 인장'], ['role', '용도', '동료 훈련 액션 습득']], '재화 추가')}`;
+  return `<h2>재화</h2>${tw(`<table id="cur-table"><thead><tr><th>ID</th><th>이름</th><th>분류·산지</th><th>용도</th><th>지출 가능</th><th>공급처(지급 규칙·수령·환전)</th><th>사용처(투자)</th><th></th></tr></thead><tbody>${rows}</tbody></table>`)}
+    <div class="card row addform"><b>새 항목</b><span class="small muted">분류(공용 재화·지역 재료·누적 기록)와 재료의 산지를 정해서 만듭니다.</span><button data-act="add-cur">재화·재료 추가</button></div>`;
 }
 function addForm(kind, fields, btn, extra = '') {
   return `<div class="card row addform"><b>새 항목</b>${fields.map(([k, l, ph]) => `<label class="f">${esc(l)}<input type="text" id="add-${kind}-${k}" placeholder="${esc(ph || '')}"></label>`).join('')}${extra}<button data-act="add-${kind}">${esc(btn)}</button></div>`;
@@ -876,7 +925,7 @@ function designAction(act, ds) {
   else if (act === 'revert') { const p = JSON.parse(ds.p); setP(c, p, clone(getP(b, p))); if (p[0] === 'investments' && !(p[1] in b.investments) && p.length === 2) Object.values(c.policies.investment_priority).forEach((l) => { const i = l.indexOf(p[1]); if (i >= 0) l.splice(i, 1); }); }
   else if (act === 'add-cond') { const p = JSON.parse(ds.p); const l = getP(c, p) || []; l.push({ type: 'cycle', min: 2 }); setP(c, p, l); }
   else if (act === 'del-cond') setP(c, JSON.parse(ds.p), undefined);
-  else if (act === 'add-cur') { const id = val('#add-cur-id'); if (!need(id)) return; if (c.currencies[id]) return toast('이미 있는 ID'); c.currencies[id] = { name: val('#add-cur-name') || id }; if (val('#add-cur-role')) c.currencies[id].role = val('#add-cur-role'); }
+  else if (act === 'add-cur') { newCurrencyDialog(c, (id, row) => { c.currencies[id] = row; markDirty(); rerender(); }); return; }
   else if (act === 'add-content') {
     const id = val('#add-content-id'); if (!need(id)) return; if (c.contents[id]) return toast('이미 있는 ID');
     c.contents[id] = { name: val('#add-content-name') || id, kind: 'optional', region: Object.keys(c.regions || {})[0], minutes: { success: 8, fail: 5 }, unlock: c.campaign ? [{ type: 'cycle', min: 2 }] : [], opportunities: { incoming: 2, opening: 1 }, optional: true };
