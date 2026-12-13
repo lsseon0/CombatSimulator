@@ -20,7 +20,7 @@ from pathlib import Path
 
 from .. import review as rv
 from ..growth_compare import ROOT
-from ..pack import merge_patch, player_styles
+from ..pack import describe, make_patch, merge_patch, player_styles
 
 CID_RE = re.compile(r"^(ex_[a-z0-9_]{1,40}|[a-f0-9]{12})$")
 EXAMPLE_DIR = ROOT / "packs" / "review"
@@ -108,10 +108,17 @@ class ReviewAPI:
                 return r["doc"], revision
         raise ReviewError(404, f"없는 기준 버전입니다: {revision}")
 
+    def _pack_of(self, b):
+        """검사에 쓸 게임 데이터: 실행과 후보를 주면 그 실행의 스냅숏, 아니면 게임의 기본 데이터."""
+        if b.get("run"):
+            st = self.app.store.status(b["run"])
+            return self._pack_for(b["run"], b.get("cand") or st.get("baseline"))
+        return self.pack(b.get("study"))
+
     def save(self, b):
         """새 기준 또는 새 버전. 예시 기준을 고쳐 저장하면 사본이 된다(예시 원본은 읽기 전용)."""
         sid = b.get("study")
-        pack = self.pack(sid)
+        pack = self._pack_of(b)
         doc = b.get("doc")
         try:
             clean = rv.validate(doc, pack)
@@ -146,13 +153,14 @@ class ReviewAPI:
 
     def check(self, b):
         """저장하지 않고 검사만(편집 창의 칸별 오류)."""
+        pack = self._pack_of(b)
         try:
-            clean = rv.validate(b.get("doc"), self.pack(b.get("study")))
+            clean = rv.validate(b.get("doc"), pack)
         except rv.CriteriaError as e:
             return {"ok": False, "errors": e.errors}
         if rv.is_empty_goal(clean):
             return {"ok": False, "errors": [{"path": "events", "message": "빈 조건은 항상 성공합니다: 조건을 하나 이상 넣으세요"}]}
-        return {"ok": True, "errors": []}
+        return {"ok": True, "errors": [], "describe": describe_doc(clean, pack)}
 
     def copy(self, cid, sid):
         src = self.get(cid, sid)
@@ -178,7 +186,14 @@ class ReviewAPI:
         g = pack["goals"].get(gid)
         if not g:
             raise ReviewError(404, "없는 게임 목표입니다")
-        return goal_criteria(pack, gid)
+        doc = goal_criteria(pack, gid)
+        return doc | {"describe": describe_doc(doc, pack)}
+
+    def from_goal_run(self, b):
+        """실행에 쓴 후보 데이터(스냅숏)의 게임 목표로 기준을 만든다."""
+        st = self.app.store.status(b["run"])
+        pack = self._pack_for(b["run"], b.get("cand") or st.get("baseline"))
+        return self.from_goal(st.get("study"), b.get("goal"), pack)
 
     # ------------------------------------------------------------ 예시 실행
     def review_spec(self, sid):
@@ -237,7 +252,8 @@ class ReviewAPI:
                         "progress": st.get("progress"), "purpose": st.get("purpose"),
                         "criteria": st.get("criteria"), "engine": st.get("engine"), "base_pack": st.get("base_pack"),
                         "candidate_sha": st.get("candidate_sha"), "sources": st.get("sources"),
-                        "example": st.get("example"), "error": st.get("error")})
+                        "example": st.get("example"), "error": st.get("error"),
+                        "growth_check": st.get("growth_check")})
         return out
 
     def records(self, rid):
@@ -298,6 +314,8 @@ class ReviewAPI:
             res = rv.evaluate(crit, recs, pack)
         except rv.CriteriaError as e:
             raise ReviewError(400, "기준을 판정할 수 없습니다", errors=e.errors) from None
+        res["describe"] = describe_doc(rv.validate(crit, pack), pack)
+        res["filters"] = (crit.get("population") or {}).get("filter_note")
         rows = {}
         for k in (st.get("labels") or {}):
             try:
@@ -333,7 +351,7 @@ class ReviewAPI:
             comp = rv.wallet(r2, self._pack_for(b["run"], b["comp"]), T, clock, cycle, crit, ev)
         checks = [rv.ledger_check(r) for r in recs]
         bad = sum(1 for c in checks for v in c.values() if not v["ok"])
-        items = _items(recs, pack, T)
+        items = _items(recs, pack, T, clock, cycle)
         return {"table": out, "compare": comp, "ledger": {"people": len(recs), "rows": sum(len(c) for c in checks),
                                                           "mismatch": bad},
                 "items": items, "meta": self._meta(st, mode, cand, b), "names": _names(pack)}
@@ -361,7 +379,23 @@ class ReviewAPI:
                                 if k in ("earned", "spent", "balance", "zero", "observed")}
         d["names"] = _names(pack)
         d["rules"] = _rules_of(pack, cur)
+        subj = None
+        if crit:
+            s0 = (crit.get("population") or {}).get("subject")
+            subj = s0 if s0 and s0 != "first_character" else None
+        uses = sorted(d["rules"]["use"], key=lambda u: -sum(x["per_player"] for x in d["sinks"] if x["id"] == u["investment"]))
+        d["costs"] = [rv.cost_history(recs, pack, u["investment"], T, clock, cycle, subj) for u in uses[:6]]
         return d
+
+    def cost_history(self, b):
+        recs, st, mode, cand = self._cell(b)
+        pack = self._pack_for(b["run"], cand)
+        T, clock, cycle = _time(b)
+        if b.get("investment") not in pack["investments"]:
+            raise ReviewError(400, "없는 성장입니다")
+        out = rv.cost_history(recs, pack, b["investment"], T, clock, cycle)
+        out["names"] = _names(pack)
+        return out
 
     def price(self, b):
         recs, st, mode, cand = self._cell(b)
@@ -391,9 +425,28 @@ class ReviewAPI:
         ev = b.get("eligible_event")
         if ev and (not crit or ev not in crit["events"]):
             raise ReviewError(400, "대상 사건이 기준에 없습니다")
+        g = b.get("growth") or {}
+        unlock, uerr = {}, []
+        if g.get("actor"):
+            if g["actor"] not in (pack.get("actors") or {}):
+                uerr.append({"path": "actor", "message": "없는 캐릭터"})
+            unlock["actor"] = g["actor"]
+        req = g.get("requires") or []
+        if not isinstance(req, list) or any(r not in pack["investments"] for r in req):
+            uerr.append({"path": "requires", "message": "선행 성장은 있는 성장 ID 목록"})
+        else:
+            unlock["requires"] = req
+        if g.get("cycle") not in (None, ""):
+            mc = (pack.get("campaign") or {}).get("max_cycles", 1)
+            if isinstance(g["cycle"], bool) or not isinstance(g["cycle"], int) or not 1 <= g["cycle"] <= mc:
+                uerr.append({"path": "cycle", "message": f"해금 회차: 1~{mc}"})
+            else:
+                unlock["cycle"] = g["cycle"]
+        if uerr:
+            raise ReviewError(400, "해금 조건을 확인하세요", errors=uerr)
         try:
             res = rv.price_search(recs, pack, T, clean, rr, eligible_event=ev, crit=crit, protect=protect,
-                                  clock=clock, cycle=cycle)
+                                  clock=clock, cycle=cycle, unlock=unlock)
         except rv.CriteriaError as e:
             raise ReviewError(400, "조합을 계산할 수 없습니다", errors=e.errors) from None
         res["contention"] = rv.contention(pack, {c: 1 for c in clean})
@@ -403,6 +456,9 @@ class ReviewAPI:
         res["names"] = _names(pack)
         res["note"] = ("현재 재고 기준 구매 가능 인원입니다. 실제 구매율은 새 성장을 넣은 게임 데이터로 자동 플레이를 "
                        "다시 실행해야 알 수 있어요. 이 계산은 원장과 결과를 바꾸지 않습니다.")
+        res["inputs"] = {"run": b.get("run"), "cand": cand, "T": T, "clock": clock, "cycle": cycle, "ranges": clean,
+                         "protect": protect, "unlock": unlock, "eligible_event": ev, "cohort": b.get("cohort") or "all",
+                         "character": b.get("character") or "all"}
         return res
 
     def actions(self, b):
@@ -411,6 +467,9 @@ class ReviewAPI:
         pack = self._pack_for(b["run"], cand)
         crit, _rev = self._crit(b, st["study"])
         actors = sorted({r["main"] for r in recs})
+        ch = b.get("character")
+        if ch and ch != "all":
+            actors = [a for a in actors if a == ch]
         names = _names(pack)
         groups = (pack.get("policies") or {}).get("groups") or {}
         goal_mods = {g.get("evaluation_actor"): [i for i in g.get("priority_first") or []
@@ -438,6 +497,11 @@ class ReviewAPI:
                    "deadline": gdl, "clock": clock}
             if crit:
                 cc = _with_filters(crit, {**b, "character": a})
+                if (cc.get("population") or {}).get("empty"):
+                    row["criteria"] = {"overall": "no_target", "overall_label": "대상 없음", "metrics": [],
+                                       "population": 0, "reason": cc["population"].get("filter_note")}
+                    cc = None
+            if crit and cc:
                 try:
                     row["criteria"] = rv.evaluate(cc, mine, pack)
                 except rv.CriteriaError:
@@ -463,6 +527,179 @@ class ReviewAPI:
         return {"actors": out, "meta": self._meta(st, mode, cand, b), "names": names,
                 "note": "장착 뒤 그 캐릭터가 참가한 처음 세 활동의 기록입니다(실패한 활동 포함). 후속 행동 성공률로 "
                         "전투 시간 단축·승률·재미를 추정하지 않습니다."}
+
+    def changes(self, b):
+        """검토 중인 후보의 원본 대비 변경점(실행 스냅숏 기준)과 원본이 실행 뒤 바뀌었는지(오래된 결과 표시)."""
+        st = self.app.store.status(b["run"])
+        cand = b.get("cand") or st.get("baseline")
+        sid = st.get("study")
+        bp = self.app.studies.get(sid)["baseline_pack"]
+        pk = self._pack_for(b["run"], cand)
+        rows = change_list(bp, pk, 200)
+        from ..growth_batch import pack_sha256
+        cur = pack_sha256(bp)
+        return {"cand": cand, "label": (st.get("labels") or {}).get(cand, cand), "changes": rows,
+                "patch": make_patch(bp, pk),
+                "base_changed": (st.get("base_pack") or {}).get("sha256") not in (None, cur),
+                "source": (st.get("sources") or {}).get(cand) or {}, "example": st.get("example")}
+
+    def growth_report(self, b):
+        """새 성장 실제 구매율 보고서: 같은 시드·표본으로 돌린 「원래 후보」와 「새 성장을 넣은 후보」를 비교한다.
+        ① 새 성장 자체 성과 ② 기존 성장에 준 영향 ③ 가늠값과 실제값의 차이와 이유. 원래 후보에 없는 항목은 「해당 없음」."""
+        rid = b.get("run")
+        recs_all, st = self.records(rid)
+        gc = st.get("growth_check") or {}
+        iid = b.get("investment") or gc.get("investment")
+        new_k = b.get("new") or gc.get("new") or "NEW"
+        base_k = b.get("base") or gc.get("base") or st.get("baseline")
+        mode = (st.get("modes") or ["linked"])[0]
+        cohort = b.get("cohort") or "all"
+        pick = lambda k: [r for kk, rr in recs_all[mode].items() if kk.split("|")[0] == k
+                          and (cohort == "all" or kk.split("|")[1] == cohort) for r in rr]
+        rn, rb = pick(new_k), pick(base_k)
+        if not rn or not rb:
+            raise ReviewError(400, "비교할 두 후보의 기록이 없습니다")
+        pn, pb = self._pack_for(rid, new_k), self._pack_for(rid, base_k)
+        if iid not in pn["investments"]:
+            raise ReviewError(400, "새 성장이 이 실행의 데이터에 없습니다")
+        est = gc.get("estimate") or {}
+        T = b.get("T", est.get("T", 150))
+        clock = b.get("clock") or est.get("clock") or "play_minutes"
+        cycle = b.get("cycle") if b.get("cycle") is not None else est.get("cycle")
+        if clock != "cycle_minutes":
+            cycle = None
+        Rn = [rv.Rec(r, pn) for r in rn]
+        Rb = [rv.Rec(r, pb) for r in rb]
+        inv = pn["investments"][iid]
+        own = rv.cost_history(Rn, pn, iid, T, clock, cycle)
+        # 구매 시각 분포(관측 끝까지, 기준 시각과 같은 시간 기준) · 비용 소비량
+        times, spent = [], Counter()
+        obs_n = 0
+        for R, o in rv._observed(Rn, 0, clock, cycle):
+            obs_n += 1
+            a = inv.get("actor") or R.main
+            done = R.inv(a, iid)[2]
+            if done is not None:
+                times.append(done - o)
+            for x in R.paid(iid):
+                spent[x[2]] += x[3]
+        q = lambda p: rv.quantile(times, p) if times else None
+        eff = self._effect_applied(Rn, pn, iid, inv)
+        bought_T = own["invested"]
+        unlocked_T = own["prereq"]
+        own_out = {"investment": iid, "name": inv.get("name", iid), "cost": inv.get("cost", {}),
+                   "kind": (inv.get("design") or {}).get("kind") or ("stat" if inv.get("effects") else "consume"),
+                   "T": T, "clock": clock, "cycle": cycle, "observed": own["observed"],
+                   "unlocked": unlocked_T, "secured": own["secured"], "investable": own["investable"],
+                   "bought": bought_T,
+                   "rate_unlocked": bought_T / unlocked_T if unlocked_T else None,
+                   "rate_all": bought_T / own["observed"] if own["observed"] else None,
+                   "ever_bought": len(times), "ever_observed": obs_n,
+                   "time": {"mean": sum(times) / len(times) if times else None, "p10": q(0.1), "p50": q(0.5),
+                            "p90": q(0.9)},
+                   "causes": {"locked": own["observed"] - unlocked_T, "cost_short": own["short_at_T"],
+                              "investable_not_bought": max(0, own["investable"] - bought_T)},
+                   "spent_per_player": {c: v / obs_n for c, v in spent.items()} if obs_n else {},
+                   "effect": eff, "history": own}
+        # 기존 성장 영향: 같은 시각 기준 투자율·중앙 시각(두 후보 모두에 있는 성장만 비교)
+        impact = []
+        for k, d in pb["investments"].items():
+            if k not in pn["investments"]:
+                continue
+            a = self._inv_stats(Rb, k, d, T, clock, cycle)
+            c = self._inv_stats(Rn, k, pn["investments"][k], T, clock, cycle)
+            if a["rate"] is None and c["rate"] is None:
+                continue
+            dr = (c["rate"] or 0) - (a["rate"] or 0)
+            dt = (c["p50"] - a["p50"]) if a["p50"] is not None and c["p50"] is not None else None
+            if abs(dr) < 1e-9 and (dt is None or abs(dt) < 1e-9):
+                continue
+            impact.append({"investment": k, "name": d.get("name", k), "actor": d.get("actor"),
+                           "rate_base": a["rate"], "rate_new": c["rate"], "rate_diff": dr,
+                           "p50_base": a["p50"], "p50_new": c["p50"], "p50_diff": dt,
+                           "shares_cost": bool(set(d.get("cost") or {}) & set(inv.get("cost") or {}))})
+        impact.sort(key=lambda x: (-abs(x["rate_diff"]), -abs(x["p50_diff"] or 0)))
+        # 재화: 새 성장 비용 재화의 잔고·잔고 0·회차 이월
+        curs = {}
+        for cur in inv.get("cost") or {}:
+            wb = rv.wallet(Rb, pb, T, clock, cycle)
+            wn = rv.wallet(Rn, pn, T, clock, cycle)
+            rb_ = next((r for r in wb["rows"] if r["currency"] == cur), None)
+            rn_ = next((r for r in wn["rows"] if r["currency"] == cur), None)
+            row = {"currency": cur, "name": pn["currencies"][cur].get("name", cur),
+                   "balance_base": rb_ and rb_["balance"], "balance_new": rn_ and rn_["balance"],
+                   "zero_base": rb_ and rb_["zero"], "zero_new": rn_ and rn_["zero"],
+                   "spent_base": rb_ and rb_["spent"], "spent_new": rn_ and rn_["spent"]}
+            mc = (pn.get("campaign") or {}).get("max_cycles", 1)
+            if mc > 1:
+                cb = next((r for r in rv.wallet(Rb, pb, 0, "cycle_minutes", 2)["rows"] if r["currency"] == cur), None)
+                cn = next((r for r in rv.wallet(Rn, pn, 0, "cycle_minutes", 2)["rows"] if r["currency"] == cur), None)
+                row["carry_base"] = cb and cb["opening"]
+                row["carry_new"] = cn and cn["opening"]
+            curs[cur] = row
+        # 경합: 새 성장 비용을 지키느라(또는 새 성장 때문에) 다른 성장이 보류된 인원
+        held = Counter()
+        for R in Rn:
+            for k, why in (R.r.get("hold_detail") or {}).items():
+                for reason in (why.values() if isinstance(why, dict) else []):
+                    for dd in (reason.values() if isinstance(reason, dict) else []):
+                        if isinstance(dd, dict) and iid in (dd.get("for") or []):
+                            held[k] += 1
+        # 가늠값과 실제값
+        why = []
+        rate = own_out["rate_unlocked"]
+        if est.get("rate") is not None and rate is not None:
+            if own_out["causes"]["investable_not_bought"]:
+                why.append(f"살 수 있었지만 그 시각까지 사지 않은 사람 {own_out['causes']['investable_not_bought']}명: "
+                           "우선순위상 다른 성장을 먼저 샀거나 지출을 보류했습니다")
+            if any(x["shares_cost"] and x["rate_diff"] < 0 for x in impact):
+                why.append("같은 재화를 쓰는 기존 성장과 경합했습니다(가늠은 다른 성장의 구매를 반영하지 않음)")
+            if own_out["causes"]["cost_short"]:
+                why.append(f"선행은 갖췄지만 비용이 모자라 기다린 사람 {own_out['causes']['cost_short']}명")
+            if not why:
+                why.append("가늠은 원래 후보의 재고로 계산했고, 실제 실행에서는 새 성장 때문에 이후 경로가 달라질 수 있습니다")
+        return {"own": own_out, "impact": impact[:30], "impact_total": len(impact), "currencies": curs,
+                "contention": [{"investment": k, "name": pn["investments"].get(k, {}).get("name", k), "count": n}
+                               for k, n in held.most_common(8)],
+                "estimate": est, "actual_rate": rate, "estimate_gap": (rate - est["rate"]) if est.get("rate") is not None and rate is not None else None,
+                "why": why, "base": base_k, "new": new_k, "labels": st.get("labels"),
+                "not_in_base": [k for k in pn["investments"] if k not in pb["investments"]],
+                "names": _names(pn), "meta": self._meta(st, mode, new_k, b)}
+
+    @staticmethod
+    def _inv_stats(Rs, k, d, T, clock, cycle):
+        obs = rv._observed(Rs, T, clock, cycle)
+        n = len(obs)
+        ts = []
+        hit = 0
+        for R, o in obs:
+            done = R.inv(d.get("actor") or R.main, k)[2]
+            if done is not None and done <= o + T + rv.EPS:
+                hit += 1
+                ts.append(done - o)
+        return {"rate": hit / n if n else None, "p50": rv.median(ts) if ts else None}
+
+    @staticmethod
+    def _effect_applied(Rs, pack, iid, inv):
+        """효과 적용 인원. 능력치: 투자 시점부터 반영. 기술 습득: 기록상 습득. 변형: 실제 장착. 소비만: 해당 없음."""
+        kind = (inv.get("design") or {}).get("kind") or ("stat" if inv.get("effects") else "consume")
+        if kind == "consume":
+            return {"kind": kind, "applied": None, "note": "효과 없음(소비만)"}
+        n = 0
+        for R in Rs:
+            a = inv.get("actor") or R.main
+            done = R.inv(a, iid)[2]
+            if done is None:
+                continue
+            if kind == "variant":
+                n += any(m == iid for _t, _a, _g, m in R.r.get("mods", []))
+            elif kind == "learn":
+                acts = set(inv.get("teaches") or [])
+                n += bool(acts & set(((R.r.get("learned") or {}).get(a) or {})))
+            else:
+                n += 1
+        return {"kind": kind, "applied": n,
+                "note": {"variant": "실제로 장착한 사람", "learn": "기술을 배운 사람", "stat": "투자 즉시 능력치에 반영"}.get(kind)}
 
     def export_rows(self, b):
         """비교표 CSV: 후보별 기준 측정값·판정과 실행 정보(게임 데이터 버전·엔진·시드·표본·정책·기준 버전)."""
@@ -564,13 +801,79 @@ def _with_filters(crit, b):
     """화면의 공통 선택(플레이 그룹·첫 캐릭터·성향)을 기준의 대상에 덧붙인다(기준 문서 자체는 바꾸지 않는다)."""
     c = copy.deepcopy(crit)
     pop = c.setdefault("population", {})
+    notes = []
     co = b.get("cohort")
     if co and co != "all":
+        if pop.get("cohorts") and co not in pop["cohorts"]:
+            pop["empty"] = True
+            notes.append("기준의 플레이 그룹과 화면에서 고른 플레이 그룹이 겹치지 않습니다")
         pop["cohorts"] = [co]
     ch = b.get("character")
     if ch and ch != "all":
+        if pop.get("characters") and ch not in pop["characters"]:
+            pop["empty"] = True
+            notes.append("기준의 첫 캐릭터와 화면에서 고른 캐릭터가 겹치지 않습니다")
         pop["characters"] = [ch]
+    st = b.get("style")
+    if st and st != "all":
+        if pop.get("style") and pop["style"] not in ("any", st):
+            pop["empty"] = True
+            notes.append("기준의 플레이 성향과 화면에서 고른 성향이 겹치지 않습니다")
+        pop["style"] = st
+    if notes:
+        pop["filter_note"] = " · ".join(notes)
     return c
+
+
+def describe_doc(doc, pack):
+    """기준의 사건 조건을 사람이 읽는 문장으로(엔진 형식 조건 포함). 설명할 수 없는 조건은 종류 이름을 그대로 보인다."""
+    out = {}
+    for name, ev in (doc.get("events") or {}).items():
+        if ev.get("event") == "first_invested":
+            out[name] = [f"{pack['investments'].get(ev.get('investment'), {}).get('name', ev.get('investment'))} 첫 투자"]
+            continue
+        lst = ev.get("all") or ev.get("any") or ([ev["cond"]] if ev.get("cond") else [])
+        txt = []
+        for c in lst:
+            txt.append(_desc(c, pack))
+        if ev.get("cycle"):
+            txt.append(f"{ev['cycle']}회차 안에서")
+        if ev.get("engine_view"):
+            txt.append("목표 대상 캐릭터의 상태로 판정(게임 목표와 같은 판정)")
+        out[name] = txt
+    return out
+
+
+def _desc(c, pack):
+    try:
+        return describe(c, pack)
+    except (KeyError, TypeError, ValueError):
+        t = c.get("type")
+        if t in ("all", "any"):
+            inner = [_desc(x, pack) for x in c.get(t) or []]
+            return ("모두: " if t == "all" else "하나 이상: ") + ", ".join(inner)
+        return f"{t} {json.dumps({k: v for k, v in c.items() if k != 'type'}, ensure_ascii=False)}"
+
+
+def change_list(base, pack, limit=60):
+    """기준 데이터 대비 바뀐 값 목록(경로·이전·이후). 원본 대비 변경점 자동 추출."""
+    rows = []
+
+    def walk(a, b, path):
+        if len(rows) >= limit:
+            return
+        if isinstance(a, dict) and isinstance(b, dict):
+            for k in list(a) + [k for k in b if k not in a]:
+                walk(a.get(k, _MISSING), b.get(k, _MISSING), path + [str(k)])
+        elif a != b:
+            rows.append({"path": ".".join(path), "before": None if a is _MISSING else a,
+                         "after": None if b is _MISSING else b,
+                         "kind": "added" if a is _MISSING else "removed" if b is _MISSING else "changed"})
+    walk(base, pack, [])
+    return rows
+
+
+_MISSING = object()
 
 
 def _time(b):
@@ -609,15 +912,17 @@ def _rules_of(pack, cur):
     return {"give": give, "use": use}
 
 
-def _items(recs, pack, T):
-    """보유 조건 아이템: T 시점 보유 인원과 그 아이템을 조건으로 쓰는 성장(비용에서 차감하지 않는다)."""
+def _items(recs, pack, T, clock="play_minutes", cycle=None):
+    """보유 조건 아이템: T 시점 보유 인원과 그 아이템을 조건으로 쓰는 성장(비용에서 차감하지 않는다).
+    재화표와 같은 시간 기준: 회차 기준이면 그 회차 진입 시각 + T, 진입하지 않은 사람은 관측에서 뺀다."""
     out = []
-    n = sum(1 for r in recs if r["end"] + rv.EPS >= T)
+    Rs = [rv.Rec(r, pack) for r in recs]
+    obs = [(R.r, o + T) for R, o in rv._observed(Rs, T, clock, cycle)]
+    n = len(obs)
     for it, d in (pack.get("items") or {}).items():
         users = [i for i, inv in pack["investments"].items()
                  if any(c.get("type") == "item" and c.get("item") == it for c in inv.get("requires", []))]
-        have = sum(1 for r in recs if r["end"] + rv.EPS >= T and (r.get("items") or {}).get(it) is not None
-                   and r["items"][it] <= T + rv.EPS)
+        have = sum(1 for r, D in obs if (r.get("items") or {}).get(it) is not None and r["items"][it] <= D + rv.EPS)
         out.append({"item": it, "name": d.get("name", it), "used_by": users[:6], "holders": have, "observed": n,
                     "recorded": any("items" in r for r in recs)})
     return out

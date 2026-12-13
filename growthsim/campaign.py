@@ -1080,6 +1080,10 @@ class CampaignSim(GrowthSim):
         snap = self._snapshot()
         msnap = self._mod_snapshot() if self.classified else None
         cyc = self.cycle
+        t_start = self.play
+        # 장착 후 활동은 「활동을 시작할 때 장착한 상태」로 센다: 활동이 끝난 뒤 구매·장착한 것은 다음 활동부터
+        watch = self._post_equip_watch(snap, cyc)
+        detail = self._post_detail_watch(snap, cyc)
         if content in self.contents and content in self.unlocked:
             self._region_before(content)
         ok = super().attempt(content, success, session)
@@ -1093,8 +1097,6 @@ class CampaignSim(GrowthSim):
         # 기록에는 발동 기회 자체 대신 재생성 참조(시드·표본·시도 번호)를 둔다: 같은 콘텐츠 정의(고정 활동
         # 비교에서 후보 간 동일함을 검사)에서 똑같은 기회가 다시 만들어진다. 대량 표본의 메모리를 줄인다.
         self.log[-1] = (c, s_ok, sess, m, (OPP_REF, self.seed, self.run_index, self.attempt_no))
-        watch = self._post_equip_watch(snap, cyc)
-        detail = self._post_detail_watch(snap, cyc)
         self._simulate(content, opps, snap, msnap)
         for key, a, mod, before in watch:
             now = self.mod_stats[(cyc, a, mod)]
@@ -1103,7 +1105,8 @@ class CampaignSim(GrowthSim):
             now = self.mod_stats.get((cyc, a, mod)) or Counter()
             att = now["followup"] + now["guard_retry"]
             suc = now["followup_success"] + now["guard_saved"]
-            self.post_detail[key].append((now["consumed"] - before[0], att - before[1], suc - before[2], self.play, cyc))
+            self.post_detail[key].append((now["consumed"] - before[0], att - before[1], suc - before[2], self.play, cyc,
+                                          t_start))
         self._mark_stats(self.active)
         return ok
 

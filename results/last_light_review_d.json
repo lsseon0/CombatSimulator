@@ -23,10 +23,10 @@
   "label": "첫 장비 제작과 숙련 간격(예시 기획값)"
  },
  "engine": {
-  "commit": "b70528144f948e8c7dc01e577bb96c08b51cb61c",
+  "commit": "96ca166acdd81b587245aa6c4fed57b8734e8e8a",
   "dirty": true
  },
- "seconds": 53.5,
+ "seconds": 60.4,
  "candidates": {
   "C": {
    "label": "C · 기본안 유지",
@@ -338,7 +338,7 @@
     "observed": 300
    },
    "alloy_cycle2_entry": {
-    "opening": 0.006666666666666667,
+    "opening": 0.06,
     "observed": 300
    },
    "actions": {
@@ -349,20 +349,20 @@
       "cost_ready": 150,
       "learned": 150,
       "equipped": 150,
-      "opportunity": 125,
-      "attempted": 125,
-      "succeeded": 100
+      "opportunity": 137,
+      "attempted": 137,
+      "succeeded": 113
      },
      "post": {
-      "success": 100,
-      "failed": 25,
-      "no_opportunity": 25,
+      "success": 113,
+      "failed": 24,
+      "no_opportunity": 13,
       "unobserved": 0,
       "not_equipped": 0,
       "not_entered": 0
      },
-     "success_rate_assigned": 0.6666666666666666,
-     "success_rate_opportunity": 0.8,
+     "success_rate_assigned": 0.7533333333333333,
+     "success_rate_opportunity": 0.8248175182481752,
      "equipped_by_mod": {
       "guard_sword.mod.a": 150
      },
@@ -380,20 +380,20 @@
       "cost_ready": 150,
       "learned": 150,
       "equipped": 150,
-      "opportunity": 113,
-      "attempted": 113,
-      "succeeded": 85
+      "opportunity": 141,
+      "attempted": 141,
+      "succeeded": 118
      },
      "post": {
-      "success": 85,
-      "failed": 28,
-      "no_opportunity": 37,
+      "success": 118,
+      "failed": 23,
+      "no_opportunity": 9,
       "unobserved": 0,
       "not_equipped": 0,
       "not_entered": 0
      },
-     "success_rate_assigned": 0.5666666666666667,
-     "success_rate_opportunity": 0.7522123893805309,
+     "success_rate_assigned": 0.7866666666666666,
+     "success_rate_opportunity": 0.8368794326241135,
      "equipped_by_mod": {
       "heavy.mod.a": 150
      },
@@ -746,20 +746,20 @@
       "cost_ready": 150,
       "learned": 150,
       "equipped": 150,
-      "opportunity": 126,
-      "attempted": 126,
-      "succeeded": 99
+      "opportunity": 138,
+      "attempted": 138,
+      "succeeded": 114
      },
      "post": {
-      "success": 99,
-      "failed": 27,
-      "no_opportunity": 24,
+      "success": 114,
+      "failed": 24,
+      "no_opportunity": 12,
       "unobserved": 0,
       "not_equipped": 0,
       "not_entered": 0
      },
-     "success_rate_assigned": 0.66,
-     "success_rate_opportunity": 0.7857142857142857,
+     "success_rate_assigned": 0.76,
+     "success_rate_opportunity": 0.8260869565217391,
      "equipped_by_mod": {
       "guard_sword.mod.a": 150
      },
@@ -777,20 +777,20 @@
       "cost_ready": 150,
       "learned": 150,
       "equipped": 150,
-      "opportunity": 122,
-      "attempted": 122,
-      "succeeded": 83
+      "opportunity": 148,
+      "attempted": 148,
+      "succeeded": 119
      },
      "post": {
-      "success": 83,
-      "failed": 39,
-      "no_opportunity": 28,
+      "success": 119,
+      "failed": 29,
+      "no_opportunity": 2,
       "unobserved": 0,
       "not_equipped": 0,
       "not_entered": 0
      },
-     "success_rate_assigned": 0.5533333333333333,
-     "success_rate_opportunity": 0.680327868852459,
+     "success_rate_assigned": 0.7933333333333333,
+     "success_rate_opportunity": 0.8040540540540541,
      "equipped_by_mod": {
       "heavy.mod.a": 150
      },
@@ -1143,20 +1143,20 @@
       "cost_ready": 150,
       "learned": 150,
       "equipped": 150,
-      "opportunity": 126,
-      "attempted": 126,
-      "succeeded": 99
+      "opportunity": 138,
+      "attempted": 138,
+      "succeeded": 113
      },
      "post": {
-      "success": 99,
-      "failed": 27,
-      "no_opportunity": 24,
+      "success": 113,
+      "failed": 25,
+      "no_opportunity": 12,
       "unobserved": 0,
       "not_equipped": 0,
       "not_entered": 0
      },
-     "success_rate_assigned": 0.66,
-     "success_rate_opportunity": 0.7857142857142857,
+     "success_rate_assigned": 0.7533333333333333,
+     "success_rate_opportunity": 0.8188405797101449,
      "equipped_by_mod": {
       "guard_sword.mod.a": 150
      },
@@ -1174,20 +1174,20 @@
       "cost_ready": 150,
       "learned": 150,
       "equipped": 150,
-      "opportunity": 113,
-      "attempted": 113,
-      "succeeded": 85
+      "opportunity": 145,
+      "attempted": 145,
+      "succeeded": 121
      },
      "post": {
-      "success": 85,
-      "failed": 28,
-      "no_opportunity": 37,
+      "success": 121,
+      "failed": 24,
+      "no_opportunity": 5,
       "unobserved": 0,
       "not_equipped": 0,
       "not_entered": 0
      },
-     "success_rate_assigned": 0.5666666666666667,
-     "success_rate_opportunity": 0.7522123893805309,
+     "success_rate_assigned": 0.8066666666666666,
+     "success_rate_opportunity": 0.8344827586206897,
      "equipped_by_mod": {
       "heavy.mod.a": 150
      },
@@ -1540,20 +1540,20 @@
       "cost_ready": 150,
       "learned": 150,
       "equipped": 150,
-      "opportunity": 126,
-      "attempted": 126,
-      "succeeded": 99
+      "opportunity": 138,
+      "attempted": 138,
+      "succeeded": 114
      },
      "post": {
-      "success": 99,
-      "failed": 27,
-      "no_opportunity": 24,
+      "success": 114,
+      "failed": 24,
+      "no_opportunity": 12,
       "unobserved": 0,
       "not_equipped": 0,
       "not_entered": 0
      },
-     "success_rate_assigned": 0.66,
-     "success_rate_opportunity": 0.7857142857142857,
+     "success_rate_assigned": 0.76,
+     "success_rate_opportunity": 0.8260869565217391,
      "equipped_by_mod": {
       "guard_sword.mod.a": 150
      },
@@ -1571,20 +1571,20 @@
       "cost_ready": 150,
       "learned": 150,
       "equipped": 150,
-      "opportunity": 120,
-      "attempted": 120,
-      "succeeded": 82
+      "opportunity": 147,
+      "attempted": 147,
+      "succeeded": 118
      },
      "post": {
-      "success": 82,
-      "failed": 38,
-      "no_opportunity": 30,
+      "success": 118,
+      "failed": 29,
+      "no_opportunity": 3,
       "unobserved": 0,
       "not_equipped": 0,
       "not_entered": 0
      },
-     "success_rate_assigned": 0.5466666666666666,
-     "success_rate_opportunity": 0.6833333333333333,
+     "success_rate_assigned": 0.7866666666666666,
+     "success_rate_opportunity": 0.8027210884353742,
      "equipped_by_mod": {
       "heavy.mod.a": 150
      },

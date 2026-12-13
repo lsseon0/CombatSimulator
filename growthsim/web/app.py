@@ -37,6 +37,7 @@ from ..growth_compare import (EXPERIMENT_TYPES, acceptance_modes, METRICS, MODES
                               check_fixed, compare_document, load_spec, run_compare, signature, Cancelled)
 from ..pack import player_styles
 from .review_api import EXPORT_COLUMNS as REVIEW_COLUMNS, ReviewAPI, ReviewError, to_csv as review_csv
+from .review_api import change_list as review_change_list
 from ..growth_compare_report import format_compare
 from ..growth_table import COLUMNS, policy_rows, to_csv
 from ..meta import git_info, source_sha256
@@ -100,6 +101,12 @@ MAX_CANDIDATES = 12
 RUNS_RANGE = (10, 2000)
 MAX_SEEDS = 5
 REPRESENTATIVE = {"runs": 1000, "seeds": 3}
+
+
+# 새 성장 효과: 엔진이 실제로 계산하는 것만 받는다(지원하지 않는 효과를 소비만 하는 성장으로 바꾸지 않는다)
+GROWTH_KINDS = {"consume": "소비만", "stat": "능력치 상승", "learn": "기술 습득", "variant": "기술 변형(같은 묶음에서 하나만 장착)"}
+GROWTH_UNSUPPORTED = {"unlock": "기능 해금 효과는 엔진이 아직 계산하지 않습니다(해금 조건은 다른 성장의 선행으로 표현하세요)",
+                      "repeat": "반복 구매는 엔진이 아직 계산하지 않습니다(한 번 구매만 지원)"}
 
 
 class ApiError(Exception):
@@ -285,7 +292,7 @@ class Store:
         return i
 
     # 초안
-    def save_draft(self, study, name, patch, did=None, base=None, project=None, layout=None, extra=None):
+    def save_draft(self, study, name, patch, did=None, base=None, project=None, layout=None, extra=None, origin=None):
         """초안 = 프로젝트. base: 복제할 때의 기준 팩 리비전(팩 ID·버전·해시). 이전 초안(base 없음)도 그대로 연다."""
         did = self.check_id(did) if did else uuid.uuid4().hex[:12]
         path = self.drafts / f"{did}.json"
@@ -302,6 +309,9 @@ class Store:
         ex = extra if extra is not None else old.get("editor")
         if ex:
             d["editor"] = ex
+        og = origin if origin is not None else old.get("origin")
+        if og:
+            d["origin"] = og                          # 어느 실행·후보에서 복제했는지(검토 → 새 성장)
         _write_json(path, d)
         return d
 
@@ -318,7 +328,7 @@ class Store:
             if study is None or d["study"] == study:
                 out.append({**{k: d[k] for k in ("id", "study", "name", "created", "updated")},
                             "project": d.get("project") or d["name"], "base": d.get("base"),
-                            "changes": len(_leaf_paths(d["patch"]))})
+                            "changes": len(_leaf_paths(d["patch"])), "origin": d.get("origin")})
         return sorted(out, key=lambda d: d["updated"], reverse=True)
 
     def delete_draft(self, did):
@@ -858,6 +868,14 @@ class App:
             status["criteria"] = {k: str(v)[:60] for k, v in b["criteria"].items() if k in ("id", "revision", "label")}
         if isinstance(b.get("example"), dict):             # 검토 화면의 예시 실행(사용자 변경안과 구분해 표시)
             status["example"] = {k: str(v)[:100] for k, v in b["example"].items() if k in ("preset", "label")}
+        if isinstance(b.get("growth_check"), dict):              # 새 성장 실제 구매율 확인(원래 후보 ↔ 새 성장)
+            gc = b["growth_check"]
+            est = gc.get("estimate") if isinstance(gc.get("estimate"), dict) else {}
+            status["growth_check"] = {
+                "investment": str(gc.get("investment") or "")[:40], "base": str(gc.get("base") or baseline)[:40],
+                "new": str(gc.get("new") or "NEW")[:40],
+                "estimate": {k: est[k] for k in ("T", "clock", "cycle", "rate", "rate_all", "unlocked", "affordable")
+                             if isinstance(est.get(k), (int, float, str)) and not isinstance(est.get(k), bool)}}
         if isinstance(b.get("quick"), dict):                     # 그래프 편집기의 빠른 비교(초안·팩 해시)
             status["quick"] = {k: str(v)[:80] for k, v in b["quick"].items() if k in ("draft", "pack_sha", "cohort")}
         _write_json(d / "status.json", status)
@@ -872,14 +890,30 @@ class App:
         bp = st["baseline_pack"]
         g = b.get("growth") or {}
         errs = []
+        origin = None
         if b.get("draft"):
             d0 = self.store.get_draft(b["draft"])
             if d0["study"] != sid:
                 raise ApiError(400, "다른 게임의 변경안입니다")
             patch0 = d0["patch"]
+            pk = merge_patch(bp, patch0)
+        elif b.get("run"):
+            # 검토 중인 후보(예: A안)의 실행 스냅숏을 그대로 복제한다: 그 후보의 데이터·정책·변경을 모두 유지
+            rid = b["run"]
+            rst = self.store.status(rid)
+            if rst.get("study") != sid:
+                raise ApiError(400, "다른 게임의 실행입니다")
+            cand = b.get("cand") or rst.get("baseline")
+            rp = self.run_pack(f"run:{rid}", cand)
+            pk = copy.deepcopy(rp["pack"])
+            d0, patch0 = None, make_patch(bp, pk)
+            origin = {"run": rid, "cand": cand, "label": (rst.get("labels") or {}).get(cand, cand),
+                      "title": rst.get("title"), "sha256": rp["sha256"],
+                      "source_draft": ((rst.get("sources") or {}).get(cand) or {}).get("draft"),
+                      "changes": len(review_change_list(bp, pk, 500))}
         else:
             d0, patch0 = None, {}
-        pk = merge_patch(bp, patch0)
+            pk = merge_patch(bp, patch0)
         inv = pk["investments"]
         name = g.get("name")
         if not isinstance(name, str) or not 1 <= len(name.strip()) <= 40:
@@ -912,16 +946,50 @@ class App:
         cyc = g.get("cycle")
         if cyc is not None and (isinstance(cyc, bool) or not isinstance(cyc, int) or not 1 <= cyc <= 99):
             errs.append({"path": "cycle", "message": "해금 회차: 1 이상 정수"})
+        kind = g.get("kind") or ("stat" if g.get("effects") else "consume")
+        if kind in GROWTH_UNSUPPORTED:
+            errs.append({"path": "kind", "message": GROWTH_UNSUPPORTED[kind]})
+        elif kind not in GROWTH_KINDS:
+            errs.append({"path": "kind", "message": "효과 종류: " + ", ".join(GROWTH_KINDS.values())})
         effects = []
-        for i, e in enumerate(g.get("effects") or []):
+        for i, e in enumerate(g.get("effects") or [] if kind == "stat" else []):
             if not isinstance(e, dict) or e.get("stat") not in (pk.get("stats") or {}) or \
                     isinstance(e.get("value"), bool) or not isinstance(e.get("value"), (int, float)):
                 errs.append({"path": f"effects[{i}]", "message": "능력치와 숫자 값"})
                 continue
             ef = {"stat": e["stat"], "value": e["value"]}
+            lines = (pk["stats"][e["stat"]].get("lines") or {})
             if e.get("line"):
                 ef["line"] = str(e["line"])[:40]
+            if lines and ef.get("line") not in lines:
+                errs.append({"path": f"effects[{i}]", "message": "계통을 고르세요: " + ", ".join(f"{v}" for v in lines.values())})
+                continue
             effects.append(ef)
+        if kind == "stat" and not effects and not any(e.get("path", "").startswith("effects") for e in errs):
+            errs.append({"path": "effects", "message": "능력치 상승: 능력치와 값을 하나 이상 넣으세요"})
+        teaches, mod = [], None
+        acts = pk.get("actions") or {}
+        if kind == "learn":
+            teaches = [a for a in (g.get("teaches") or []) if isinstance(a, str)]
+            if not teaches:
+                errs.append({"path": "teaches", "message": "배울 기술을 고르세요"})
+            for a in teaches:
+                if a not in acts:
+                    errs.append({"path": "teaches", "message": f"없는 기술: {a}"})
+                elif actor and acts[a].get("actor") != actor:
+                    errs.append({"path": "teaches", "message": "다른 캐릭터의 기술입니다"})
+        if kind == "variant":
+            tpl = (pk["investments"].get(g.get("template")) or {})
+            if (tpl.get("mod") or {}).get("kind") != "variant":
+                errs.append({"path": "template", "message": "기존 변형 기술 하나를 본보기로 고르세요(같은 묶음에서 하나만 장착)"})
+            else:
+                mod = copy.deepcopy(tpl["mod"])
+                if actor and tpl.get("actor") != actor:
+                    errs.append({"path": "template", "message": "다른 캐릭터의 변형 기술입니다"})
+                actor = actor or tpl.get("actor")
+        repeat = g.get("priority") or "after"
+        if repeat not in ("after", "first", "last"):
+            errs.append({"path": "priority", "message": "우선순위: 선행 뒤·맨 앞·맨 뒤"})
         after = g.get("after") or (req[-1] if req else None)
         if after is not None and after not in inv:
             errs.append({"path": "after", "message": "우선순위 기준 성장이 없습니다"})
@@ -935,22 +1003,64 @@ class App:
             "design": {"note": str(g.get("note") or "새 성장 비용 가늠하기에서 추가")[:200]}}
         if actor:
             item["actor"] = actor
-        if not effects:
+        if teaches:
+            item["teaches"] = teaches
+        if mod:
+            item["mod"] = mod
+        if kind == "consume":
             item["design"]["consume_only"] = True
+        item["design"]["kind"] = kind
         new["investments"][iid] = item
+        if origin:
+            origin["growth"] = iid
         for nm, lst in new["policies"]["investment_priority"].items():
-            pos = lst.index(after) + 1 if after in lst else len(lst)
+            if repeat == "first":
+                pos = 0
+            elif repeat == "last":
+                pos = len(lst)
+            else:
+                pos = lst.index(after) + 1 if after in lst else len(lst)
             lst.insert(pos, iid)
         patch = make_patch(bp, new)
         try:
             self.studies.load_candidate(sid, patch)
         except PackError as e:
             raise ApiError(400, "새 성장을 넣으면 게임 데이터 검사를 통과하지 못합니다", errors=parse_errors(e)) from None
-        dname = (b.get("draft_name") or (d0 or {}).get("name") or f"새 성장 {name.strip()}")[:60]
+        dname = (b.get("draft_name") or (d0 or {}).get("name")
+                 or (f"{origin['label']} + 새 성장 {name.strip()}" if origin else f"새 성장 {name.strip()}"))[:60]
         d = self.store.save_draft(sid, dname, patch, d0["id"] if d0 else None,
-                                  base=None if d0 else self.base_revision(sid))
-        return {"draft": {k: d[k] for k in ("id", "name", "project", "updated")}, "investment": iid, "item": item,
+                                  base=None if d0 else self.base_revision(sid), origin=origin)
+        changes = review_change_list(pk, new, 80)
+        return {"draft": {k: d.get(k) for k in ("id", "name", "project", "updated", "origin")}, "investment": iid,
+                "item": item, "kind": kind, "origin": origin, "changes": changes, "base_patch": patch0,
+                "kept_changes": review_change_list(bp, pk, 80),
                 "note": "변경안에 저장했습니다. 실제 구매율은 이 변경안으로 자동 플레이를 다시 실행해야 알 수 있어요."}
+
+    def design_project(self, b):
+        """검토 중인 실행·후보와 연결된 변경안을 연다. 실행이 변경안에서 나왔으면 그 변경안, 이미 이 후보에서 만든
+        변경안이 있으면 그것, 없으면 그 후보의 스냅숏을 복제해 새로 만든다(가장 최근 변경안을 임의로 열지 않는다)."""
+        rid = b.get("run")
+        rst = self.store.status(rid)
+        sid = rst.get("study")
+        cand = b.get("cand") or rst.get("baseline")
+        src = ((rst.get("sources") or {}).get(cand) or {}).get("draft")
+        if src:
+            try:
+                d = self.store.get_draft(src)
+                return {"draft": d["id"], "name": d["name"], "how": "source"}
+            except ApiError:
+                pass
+        for d in self.store.list_drafts(sid):
+            o = d.get("origin") or {}
+            if o.get("run") == rid and o.get("cand") == cand and not o.get("growth"):
+                return {"draft": d["id"], "name": d["name"], "how": "origin"}
+        bp = self.studies.get(sid)["baseline_pack"]
+        rp = self.run_pack(f"run:{rid}", cand)
+        label = (rst.get("labels") or {}).get(cand, cand)
+        origin = {"run": rid, "cand": cand, "label": label, "title": rst.get("title"), "sha256": rp["sha256"]}
+        d = self.store.save_draft(sid, f"{label} (검토에서 연 변경안)"[:60], make_patch(bp, rp["pack"]),
+                                  base=self.base_revision(sid), origin=origin)
+        return {"draft": d["id"], "name": d["name"], "how": "created"}
 
     def rerun(self, rid):
         """같은 스냅숏(팩·후보 패치·시드·코호트)으로 다시 실행한다. 초안이 바뀌어도 영향 없음."""
@@ -970,7 +1080,7 @@ class App:
         status = {**{k: old.get(k) for k in ("study", "title", "purpose", "runs", "seeds", "cohorts", "modes", "labels",
                                               "baseline", "n_candidates", "experiment_type", "base_pack", "summary",
                                               "snapshot", "styles", "sources", "settings", "candidate_sha", "horizon",
-                                              "criteria")},
+                                              "criteria", "growth_check")},
                   "records": True,
                   "id": nid, "status": "queued", "created": _now(), "started": None, "finished": None,
                   "seconds": None, "error": None, "rerun_of": rid, "engine": engine_id()}
@@ -1742,6 +1852,16 @@ def make_handler(app: App):
                             return self._json(rv_.wallet_detail(b))
                         if path == "/api/review/price":
                             return self._json(rv_.price(b))
+                        if path == "/api/review/design_project":
+                            return self._json(app.design_project(b))
+                        if path == "/api/review/from_goal":
+                            return self._json(rv_.from_goal_run(b))
+                        if path == "/api/review/changes":
+                            return self._json(rv_.changes(b))
+                        if path == "/api/review/growth_report":
+                            return self._json(rv_.growth_report(b))
+                        if path == "/api/review/cost_history":
+                            return self._json(rv_.cost_history(b))
                         if path == "/api/review/apply_growth":
                             return self._json(app.apply_growth(b), 201)
                         if path == "/api/review/actions":

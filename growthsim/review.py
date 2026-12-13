@@ -720,6 +720,10 @@ def validate(doc, pack):
         if k == "value_at":
             if m.get("currency") not in pack["currencies"] and not m.get("stat"):
                 _err(errs, p + ".currency", "재화 또는 능력치를 고르세요")
+            elif m.get("stat") and not m.get("currency") and m["stat"] not in (pack.get("stats") or {}):
+                _err(errs, p + ".stat", "게임 데이터에 없는 능력치")
+            if m.get("currency") and m.get("stat"):
+                _err(errs, p + ".currency", "재화와 능력치 중 하나만 고르세요")
         if k == "shortage_rate" and m.get("investment") is not None and m["investment"] not in pack["investments"]:
             _err(errs, p + ".investment", "게임 데이터에 없는 성장")
         if "window" in m and m["window"] not in ("entire_run", "deadline"):
@@ -786,6 +790,8 @@ def subject_of(R, crit):
 def in_population(R, crit):
     pop = crit.get("population") or {}
     r = R.r
+    if pop.get("empty"):                               # 화면 선택과 기준 대상의 교집합이 비었다
+        return False
     if pop.get("cohorts") and r["cohort"] not in pop["cohorts"]:
         return False
     if pop.get("style") and pop["style"] != "any" and r.get("style", "standard") != pop["style"]:
@@ -923,8 +929,13 @@ def eval_rate(ev, m):
     excluded = Counter(x[1] for x in rows if not _denominator(x[0], m, ev, x[1]))
     v = verdict(lo, hi, m.get("min"), m.get("max"), N)
     src = _source_check(ev, m, tgt)
+    # 관측 상태(사람 수): 달성 · 미달 · 미진입 · 대상 제외 · 관측 미완료. 기록 부족은 판정 전체가 보류된다.
+    states = {"achieved": S, "failed": N - S - U, "unresolved": U,
+              "not_entered": sum(1 for x in rows if x[1] == "not_entered"),
+              "excluded": sum(n for k, n in excluded.items() if k != "not_entered"),
+              "outside_population": len(ev.R) - len(ev.pop)}
     return {"key": m["key"], "kind": m["kind"], "n": N, "achieved": S, "unresolved": U, "failed": N - S - U,
-            "source_check": src,
+            "source_check": src, "states": states,
             "lo": lo, "hi": hi, "value": lo if U == 0 else None, "verdict": v,
             "times": {"p10": quantile(times, 0.1), "p50": median(times), "p90": quantile(times, 0.9)},
             "causes": dict(causes), "cause_detail": [{"cause": k[0], "investment": k[1], "n": n}
@@ -1012,10 +1023,11 @@ def eval_same(ev, m):
 
 def eval_value(ev, m):
     """기한 시점 보유량·능력치 분포(관측 중인 사람만). 중앙값을 기준과 비교."""
-    vals, unobs = [], 0
+    vals, unobs, not_entered = [], 0, 0
     for R in ev.pop:
         D, _after, st = _deadline_abs(R, m, ev)
         if st != "ok":
+            not_entered += 1
             continue
         if R.end + EPS < D:
             unobs += 1
@@ -1030,8 +1042,14 @@ def eval_value(ev, m):
     med = median(vals)
     v = verdict(med, med, m.get("min"), m.get("max"), len(vals)) if not unobs else (
         "hold" if vals else "no_target")
+    lo = min(vals) if vals else None
+    hi = max(vals) if vals else None
     return {"key": m["key"], "kind": m["kind"], "n": len(vals), "unresolved": unobs, "value": med,
-            "lo": med, "hi": med, "verdict": v, "mean": (sum(vals) / len(vals)) if vals else None,
+            "lo": med, "hi": med, "min_value": lo, "max_value": hi, "verdict": v,
+            "states": {"observed": len(vals), "unresolved": unobs, "not_entered": not_entered,
+                       "outside_population": len(ev.R) - len(ev.pop)},
+            "value_unit": ("currency", m["currency"]) if m.get("currency") else ("stat", m.get("stat")),
+            "mean": (sum(vals) / len(vals)) if vals else None,
             "p10": quantile(vals, 0.1), "p90": quantile(vals, 0.9),
             "zero": sum(1 for x in vals if x == 0)}
 
@@ -1467,62 +1485,92 @@ def cost_history(recs, pack, iid, T, clock="play_minutes", cycle=None, subject=N
 # ====================================================================== 새 성장 비용 가늠
 
 def price_check(recs, pack, T, cost, eligible_event=None, crit=None, protect=(), subject=None, clock="play_minutes",
-                cycle=None):
-    """시각 T에 각자 실제 재고로 새 성장 비용을 낼 수 있는 사람 수. 사용 가능량 = max(0, 잔고 − 아직 끝내지 않은
-    보호 성장 비용 합). 이미 끝낸 성장 비용은 빼지 않는다. 여러 재화 비용은 같은 사람이 모두 충족해야 한 명이다."""
+                cycle=None, unlock=None):
+    """시각 T에 각자 실제 재고로 새 성장 비용을 낼 수 있는 사람 수를 깔때기로 센다.
+    전체 → 플레이 그룹 등 대상 → 캐릭터 → 회차 → 선행 성장 → 해금 → 지킬 비용 차감 → 모든 재화 동시 충족 → 구매 가능.
+    사용 가능량 = max(0, 잔고 − 아직 끝내지 않은 보호 성장 비용 합). 이미 끝낸 성장(0분 완료 포함)은 다시 빼지 않는다.
+    해금되지 않은 사람은 비율의 분모에서 빼고(해금자 기준), 전체 기준 비율도 함께 준다."""
     Rs = [Rec(r, pack) if not isinstance(r, Rec) else r for r in recs]
     ev = _Eval(crit, Rs, pack) if crit else None
-    elig, ok = [], 0
+    unlock = unlock or {}
+    u_actor, u_req, u_cyc = unlock.get("actor"), list(unlock.get("requires") or []), unlock.get("cycle")
+    f = Counter()
+    locked = Counter()
+    elig, pot = [], []
     short_by, protect_hit = Counter(), 0
-    out_of_target = 0
     for R in Rs:
+        f["total"] += 1
         o = 0.0
         if clock == "cycle_minutes":
             o = R.cycle_start(cycle)
             if o is None:
-                out_of_target += 1
+                locked["not_entered"] += 1
                 continue
         tT = o + T
         if R.end + EPS < tT:
-            out_of_target += 1
+            locked["unobserved"] += 1
             continue
         if crit and not in_population(R, crit):
-            out_of_target += 1
+            locked["population"] += 1
             continue
         if eligible_event and ev:
             te = ev.ev_time(R, eligible_event)
             if te is None or te > tT + EPS:
-                out_of_target += 1
+                locked["event"] += 1
                 continue
-        subj = subject or R.main
+        f["target"] += 1
+        subj = u_actor or subject or R.main
         keep = Counter()
         prot_any = False
         for iid in protect:
             a = R.actor_of(iid, subj)
-            if (R.inv(a, iid)[2] or INF) <= tT + EPS:
-                continue                              # 이미 끝낸 성장은 다시 빼지 않는다
+            done = R.inv(a, iid)[2]
+            if done is not None and done <= tT + EPS:
+                continue                              # 이미 끝낸 성장은 다시 빼지 않는다(0분 완료 포함)
             prot_any = True
             keep.update((pack["investments"].get(iid) or {}).get("cost", {}))
-        protect_hit += prot_any
         avail = {c: max(0, R.balance(c, tT) - keep.get(c, 0)) for c in cost}
+        raw = {c: R.balance(c, tT) for c in cost}
+        pot.append(raw)                               # 잠재 구매력: 해금과 지킬 비용을 무시한 참고값
+        why = None
+        if u_actor and R.main != u_actor:
+            why = "character"
+        elif u_cyc and (R.cycle_start(u_cyc) is None or R.cycle_start(u_cyc) > tT + EPS):
+            why = "cycle"
+        elif any((R.inv(R.actor_of(q, subj), q)[2] is None) or R.inv(R.actor_of(q, subj), q)[2] > tT + EPS
+                 for q in u_req):
+            why = "prereq"
+        if why:
+            locked[why] += 1
+            continue
+        f["unlocked"] += 1
+        protect_hit += prot_any
         elig.append(avail)
         miss = [c for c, n in cost.items() if n > 0 and avail[c] < n]
         if not miss:
-            ok += 1
+            f["affordable"] += 1
         for c in miss:
             short_by[c] += 1
     n = len(elig)
-    return {"eligible": n, "affordable": ok, "rate": ok / n if n else None, "short_by": dict(short_by),
-            "protected_people": protect_hit, "out_of_target": out_of_target, "_avail": elig,
+    return {"eligible": n, "affordable": f["affordable"], "rate": f["affordable"] / n if n else None,
+            "rate_all": f["affordable"] / f["target"] if f["target"] else None, "short_by": dict(short_by),
+            "protected_people": protect_hit, "out_of_target": f["total"] - f["target"], "_avail": elig, "_pot": pot,
+            "funnel": {"total": f["total"], "target": f["target"], "unlocked": n, "locked": f["target"] - n,
+                       "locked_by": {k: locked[k] for k in ("character", "cycle", "prereq") if locked[k]},
+                       "excluded_by": {k: locked[k] for k in ("not_entered", "unobserved", "population", "event")
+                                       if locked[k]}},
             "verdict": "no_target" if not n else None}
 
 
 def price_search(recs, pack, T, ranges, rate_range=None, **kw):
     """재화별 최소~최대 수량의 모든 조합(최대 400개)을 같은 사람들의 실제 재고로 시험한다. 가장 많이 부족한 재화와
-    목표 구매 가능률 범위에 드는 후보를 표시한다. 범위 밖이면 가장 가까운 조합과 이유를 함께 준다."""
+    목표 구매 가능률 범위에 드는 후보를 표시한다. 범위 밖이면 가장 가까운 조합과 이유를 함께 준다.
+    해금된 사람이 0명이면 비율 대신 「대상 없음」이다(0%로 보지 않는다)."""
     base = price_check(recs, pack, T, {c: 0 for c in ranges}, **kw)
     avail = base.pop("_avail")
+    pot = base.pop("_pot")
     n = len(avail)
+    tgt = base["funnel"]["target"]
     curs = list(ranges)
     combos = [{}]
     for c in curs:
@@ -1539,18 +1587,21 @@ def price_search(recs, pack, T, ranges, rate_range=None, **kw):
             ok += not miss
             for c in miss:
                 sb[c] += 1
+        potential = sum(1 for a in pot if all(a.get(c, 0) >= v for c, v in cost.items() if v > 0))
         rate = ok / n if n else None
         inside = None
         if rate is not None and rate_range:
             inside = rate_range[0] - EPS <= rate <= rate_range[1] + EPS
-        rows.append({"cost": cost, "affordable": ok, "rate": rate, "in_range": inside,
+        rows.append({"cost": cost, "affordable": ok, "short": n - ok, "rate": rate,
+                     "rate_all": ok / tgt if tgt else None, "in_range": inside,
+                     "potential": potential, "potential_rate": potential / tgt if tgt else None,
                      "most_short": sb.most_common(1)[0][0] if sb else None, "short_by": dict(sb)})
     nearest = None
     if rate_range and rows and not any(r["in_range"] for r in rows) and n:
         mid = (rate_range[0] + rate_range[1]) / 2
         nearest = min(rows, key=lambda r: abs(r["rate"] - mid))
     return {"eligible": n, "out_of_target": base["out_of_target"], "protected_people": base["protected_people"],
-            "rows": rows, "nearest": nearest}
+            "funnel": base["funnel"], "verdict": base["verdict"], "rows": rows, "nearest": nearest}
 
 
 def contention(pack, cost, exclude=()):
@@ -1574,6 +1625,13 @@ POST_LABEL = {"no_opportunity": "기회 없음", "failed": "기회가 있었으�
               "unobserved": "관측 부족", "not_equipped": "미장착"}
 
 
+STATE_ORDER = ("not_entered", "locked", "not_learned", "not_equipped", "unobserved", "no_opportunity", "no_attempt",
+               "attempt_failed", "success", "needs_rerun")
+STATE_LABEL = {"not_entered": "회차 미진입", "locked": "미해금", "not_learned": "미습득", "not_equipped": "미장착",
+               "unobserved": "관측 부족", "no_opportunity": "기회 없음", "no_attempt": "기회만(시도 안 함)",
+               "attempt_failed": "시도·실패", "success": "성공", "needs_rerun": "다시 실행 필요(예전 기록)"}
+
+
 def action_funnel(recs, pack, actor, mods, deadline=None, clock="play_minutes", cycle=None):
     """캐릭터의 선택 기술(대안 목록 mods 중 하나)에 대한 단계별 인원. 배정자 = 그 캐릭터가 첫 캐릭터인 사람.
     장착 뒤 그 캐릭터가 참가한 처음 세 활동: 기회 없음 / 기회가 있었으나 실패 / 한 번 이상 성공 / 관측 부족.
@@ -1582,6 +1640,7 @@ def action_funnel(recs, pack, actor, mods, deadline=None, clock="play_minutes", 
     tgt = [R for R in Rs if R.main == actor]
     stage = Counter()
     post = Counter()
+    states = Counter()                               # 사람마다 하나: 가장 앞에서 멈춘 단계
     by_mod = Counter()
     times = {k: [] for k in ("unlockable", "cost_ready", "learned", "equipped")}
     for R in tgt:
@@ -1590,11 +1649,14 @@ def action_funnel(recs, pack, actor, mods, deadline=None, clock="play_minutes", 
             o = R.cycle_start(cycle)
             if o is None:
                 post["not_entered"] += 1
+                states["not_entered"] += 1
                 continue
         D = o + deadline if deadline is not None else INF
         tr = [R.inv(actor, m) for m in mods]
+        reached = {}
         for i, k in enumerate(("unlockable", "cost_ready", "learned")):
             first = min(((t[i] if t[i] is not None else INF) for t in tr), default=INF)
+            reached[k] = first <= D + EPS
             if first <= D + EPS:
                 stage[k] += 1
                 times[k].append(first - o)
@@ -1605,11 +1667,15 @@ def action_funnel(recs, pack, actor, mods, deadline=None, clock="play_minutes", 
                 break
         if not eq:
             post["not_equipped"] += 1
+            states["locked" if not reached["unlockable"] else "not_learned" if not reached["learned"]
+                   else "not_equipped"] += 1
             continue
         stage["equipped"] += 1
         by_mod[eq] += 1
         times["equipped"].append(next(tt for tt, a, _g, m in R.r.get("mods", []) if a == actor and m == eq) - o)
         obs = R.r.get("post", {}).get(f"{actor}|{eq}") or []
+        if obs and any(len(x) < 6 for x in obs):
+            states["needs_rerun"] += 1                 # 활동 시작 시 장착 상태를 복원할 수 없는 예전 기록
         opp = sum(x[0] for x in obs)
         att = sum(x[1] for x in obs)
         suc = sum(x[2] for x in obs)
@@ -1618,19 +1684,26 @@ def action_funnel(recs, pack, actor, mods, deadline=None, clock="play_minutes", 
         stage["succeeded"] += bool(suc)
         if len(obs) < 3 and not suc:                   # 세 활동을 다 보기 전에 관측이 끝남(성공은 이미 확정)
             post["unobserved"] += 1
+            if not any(len(x) < 6 for x in obs):
+                states["unobserved"] += 1
             continue
+        old = any(len(x) < 6 for x in obs)
         if suc:
             post["success"] += 1
+            states["success"] += 0 if old else 1
         elif opp:
             post["failed"] += 1
+            states["attempt_failed" if att else "no_attempt"] += 0 if old else 1
         else:
             post["no_opportunity"] += 1
+            states["no_opportunity"] += 0 if old else 1
     observed = post["success"] + post["failed"] + post["no_opportunity"]
     with_opp = post["success"] + post["failed"]
     return {"actor": actor, "mods": list(mods), "assigned": len(tgt), "stages": {k: stage.get(k, 0) for k in FUNNEL},
             "post": {k: post.get(k, 0) for k in ("success", "failed", "no_opportunity", "unobserved", "not_equipped",
                                                    "not_entered")},
             "observed3": observed, "with_opportunity": with_opp,
+            "states": {k: states.get(k, 0) for k in STATE_ORDER}, "needs_rerun": states["needs_rerun"],
             "success_rate_assigned": post["success"] / len(tgt) if tgt else None,
             "success_rate_opportunity": post["success"] / with_opp if with_opp else None,
             "equipped_by_mod": dict(by_mod),
