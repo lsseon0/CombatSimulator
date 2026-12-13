@@ -171,8 +171,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check((await p.$$('tr[data-run]')).length >= 2, '실행 기록 목록', String((await p.$$('tr[data-run]')).length));
   for (const src of [`run:${String(prid).replace(/^run:/, '')}`, 'example:campaign']) {
     await p.goto(`${BASE}/#/results/${src}`); await p.waitForSelector('#r-tabs', { timeout: 120000 });
-    await p.click('#r-tabs [data-tab=ledger]'); await p.waitForSelector('#ledger-cell .grid2', { timeout: 120000 });
-    const txt = (await p.textContent('#ledger-cell')).replace(/\s+/g, ' ');
+    await p.click('#r-tabs [data-tab=ledger]');
+    // 결과 화면이 주기적으로 다시 그려 요소가 잠깐 사라질 수 있으므로, 표가 있는 순간의 글을 한 번에 읽는다
+    const txt = (await (await p.waitForFunction(() => { const c = document.querySelector('#ledger-cell'); return c && c.querySelector('.grid2') ? c.textContent : null; }, null, { timeout: 120000 })).jsonValue()).replace(/\s+/g, ' ');
     const ok = /기초/.test(txt) && /유입/.test(txt) && /지출/.test(txt) && /= 기말/.test(txt) && /환전/.test(txt);
     const cyc = await p.isVisible('#ledger-cyc');
     check(ok && (src.startsWith('run:') || cyc), `장부 열기: ${src}${src.startsWith('example') ? ' (회차별 이월·유입·지출·환전·회차 말·정합)' : ''}`, `${txt.slice(0, 80)}… 회차표 ${cyc}`);
