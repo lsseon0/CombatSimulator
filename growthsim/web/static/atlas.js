@@ -166,7 +166,7 @@ function atlasDetailHtml(sel, rel) {
       ${listBlock('need', '필요한 성장', need.map((e) => reqRow(e, e.from)), '')}
       <p class="small muted">목표 조건은 비교 중 고정이에요. 이름·설명은 계산에 쓰지 않아요.</p>`;
   }
-  const curBtn = n.type === 'currency' ? `<button id="a-chart-cur">시간별 재고 보기</button>` : '';
+  const curBtn = n.type === 'currency' ? `<button id="a-chart-cur">시간별 재고 보기</button><a class="btnlike" id="a-review-cur" href="#/review/wallet/${encodeURIComponent(n.key)}">재화 관리표에서 보기</a>` : '';
   return `<div class="a-dhead"><div class="small muted">${esc(ATLAS_TYPE[n.type] || n.type)}${grp ? ` · ${esc(grp)}` : ''}</div>
       <h3>${esc(n.label)}</h3><button class="link a-close" id="a-close" aria-label="상세 닫기">닫기</button></div>
     ${body}

@@ -57,7 +57,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check(JSON.stringify(groups) === JSON.stringify(['흐름 편집', '보상·성장 지도', '플레이 실험', '게임 설정과 분석']), '상단 메뉴', groups.join(' / '));
   const play = await p.$$eval('details[data-group=play] a', (els) => els.map((e) => e.textContent.trim()));
   const tools = await p.$$eval('details[data-group=tools] a', (els) => els.map((e) => e.textContent.trim()));
-  check(play.join(',') === '새 실험,실행 기록,결과,플레이 성향 비교', '플레이 실험 하위', play.join(','));
+  check(play.join(',') === '새 실험,실행 기록,결과,성장·재화 검토,플레이 성향 비교', '플레이 실험 하위', play.join(','));
   check(tools.join(',') === '게임 데이터 표,보상 주는 방법 비교,이전 실험 비교', '게임 설정과 분석 하위', tools.join(','));
   check((await p.textContent('#guide')).includes('얼마나 자주 주고 얼마나 쓸지'), '메뉴 한 줄 안내(흐름 편집)');
   const startBtns = await p.$$eval('#f-start button', (els) => els.map((e) => e.textContent.trim()));

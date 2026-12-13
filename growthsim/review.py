@@ -34,7 +34,7 @@ COND_TYPES = ("invested", "stat", "earned", "balance", "cost_ready", "learned", 
 DENOMS = ("starters", "assigned", "entrants", "eligible", "both_observed")
 VERDICT_LABEL = {"in": "기준 안", "under": "미달", "over": "초과", "hold": "판단 보류", "no_target": "대상 없음",
                  "measure": "측정만"}
-CAUSE_ORDER = ("not_entered", "unobserved", "prereq", "cost_short", "withheld", "not_equipped", "stat_short",
+CAUSE_ORDER = ("not_entered", "entered_late", "unobserved", "prereq", "cost_short", "withheld", "not_equipped", "stat_short",
                "condition")
 CAUSE_LABEL = {"not_entered": "회차 미진입", "unobserved": "끝까지 관측 못함", "prereq": "선행 미해금",
                "cost_short": "비용 부족", "withheld": "지출 보류", "not_equipped": "미장착", "stat_short": "능력치 부족",
@@ -921,6 +921,14 @@ def diagnose(R, event, D, subject, status, pack):
         return {"cause": "condition"}
     cond = event_conds(event)
     for c in _flatten(cond):
+        cyc = c.get("cycle") if c["type"] in ("earned", "balance", "milestone") else (
+            c.get("cycle") if c["type"] == "cycle_entered" else None)
+        if isinstance(cyc, int) and cyc > 1:          # 회차 조건: 미진입과 기한 뒤 진입을 먼저 가른다
+            st = R.cycle_start(cyc)
+            if st is None:
+                return {"cause": "not_entered", "cycle": cyc}
+            if st > D + EPS:
+                return {"cause": "entered_late", "cycle": cyc, "entered": st}
         iv = intervals(R, c, subject)
         t0 = first_true(iv)
         if held_at(iv, D) or (t0 is not None and t0 <= D + EPS):
@@ -1226,6 +1234,7 @@ def action_funnel(recs, pack, actor, mods, deadline=None, clock="play_minutes", 
     stage = Counter()
     post = Counter()
     by_mod = Counter()
+    times = {k: [] for k in ("unlockable", "cost_ready", "learned", "equipped")}
     for R in tgt:
         o = 0.0
         if clock == "cycle_minutes":
@@ -1235,13 +1244,11 @@ def action_funnel(recs, pack, actor, mods, deadline=None, clock="play_minutes", 
                 continue
         D = o + deadline if deadline is not None else INF
         tr = [R.inv(actor, m) for m in mods]
-        if any((t[0] or INF) <= D + EPS for t in tr):
-            stage["unlockable"] += 1
-        if any((t[1] or INF) <= D + EPS for t in tr):
-            stage["cost_ready"] += 1
-        learned = [m for m, t in zip(mods, tr) if (t[2] or INF) <= D + EPS]
-        if learned:
-            stage["learned"] += 1
+        for i, k in enumerate(("unlockable", "cost_ready", "learned")):
+            first = min(((t[i] if t[i] is not None else INF) for t in tr), default=INF)
+            if first <= D + EPS:
+                stage[k] += 1
+                times[k].append(first - o)
         eq = None
         for tt, a, _g, m in R.r.get("mods", []):
             if a == actor and m in mods and tt <= D + EPS:
@@ -1252,21 +1259,18 @@ def action_funnel(recs, pack, actor, mods, deadline=None, clock="play_minutes", 
             continue
         stage["equipped"] += 1
         by_mod[eq] += 1
+        times["equipped"].append(next(tt for tt, a, _g, m in R.r.get("mods", []) if a == actor and m == eq) - o)
         obs = R.r.get("post", {}).get(f"{actor}|{eq}") or []
         opp = sum(x[0] for x in obs)
         att = sum(x[1] for x in obs)
         suc = sum(x[2] for x in obs)
-        if len(obs) < 3:
+        stage["opportunity"] += bool(opp)
+        stage["attempted"] += bool(att)
+        stage["succeeded"] += bool(suc)
+        if len(obs) < 3 and not suc:                   # 세 활동을 다 보기 전에 관측이 끝남(성공은 이미 확정)
             post["unobserved"] += 1
-            if opp:
-                stage["opportunity"] += 1
             continue
-        if opp:
-            stage["opportunity"] += 1
-        if att:
-            stage["attempted"] += 1
         if suc:
-            stage["succeeded"] += 1
             post["success"] += 1
         elif opp:
             post["failed"] += 1
@@ -1280,4 +1284,5 @@ def action_funnel(recs, pack, actor, mods, deadline=None, clock="play_minutes", 
             "observed3": observed, "with_opportunity": with_opp,
             "success_rate_assigned": post["success"] / len(tgt) if tgt else None,
             "success_rate_opportunity": post["success"] / with_opp if with_opp else None,
-            "equipped_by_mod": dict(by_mod)}
+            "equipped_by_mod": dict(by_mod),
+            "time_p50": {k: (median(v) if v else None) for k, v in times.items()}}

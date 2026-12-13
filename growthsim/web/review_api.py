@@ -20,7 +20,7 @@ from pathlib import Path
 
 from .. import review as rv
 from ..growth_compare import ROOT
-from ..pack import merge_patch
+from ..pack import merge_patch, player_styles
 
 CID_RE = re.compile(r"^(ex_[a-z0-9_]{1,40}|[a-f0-9]{12})$")
 EXAMPLE_DIR = ROOT / "packs" / "review"
@@ -221,11 +221,13 @@ class ReviewAPI:
 
     def examples(self, sid):
         spec = self.review_spec(sid)
+        styles = {k: v.get("name", k) for k, v in player_styles(self.pack(sid)).items()}
         if not spec:
-            return {"presets": [], "note": None}
+            return {"presets": [], "note": None, "styles": styles}
         return {"presets": [{"id": k, "label": v["label"], "candidates": v["candidates"], "runs": v["runs"],
                              "seeds": v["seeds"], "cohorts": v["cohorts"]} for k, v in (spec.get("presets") or {}).items()],
-                "candidates": {k: c.get("label", k) for k, c in spec["candidates"].items()}, "note": spec.get("note")}
+                "candidates": {k: c.get("label", k) for k, c in spec["candidates"].items()}, "note": spec.get("note"),
+                "styles": styles}
 
     def example_run(self, b):
         """예시 후보(오버레이)로 자동 플레이를 실제로 돌린다. 결과는 「예시 실행」으로 표시돼 사용자 변경안과 섞이지 않는다."""
@@ -479,9 +481,9 @@ class ReviewAPI:
                     for k in (r.get("holds") or {}).get(i) or {}:
                         if k.startswith("reserve") or k.startswith("protect"):
                             hit = True
-                    for c, dd in ((r.get("hold_detail") or {}).get(i) or {}).items():
-                        if isinstance(dd, dict):
-                            for f in dd.get("for") or []:
+                    for reason in (((r.get("hold_detail") or {}).get(i) or {}).values()):
+                        for dd in (reason.values() if isinstance(reason, dict) else []):
+                            for f in (dd.get("for") or [] if isinstance(dd, dict) else []):
                                 kept[f] += 1
                 held += hit
             row["contention"] = held

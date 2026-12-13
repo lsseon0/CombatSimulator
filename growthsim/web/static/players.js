@@ -56,14 +56,43 @@ async function viewPlayers() {
     <td class="small">${fs(k)}</td><td class="small">${firstShort(k)}</td><td class="small">${peTxt(k)}</td><td class="small">${sk(k)}</td><td class="small">${unused(k)}</td></tr>`; }).join('')}
   </tbody></table></div>
   <p class="small muted">행을 누르면 아래에 그 조건의 구매·보류 이유가 보여요. 「늦게 달성」은 기한 뒤에 달성한 플레이어 수예요.</p>
+  ${plRerunHtml(res)}
   ${plGroupsHtml(res, co)}
   ${plDetailHtml(res, co, sel)}
   ${plSeriesHtml(res, co)}
   ${plCyclesHtml(res, co)}`;
   $('#pl-src').onchange = (e) => { PL.src = e.target.value; PL.sel = null; viewPlayers(); };
+  plBindRerun(res);
   $('#pl-co').onchange = (e) => { PL.cohort = e.target.value; viewPlayers(); };
   $$('[data-pl]').forEach((tr) => tr.onclick = () => { PL.sel = tr.dataset.pl; viewPlayers(); });
   const pc = $('#pl-cur'); if (pc) pc.onchange = () => { PL.cur = pc.value; viewPlayers(); };
+}
+// 내가 고친 게임 데이터(변경안)로 플레이 성향 5종을 같은 시드·표본으로 실제로 다시 돌린다. 위 표는 저장된 예시 결과(원본 데이터)다.
+function plRerunHtml(res) {
+  const C = res.conditions || {};
+  return `<div class="card" id="pl-rerun"><b>내 변경안으로 성향 비교 다시 실행</b>
+    <div class="small muted">위 표는 원본 게임 데이터로 미리 저장한 <b>예시 결과</b>예요. 변경안을 고르면 같은 시드·같은 표본 수로 성향마다 자동 플레이를 다시 돌리고, 결과는 「성장·재화 검토」와 「결과」에서 봐요.</div>
+    <div class="row"><label class="f">게임 데이터<select id="pl-draft"><option value="">원본</option></select></label>
+      <label class="f">플레이 그룹<select id="pl-rco">${Object.keys(res.cells[res.keys[0]] || {}).map((c) => `<option value="${esc(c)}">${esc((C.cohort_labels || {})[c] || plCohort(c))}</option>`).join('')}</select></label>
+      <label class="f">시드당 인원<input id="pl-runs" type="number" min="10" max="2000" value="${esc(C.runs_per_seed || 100)}" style="width:6em"></label>
+      <button class="primary" id="pl-go">성향 5종 실행</button><span class="small" id="pl-msg"></span></div></div>`;
+}
+async function plBindRerun(res) {
+  const sid = (res.pack && res.pack.id) || 'last_light';
+  const sel = $('#pl-draft'); if (!sel) return;
+  try { (await api('GET', `/api/drafts?study=${sid}`)).forEach((d) => sel.insertAdjacentHTML('beforeend', `<option value="${esc(d.id)}">${esc(d.project || d.name)} (${esc(d.updated)})</option>`)); } catch (e) { /* 게임이 다르면 원본만 */ }
+  $('#pl-go').onclick = async () => {
+    const C = res.conditions || {};
+    const ex = await api('GET', `/api/review/examples?study=${sid}`);
+    const draft = sel.value;
+    const cands = Object.entries(ex.styles || {}).map(([k, l]) => Object.assign({ key: k.replace(/[^A-Za-z0-9_]/g, '_').slice(0, 24), label: `${l}${draft ? ' · 변경안' : ''}`.slice(0, 80), style: k }, draft ? { draft } : { patch: {} }));
+    try {
+      const st = await api('POST', '/api/runs', { study: sid, baseline: cands[0].key, candidates: cands, cohorts: [$('#pl-rco').value], modes: ['linked'],
+        runs: Number($('#pl-runs').value), seeds: C.seeds || [3101], experiment_type: 'linked_unlock', records: true, title: `플레이 성향 ${cands.length}종 · ${draft ? sel.selectedOptions[0].textContent : '원본'}` });
+      sessionStorage.setItem('growthsim.review', JSON.stringify(Object.assign(JSON.parse(sessionStorage.getItem('growthsim.review') || '{}'), { sid, run: st.id, cand: null, comp: '', tab: 'targets' })));
+      $('#pl-msg').innerHTML = `실행을 시작했어요. <a href="#/review/targets">성장·재화 검토에서 진행 보기</a>`;
+    } catch (e) { $('#pl-msg').textContent = e.message; }
+  };
 }
 function plCohort(c) {
   const [lvl, m] = String(c).split('_');

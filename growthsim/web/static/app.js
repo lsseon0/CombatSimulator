@@ -19,7 +19,7 @@ const MODE_SUB = {
 };
 const STATUS_LABEL = { achieved: '달성', prereq_locked: '선행 미해금', material_short: '재료 부족', withheld: '투자 보류', stat_short: '목표 수치 부족', censored: '관측 중단', cycle_not_entered: '그 회차 미진입', entered_late: '기한 뒤 회차 진입' };
 const VERDICT = { pass: ['통과', '✓'], fail: ['불통과', '✕'], hold: ['보류', '?'] };
-const RUN_STATUS = { queued: '대기', running: '실행 중', done: '완료', failed: '실패' };
+const RUN_STATUS = { queued: '대기', running: '실행 중', done: '완료', failed: '실패', cancelled: '취소됨' };
 const WHEN_LABEL = { success: '반복(성공마다)', first_success: '최초 성공', success_count_after: '조건부 1회', cycle_first_success: '회차마다 첫 성공' };
 const METRIC_LABEL = {
   achievement_rate: '목표 달성률(전체 시작자)', achievement_rate_entrants: '목표 달성률(그 회차 진입자)',
@@ -204,7 +204,7 @@ async function viewResults(rid) {
       ${w.purpose.kind === 'quick' ? '<div class="warn">빠른 기능 확인용 표본입니다. 채택 판단에는 대표 표본(1,000명 × 시드 3개, 모든 플레이어)을 쓰세요.</div>' : ''}
       ${doc.keys.includes('@reference') ? `<div class="small">참조 <b>${esc(doc.labels['@reference'])}</b>: 공통 목표 비교에만 씁니다. 참조에 없는 신규 목표·재화·콘텐츠 지표는 「해당 없음」입니다.</div>` : ''}
       <div class="small" data-k="verdict-mode">판정에 쓰는 모드: <b>${acc ? (acc.modes || []).map((m) => MODE_LABEL[m]).join(', ') : '-'}</b>${doc.modes.includes('fixed_activity') && !fixedUsed ? ' · 동일 활동 유지 결과는 불일치 확인용이며 판정에 쓰지 않습니다' : ''}</div>
-      <div class="row small"><a href="/api/results/${esc(rid)}/compare.csv" download id="dl-compare">핵심 비교 수치 CSV</a><a href="/api/results/${esc(rid)}/bundle.json" download id="dl-bundle">재현 묶음(JSON)</a>${w.source === 'run' ? `<a href="/api/runs/${esc(rid.slice(4))}/report.txt" download>텍스트 보고서</a>` : ''}
+      <div class="row small"><a href="/api/results/${esc(rid)}/compare.csv" download id="dl-compare">핵심 비교 수치 CSV</a><a href="/api/results/${esc(rid)}/bundle.json" download id="dl-bundle">재현 묶음(JSON)</a>${w.source === 'run' ? `<a href="#/review/targets" id="r-to-review" data-run="${esc(rid.slice(4))}">성장·재화 검토에서 보기</a>` : ''}${w.source === 'run' ? `<a href="/api/runs/${esc(rid.slice(4))}/report.txt" download>텍스트 보고서</a>` : ''}
         <span class="muted" id="r-sizes"></span></div>
     </div>
     ${packCard(w.pack)}
@@ -747,7 +747,7 @@ function investmentsTab() {
       <td>${condEditor(['investments', id, 'requires'], x.requires)}</td>
       <td class="small">${c.actions ? fld(['investments', id, 'teaches'], 'list', { size: 22 }) : '-'}${(x.effects || []).length ? `<div class="muted">효과 ${x.effects.length}개</div>` : ''}</td>
       <td class="small">${prioIndex(id) + 1}번째 <select data-prio="${esc(id)}" aria-label="우선순위 이동"><option value="">이동: 다음 뒤로…</option>${(Object.values(c.policies.investment_priority)[0] || []).filter((k) => k !== id).map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join('')}</select></td>
-      <td class="small">${l ? `${l.goals.length ? `목표 ${relLinks(l.goals.map((g) => ['goals', g]))}` : ''}${l.unlocks.length ? `<br>여는 투자 ${l.unlocks.length}개` : ''}` : ''}</td>
+      <td class="small">${l ? `${l.goals.length ? `목표 ${relLinks(l.goals.map((g) => ['goals', g]))}` : ''}${l.unlocks.length ? `<br>여는 투자 ${l.unlocks.length}개` : ''}` : ''}${curs[0] ? `<div><a href="#/review/wallet/${encodeURIComponent(curs[0])}" data-review-inv="${esc(id)}">재화 관리표</a></div>` : ''}</td>
       <td>${!(id in D.base.investments) ? `<button class="link" data-act="del-inv" data-id="${esc(id)}">삭제</button>` : ''}</td></tr>`;
   }).join('');
   return `<h2>투자(비용·선행·습득)</h2><div class="small muted">우선순위는 모든 우선순위 목록(${pl.map(esc).join(', ')})에 같이 적용됩니다. 「동료도 투자」를 켜면 그 액터가 동료로 배정된 동안에도 습득 투자를 할 수 있습니다(액션 습득 전용).</div>
@@ -1281,7 +1281,7 @@ async function viewStyles() {
 }
 
 // ============================================================ 라우팅
-const NAV_GROUP = { flow: 'flow', map: 'map', new: 'play', runs: 'play', results: 'play', players: 'play', design: 'tools', payout: 'tools', styles: 'tools' };
+const NAV_GROUP = { flow: 'flow', map: 'map', new: 'play', runs: 'play', results: 'play', players: 'play', review: 'play', design: 'tools', payout: 'tools', styles: 'tools' };
 // 메뉴마다 「여기서 무엇을 할 수 있는지」 한 줄
 const GUIDE = {
   flow: '얼마나 자주 주고 얼마나 쓸지 정하면, 시간에 따라 남는 수량이 보여요.',
@@ -1289,6 +1289,7 @@ const GUIDE = {
   new: '비교할 설정을 골라요. 보상이나 비용을 바꾸고 어떤 플레이어가 성장 목표에 늦어지는지 비교해요.',
   runs: '전에 돌린 실험을 다시 열어요.',
   results: '어떤 설정에서 목표를 더 많이 달성했는지 봐요.',
+  review: '실행 기록으로 성장 기준·재화·캐릭터별 기술 사용을 검토해요.',
   players: '같은 게임을 플레이 성향만 바꿔 돌렸을 때 무엇을 먼저 사고, 어디서 막히는지 비교해요.',
   design: '활동·보상·제작 비용을 표에서 찾고 수정해요.',
   payout: '같은 보상을 어디서, 언제 주는 편이 좋은지 비교해요.',
@@ -1316,6 +1317,7 @@ async function route() {
     else if (page === 'runs') await viewRuns(a);
     else if (page === 'styles') await viewStyles();
     else if (page === 'players') await viewPlayers(a);
+    else if (page === 'review') await viewReview(a, b);
     else location.hash = '#/flow';
   } catch (e) {
     app().innerHTML = `<div class="errbox" id="route-err"><b>${esc(e.message)}</b></div>`;
