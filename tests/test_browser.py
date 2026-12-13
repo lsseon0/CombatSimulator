@@ -83,7 +83,7 @@ class BrowserRegression(unittest.TestCase):
         self._run("ui_regression.js", '"failed":0')
 
     def test_review_scenario(self):
-        """성장·재화 검토: 예시 실행 → 기준 변경 → 원인 → 지급처 수정 → 재실행 비교 → 새 성장 비용 → 실제 실행 → 새로 고침(1366×768)."""
+        """성장·재화 검토(무터미널): 게임 목표 가져오기(조건 보존·판정 일치) → 후보 변경 → 비용 이력 → 연결된 변경안 수정·재실행 → 가격 깔때기 → 검토 후보 위 새 성장 적용·재실행 → 실제 구매율 → 캐릭터 → 새로 고침(1366×768)."""
         self._run("review_scenario.js", "ALL OK")
 
     def _run(self, script, ok_mark):

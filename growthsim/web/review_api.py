@@ -383,8 +383,23 @@ class ReviewAPI:
         if crit:
             s0 = (crit.get("population") or {}).get("subject")
             subj = s0 if s0 and s0 != "first_character" else None
-        uses = sorted(d["rules"]["use"], key=lambda u: -sum(x["per_player"] for x in d["sinks"] if x["id"] == u["investment"]))
-        d["costs"] = [rv.cost_history(recs, pack, u["investment"], T, clock, cycle, subj) for u in uses[:6]]
+        # 기준이 보는 성장을 먼저, 그다음 이 재화를 많이 쓴 성장 순(최대 8개)
+        mine = []
+
+        def walk(c):
+            if isinstance(c, dict):
+                if c.get("investment") and c["investment"] not in mine:
+                    mine.append(c["investment"])
+                for v in c.values():
+                    walk(v)
+            elif isinstance(c, list):
+                for v in c:
+                    walk(v)
+        for e in (crit or {}).get("events", {}).values():
+            walk(rv.event_conds(e))
+        spend = {x["id"]: x["per_player"] for x in d["sinks"]}
+        uses = sorted(d["rules"]["use"], key=lambda u: (u["investment"] not in mine, -spend.get(u["investment"], 0)))
+        d["costs"] = [rv.cost_history(recs, pack, u["investment"], T, clock, cycle, subj) for u in uses[:8]]
         return d
 
     def cost_history(self, b):
@@ -771,7 +786,7 @@ def goal_criteria(pack, gid):
         raise ReviewError(400, f"이 게임 목표의 조건 종류({typ})는 검토 기준으로 옮길 수 없습니다")
     if not conds:
         raise ReviewError(400, "조건이 없는 게임 목표입니다")
-    ev = {"event": "first_all_true", "all": conds, "engine_view": True, "source_goal": gid}
+    ev = {"label": g.get("name", gid)[:60], "event": "first_all_true", "all": conds, "engine_view": True, "source_goal": gid}
     if g.get("cycle"):
         ev["cycle"] = g["cycle"]
     if "campaign" not in pack and g.get("scope") == "character":

@@ -6,7 +6,10 @@ const RV_KEY = 'growthsim.review';
 const RV = Object.assign({ sid: null, run: null, cand: null, comp: '', cohort: 'all', character: 'all', style: 'all', clock: 'play_minutes', cycle: 1, T: 150,
   tab: 'targets', crit: 'ex_first_gear', cur: null, ids: false, scroll: {} }, JSON.parse(sessionStorage.getItem(RV_KEY) || '{}'));
 // pack: 게임의 기본 데이터, rpack: 지금 보는 실행·후보의 스냅숏(새 성장·변경 포함). 목록과 기준 편집은 rpack을 쓴다.
-const RV_DATA = { runs: null, pack: null, rpack: null, rpackKey: null, crits: null, examples: null, poll: null };
+const RV_DATA = { runs: null, pack: null, rpack: null, rpackKey: null, crits: null, examples: null, poll: null, gen: 0 };
+// 화면을 다시 그릴 때마다 세대가 바뀐다. 늦게 도착한 이전 계산 결과는 버린다(오래된 결과를 현재처럼 보이지 않게).
+const rvGen = () => RV_DATA.gen;
+const rvStale = (g) => g !== RV_DATA.gen;
 const rvPk = () => RV_DATA.rpack || RV_DATA.pack;
 const rvId = (k) => (RV.ids ? ` · ${k}` : '');
 const RV_TABS = [['targets', '성장 기준표'], ['wallet', '재화 관리표'], ['actors', '캐릭터 비교']];
@@ -108,6 +111,7 @@ function rvRender() {
   const cycles = (pk.campaign && pk.campaign.max_cycles) || 1;
   const active = runs.filter((r) => r.status === 'queued' || r.status === 'running');
   const runLabel = (r) => `${r.example ? '[예시] ' : '[내 설정] '}${(r.title || r.id).replace(/^\[예시\] /, '')} · ${r.created || ''}${r.records ? '' : ' · 기록 부족'}`;
+  const gen = ++RV_DATA.gen;
   app().innerHTML = `
   <div class="rv">
   <div class="row rv-head"><h1>성장·재화 검토</h1><span class="small muted">${esc(RV_PURPOSE[RV.tab])}</span></div>
@@ -150,7 +154,7 @@ function rvRender() {
   if (run) rvChanges(run);
   if (run && run.records) {
     const f = { targets: rvTargets, wallet: rvWallet, actors: rvActors }[RV.tab];
-    f().then(() => { if (RV.scroll[RV.tab]) window.scrollTo(0, RV.scroll[RV.tab]); }).catch((e) => rvError(e));
+    f().then(() => { if (!rvStale(gen) && RV.scroll[RV.tab]) window.scrollTo(0, RV.scroll[RV.tab]); }).catch((e) => { if (!rvStale(gen)) rvError(e); });
   }
 }
 
@@ -172,7 +176,9 @@ function rvRunBadge(run) {
 async function rvChanges(run) {
   const box = $('#rv-changes'); if (!box) return;
   try {
+    const g0 = rvGen();
     const c = await api('POST', '/api/review/changes', { run: run.id, cand: RV.cand });
+    if (rvStale(g0) || !document.body.contains(box)) return;
     const fmt = (v) => (v == null ? '없음' : typeof v === 'object' ? JSON.stringify(v).slice(0, 80) : String(v));
     box.innerHTML = `<b>검토 중: ${esc(c.label)}</b> · 원본 대비 변경 ${c.changes.length}개${c.base_changed ? ' · <span class="bad">이 실행 뒤 원본 게임 데이터가 바뀌었어요(결과는 실행 당시 데이터 기준)</span>' : ''}
       ${c.changes.length ? `<details><summary class="small">바뀐 값 보기</summary><table class="small" id="rv-change-table"><thead><tr><th>항목</th><th>원본</th><th>이 후보</th></tr></thead><tbody>
@@ -281,7 +287,9 @@ async function rvTargets() {
       <button id="rv-csv">CSV 내보내기</button></div>
     <div class="small muted">기준은 게임 진행 조건과 별개예요. 기준을 바꾸면 저장된 같은 기록으로 다시 계산하고(플레이·거래·회차 진입은 그대로), 보상·비용·정책을 바꾸면 다시 실행해야 해요.</div>`;
   if (!crit) { body.innerHTML = head + '<div class="card muted">기준이 없어요. 「새 기준」을 누르세요.</div>'; rvBindCrit(null); return; }
+  const g0 = rvGen();
   const res = await api('POST', '/api/review/evaluate', rvBody());
+  if (rvStale(g0)) return;
   const r = res.result, names = res.names, meta = res.meta;
   const mets = r.metrics;
   const cards = mets.map((m) => `<div class="card rv-card" data-metric="${esc(m.key)}">
@@ -333,7 +341,9 @@ async function rvTargets() {
 async function rvGrowthReport(run) {
   const box = $('#rv-growth-report'); if (!box) return;
   try {
+    const g0 = rvGen();
     const g = await api('POST', '/api/review/growth_report', { run: run.id, cohort: RV.cohort });
+    if (rvStale(g0) || !document.body.contains(box)) return;
     const o = g.own, nm = g.names, L = g.labels || {};
     const when = o.clock === 'cycle_minutes' ? `${o.cycle}회차 진입 후 ${o.T}분` : `누적 ${o.T}분`;
     const cost = Object.entries(o.cost).map(([c, n]) => `${esc(rvName(nm, 'currencies', c))} ${n}`).join(' + ');
@@ -535,7 +545,9 @@ function rvCritEditor(crit, preset) {
 // ------------------------------------------------------------ ② 재화 관리표
 async function rvWallet() {
   const body = $('#rv-body');
+  const g0 = rvGen();
   const res = await api('POST', '/api/review/wallet', rvBody());
+  if (rvStale(g0)) return;
   const t = res.table, c2 = res.compare, names = res.names;
   const compRow = (cur) => (c2 ? c2.rows.find((r) => r.currency === cur) : null);
   const groups = {};
@@ -572,7 +584,9 @@ async function rvWallet() {
 
 async function rvWalletDetail() {
   const box = $('#rv-detail'); if (!box) return;
+  const g0 = rvGen();
   const d = await api('POST', '/api/review/wallet_detail', rvBody({ currency: RV.cur }));
+  if (rvStale(g0) || !document.body.contains(box)) return;
   const names = d.names;
   const ruleLabel = (rid) => { const r = (d.rules.give || []).find((x) => x.rule === rid); const cn = r ? rvName(names, 'contents', r.content) : rid; return `${esc(cn)} · ${esc(r ? (WHEN_LABEL[r.when] || r.when) : '')}`; };
   const comp = d.compare;
@@ -786,7 +800,9 @@ function rvShort(a, names) {
 }
 async function rvActors() {
   const body = $('#rv-body');
+  const g0 = rvGen();
   const res = await api('POST', '/api/review/actions', rvBody());
+  if (rvStale(g0)) return;
   const names = res.names;
   const FN = [['unlockable', '해금 가능'], ['cost_ready', '비용 확보'], ['learned', '습득'], ['equipped', '장착'], ['opportunity', '기회 발생'], ['attempted', '행동 시도'], ['succeeded', '행동 성공']];
   const metric = (row, key) => { if (row.criteria && row.criteria.overall === 'no_target' && !row.criteria.metrics.length) return rvBadge('no_target', '대상 없음');
