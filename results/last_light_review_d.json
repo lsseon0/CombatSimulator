@@ -1,0 +1,1648 @@
+{
+ "format": "review-scenario/1",
+ "label": "검증 D: C · A · K3 · A-액션(자동 플레이 재실행)",
+ "notice": "가상 데이터. 같은 시드·같은 표본 번호(짝수 = 린, 홀수 = 로안)로 짝지어 비교. 기본 게임 데이터는 바꾸지 않음.",
+ "mode": "자동 플레이 재실행",
+ "cohort": "novice_25",
+ "seeds": [
+  4101,
+  4102,
+  4103
+ ],
+ "runs_per_seed": 100,
+ "settings": {
+  "plan": "A",
+  "priority": "balanced",
+  "timing": "immediate",
+  "claims": true,
+  "needs_rule": "reachable"
+ },
+ "criteria": {
+  "id": "ex_first_gear",
+  "revision": 1,
+  "label": "첫 장비 제작과 숙련 간격(예시 기획값)"
+ },
+ "engine": {
+  "commit": "b70528144f948e8c7dc01e577bb96c08b51cb61c",
+  "dirty": true
+ },
+ "seconds": 53.5,
+ "candidates": {
+  "C": {
+   "label": "C · 기본안 유지",
+   "overlays": [],
+   "pack_sha256": "feb89e947f3d323908f3c8790427611b56311535cb48a7e3f6f31e158118f50b"
+  },
+  "A": {
+   "label": "A · 초소장 첫 성공의 추가 합금 제거",
+   "overlays": [
+    "packs/overlays/last_light/A.json"
+   ],
+   "pack_sha256": "633814ec8a2fb898282a817786e9aa457ab8fa8c64660dfd5a4adcdd40a96547"
+  },
+  "K3": {
+   "label": "K3 · 경비대 장비 숙련 합금 2→3",
+   "overlays": [
+    "packs/overlays/last_light/K3.json"
+   ],
+   "pack_sha256": "8b554755ec5a418e31a45648ce5e81644d95fb77ff7c1f6143e1ef0d316e197a"
+  },
+  "A_ACT": {
+   "label": "A-액션 · A + 로안 충전 연속타 합금 2→1",
+   "overlays": [
+    "packs/overlays/last_light/A_ACT.json"
+   ],
+   "pack_sha256": "da4030721f78d588a5514b26ee5c89196123ed69b9fe946514240c23c6988ef8"
+  }
+ },
+ "results": {
+  "C": {
+   "criteria": {
+    "craft": {
+     "value": 0.9666666666666667,
+     "lo": 0.9666666666666667,
+     "hi": 0.9666666666666667,
+     "n": 300,
+     "achieved": 290,
+     "verdict": "in",
+     "verdict_label": "기준 안",
+     "causes": {
+      "prereq": 4,
+      "cost_short": 6
+     },
+     "short_currencies": {
+      "ore": 6
+     },
+     "buckets": null,
+     "times": {
+      "p10": 91.0,
+      "p50": 107.0,
+      "p90": 132.0
+     },
+     "p10": null,
+     "p90": null,
+     "same": null
+    },
+    "mastery": {
+     "value": 0.9466666666666667,
+     "lo": 0.9466666666666667,
+     "hi": 0.9466666666666667,
+     "n": 300,
+     "achieved": 284,
+     "verdict": "over",
+     "verdict_label": "초과",
+     "causes": {
+      "prereq": 4,
+      "cost_short": 12
+     },
+     "short_currencies": {
+      "alloy_chip": 6,
+      "ore": 6
+     },
+     "buckets": null,
+     "times": {
+      "p10": 99.0,
+      "p50": 110.5,
+      "p90": 134.0
+     },
+     "p10": null,
+     "p90": null,
+     "same": null
+    },
+    "pace": {
+     "value": 0.0,
+     "lo": 0.0,
+     "hi": 0.0,
+     "n": 300,
+     "achieved": null,
+     "verdict": "under",
+     "verdict_label": "미달",
+     "causes": null,
+     "short_currencies": null,
+     "buckets": {
+      "0": 157,
+      "1-10": 72,
+      "11-25": 71,
+      "26+": 0
+     },
+     "times": null,
+     "p10": 0.0,
+     "p90": 13.0,
+     "same": null
+    },
+    "same": {
+     "value": 0.5233333333333333,
+     "lo": 0.5233333333333333,
+     "hi": 0.5233333333333333,
+     "n": 300,
+     "achieved": null,
+     "verdict": "over",
+     "verdict_label": "초과",
+     "causes": null,
+     "short_currencies": null,
+     "buckets": null,
+     "times": null,
+     "p10": null,
+     "p90": null,
+     "same": 157
+    }
+   },
+   "by_character": {
+    "guard_sword": {
+     "craft": {
+      "value": 0.9666666666666667,
+      "lo": 0.9666666666666667,
+      "hi": 0.9666666666666667,
+      "n": 150,
+      "achieved": 145,
+      "verdict": "in",
+      "verdict_label": "기준 안",
+      "causes": {
+       "prereq": 3,
+       "cost_short": 2
+      },
+      "short_currencies": {
+       "ore": 2
+      },
+      "buckets": null,
+      "times": {
+       "p10": 92.0,
+       "p50": 108.0,
+       "p90": 132.0
+      },
+      "p10": null,
+      "p90": null,
+      "same": null
+     },
+     "mastery": {
+      "value": 0.96,
+      "lo": 0.96,
+      "hi": 0.96,
+      "n": 150,
+      "achieved": 144,
+      "verdict": "over",
+      "verdict_label": "초과",
+      "causes": {
+       "prereq": 3,
+       "cost_short": 3
+      },
+      "short_currencies": {
+       "ore": 2,
+       "alloy_chip": 1
+      },
+      "buckets": null,
+      "times": {
+       "p10": 92.0,
+       "p50": 108.0,
+       "p90": 132.0
+      },
+      "p10": null,
+      "p90": null,
+      "same": null
+     },
+     "pace": {
+      "value": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "n": 150,
+      "achieved": null,
+      "verdict": "under",
+      "verdict_label": "미달",
+      "causes": null,
+      "short_currencies": null,
+      "buckets": {
+       "0": 146,
+       "1-10": 1,
+       "11-25": 3,
+       "26+": 0
+      },
+      "times": null,
+      "p10": 0.0,
+      "p90": 0.0,
+      "same": null
+     },
+     "same": {
+      "value": 0.9733333333333334,
+      "lo": 0.9733333333333334,
+      "hi": 0.9733333333333334,
+      "n": 150,
+      "achieved": null,
+      "verdict": "over",
+      "verdict_label": "초과",
+      "causes": null,
+      "short_currencies": null,
+      "buckets": null,
+      "times": null,
+      "p10": null,
+      "p90": null,
+      "same": 146
+     }
+    },
+    "heavy": {
+     "craft": {
+      "value": 0.9666666666666667,
+      "lo": 0.9666666666666667,
+      "hi": 0.9666666666666667,
+      "n": 150,
+      "achieved": 145,
+      "verdict": "in",
+      "verdict_label": "기준 안",
+      "causes": {
+       "cost_short": 4,
+       "prereq": 1
+      },
+      "short_currencies": {
+       "ore": 4
+      },
+      "buckets": null,
+      "times": {
+       "p10": 91.0,
+       "p50": 104.0,
+       "p90": 130.0
+      },
+      "p10": null,
+      "p90": null,
+      "same": null
+     },
+     "mastery": {
+      "value": 0.9333333333333333,
+      "lo": 0.9333333333333333,
+      "hi": 0.9333333333333333,
+      "n": 150,
+      "achieved": 140,
+      "verdict": "over",
+      "verdict_label": "초과",
+      "causes": {
+       "cost_short": 9,
+       "prereq": 1
+      },
+      "short_currencies": {
+       "alloy_chip": 5,
+       "ore": 4
+      },
+      "buckets": null,
+      "times": {
+       "p10": 103.9,
+       "p50": 111.0,
+       "p90": 135.0
+      },
+      "p10": null,
+      "p90": null,
+      "same": null
+     },
+     "pace": {
+      "value": 7.0,
+      "lo": 7.0,
+      "hi": 7.0,
+      "n": 150,
+      "achieved": null,
+      "verdict": "under",
+      "verdict_label": "미달",
+      "causes": null,
+      "short_currencies": null,
+      "buckets": {
+       "0": 11,
+       "1-10": 71,
+       "11-25": 68,
+       "26+": 0
+      },
+      "times": null,
+      "p10": 7.0,
+      "p90": 13.0,
+      "same": null
+     },
+     "same": {
+      "value": 0.07333333333333333,
+      "lo": 0.07333333333333333,
+      "hi": 0.07333333333333333,
+      "n": 150,
+      "achieved": null,
+      "verdict": "in",
+      "verdict_label": "기준 안",
+      "causes": null,
+      "short_currencies": null,
+      "buckets": null,
+      "times": null,
+      "p10": null,
+      "p90": null,
+      "same": 11
+     }
+    }
+   },
+   "alloy_150": {
+    "earned": 2.9466666666666668,
+    "spent": 2.8866666666666667,
+    "balance": 0.06,
+    "zero": 291,
+    "short": 6,
+    "observed": 300
+   },
+   "alloy_cycle2_entry": {
+    "opening": 0.006666666666666667,
+    "observed": 300
+   },
+   "actions": {
+    "guard_sword": {
+     "assigned": 150,
+     "stages": {
+      "unlockable": 150,
+      "cost_ready": 150,
+      "learned": 150,
+      "equipped": 150,
+      "opportunity": 125,
+      "attempted": 125,
+      "succeeded": 100
+     },
+     "post": {
+      "success": 100,
+      "failed": 25,
+      "no_opportunity": 25,
+      "unobserved": 0,
+      "not_equipped": 0,
+      "not_entered": 0
+     },
+     "success_rate_assigned": 0.6666666666666666,
+     "success_rate_opportunity": 0.8,
+     "equipped_by_mod": {
+      "guard_sword.mod.a": 150
+     },
+     "time_p50": {
+      "unlockable": 85.0,
+      "cost_ready": 87.0,
+      "learned": 87.5,
+      "equipped": 87.5
+     }
+    },
+    "heavy": {
+     "assigned": 150,
+     "stages": {
+      "unlockable": 150,
+      "cost_ready": 150,
+      "learned": 150,
+      "equipped": 150,
+      "opportunity": 113,
+      "attempted": 113,
+      "succeeded": 85
+     },
+     "post": {
+      "success": 85,
+      "failed": 28,
+      "no_opportunity": 37,
+      "unobserved": 0,
+      "not_equipped": 0,
+      "not_entered": 0
+     },
+     "success_rate_assigned": 0.5666666666666667,
+     "success_rate_opportunity": 0.7522123893805309,
+     "equipped_by_mod": {
+      "heavy.mod.a": 150
+     },
+     "time_p50": {
+      "unlockable": 96.0,
+      "cost_ready": 96.0,
+      "learned": 96.0,
+      "equipped": 96.0
+     }
+    }
+   },
+   "goals": {
+    "G0": {
+     "achievement_rate": 0.9466666666666667,
+     "achieved": 284,
+     "population": 300
+    },
+    "C1A": {
+     "achievement_rate": 0.0,
+     "achieved": 0,
+     "population": 300
+    },
+    "C1B": {
+     "achievement_rate": 1.0,
+     "achieved": 300,
+     "population": 300
+    },
+    "C2": {
+     "achievement_rate": 1.0,
+     "achieved": 300,
+     "population": 300
+    },
+    "C3": {
+     "achievement_rate": 0.9933333333333333,
+     "achieved": 298,
+     "population": 300
+    },
+    "C4": {
+     "achievement_rate": 0.0033333333333333335,
+     "achieved": 1,
+     "population": 300
+    },
+    "C5": {
+     "achievement_rate": 0.0,
+     "achieved": 0,
+     "population": 300
+    },
+    "X1": {
+     "achievement_rate": 1.0,
+     "achieved": 150,
+     "population": 150
+    },
+    "X3": {
+     "achievement_rate": 1.0,
+     "achieved": 150,
+     "population": 150
+    }
+   }
+  },
+  "A": {
+   "criteria": {
+    "craft": {
+     "value": 0.95,
+     "lo": 0.95,
+     "hi": 0.95,
+     "n": 300,
+     "achieved": 285,
+     "verdict": "in",
+     "verdict_label": "기준 안",
+     "causes": {
+      "cost_short": 11,
+      "prereq": 4
+     },
+     "short_currencies": {
+      "ore": 11
+     },
+     "buckets": null,
+     "times": {
+      "p10": 94.0,
+      "p50": 110.0,
+      "p90": 134.0
+     },
+     "p10": null,
+     "p90": null,
+     "same": null
+    },
+    "mastery": {
+     "value": 0.87,
+     "lo": 0.87,
+     "hi": 0.87,
+     "n": 300,
+     "achieved": 261,
+     "verdict": "in",
+     "verdict_label": "기준 안",
+     "causes": {
+      "cost_short": 35,
+      "prereq": 4
+     },
+     "short_currencies": {
+      "ore": 11,
+      "alloy_chip": 24
+     },
+     "buckets": null,
+     "times": {
+      "p10": 106.0,
+      "p50": 123.0,
+      "p90": 142.0
+     },
+     "p10": null,
+     "p90": null,
+     "same": null
+    },
+    "pace": {
+     "value": 13.0,
+     "lo": 13.0,
+     "hi": 13.0,
+     "n": 300,
+     "achieved": null,
+     "verdict": "in",
+     "verdict_label": "기준 안",
+     "causes": null,
+     "short_currencies": null,
+     "buckets": {
+      "0": 22,
+      "1-10": 84,
+      "11-25": 174,
+      "26+": 20
+     },
+     "times": null,
+     "p10": 7.0,
+     "p90": 18.0,
+     "same": null
+    },
+    "same": {
+     "value": 0.07333333333333333,
+     "lo": 0.07333333333333333,
+     "hi": 0.07333333333333333,
+     "n": 300,
+     "achieved": null,
+     "verdict": "in",
+     "verdict_label": "기준 안",
+     "causes": null,
+     "short_currencies": null,
+     "buckets": null,
+     "times": null,
+     "p10": null,
+     "p90": null,
+     "same": 22
+    }
+   },
+   "by_character": {
+    "guard_sword": {
+     "craft": {
+      "value": 0.9533333333333334,
+      "lo": 0.9533333333333334,
+      "hi": 0.9533333333333334,
+      "n": 150,
+      "achieved": 143,
+      "verdict": "in",
+      "verdict_label": "기준 안",
+      "causes": {
+       "cost_short": 4,
+       "prereq": 3
+      },
+      "short_currencies": {
+       "ore": 4
+      },
+      "buckets": null,
+      "times": {
+       "p10": 92.0,
+       "p50": 108.0,
+       "p90": 133.0
+      },
+      "p10": null,
+      "p90": null,
+      "same": null
+     },
+     "mastery": {
+      "value": 0.9133333333333333,
+      "lo": 0.9133333333333333,
+      "hi": 0.9133333333333333,
+      "n": 150,
+      "achieved": 137,
+      "verdict": "over",
+      "verdict_label": "초과",
+      "causes": {
+       "cost_short": 10,
+       "prereq": 3
+      },
+      "short_currencies": {
+       "ore": 4,
+       "alloy_chip": 6
+      },
+      "buckets": null,
+      "times": {
+       "p10": 104.0,
+       "p50": 116.0,
+       "p90": 137.0
+      },
+      "p10": null,
+      "p90": null,
+      "same": null
+     },
+     "pace": {
+      "value": 7.0,
+      "lo": 7.0,
+      "hi": 7.0,
+      "n": 150,
+      "achieved": null,
+      "verdict": "under",
+      "verdict_label": "미달",
+      "causes": null,
+      "short_currencies": null,
+      "buckets": {
+       "0": 22,
+       "1-10": 75,
+       "11-25": 53,
+       "26+": 0
+      },
+      "times": null,
+      "p10": 0.0,
+      "p90": 13.0,
+      "same": null
+     },
+     "same": {
+      "value": 0.14666666666666667,
+      "lo": 0.14666666666666667,
+      "hi": 0.14666666666666667,
+      "n": 150,
+      "achieved": null,
+      "verdict": "in",
+      "verdict_label": "기준 안",
+      "causes": null,
+      "short_currencies": null,
+      "buckets": null,
+      "times": null,
+      "p10": null,
+      "p90": null,
+      "same": 22
+     }
+    },
+    "heavy": {
+     "craft": {
+      "value": 0.9466666666666667,
+      "lo": 0.9466666666666667,
+      "hi": 0.9466666666666667,
+      "n": 150,
+      "achieved": 142,
+      "verdict": "in",
+      "verdict_label": "기준 안",
+      "causes": {
+       "cost_short": 7,
+       "prereq": 1
+      },
+      "short_currencies": {
+       "ore": 7
+      },
+      "buckets": null,
+      "times": {
+       "p10": 100.0,
+       "p50": 111.0,
+       "p90": 134.0
+      },
+      "p10": null,
+      "p90": null,
+      "same": null
+     },
+     "mastery": {
+      "value": 0.8266666666666667,
+      "lo": 0.8266666666666667,
+      "hi": 0.8266666666666667,
+      "n": 150,
+      "achieved": 124,
+      "verdict": "in",
+      "verdict_label": "기준 안",
+      "causes": {
+       "cost_short": 25,
+       "prereq": 1
+      },
+      "short_currencies": {
+       "alloy_chip": 18,
+       "ore": 7
+      },
+      "buckets": null,
+      "times": {
+       "p10": 118.0,
+       "p50": 125.0,
+       "p90": 145.7
+      },
+      "p10": null,
+      "p90": null,
+      "same": null
+     },
+     "pace": {
+      "value": 14.0,
+      "lo": 14.0,
+      "hi": 14.0,
+      "n": 150,
+      "achieved": null,
+      "verdict": "in",
+      "verdict_label": "기준 안",
+      "causes": null,
+      "short_currencies": null,
+      "buckets": {
+       "0": 0,
+       "1-10": 9,
+       "11-25": 121,
+       "26+": 20
+      },
+      "times": null,
+      "p10": 14.0,
+      "p90": 27.0,
+      "same": null
+     },
+     "same": {
+      "value": 0.0,
+      "lo": 0.0,
+      "hi": 0.0,
+      "n": 150,
+      "achieved": null,
+      "verdict": "in",
+      "verdict_label": "기준 안",
+      "causes": null,
+      "short_currencies": null,
+      "buckets": null,
+      "times": null,
+      "p10": null,
+      "p90": null,
+      "same": 0
+     }
+    }
+   },
+   "alloy_150": {
+    "earned": 2.776666666666667,
+    "spent": 2.72,
+    "balance": 0.056666666666666664,
+    "zero": 286,
+    "short": 24,
+    "observed": 300
+   },
+   "alloy_cycle2_entry": {
+    "opening": 0.0,
+    "observed": 300
+   },
+   "actions": {
+    "guard_sword": {
+     "assigned": 150,
+     "stages": {
+      "unlockable": 150,
+      "cost_ready": 150,
+      "learned": 150,
+      "equipped": 150,
+      "opportunity": 126,
+      "attempted": 126,
+      "succeeded": 99
+     },
+     "post": {
+      "success": 99,
+      "failed": 27,
+      "no_opportunity": 24,
+      "unobserved": 0,
+      "not_equipped": 0,
+      "not_entered": 0
+     },
+     "success_rate_assigned": 0.66,
+     "success_rate_opportunity": 0.7857142857142857,
+     "equipped_by_mod": {
+      "guard_sword.mod.a": 150
+     },
+     "time_p50": {
+      "unlockable": 85.0,
+      "cost_ready": 87.0,
+      "learned": 87.5,
+      "equipped": 87.5
+     }
+    },
+    "heavy": {
+     "assigned": 150,
+     "stages": {
+      "unlockable": 150,
+      "cost_ready": 150,
+      "learned": 150,
+      "equipped": 150,
+      "opportunity": 122,
+      "attempted": 122,
+      "succeeded": 83
+     },
+     "post": {
+      "success": 83,
+      "failed": 39,
+      "no_opportunity": 28,
+      "unobserved": 0,
+      "not_equipped": 0,
+      "not_entered": 0
+     },
+     "success_rate_assigned": 0.5533333333333333,
+     "success_rate_opportunity": 0.680327868852459,
+     "equipped_by_mod": {
+      "heavy.mod.a": 150
+     },
+     "time_p50": {
+      "unlockable": 96.0,
+      "cost_ready": 107.0,
+      "learned": 107.0,
+      "equipped": 107.0
+     }
+    }
+   },
+   "goals": {
+    "G0": {
+     "achievement_rate": 0.87,
+     "achieved": 261,
+     "population": 300
+    },
+    "C1A": {
+     "achievement_rate": 0.0,
+     "achieved": 0,
+     "population": 300
+    },
+    "C1B": {
+     "achievement_rate": 1.0,
+     "achieved": 300,
+     "population": 300
+    },
+    "C2": {
+     "achievement_rate": 1.0,
+     "achieved": 300,
+     "population": 300
+    },
+    "C3": {
+     "achievement_rate": 0.99,
+     "achieved": 297,
+     "population": 300
+    },
+    "C4": {
+     "achievement_rate": 0.0,
+     "achieved": 0,
+     "population": 300
+    },
+    "C5": {
+     "achievement_rate": 0.0,
+     "achieved": 0,
+     "population": 300
+    },
+    "X1": {
+     "achievement_rate": 1.0,
+     "achieved": 150,
+     "population": 150
+    },
+    "X3": {
+     "achievement_rate": 1.0,
+     "achieved": 150,
+     "population": 150
+    }
+   }
+  },
+  "K3": {
+   "criteria": {
+    "craft": {
+     "value": 0.97,
+     "lo": 0.97,
+     "hi": 0.97,
+     "n": 300,
+     "achieved": 291,
+     "verdict": "in",
+     "verdict_label": "기준 안",
+     "causes": {
+      "cost_short": 6,
+      "prereq": 3
+     },
+     "short_currencies": {
+      "ore": 6
+     },
+     "buckets": null,
+     "times": {
+      "p10": 91.0,
+      "p50": 107.0,
+      "p90": 132.0
+     },
+     "p10": null,
+     "p90": null,
+     "same": null
+    },
+    "mastery": {
+     "value": 0.91,
+     "lo": 0.91,
+     "hi": 0.91,
+     "n": 300,
+     "achieved": 273,
+     "verdict": "over",
+     "verdict_label": "초과",
+     "causes": {
+      "cost_short": 24,
+      "prereq": 3
+     },
+     "short_currencies": {
+      "alloy_chip": 18,
+      "ore": 6
+     },
+     "buckets": null,
+     "times": {
+      "p10": 106.0,
+      "p50": 118.0,
+      "p90": 139.0
+     },
+     "p10": null,
+     "p90": null,
+     "same": null
+    },
+    "pace": {
+     "value": 14.0,
+     "lo": 14.0,
+     "hi": 14.0,
+     "n": 300,
+     "achieved": null,
+     "verdict": "in",
+     "verdict_label": "기준 안",
+     "causes": null,
+     "short_currencies": null,
+     "buckets": {
+      "0": 16,
+      "1-10": 83,
+      "11-25": 200,
+      "26+": 1
+     },
+     "times": null,
+     "p10": 7.0,
+     "p90": 20.0,
+     "same": null
+    },
+    "same": {
+     "value": 0.05333333333333334,
+     "lo": 0.05333333333333334,
+     "hi": 0.05333333333333334,
+     "n": 300,
+     "achieved": null,
+     "verdict": "in",
+     "verdict_label": "기준 안",
+     "causes": null,
+     "short_currencies": null,
+     "buckets": null,
+     "times": null,
+     "p10": null,
+     "p90": null,
+     "same": 16
+    }
+   },
+   "by_character": {
+    "guard_sword": {
+     "craft": {
+      "value": 0.9733333333333334,
+      "lo": 0.9733333333333334,
+      "hi": 0.9733333333333334,
+      "n": 150,
+      "achieved": 146,
+      "verdict": "in",
+      "verdict_label": "기준 안",
+      "causes": {
+       "cost_short": 2,
+       "prereq": 2
+      },
+      "short_currencies": {
+       "ore": 2
+      },
+      "buckets": null,
+      "times": {
+       "p10": 92.0,
+       "p50": 108.0,
+       "p90": 133.0
+      },
+      "p10": null,
+      "p90": null,
+      "same": null
+     },
+     "mastery": {
+      "value": 0.92,
+      "lo": 0.92,
+      "hi": 0.92,
+      "n": 150,
+      "achieved": 138,
+      "verdict": "over",
+      "verdict_label": "초과",
+      "causes": {
+       "cost_short": 10,
+       "prereq": 2
+      },
+      "short_currencies": {
+       "alloy_chip": 8,
+       "ore": 2
+      },
+      "buckets": null,
+      "times": {
+       "p10": 104.0,
+       "p50": 116.0,
+       "p90": 137.0
+      },
+      "p10": null,
+      "p90": null,
+      "same": null
+     },
+     "pace": {
+      "value": 7.0,
+      "lo": 7.0,
+      "hi": 7.0,
+      "n": 150,
+      "achieved": null,
+      "verdict": "under",
+      "verdict_label": "미달",
+      "causes": null,
+      "short_currencies": null,
+      "buckets": {
+       "0": 6,
+       "1-10": 82,
+       "11-25": 62,
+       "26+": 0
+      },
+      "times": null,
+      "p10": 7.0,
+      "p90": 13.0,
+      "same": null
+     },
+     "same": {
+      "value": 0.04,
+      "lo": 0.04,
+      "hi": 0.04,
+      "n": 150,
+      "achieved": null,
+      "verdict": "in",
+      "verdict_label": "기준 안",
+      "causes": null,
+      "short_currencies": null,
+      "buckets": null,
+      "times": null,
+      "p10": null,
+      "p90": null,
+      "same": 6
+     }
+    },
+    "heavy": {
+     "craft": {
+      "value": 0.9666666666666667,
+      "lo": 0.9666666666666667,
+      "hi": 0.9666666666666667,
+      "n": 150,
+      "achieved": 145,
+      "verdict": "in",
+      "verdict_label": "기준 안",
+      "causes": {
+       "cost_short": 4,
+       "prereq": 1
+      },
+      "short_currencies": {
+       "ore": 4
+      },
+      "buckets": null,
+      "times": {
+       "p10": 91.0,
+       "p50": 104.0,
+       "p90": 130.0
+      },
+      "p10": null,
+      "p90": null,
+      "same": null
+     },
+     "mastery": {
+      "value": 0.9,
+      "lo": 0.9,
+      "hi": 0.9,
+      "n": 150,
+      "achieved": 135,
+      "verdict": "in",
+      "verdict_label": "기준 안",
+      "causes": {
+       "cost_short": 14,
+       "prereq": 1
+      },
+      "short_currencies": {
+       "alloy_chip": 10,
+       "ore": 4
+      },
+      "buckets": null,
+      "times": {
+       "p10": 111.0,
+       "p50": 118.0,
+       "p90": 141.0
+      },
+      "p10": null,
+      "p90": null,
+      "same": null
+     },
+     "pace": {
+      "value": 18.0,
+      "lo": 18.0,
+      "hi": 18.0,
+      "n": 150,
+      "achieved": null,
+      "verdict": "in",
+      "verdict_label": "기준 안",
+      "causes": null,
+      "short_currencies": null,
+      "buckets": {
+       "0": 10,
+       "1-10": 1,
+       "11-25": 138,
+       "26+": 1
+      },
+      "times": null,
+      "p10": 14.0,
+      "p90": 20.0,
+      "same": null
+     },
+     "same": {
+      "value": 0.06666666666666667,
+      "lo": 0.06666666666666667,
+      "hi": 0.06666666666666667,
+      "n": 150,
+      "achieved": null,
+      "verdict": "in",
+      "verdict_label": "기준 안",
+      "causes": null,
+      "short_currencies": null,
+      "buckets": null,
+      "times": null,
+      "p10": null,
+      "p90": null,
+      "same": 10
+     }
+    }
+   },
+   "alloy_150": {
+    "earned": 4.28,
+    "spent": 3.723333333333333,
+    "balance": 0.5566666666666666,
+    "zero": 148,
+    "short": 18,
+    "observed": 300
+   },
+   "alloy_cycle2_entry": {
+    "opening": 0.5066666666666667,
+    "observed": 300
+   },
+   "actions": {
+    "guard_sword": {
+     "assigned": 150,
+     "stages": {
+      "unlockable": 150,
+      "cost_ready": 150,
+      "learned": 150,
+      "equipped": 150,
+      "opportunity": 126,
+      "attempted": 126,
+      "succeeded": 99
+     },
+     "post": {
+      "success": 99,
+      "failed": 27,
+      "no_opportunity": 24,
+      "unobserved": 0,
+      "not_equipped": 0,
+      "not_entered": 0
+     },
+     "success_rate_assigned": 0.66,
+     "success_rate_opportunity": 0.7857142857142857,
+     "equipped_by_mod": {
+      "guard_sword.mod.a": 150
+     },
+     "time_p50": {
+      "unlockable": 85.0,
+      "cost_ready": 87.0,
+      "learned": 87.5,
+      "equipped": 87.5
+     }
+    },
+    "heavy": {
+     "assigned": 150,
+     "stages": {
+      "unlockable": 150,
+      "cost_ready": 150,
+      "learned": 150,
+      "equipped": 150,
+      "opportunity": 113,
+      "attempted": 113,
+      "succeeded": 85
+     },
+     "post": {
+      "success": 85,
+      "failed": 28,
+      "no_opportunity": 37,
+      "unobserved": 0,
+      "not_equipped": 0,
+      "not_entered": 0
+     },
+     "success_rate_assigned": 0.5666666666666667,
+     "success_rate_opportunity": 0.7522123893805309,
+     "equipped_by_mod": {
+      "heavy.mod.a": 150
+     },
+     "time_p50": {
+      "unlockable": 96.0,
+      "cost_ready": 96.0,
+      "learned": 96.0,
+      "equipped": 96.0
+     }
+    }
+   },
+   "goals": {
+    "G0": {
+     "achievement_rate": 0.91,
+     "achieved": 273,
+     "population": 300
+    },
+    "C1A": {
+     "achievement_rate": 0.0,
+     "achieved": 0,
+     "population": 300
+    },
+    "C1B": {
+     "achievement_rate": 1.0,
+     "achieved": 300,
+     "population": 300
+    },
+    "C2": {
+     "achievement_rate": 1.0,
+     "achieved": 300,
+     "population": 300
+    },
+    "C3": {
+     "achievement_rate": 0.9866666666666667,
+     "achieved": 296,
+     "population": 300
+    },
+    "C4": {
+     "achievement_rate": 0.0,
+     "achieved": 0,
+     "population": 300
+    },
+    "C5": {
+     "achievement_rate": 0.0,
+     "achieved": 0,
+     "population": 300
+    },
+    "X1": {
+     "achievement_rate": 1.0,
+     "achieved": 150,
+     "population": 150
+    },
+    "X3": {
+     "achievement_rate": 1.0,
+     "achieved": 150,
+     "population": 150
+    }
+   }
+  },
+  "A_ACT": {
+   "criteria": {
+    "craft": {
+     "value": 0.95,
+     "lo": 0.95,
+     "hi": 0.95,
+     "n": 300,
+     "achieved": 285,
+     "verdict": "in",
+     "verdict_label": "기준 안",
+     "causes": {
+      "cost_short": 11,
+      "prereq": 4
+     },
+     "short_currencies": {
+      "ore": 11
+     },
+     "buckets": null,
+     "times": {
+      "p10": 94.0,
+      "p50": 110.0,
+      "p90": 134.0
+     },
+     "p10": null,
+     "p90": null,
+     "same": null
+    },
+    "mastery": {
+     "value": 0.9066666666666666,
+     "lo": 0.9066666666666666,
+     "hi": 0.9066666666666666,
+     "n": 300,
+     "achieved": 272,
+     "verdict": "over",
+     "verdict_label": "초과",
+     "causes": {
+      "cost_short": 24,
+      "prereq": 4
+     },
+     "short_currencies": {
+      "ore": 11,
+      "alloy_chip": 13
+     },
+     "buckets": null,
+     "times": {
+      "p10": 106.0,
+      "p50": 118.0,
+      "p90": 139.0
+     },
+     "p10": null,
+     "p90": null,
+     "same": null
+    },
+    "pace": {
+     "value": 7.0,
+     "lo": 7.0,
+     "hi": 7.0,
+     "n": 300,
+     "achieved": null,
+     "verdict": "under",
+     "verdict_label": "미달",
+     "causes": null,
+     "short_currencies": null,
+     "buckets": {
+      "0": 32,
+      "1-10": 178,
+      "11-25": 90,
+      "26+": 0
+     },
+     "times": null,
+     "p10": 0.0,
+     "p90": 14.100000000000023,
+     "same": null
+    },
+    "same": {
+     "value": 0.10666666666666667,
+     "lo": 0.10666666666666667,
+     "hi": 0.10666666666666667,
+     "n": 300,
+     "achieved": null,
+     "verdict": "in",
+     "verdict_label": "기준 안",
+     "causes": null,
+     "short_currencies": null,
+     "buckets": null,
+     "times": null,
+     "p10": null,
+     "p90": null,
+     "same": 32
+    }
+   },
+   "by_character": {
+    "guard_sword": {
+     "craft": {
+      "value": 0.9533333333333334,
+      "lo": 0.9533333333333334,
+      "hi": 0.9533333333333334,
+      "n": 150,
+      "achieved": 143,
+      "verdict": "in",
+      "verdict_label": "기준 안",
+      "causes": {
+       "cost_short": 4,
+       "prereq": 3
+      },
+      "short_currencies": {
+       "ore": 4
+      },
+      "buckets": null,
+      "times": {
+       "p10": 92.0,
+       "p50": 108.0,
+       "p90": 133.0
+      },
+      "p10": null,
+      "p90": null,
+      "same": null
+     },
+     "mastery": {
+      "value": 0.9133333333333333,
+      "lo": 0.9133333333333333,
+      "hi": 0.9133333333333333,
+      "n": 150,
+      "achieved": 137,
+      "verdict": "over",
+      "verdict_label": "초과",
+      "causes": {
+       "cost_short": 10,
+       "prereq": 3
+      },
+      "short_currencies": {
+       "ore": 4,
+       "alloy_chip": 6
+      },
+      "buckets": null,
+      "times": {
+       "p10": 104.0,
+       "p50": 116.0,
+       "p90": 137.0
+      },
+      "p10": null,
+      "p90": null,
+      "same": null
+     },
+     "pace": {
+      "value": 7.0,
+      "lo": 7.0,
+      "hi": 7.0,
+      "n": 150,
+      "achieved": null,
+      "verdict": "under",
+      "verdict_label": "미달",
+      "causes": null,
+      "short_currencies": null,
+      "buckets": {
+       "0": 22,
+       "1-10": 75,
+       "11-25": 53,
+       "26+": 0
+      },
+      "times": null,
+      "p10": 0.0,
+      "p90": 13.0,
+      "same": null
+     },
+     "same": {
+      "value": 0.14666666666666667,
+      "lo": 0.14666666666666667,
+      "hi": 0.14666666666666667,
+      "n": 150,
+      "achieved": null,
+      "verdict": "in",
+      "verdict_label": "기준 안",
+      "causes": null,
+      "short_currencies": null,
+      "buckets": null,
+      "times": null,
+      "p10": null,
+      "p90": null,
+      "same": 22
+     }
+    },
+    "heavy": {
+     "craft": {
+      "value": 0.9466666666666667,
+      "lo": 0.9466666666666667,
+      "hi": 0.9466666666666667,
+      "n": 150,
+      "achieved": 142,
+      "verdict": "in",
+      "verdict_label": "기준 안",
+      "causes": {
+       "cost_short": 7,
+       "prereq": 1
+      },
+      "short_currencies": {
+       "ore": 7
+      },
+      "buckets": null,
+      "times": {
+       "p10": 100.0,
+       "p50": 111.0,
+       "p90": 134.0
+      },
+      "p10": null,
+      "p90": null,
+      "same": null
+     },
+     "mastery": {
+      "value": 0.9,
+      "lo": 0.9,
+      "hi": 0.9,
+      "n": 150,
+      "achieved": 135,
+      "verdict": "in",
+      "verdict_label": "기준 안",
+      "causes": {
+       "cost_short": 14,
+       "prereq": 1
+      },
+      "short_currencies": {
+       "alloy_chip": 7,
+       "ore": 7
+      },
+      "buckets": null,
+      "times": {
+       "p10": 110.4,
+       "p50": 118.0,
+       "p90": 141.0
+      },
+      "p10": null,
+      "p90": null,
+      "same": null
+     },
+     "pace": {
+      "value": 7.0,
+      "lo": 7.0,
+      "hi": 7.0,
+      "n": 150,
+      "achieved": null,
+      "verdict": "under",
+      "verdict_label": "미달",
+      "causes": null,
+      "short_currencies": null,
+      "buckets": {
+       "0": 10,
+       "1-10": 103,
+       "11-25": 37,
+       "26+": 0
+      },
+      "times": null,
+      "p10": 7.0,
+      "p90": 20.0,
+      "same": null
+     },
+     "same": {
+      "value": 0.06666666666666667,
+      "lo": 0.06666666666666667,
+      "hi": 0.06666666666666667,
+      "n": 150,
+      "achieved": null,
+      "verdict": "in",
+      "verdict_label": "기준 안",
+      "causes": null,
+      "short_currencies": null,
+      "buckets": null,
+      "times": null,
+      "p10": null,
+      "p90": null,
+      "same": 10
+     }
+    }
+   },
+   "alloy_150": {
+    "earned": 2.3633333333333333,
+    "spent": 2.3033333333333332,
+    "balance": 0.06,
+    "zero": 285,
+    "short": 13,
+    "observed": 300
+   },
+   "alloy_cycle2_entry": {
+    "opening": 0.0,
+    "observed": 300
+   },
+   "actions": {
+    "guard_sword": {
+     "assigned": 150,
+     "stages": {
+      "unlockable": 150,
+      "cost_ready": 150,
+      "learned": 150,
+      "equipped": 150,
+      "opportunity": 126,
+      "attempted": 126,
+      "succeeded": 99
+     },
+     "post": {
+      "success": 99,
+      "failed": 27,
+      "no_opportunity": 24,
+      "unobserved": 0,
+      "not_equipped": 0,
+      "not_entered": 0
+     },
+     "success_rate_assigned": 0.66,
+     "success_rate_opportunity": 0.7857142857142857,
+     "equipped_by_mod": {
+      "guard_sword.mod.a": 150
+     },
+     "time_p50": {
+      "unlockable": 85.0,
+      "cost_ready": 87.0,
+      "learned": 87.5,
+      "equipped": 87.5
+     }
+    },
+    "heavy": {
+     "assigned": 150,
+     "stages": {
+      "unlockable": 150,
+      "cost_ready": 150,
+      "learned": 150,
+      "equipped": 150,
+      "opportunity": 120,
+      "attempted": 120,
+      "succeeded": 82
+     },
+     "post": {
+      "success": 82,
+      "failed": 38,
+      "no_opportunity": 30,
+      "unobserved": 0,
+      "not_equipped": 0,
+      "not_entered": 0
+     },
+     "success_rate_assigned": 0.5466666666666666,
+     "success_rate_opportunity": 0.6833333333333333,
+     "equipped_by_mod": {
+      "heavy.mod.a": 150
+     },
+     "time_p50": {
+      "unlockable": 96.0,
+      "cost_ready": 107.0,
+      "learned": 107.0,
+      "equipped": 107.0
+     }
+    }
+   },
+   "goals": {
+    "G0": {
+     "achievement_rate": 0.9066666666666666,
+     "achieved": 272,
+     "population": 300
+    },
+    "C1A": {
+     "achievement_rate": 0.0,
+     "achieved": 0,
+     "population": 300
+    },
+    "C1B": {
+     "achievement_rate": 1.0,
+     "achieved": 300,
+     "population": 300
+    },
+    "C2": {
+     "achievement_rate": 1.0,
+     "achieved": 300,
+     "population": 300
+    },
+    "C3": {
+     "achievement_rate": 0.9833333333333333,
+     "achieved": 295,
+     "population": 300
+    },
+    "C4": {
+     "achievement_rate": 0.0,
+     "achieved": 0,
+     "population": 300
+    },
+    "C5": {
+     "achievement_rate": 0.0,
+     "achieved": 0,
+     "population": 300
+    },
+    "X1": {
+     "achievement_rate": 1.0,
+     "achieved": 150,
+     "population": 150
+    },
+    "X3": {
+     "achievement_rate": 1.0,
+     "achieved": 150,
+     "population": 150
+    }
+   }
+  }
+ }
+}

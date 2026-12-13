@@ -80,11 +80,18 @@ def _have_browser():
 @unittest.skipUnless(_have_browser(), "node·playwright 없음(또는 GROWTHSIM_SKIP_BROWSER=1)")
 class BrowserRegression(unittest.TestCase):
     def test_full_page_flows(self):
+        self._run("ui_regression.js", '"failed":0')
+
+    def test_review_scenario(self):
+        """성장·재화 검토: 예시 실행 → 기준 변경 → 원인 → 지급처 수정 → 재실행 비교 → 새 성장 비용 → 실제 실행 → 새로 고침(1366×768)."""
+        self._run("review_scenario.js", "ALL OK")
+
+    def _run(self, script, ok_mark):
         port = _free_port()
         with tempfile.TemporaryDirectory(prefix="growthsim-ui-") as data:       # 사용자 webdata는 쓰지 않는다
             env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost"}
             srv = subprocess.Popen([sys.executable, "-m", "growthsim", "serve", "--host", "127.0.0.1", "--port", str(port),
-                                    "--data-dir", data, "--workers", "1"], cwd=ROOT, env=env,
+                                    "--data-dir", data, "--workers", "2"], cwd=ROOT, env=env,
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             try:
                 op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -94,10 +101,10 @@ class BrowserRegression(unittest.TestCase):
                         break
                     except OSError:
                         time.sleep(0.2)
-                r = subprocess.run(["node", "ui_regression.js"], cwd=ROOT / "tests" / "browser", capture_output=True,
+                r = subprocess.run(["node", script], cwd=ROOT / "tests" / "browser", capture_output=True,
                                    text=True, encoding="utf-8", timeout=1800, env={**env, "BASE": f"http://127.0.0.1:{port}"})
                 self.assertEqual(r.returncode, 0, r.stdout[-6000:] + r.stderr[-3000:])
-                self.assertIn('"failed":0', r.stdout)
+                self.assertIn(ok_mark, r.stdout)
             finally:
                 srv.terminate()
                 try:

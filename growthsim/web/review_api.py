@@ -221,7 +221,7 @@ class ReviewAPI:
 
     def examples(self, sid):
         spec = self.review_spec(sid)
-        styles = {k: v.get("name", k) for k, v in player_styles(self.pack(sid)).items()}
+        styles = {k: (v.get("name") or v.get("label") or k) if isinstance(v, dict) else str(v) for k, v in player_styles(self.pack(sid)).items()}
         if not spec:
             return {"presets": [], "note": None, "styles": styles}
         return {"presets": [{"id": k, "label": v["label"], "candidates": v["candidates"], "runs": v["runs"],

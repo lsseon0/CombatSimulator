@@ -66,10 +66,18 @@ async function rvLoadStudy(force) {
   if (!RV_DATA.crits.some((c) => c.id === RV.crit)) RV.crit = (RV_DATA.crits[0] || {}).id || null;
 }
 
+// 재화 관리표의 「부족」을 셀 기준 사건. 고르지 않았으면 기준의 마지막 기한 달성률 항목(보통 가장 늦은 성장)의 사건.
+function rvEvent() {
+  const c = (RV_DATA.crits || []).find((x) => x.id === RV.crit);
+  if (!c) return null;
+  if (RV.event && c.doc.events[RV.event]) return RV.event;
+  const rates = c.doc.metrics.filter((m) => m.kind === 'rate_by_deadline' && m.event);
+  return rates.length ? rates[rates.length - 1].event : Object.keys(c.doc.events)[0];
+}
 function rvCurRun() { return (RV_DATA.runs || []).find((r) => r.id === RV.run) || null; }
 function rvBody(extra = {}) {
   return Object.assign({ study: RV.sid, run: RV.run, cand: RV.cand, comp: RV.comp || null, cohort: RV.cohort, character: RV.character,
-    clock: RV.clock, cycle: RV.clock === 'cycle_minutes' ? Number(RV.cycle) : null, T: Number(RV.T), criteria_id: RV.crit }, extra);
+    clock: RV.clock, cycle: RV.clock === 'cycle_minutes' ? Number(RV.cycle) : null, T: Number(RV.T), criteria_id: RV.crit, event: rvEvent() }, extra);
 }
 
 function rvRender() {
@@ -116,6 +124,7 @@ function rvRender() {
   bindTabs('rv-tabs', (t) => { RV.scroll[RV.tab] = window.scrollY; location.hash = `#/review/${t}`; });
   $$('[data-cancel]').forEach((b) => { b.onclick = async () => { await api('POST', `/api/runs/${b.dataset.cancel}/cancel`); toast('취소를 요청했어요'); rvPoll(true); }; });
   $$('[data-example]').forEach((b) => { b.onclick = () => rvExample(b.dataset.example); });
+  if ($('#rv-draft-run')) $('#rv-draft-run').onclick = () => rvDraftRun(run);
   if (active.length) rvPoll();
   if (run && run.records) {
     const f = { targets: rvTargets, wallet: rvWallet, actors: rvActors }[RV.tab];
@@ -132,7 +141,8 @@ function rvRunBadge(run) {
     ${run.example ? '<span class="badge rv-ex" title="저장된 예시 후보(오버레이)로 실제 엔진을 돌린 결과예요. 내가 고친 게임 데이터의 결과가 아니에요.">예시 실행</span>' : '<span class="badge rv-mine">내 설정 실행</span>'}
     <span>시드 ${esc((run.seeds || []).join('·'))} × ${esc(run.runs)}명 · 성향 ${esc(styles.map((s) => STY[s] || s).join('·') || '기본')} ·
     게임 데이터 ${esc((run.base_pack || {}).id || '')} ${esc((run.base_pack || {}).version || '')} · ${esc(((run.engine || {}).commit || '').slice(0, 7))} · ${esc(run.created || '')}</span>
-    <a href="#/runs/${esc(run.id)}">실행 기록</a> · <a href="#/results/run:${esc(run.id)}">결과</a></div>`;
+    <a href="#/runs/${esc(run.id)}">실행 기록</a> · <a href="#/results/run:${esc(run.id)}">결과</a>
+    <button class="small" id="rv-draft-run">내 변경안과 비교 실행</button></div>`;
 }
 
 function rvEmpty(run) {
@@ -145,6 +155,35 @@ function rvEmpty(run) {
     ${ex.map((p) => `<div class="row"><button class="primary" data-example="${esc(p.id)}">예시 실행: ${esc(p.label)}</button></div>`).join('')}
     <div class="row"><a class="btnlike" href="#/new/${esc(RV.sid)}">내 설정으로 실행(새 실험)</a></div>
     <p class="small muted">${esc((RV_DATA.examples || {}).note || '')}</p></div>`;
+}
+
+// 게임 데이터 표·지도에서 저장한 변경안을 원본과 같은 시드·표본·그룹으로 자동 플레이 재실행해 비교한다.
+async function rvDraftRun(run) {
+  const drafts = await api('GET', `/api/drafts?study=${RV.sid}`);
+  dlgOpen(`<h3>내 변경안과 비교 실행</h3>
+    <div class="small muted">원본(기준)과 고른 변경안을 지금 보고 있는 실행과 같은 시드 ${esc((run.seeds || []).join('·'))} × ${esc(run.runs)}명, 같은 플레이 그룹으로 다시 실행해요. 보상·비용·정책을 바꿨다면 이렇게 다시 실행해야 결과가 바뀌어요.</div>
+    ${drafts.length ? `<div class="rv-drafts">${drafts.map((d) => `<label class="f"><span><input type="checkbox" value="${esc(d.id)}"> ${esc(d.project || d.name)} <span class="small muted">변경 ${d.changes ?? '-'} · ${esc(d.updated)}</span></span></label>`).join('')}</div>`
+      : '<div class="warn">저장한 변경안이 없어요. 게임 데이터 표에서 「새 프로젝트」로 만들어 저장하세요.</div>'}
+    <div class="ferr" id="rv-dr-err"></div>
+    <div class="row"><button class="primary" id="rv-dr-go" ${drafts.length ? '' : 'disabled'}>실행</button><button id="rv-dr-x">닫기</button></div>`, (box, close) => {
+    $('#rv-dr-x').onclick = close;
+    $('#rv-dr-go').onclick = async () => {
+      const ids = $$('.rv-drafts input:checked', box).map((i) => i.value);
+      if (!ids.length) { $('#rv-dr-err').textContent = '변경안을 하나 이상 고르세요'; return; }
+      const cands = [{ key: 'BASE', label: '원본(수정 전)', patch: {} }].concat(ids.map((id, i) => ({ key: `D${i + 1}`, label: (drafts.find((d) => d.id === id).project || '변경안').slice(0, 80), draft: id })));
+      try {
+        const st = await api('POST', '/api/runs', { study: RV.sid, baseline: 'BASE', candidates: cands, cohorts: run.cohorts, modes: ['linked'], runs: run.runs, seeds: run.seeds,
+          experiment_type: 'linked_unlock', records: true, title: `변경안 비교: ${cands.slice(1).map((c) => c.label).join(', ')}`.slice(0, 100) });
+        close(); RV.run = st.id; RV.cand = null; RV.comp = ''; rvSave(); toast('실행을 시작했어요'); rvGoTargets();
+      } catch (e) { $('#rv-dr-err').textContent = e.message + ((e.data && e.data.candidate_errors) ? ' — ' + JSON.stringify(e.data.candidate_errors).slice(0, 300) : ''); }
+    };
+  }, '내 변경안과 비교 실행');
+}
+
+// 새 실행을 시작하면 성장 기준표로(끝나면 후보별 판정이 바로 보인다)
+async function rvGoTargets() {
+  await rvLoadStudy();
+  if (location.hash === '#/review/targets') rvRender(); else location.hash = '#/review/targets';
 }
 
 async function rvExample(preset) {
@@ -232,12 +271,19 @@ async function rvTargets() {
   const causes = rate ? `<div class="card rv-half" id="rv-causes"><div class="row"><h2>${esc(rate.label)}: 기한 안에 못 한 ${rate.failed}명</h2></div>
     <div class="rv-tiles">${Object.entries(rate.causes || {}).map(([c, n]) => `<div class="rv-tile"><span class="small">${esc(RV_CAUSE[c] || c)}</span><b>${n}명</b></div>`).join('')}</div>
     <ul class="small">${(rate.cause_detail || []).map((d) => `<li>${esc(RV_CAUSE[d.cause] || d.cause)} · ${esc(rvName(names, 'investments', d.investment))} ${d.n}명</li>`).join('')}</ul>
-    ${Object.entries(rate.short_currencies || {}).map(([c, n]) => `<a href="#/review/wallet/${esc(c)}" class="rv-link" data-cur="${esc(c)}">${esc(rvName(names, 'currencies', c))} 부족 ${n}명 → 재화 관리표에서 보기</a>`).join(' ')}
+    ${Object.entries(rate.short_currencies || {}).map(([c, n]) => `<a href="#/review/wallet/${esc(c)}" class="rv-link" data-cur="${esc(c)}" data-event="${esc(rvEventOf(rate.key))}">${esc(rvName(names, 'currencies', c))} 부족 ${n}명 → 재화 관리표에서 보기</a>`).join(' ')}
     <div class="small muted">사람마다 가장 앞 단계의 원인 하나만 세요(미진입 → 관측 끝 → 선행 → 비용 → 보류 → 미장착 → 능력치).</div></div>` : '';
   body.innerHTML = head + `<div class="rv-cards">${cards}</div>${ctable}<div class="rv-two">${hist}${causes}</div>
     <div class="small muted rv-foot">기준 ${esc(r.label)} v${esc(r.revision ?? '-')} · 대상 ${r.population}명 · ${esc(meta.mode_label)}</div>`;
+  $$('.rv-link[data-event]').forEach((a) => { a.addEventListener('click', () => { RV.event = a.dataset.event; RV.T = rate.deadline ?? RV.T; rvSave(); }); });
   bindRows('#rv-cand-table tr[data-cand]', (tr) => { RV.cand = tr.dataset.cand; if (RV.comp === RV.cand) RV.comp = ''; rvSave(); rvRender(); });
   rvBindCrit(crit);
+}
+
+function rvEventOf(metricKey) {
+  const c = (RV_DATA.crits || []).find((x) => x.id === RV.crit);
+  const m = c && c.doc.metrics.find((x) => x.key === metricKey);
+  return (m && m.event) || '';
 }
 
 function rvBindCrit(crit) {
@@ -406,6 +452,7 @@ async function rvWallet() {
   body.innerHTML = `<div class="row rv-time"><h2>${RV.clock === 'cycle_minutes' ? `${RV.cycle}회차 진입 후 ` : '누적 '}${esc(RV.T)}분까지</h2>
       <label class="f">시각(분)<input id="rv-T" type="number" min="0" step="5" value="${esc(RV.T)}"></label>
       <div class="chips">${[75, 150, 175, 300, 600].map((x) => `<button class="chip ${Number(RV.T) === x ? 'on' : ''}" data-t="${x}">${x}분</button>`).join('')}</div>
+      ${rvEventSelect()}
       <button class="primary" id="rv-price-open">새 성장 비용 가늠하기</button></div>
     <div class="small muted">${t.observed}명 관측(그 시각까지 플레이한 사람만, 거래가 없는 사람 포함) · 1인 평균은 사람마다 먼저 계산한 뒤 평균해요. ${c2 ? `작은 회색 숫자 = 비교안 ${esc((rvCurRun().labels || {})[RV.comp] || RV.comp)}.` : ''}
       잔고 0은 그 자체로 부족이 아니에요. 「부족」은 선택한 기준의 성장을 그 시각까지 못 했고 원인이 이 재화의 비용 부족인 사람이에요.</div>
@@ -417,6 +464,7 @@ async function rvWallet() {
   $('#rv-T').onchange = (e) => setT(Number(e.target.value));
   $$('[data-t]').forEach((b) => { b.onclick = () => setT(Number(b.dataset.t)); });
   $('#rv-price-open').onclick = () => rvPrice(res);
+  if ($('#rv-event')) $('#rv-event').onchange = (e) => { RV.event = e.target.value; rvSave(); RV.scroll.wallet = window.scrollY; rvRender(); };
   await rvWalletDetail();
 }
 
@@ -442,7 +490,14 @@ async function rvWalletDetail() {
   if (svg) svg.onclick = (e) => { const r = svg.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width * Number(svg.dataset.w); const t = Math.round(Math.max(0, (x - 40) / (Number(svg.dataset.w) - 50)) * Number(svg.dataset.tmax) / 5) * 5; RV.T = t; rvSave(); RV.scroll.wallet = window.scrollY; rvRender(); };
 }
 
-function rvGoDesign(tab, q) { D.tab = tab; D.q = q; D.cand = null; location.hash = `#/design/${RV.sid}`; }
+// 지급처·소비처 → 게임 데이터 표의 그 행. 표는 변경안(프로젝트)에서만 고칠 수 있어 가장 최근 변경안을 열고, 없으면 새로 만든다.
+async function rvGoDesign(tab, q) {
+  let drafts = await api('GET', `/api/drafts?study=${RV.sid}`);
+  let id = drafts.length ? drafts.slice().sort((a, b) => String(b.updated).localeCompare(String(a.updated)))[0].id : null;
+  if (!id) { id = (await api('POST', '/api/projects', { study: RV.sid, name: '검토에서 고친 변경안' })).id; toast('원본을 복제한 변경안을 만들었어요(원본은 그대로)'); }
+  D.tab = tab; D.q = q; D.filter = 'all'; D.cand = null;
+  location.hash = `#/design/${RV.sid}/${id}`;
+}
 
 function rvChart(d) {
   const pts = d.series.points; const cp = (d.compare_series || {}).points || [];
@@ -462,6 +517,13 @@ function rvChart(d) {
     ${line(pts, 1, 'in')}${d.kind === 'progress' ? '' : line(pts, 2, 'out')}${line(pts, 3, 'bal')}
     <line class="now" x1="${X(Number(RV.T))}" x2="${X(Number(RV.T))}" y1="${T0}" y2="${H - B}"/><text class="ax" x="${X(Number(RV.T))}" y="${T0 + 8}" text-anchor="middle">${esc(RV.T)}분</text>
   </svg>`;
+}
+
+function rvEventSelect() {
+  const c = (RV_DATA.crits || []).find((x) => x.id === RV.crit);
+  if (!c) return '';
+  const cur = rvEvent();
+  return `<label class="f">「부족」을 셀 성장<select id="rv-event">${Object.entries(c.doc.events).map(([k, e]) => `<option value="${esc(k)}" ${k === cur ? 'selected' : ''}>${esc(e.label || k)}</option>`).join('')}</select></label>`;
 }
 
 // ------------------------------------------------------------ P2 새 성장 비용 가늠하기
@@ -549,7 +611,7 @@ function rvPriceOut(res, P, close) {
       $('#pr-rerun').onclick = async () => {
         const st = await api('POST', '/api/runs', { study: RV.sid, baseline: 'C', candidates: [{ key: 'C', label: '기준(원본)', patch: {} }, { key: 'NEW', label: `새 성장 ${r.item.name}`, draft: r.draft.id }],
           cohorts: run.cohorts, modes: ['linked'], runs: run.runs, seeds: run.seeds, experiment_type: 'linked_unlock', records: true, title: `새 성장 ${r.item.name} 구매율 확인` });
-        close(); RV.run = st.id; rvSave(); toast('실행을 시작했어요. 끝나면 이 화면에서 바로 볼 수 있어요.'); await rvLoadStudy(); rvRender();
+        close(); RV.run = st.id; rvSave(); toast('실행을 시작했어요. 끝나면 이 화면에서 바로 볼 수 있어요.'); rvGoTargets();
       };
     } catch (e) { $('#pr-apply-err').textContent = ((e.data && e.data.errors) || []).map((x) => `${x.path}: ${x.message}`).join(' / ') || e.message; }
   };
