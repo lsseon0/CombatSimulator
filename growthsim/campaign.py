@@ -606,7 +606,17 @@ class CampaignSim(GrowthSim):
     def _skip_purchase(self, iid):
         # 정책: 목표는 A/B 중 하나. 같은 묶음의 다른 선택 개조를 이미 배웠으면 나머지는 사지 않는다
         # (직접 구매는 둘 다 가능하고 장착만 하나).
-        return self._sibling_done(iid)
+        return self._sibling_done(iid) or self._redundant_learn(iid)
+
+    def _redundant_learn(self, iid):
+        """기술 습득만 하는 성장인데 그 캐릭터가 가르치는 기술을 이미 모두 배웠다: 사도 바뀌는 것이 없으므로 사지 않는다
+        (능력치·개조·장비·부위 효과가 함께 있으면 산다)."""
+        inv = self.invs[iid]
+        tch = inv.get("teaches")
+        if not tch or inv.get("effects") or inv.get("mod") or inv.get("makes_gear") or inv.get("slot") or inv.get("party"):
+            return False
+        a = inv.get("actor") or self.active
+        return set(tch) <= set(self.char[a]["learned"])
 
     def _equip_mod(self, a, iid):
         md = self.invs[iid]["mod"]

@@ -2,7 +2,8 @@
 
 - 가로축 두 가지: 누적 플레이 분(abs)과, 회차를 고르면 그 회차 진입 후 경과 분(cyc).
 - 구간 k = (k·step, (k+1)·step]. 잔고는 구간 끝 시점(관측이 그 안에서 끝났으면 관측 끝) 값.
-- 관측 인원(nobs): 그 구간이 시작될 때 아직 관측 중이던 표본 수. 0이면 「관측 종료」.
+- 관측 인원(nobs): 그 구간 끝 시각까지 관측한 표본 수(재화 관리표의 「그 시각까지 플레이한 사람」과 같은 분모).
+  0이면 「관측 종료」.
 - 거래 인원(txn): 그 구간에 이 재화의 유입·지출이 있었던 표본 수. 관측 중인데 0이면 「거래 없음」(잔고는 유효).
 - 팩에 없는 재화는 시계열에 아예 없다(화면에서 「해당 없음」).
 
@@ -17,7 +18,7 @@ from collections import Counter
 STEP = 5                # 누적 플레이 분 구간(5분: 150·175분 같은 기한이 구간 끝과 맞는다)
 CYC_STEP = 5            # 회차 진입 후 경과 분 구간
 CYC_HORIZON = 600       # 회차별 축 길이(분)
-SCHEMA = 2              # 2: 5분 구간 + 구간 끝 시점의 1인 누적 획득·소비(cum_in·cum_out). 1은 20분 구간뿐
+SCHEMA = 3              # 3: 구간 끝까지 관측한 사람만 셈(관리표와 같은 분모). 2: 5분 구간 + 누적 획득·소비. 1은 20분 구간뿐
 
 
 EXCHANGE_SRC = "@exchange"
@@ -60,7 +61,7 @@ def balance_path(sim, cur):
 
 def _empty_cur(nb):
     return {"bal": [dict() for _ in range(nb)], "in": [0] * nb, "out": [0] * nb, "nobs": [0] * nb, "txn": [0] * nb,
-            "cin": [0] * nb, "cout": [0] * nb, "src": {}, "snk": {}}
+            "cin": [0] * nb, "cout": [0] * nb, "src": {}, "snk": {}, "starts": 0, "src_tail": {}, "snk_tail": {}}
 
 
 def _add_axis(acc_cur, events, opening, origin, step, nb, end, cycle=None):
@@ -73,11 +74,11 @@ def _add_axis(acc_cur, events, opening, origin, step, nb, end, cycle=None):
     while cycle is not None and j < n and (events[j][3] or 1) < cycle:
         bal += events[j][1]
         j += 1
+    acc_cur["starts"] = acc_cur.get("starts", 0) + 1
     for k in range(nb):
-        lo = origin + k * step
-        if k and lo >= end:                              # 이 구간이 시작되기 전에 관측이 끝났다
-            break
         hi = origin + (k + 1) * step
+        if hi > end + 1e-6:                              # 구간 끝까지 관측하지 못했다: 이 구간부터는 세지 않는다
+            break                                        # (재화 관리표와 같은 분모: 그 시각까지 플레이한 사람만)
         had = False
         while j < n and events[j][0] <= hi:
             t, d, who, _cy = events[j]
@@ -99,6 +100,13 @@ def _add_axis(acc_cur, events, opening, origin, step, nb, end, cycle=None):
             acc_cur["txn"][k] += 1
         b = acc_cur["bal"][k]
         b[bal] = b.get(bal, 0) + 1
+    # 끝까지 관측하지 못한 마지막 구간의 거래: 시점 값에는 넣지 않고(분모가 다름) 관측 전체 합계에만 넣는다
+    while j < n and events[j][0] <= min(end, origin + nb * step) + 1e-6:
+        _t, d, who, _cy = events[j]
+        key = "src_tail" if d > 0 else "snk_tail"
+        acc_cur.setdefault(key, {})
+        acc_cur[key][who] = acc_cur[key].get(who, 0) + abs(d)
+        j += 1
 
 
 def new_acc(horizon, step=STEP):
@@ -146,6 +154,10 @@ def _merge_cur(a, b):
     for key in ("src", "snk"):
         for who, cnt in b[key].items():
             a[key].setdefault(who, Counter()).update(cnt)
+    a["starts"] = a.get("starts", 0) + b.get("starts", 0)
+    for key in ("src_tail", "snk_tail"):
+        for who, v in (b.get(key) or {}).items():
+            a.setdefault(key, {})[who] = a.setdefault(key, {}).get(who, 0) + v
 
 
 def merge(accs):
@@ -205,8 +217,15 @@ def _final_cur(a):
                   for w, c in a["src"].items()}
     out["snk"] = {w: {str(k): round(v / a["nobs"][k], 4) for k, v in sorted(c.items()) if k < last and a["nobs"][k]}
                   for w, c in a["snk"].items()}
-    out["src_total"] = {w: round(sum(c.values()) / max(1, a["nobs"][0]), 4) for w, c in a["src"].items()}
-    out["snk_total"] = {w: round(sum(c.values()) / max(1, a["nobs"][0]), 4) for w, c in a["snk"].items()}
+    # 관측 전체 합계(시작자 1인 평균): 마지막 미완료 구간의 거래까지 포함해 원장 합계와 맞는다
+    den = max(1, a.get("starts") or (a["nobs"][0] if a["nobs"] else 0))
+    tot = {}
+    for key in ("src", "snk"):
+        t = {w: sum(c.values()) for w, c in a[key].items()}
+        for w, v in (a.get(key + "_tail") or {}).items():
+            t[w] = t.get(w, 0) + v
+        tot[key] = {w: round(v / den, 4) for w, v in t.items()}
+    out["src_total"], out["snk_total"] = tot["src"], tot["snk"]
     out["active"] = bool(sum(a["in"]) or sum(a["out"]))
     out["held"] = _held(a)
     return out
