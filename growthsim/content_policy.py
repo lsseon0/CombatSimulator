@@ -719,7 +719,7 @@ def overview(doc, pack, quantities=None, today="9999-12-31"):
         g = guide(doc, pack, cid, quantities, today)
         per_content[cid] = g
         for ln in g["lines"]:
-            row = {"content": cid, "name": g["content"]["name"], "item": ln["item"], "when": ln["when"],
+            row = {"content": cid, "name": g["content"]["name"], "item": ln["item"], "item_name": ln["item_name"], "when": ln["when"],
                    "current": ln["current"], "planned": ln["planned"], "criterion": ln["criterion"],
                    "status": ln["status"], "plan": ln["plan"]}
             if ln["plan"] and ln["status"] in ("above", "below", "zero", "missing_required", "forbidden_hit"):

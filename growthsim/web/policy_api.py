@@ -496,8 +496,10 @@ class PolicyAPI:
             key = str(c.get("key") or f"P{i + 1}")
             if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,15}", key) or key == "BASE":
                 raise ReviewError(400, f"후보 키가 올바르지 않습니다: {key}")
-            r = self.make_draft({**b, "quantities": c.get("quantities") or {}, "qplan": c.get("qplan"),
-                                 "qplan_revision": c.get("qplan_revision"), "name": c.get("label")})
+            req_c = {k: v for k, v in b.items() if k not in ("quantities", "qplan", "qplan_revision")}
+            if isinstance(c.get("quantities"), dict):        # 후보에 직접 준 수량이 있으면 그것, 없으면 저장한 수량 계획
+                req_c["quantities"] = c["quantities"]
+            r = self.make_draft({**req_c, "qplan": c.get("qplan"), "qplan_revision": c.get("qplan_revision"), "name": c.get("label")})
             d = self.app.store.get_draft(r["draft"])
             cands.append({"key": key, "label": str(c.get("label") or key)[:80], "patch": d["patch"], "draft": r["draft"]})
             made.append({"key": key, "draft": r["draft"], "changed": r["changed"], "reused": r["reused"]})
