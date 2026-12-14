@@ -54,7 +54,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // ---------------------------------------------------------------- 1. 첫 화면·메뉴
   check(await p.isVisible('nav a.navtop.on[data-nav=flow]'), '기본 진입 = 흐름 편집');
   const groups = await p.$$eval('nav > a.navtop, nav > details > summary', (els) => els.map((e) => e.textContent.trim()));
-  check(JSON.stringify(groups) === JSON.stringify(['흐름 편집', '보상·성장 지도', '플레이 실험', '게임 설정과 분석']), '상단 메뉴', groups.join(' / '));
+  check(JSON.stringify(groups) === JSON.stringify(['흐름 편집', '보상·성장 지도', '보상 정책', '플레이 실험', '게임 설정과 분석']), '상단 메뉴', groups.join(' / '));
   const play = await p.$$eval('details[data-group=play] a', (els) => els.map((e) => e.textContent.trim()));
   const tools = await p.$$eval('details[data-group=tools] a', (els) => els.map((e) => e.textContent.trim()));
   check(play.join(',') === '새 실험,실행 기록,결과,성장·재화 검토,플레이 성향 비교', '플레이 실험 하위', play.join(','));
