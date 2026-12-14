@@ -52,6 +52,8 @@ def _kind(rule):
         return "최초"
     if w == "success_count_after":
         return "조건부 1회"
+    if w == "cycle_first_success":
+        return "회차 첫 성공"                      # 계정 최초·반복과 따로(회차마다 다시 받음)
     return "반복(순서별)" if "sequence" in rule else "반복"
 
 

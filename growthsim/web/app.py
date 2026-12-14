@@ -572,7 +572,8 @@ class App:
         if cand not in packs:
             raise ApiError(404, f"후보가 없습니다: {cand}")
         base = packs[doc["baseline"]]["snapshot"]
-        return policy_rows(packs[cand]["snapshot"], None if cand == doc["baseline"] else base)
+        # 실행 당시 후보·기준 스냅숏에서 확장 열(목적·발동 조건·지급 범위·관련 목표 등)까지 계산한다(열 정의 WB_COLUMNS와 일치)
+        return wb.policy_table(packs[cand]["snapshot"], None if cand == doc["baseline"] else base)
 
     def list_results(self):
         out = []
@@ -1792,9 +1793,11 @@ def make_handler(app: App):
                         return self._json(app.validate(b))
                     if path == "/api/policy":
                         rows = app.policy(b)
-                        if b.get("format") == "csv":
+                        if b.get("format") == "csv":               # 기존 형식(첫 열 「재화 ID」·열 이름·순서 유지)
                             return self._csv(rows, f"policy_{b.get('study')}_draft.csv")
-                        return self._json({"columns": COLUMNS, "rows": rows})
+                        if b.get("format") == "csv_ext":           # 확장 형식: 목적·발동 조건·범위·관련 목표 포함
+                            return self._csv(rows, f"policy_{b.get('study')}_draft_ext.csv", wb.WB_COLUMNS)
+                        return self._json({"columns": COLUMNS, "ext_columns": wb.WB_COLUMNS, "rows": rows})
                     if path == "/api/flow/catalog":
                         # 표에서 찾기: 원본·저장한 변경안·지금 고치는 표(저장 안 함)의 값으로 목록을 만든다(데이터로만 읽음)
                         sid = b.get("study")

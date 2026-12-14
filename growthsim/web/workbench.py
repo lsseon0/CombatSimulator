@@ -148,6 +148,7 @@ def issues(pack, ln=None):
 
 # ------------------------------------------------------------------ 지급 정책표(웹 열)
 
+NA = "해당 없음"                                   # 이 행에 적용 대상이 없는 값(없음·0과 구분)
 WB_COLUMNS = [("purpose", "목적"), ("currency", "재화 ID"), ("currency_name", "재화"), ("source", "지급처"),
               ("source_id", "지급 규칙·수령 ID"), ("trigger", "발동 조건"), ("amount", "회당 수량"),
               ("scope", "지급 범위"), ("binding", "귀속"), ("reset", "리셋"), ("cap", "상한"),
@@ -183,15 +184,22 @@ def policy_table(pack, base=None):
             scope = "회차마다 1회" if claim.get("limit") == "cycle" else "계정 1회"
             reset = "회차마다 다시 받음" if claim.get("limit") == "cycle" else "리셋 없음"
         else:
-            scope, reset = "-", "-"
-        cap = "-"
+            scope, reset = NA, NA                    # 지급처가 없는 행(사용처만 있는 재화 등)
+        cap = NA                                     # 아이템: 재고 상한이 적용되지 않음
         if cur in caps:
             cap = f"재고 {caps[cur]}" + ("" if cap_on else " (비교 옵션, 기본 끔)")
         elif cur in pack["currencies"]:
             cap = "없음"
-        out.append({**r, "purpose": purpose, "trigger": f"{r['kind']}: {r['condition']}" if r["kind"] != "-" else "-",
-                    "scope": scope, "binding": "계정 공유 재고(모든 액터)" if is_camp else "계정",
-                    "reset": reset, "cap": cap, "goals": "; ".join(gl) or "-"})
+        is_item = cur in pack.get("items", {})
+        sinks = r["sinks"]
+        if not sinks:
+            cd = pack["currencies"].get(cur)
+            sinks = (f"{NA}(누적 기록·지출 불가)" if cd is not None and cd.get("spendable") is False
+                     else "사용처 없음" if cd is not None else "조건으로만 씀(소모 안 함)" if is_item else NA)
+        binding = ("계정 보유(중복 지급 안 함)" if is_item else "계정 공유 재고(모든 액터)" if is_camp else "계정")
+        out.append({**r, "purpose": purpose, "trigger": f"{r['kind']}: {r['condition']}" if r["kind"] != "-" else NA,
+                    "scope": scope, "binding": binding if (rule or claim) else NA,
+                    "reset": reset, "cap": cap, "goals": "; ".join(gl) or "없음", "sinks": sinks})
     return out
 
 
