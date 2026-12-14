@@ -20,7 +20,7 @@ const RV_PURPOSE = {
 };
 const RV_VERDICT_CLASS = { in: 'ok', under: 'bad', over: 'warn', hold: 'hold', no_target: 'none', measure: 'none' };
 const RV_KIND = { currency: '공용 재화', material: '지역 재료', progress: '누적 기록' };
-const RV_CAUSE = { not_entered: '회차 미진입', unobserved: '끝까지 관측 못함', prereq: '선행 미해금', cost_short: '비용 부족', withheld: '지출 보류',
+const RV_CAUSE = { actor_not_joined: '캐릭터 미합류', not_entered: '회차 미진입', unobserved: '끝까지 관측 못함', prereq: '선행 미해금', cost_short: '비용 부족', withheld: '지출 보류',
   not_equipped: '미장착', stat_short: '능력치 부족', condition: '조건 미충족', entered_late: '기한 뒤 회차 진입' };
 const RV_METRIC_KIND = { rate_by_deadline: '기한 안 달성률', median_delay: '두 성장 사이 시간(중앙값)', same_timestamp_rate: '같은 시각 완료 비율', value_at: '시각별 값', shortage_rate: '부족 인원 비율' };
 const RV_CLOCK = { play_minutes: '누적 플레이 분', cycle_minutes: '회차 진입 후 분', session: '접속 횟수', since: '다른 성장 뒤 분' };
@@ -295,11 +295,14 @@ async function rvTargets() {
   const cards = mets.map((m) => `<div class="card rv-card" data-metric="${esc(m.key)}">
       <div class="row rv-card-h"><b>${esc(m.label)}</b>${rvBadge(m.verdict, m.verdict_label)}</div>
       <div class="rv-big">${rvFmt(m, m.value)}${m.lo != null && m.hi != null && m.lo !== m.hi ? `<span class="small muted"> (${rvFmt(m, m.lo)}~${rvFmt(m, m.hi)})</span>` : ''}
-        <span class="small muted">${m.achieved != null ? `${m.achieved}명` : m.same != null ? `${m.same}명` : ''} / ${m.n}명</span></div>
+        <span class="small muted">${m.achieved != null ? `${m.achieved}명` : m.same != null ? `${m.same}명` : m.short != null ? `부족 ${m.short}명` : ''} / ${m.n}명</span></div>
       <div class="small muted">목표: ${esc(rvTarget(m))}${m.required ? '' : ' · 참고'}</div>
+      ${m.verdict === 'not_applicable' ? `<div class="small muted" data-na>${esc(m.reason || '이 후보에는 해당 없음')}</div>` : ''}
       ${m.needs_rerun ? `<div class="warn small">기록 부족: ${esc(m.reason || '')}${(m.missing || []).length ? ` (필요한 조건: ${esc(m.missing.join(', '))})` : ''} <button class="small" data-rerun-run>같은 조건으로 다시 실행</button></div>` : ''}
       ${m.source_check ? `<div class="small ${m.source_check.different ? 'bad' : 'ok'}" data-source-check>게임 목표 판정과 사람별 최초 시각: 같음 ${m.source_check.same}명${m.source_check.different ? ` · <b>다름 ${m.source_check.different}명</b>` : ''}${m.source_check.missing ? ` · 비교 불가 ${m.source_check.missing}명` : ''}</div>` : ''}
+      ${m.status ? `<div class="small rv-status" data-status>${Object.entries(m.status).map(([k, n]) => `<span class="tag">${esc((res.status_labels || {})[k] || k)} ${n}명</span>`).join(' ')}</div>` : ''}
       ${m.states ? `<div class="small rv-states">${Object.entries(m.states).filter(([, n]) => n).map(([k, n]) => `<span class="tag">${esc(RV_STATE[k] || k)} ${n}명</span>`).join(' ')}</div>` : ''}
+      ${m.kind === 'shortage_rate' && m.rate_all ? `<div class="small" data-short-rates>전체 대상 중 비용 부족 <b>${m.rate_all.num}/${m.rate_all.den}명 = ${pct(m.rate_all.lo)}</b>(판정 기준) · 해금자 중 ${m.rate_unlocked.num}/${m.rate_unlocked.den}명 = ${(m.rate_unlocked.den ? pct(m.rate_unlocked.lo) : "해당 없음")}${m.locked ? ` · 미해금 ${m.locked}명` : ''}${Object.keys(m.short_currencies || {}).length ? `<br>모자란 재화(사람 수, 한 사람이 여러 재화): ${Object.entries(m.short_currencies).map(([c, n]) => `${esc(rvName(names, 'currencies', c))} ${n}명`).join(' · ')}` : ''}<br><span class="muted">${esc(m.formula || '')}</span></div>` : ''}
       ${m.kind === 'value_at' && m.n ? `<div class="small">최소 ${rvFmt(m, m.min_value)} · P10 ${rvFmt(m, m.p10)} · 중앙 ${rvFmt(m, m.value)} · P90 ${rvFmt(m, m.p90)} · 최대 ${rvFmt(m, m.max_value)}</div>` : ''}
       ${m.times ? `<div class="small">완료 시각 P10/P50/P90: ${num(m.times.p10, 0)} / ${num(m.times.p50, 0)} / ${num(m.times.p90, 0)}분</div>` : ''}
       ${m.p10 != null && m.kind === 'median_delay' ? `<div class="small">사람별 간격 P10/P90: ${num(m.p10, 0)} / ${num(m.p90, 0)}분${m.incomplete ? ` · 끝까지 못 간 ${m.incomplete}명` : ''}</div>` : ''}
@@ -310,7 +313,8 @@ async function rvTargets() {
     ${cands.map((k) => { const x = res.by_candidate[k]; const bad = x.metrics.filter((m) => m.verdict !== 'in' && m.verdict !== 'measure');
       return `<tr class="click ${k === RV.cand ? 'sel' : ''}" data-cand="${esc(k)}"><td><b>${esc((meta.labels || {})[k] || k)}</b>${k === meta.baseline ? ' <span class="tag">기준</span>' : ''}</td>
       ${x.metrics.map((m) => `<td class="num">${rvFmt(m, m.value)}<div>${rvBadge(m.verdict, m.verdict_label)}</div></td>`).join('')}
-      <td>${rvBadge(x.overall, x.overall_label)}</td><td class="small">${bad.map((m) => `${esc(m.label)} ${esc(m.verdict_label)}`).join(' · ') || '모든 항목 충족'}</td></tr>`; }).join('')}</tbody></table>`)}
+      <td>${rvBadge(x.overall, x.overall_label)}</td><td class="small">${bad.map((m) => `${esc(m.label)} ${esc(m.verdict_label)}${m.verdict === 'not_applicable' ? `(${esc((m.not_applicable || []).map((i) => rvName(names, 'investments', i)).join(', '))} 없음)` : ''}`).join(' · ') || '모든 항목 충족'}</td></tr>`; }).join('')}
+    ${Object.entries(res.candidate_errors || {}).map(([k, errs]) => `<tr data-cand-error="${esc(k)}"><td><b>${esc((meta.labels || {})[k] || k)}</b></td><td colspan="${mets.length + 1}">${rvBadge('hold', '계산 불가')}</td><td class="small bad">${errs.map((e) => `${esc(e.path)}: ${esc(e.message)}`).join(' · ')}</td></tr>`).join('')}</tbody></table>`)}
     <div class="small muted">행을 누르면 기준안이 바뀌어요. 같은 시드·같은 표본 번호로 비교한 결과예요.</div></div>`;
   const delay = mets.find((m) => m.kind === 'median_delay' && m.buckets);
   const bk = delay ? Object.entries(delay.buckets) : [];
@@ -342,27 +346,38 @@ async function rvGrowthReport(run) {
   const box = $('#rv-growth-report'); if (!box) return;
   try {
     const g0 = rvGen();
-    const g = await api('POST', '/api/review/growth_report', { run: run.id, cohort: RV.cohort });
+    const g = await api('POST', '/api/review/growth_report', { run: run.id, cohort: RV.cohort, character: RV.character, style: RV.style, T: Number(RV.T), clock: RV.clock, cycle: RV.clock === 'cycle_minutes' ? Number(RV.cycle) : null });
     if (rvStale(g0) || !document.body.contains(box)) return;
     const o = g.own, nm = g.names, L = g.labels || {};
     const when = o.clock === 'cycle_minutes' ? `${o.cycle}회차 진입 후 ${o.T}분` : `누적 ${o.T}분`;
     const cost = Object.entries(o.cost).map(([c, n]) => `${esc(rvName(nm, 'currencies', c))} ${n}`).join(' + ');
     const d = (x, unit = '') => (x == null ? '해당 없음' : `${x > 0 ? '+' : ''}${num(x, 1)}${unit}`);
+    const cx = g.context || {}, pcx = g.price_context || {};
+    const chN = (a) => (a && a !== 'all' ? rvName(nm, 'actors', a) : '전체');
+    const who = `플레이 그룹 ${esc(cx.cohort === 'all' || !cx.cohort ? '전체' : cx.cohort)} · 첫 캐릭터 ${esc(chN(cx.character))} · 성향 ${esc(cx.style === 'all' || !cx.style ? '전체' : ((RV_DATA.examples || {}).styles || {})[cx.style] || cx.style)}`;
+    const mis = (g.context_mismatch || []).length ? `<div class="warn small" id="rv-gr-mismatch">가격 탐색 때 조건(첫 캐릭터 ${esc(chN(pcx.character))} · ${pcx.clock === 'cycle_minutes' ? `${pcx.cycle}회차 진입 후 ${pcx.T}분` : `누적 ${pcx.T}분`})과 지금 화면의 선택이 달라요: ${esc(g.context_mismatch.join(', '))}. 아래 수치는 <b>지금 화면의 선택</b>으로 계산했어요. <button class="small" id="rv-gr-restore">가격 탐색 조건으로 맞추기</button></div>` : '';
+    const st = o.effect.stages || [];
     box.innerHTML = `<h2>새 성장 「${esc(o.name)}」 실제 결과 <span class="small muted">${esc(L[g.new] || g.new)} ↔ ${esc(L[g.base] || g.base)} · ${when}까지</span></h2>
+      <div class="small" id="rv-gr-context" data-people="${cx.observed_T}">대상: ${who} · 평가 시각 <b>${when}</b>(포함) · 그 시각을 관측한 <b>${cx.observed_T}명</b>(새 성장 후보 기록 ${cx.people_new}명) · 시드 ${esc((cx.seeds || []).join('·'))} × ${esc(cx.runs_per_seed)}명. 해금·확보·구매·효과·소비·기존 성장 변화 모두 이 대상과 시각으로 셉니다.</div>${mis}
       <div class="rv-tiles">
         <div class="rv-tile"><span class="small">해금된 사람</span><b>${o.unlocked}명</b><span class="small muted">/ 관측 ${o.observed}명</span></div>
         <div class="rv-tile"><span class="small">비용 확보</span><b>${o.secured == null ? '비용 없음' : o.secured + '명'}</b></div>
         <div class="rv-tile"><span class="small">실제 구매</span><b>${o.bought}명</b><span class="small muted">해금자 중 ${o.rate_unlocked == null ? '대상 없음' : pct(o.rate_unlocked)} · 전체 ${o.rate_all == null ? '-' : pct(o.rate_all)}</span></div>
-        <div class="rv-tile"><span class="small">구매 시각(끝까지)</span><b>${o.time.p50 == null ? '-' : num(o.time.p50, 0) + '분'}</b><span class="small muted">평균 ${num(o.time.mean, 0)} · P10 ${num(o.time.p10, 0)} · P90 ${num(o.time.p90, 0)} · ${o.ever_bought}/${o.ever_observed}명</span></div>
-        <div class="rv-tile"><span class="small">효과 적용</span><b>${o.effect.applied == null ? '해당 없음' : o.effect.applied + '명'}</b><span class="small muted">${esc(o.effect.note || '')}</span></div></div>
-      <div class="small">비용 ${cost || '없음'} · 1인 평균 소비 ${Object.entries(o.spent_per_player).map(([c, v]) => `${esc(rvName(nm, 'currencies', c))} ${num(v, 2)}`).join(', ') || '0'}
+        <div class="rv-tile"><span class="small">구매 시각(${when}까지 산 사람)</span><b>${o.time.p50 == null ? '-' : num(o.time.p50, 0) + '분'}</b><span class="small muted">평균 ${num(o.time.mean, 0)} · P10 ${num(o.time.p10, 0)} · P90 ${num(o.time.p90, 0)}</span></div>
+        <div class="rv-tile"><span class="small">효과 실제 적용</span><b>${o.effect.applied == null ? '해당 없음(소비만)' : o.effect.applied + '명'}</b><span class="small muted">구매 전후 상태 변화로 셈</span></div></div>
+      <div class="small" id="rv-gr-stages">효과 단계: ${st.map((x) => `${esc(x.label)} <b>${x.n}명</b>`).join(' → ')}${(o.effect.notes || []).map((n) => `<div class="warn small">${esc(n)}</div>`).join('')}</div>
+      <div class="small" id="rv-gr-spent">비용 ${cost || '없음'} · ${when}까지 소비 합계 ${Object.entries(o.spent_total || {}).map(([c, v]) => `${esc(rvName(nm, 'currencies', c))} ${num(v, 0)}`).join(', ') || '0'} · 1인 평균(÷ ${o.observed}명) ${Object.entries(o.spent_per_player).map(([c, v]) => `${esc(rvName(nm, 'currencies', c))} ${num(v, 2)}`).join(', ') || '0'}
+        <span class="muted">(참고: 관측 끝까지 구매 ${o.whole_run.bought}/${o.whole_run.observed}명 · 1인 평균 ${Object.entries(o.whole_run.spent_per_player).map(([c, v]) => `${esc(rvName(nm, 'currencies', c))} ${num(v, 2)}`).join(', ') || '0'})</span>
         · 못 산 이유: 미해금 ${o.causes.locked}명 · 비용 부족 ${o.causes.cost_short}명 · 살 수 있었지만 안 삼 ${o.causes.investable_not_bought}명</div>
-      <div class="rv-note">가늠값 ${g.estimate && g.estimate.rate != null ? pct(g.estimate.rate) : '없음'} → 실제 ${g.actual_rate == null ? '대상 없음' : pct(g.actual_rate)}${g.estimate_gap != null ? ` (${d(g.estimate_gap * 100, '%p')})` : ''}. ${g.why.map(esc).join(' ')}</div>
+      <div class="rv-note">가늠값 ${g.estimate && g.estimate.rate != null ? pct(g.estimate.rate) : '없음'} → 실제 ${g.actual_rate == null ? '대상 없음' : pct(g.actual_rate)}${g.estimate_gap != null ? ` (${d(g.estimate_gap * 100, '%p')})` : ''}. ${g.why.map(esc).join(' ')}
+        <div class="small muted">가늠값 = 새 성장이 없던 원래 실행에서, 해금된 사람이 그 시각 재고로 바로 살 수 있었던 비율. 실제값 = 새 성장을 넣고 다시 돌린 실행에서 그 시각까지 실제로 산 비율(우선순위·다른 성장과의 경합·이후 경로 변화 반영).</div></div>
       <details open><summary>기존 성장에 준 영향(${g.impact_total}개 변화)</summary>${tw(`<table id="rv-impact"><thead><tr><th>성장</th><th class="num">구매율 원래</th><th class="num">새 성장 후</th><th class="num">차이</th><th class="num">중앙 시각 차이</th><th>같은 재화</th></tr></thead><tbody>
-        ${g.impact.map((x) => `<tr><td>${esc(x.name)}${rvId(x.investment)}</td><td class="num">${x.rate_base == null ? '해당 없음' : pct(x.rate_base)}</td><td class="num">${x.rate_new == null ? '해당 없음' : pct(x.rate_new)}</td><td class="num">${d(x.rate_diff * 100, '%p')}</td><td class="num">${d(x.p50_diff, '분')}</td><td>${x.shares_cost ? '경합' : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">바뀐 성장이 없어요</td></tr>'}</tbody></table>`)}</details>
+        ${g.impact.map((x) => `<tr><td>${esc(x.name)}${rvId(x.investment)}</td><td class="num">${x.rate_base == null ? '해당 없음' : `${pct(x.rate_base)} <span class="small muted">${x.hit_base}/${x.n_base}</span>`}</td><td class="num">${x.rate_new == null ? '해당 없음' : `${pct(x.rate_new)} <span class="small muted">${x.hit_new}/${x.n_new}</span>`}</td><td class="num">${x.rate_diff == null ? '해당 없음' : d(x.rate_diff * 100, '%p')}</td><td class="num">${d(x.p50_diff, '분')}</td><td>${x.shares_cost ? '경합' : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">바뀐 성장이 없어요</td></tr>'}</tbody></table>`)}</details>
       <details><summary>재화·이월·경합</summary>${tw(`<table><thead><tr><th>재화</th><th class="num">잔고 원래 → 후</th><th class="num">잔고 0 원래 → 후</th><th class="num">소비 원래 → 후</th><th class="num">2회차 이월 원래 → 후</th></tr></thead><tbody>
         ${Object.values(g.currencies).map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${num(c.balance_base, 2)} → ${num(c.balance_new, 2)}</td><td class="num">${c.zero_base ?? '-'} → ${c.zero_new ?? '-'}명</td><td class="num">${num(c.spent_base, 2)} → ${num(c.spent_new, 2)}</td><td class="num">${c.carry_base == null ? '해당 없음' : `${num(c.carry_base, 2)} → ${num(c.carry_new, 2)}`}</td></tr>`).join('')}</tbody></table>`)}
         <div class="small">${g.contention.length ? `새 성장 비용을 지키느라 보류된 성장: ${g.contention.map((x) => `${esc(x.name)} ${x.count}명`).join(', ')}` : '새 성장 때문에 보류된 다른 성장은 기록되지 않았어요.'}</div></details>`;
+    const rb = $('#rv-gr-restore');
+    if (rb) rb.onclick = () => { ['cohort', 'character', 'style', 'clock'].forEach((k) => { if (pcx[k] != null) RV[k] = pcx[k]; }); if (pcx.T != null) RV.T = pcx.T; if (pcx.cycle != null) RV.cycle = pcx.cycle; rvSave(); rvRender(); };
   } catch (e) { box.innerHTML = `<div class="errbox">${esc(e.message)}</div>`; }
 }
 
@@ -597,7 +612,7 @@ async function rvWalletDetail() {
       <td class="small">${Object.entries(h.balance_after || {}).map(([c, v]) => `${esc(rvName(names, 'currencies', c))} ${num(v.mean, 1)}(0개 ${v.zero}명)`).join(', ') || '-'}${h.free_cost ? ` · 무료 ${h.free_cost}명` : ''}${h.alt_acquired ? ` · 다른 방법 획득 ${h.alt_acquired}명` : ''}</td></tr>`).join('');
   box.innerHTML = `<div class="row"><h2>${esc(d.name)}</h2><span class="small muted">${esc(RV_KIND[d.kind] || d.kind)}${d.origin ? ' · 산지 ' + esc(rvName(names, 'regions', d.origin)) : ''}${d.role ? ' · ' + esc(d.role) : ''}${RV.ids ? ` · <code>${esc(d.currency)}</code>` : ''}</span></div>
     <div class="rv-tiles"><div class="rv-tile"><span class="small">누적 획득</span><b>${num(d.earned, 2)}</b>${diff('earned')}</div><div class="rv-tile"><span class="small">실제 소비</span><b>${d.kind === 'progress' ? '—' : num(d.spent, 2)}</b>${diff('spent')}</div>
-      <div class="rv-tile"><span class="small">남은 양</span><b>${num(d.balance, 2)}</b>${diff('balance')}</div><div class="rv-tile"><span class="small">시간당 획득/소비</span><b>${num(d.earned_per_hour, 2)} / ${num(d.spent_per_hour, 2)}</b></div></div>
+      <div class="rv-tile"><span class="small">남은 양</span><b>${num(d.balance, 2)}</b>${diff('balance')}</div><div class="rv-tile" id="rv-per-hour"><span class="small">시간당 획득/소비</span><b>${d.earned_per_hour == null ? '—' : num(d.earned_per_hour, 2)} / ${d.spent_per_hour == null ? '—' : num(d.spent_per_hour, 2)}</b>${d.per_hour_note ? `<span class="small muted">${esc(d.per_hour_note)}</span>` : ''}</div></div>
     ${rvChart(d)}
     <div class="small">잔량 하위 10% ${num(d.p10, 1)} / 중앙값 ${num(d.p50, 1)} / 상위 10% ${num(d.p90, 1)} · 잔고 0: ${d.zero}명 / ${d.observed}명${d.overflow ? ` · 상한 초과로 못 받음 ${num(d.overflow, 2)}` : ''}</div>
     <div class="rv-note">${fs.missing_record ? '처음 부족해진 시각: 기록 부족(이 실행에는 회차별 부족 기록이 없어요. 다시 실행하면 볼 수 있어요). ' : fs.n ? `처음 부족해진 사람 ${fs.n}명(중앙 ${num(fs.p50, 0)}분${fs.basis ? ' · ' + esc(fs.basis) : ''}). ` : ''}${(d.delayed || []).length ? `이 재화가 모자라 늦어진 성장: ${d.delayed.map((x) => `<b>${esc(rvName(names, 'investments', x.investment))}</b> ${x.n}명`).join(', ')}` : '이 재화 때문에 기준 성장이 늦어진 사람은 없어요.'}</div>
@@ -720,7 +735,7 @@ function rvPriceOut(res, P, close, pk) {
   const rows = res.rows, f = res.funnel;
   const out = $('#pr-out');
   out.dataset.sig = JSON.stringify(res.inputs || {});
-  const LK = { character: '다른 캐릭터', cycle: '해금 회차 전', prereq: '선행 성장 미완료' };
+  const LK = { actor_not_joined: '그 캐릭터 미합류', not_controlled: '준비된 뒤 그 시각까지 그 캐릭터를 조작한 적 없음', character: '다른 첫 캐릭터(조작 이력 없는 이전 기록)', cycle: '해금 회차 전', prereq: '그 캐릭터의 선행 성장 미완료' };
   const EX = { not_entered: '회차 미진입', unobserved: '그 시각까지 관측 안 됨', population: '기준 대상 밖', event: '대상 사건 미달성' };
   const none = !f.unlocked;
   out.innerHTML = `<div class="rv-funnel-row small" id="pr-funnel">
@@ -779,10 +794,15 @@ function rvPriceOut(res, P, close, pk) {
         <div class="row"><button class="primary" id="pr-rerun">${esc(o.label || '원본')}와 비교해 실제 실행(같은 시드·표본)</button><a href="#/design/${esc(RV.sid)}/${esc(r.draft.id)}">게임 데이터 표에서 열기</a></div></div>`;
       $('#pr-rerun').onclick = async () => {
         const pr = rows[pick];
-        const st = await api('POST', '/api/runs', { study: RV.sid, baseline: 'BASE', candidates: [{ key: 'BASE', label: `${o.label || '원본'}(새 성장 전)`.slice(0, 80), patch: r.base_patch || {} }, { key: 'NEW', label: `${o.label || '원본'} + ${r.item.name}`.slice(0, 80), draft: r.draft.id }],
+        // 원래 실행의 그 후보(패치·플레이 성향·설정)를 그대로 BASE로, 같은 설정 위에 새 성장을 넣은 변경안을 NEW로
+        const src = { run: RV.run, cand: RV.cand || run.baseline };
+        const ctx = { source_run: RV.run, source_cand: src.cand, source_comp: RV.comp || null, cohort: RV.cohort, character: RV.character, style: RV.style,
+          T: Number(RV.T), clock: RV.clock, cycle: RV.clock === 'cycle_minutes' ? Number(RV.cycle) : null, criteria_id: RV.crit || null, target_event: P.event || null };
+        const st = await api('POST', '/api/runs', { study: RV.sid, baseline: 'BASE', settings_from_run: RV.run,
+          candidates: [{ key: 'BASE', label: `${o.label || '원본'}(새 성장 전)`.slice(0, 80), from_run: src }, { key: 'NEW', label: `${o.label || '원본'} + ${r.item.name}`.slice(0, 80), draft: r.draft.id, from_run: src }],
           cohorts: run.cohorts, modes: ['linked'], runs: run.runs, seeds: run.seeds, experiment_type: 'linked_unlock', records: true, title: `새 성장 ${r.item.name} 구매율 확인`,
-          growth_check: { investment: r.investment, base: 'BASE', new: 'NEW', estimate: { T: Number(RV.T), clock: RV.clock, cycle: RV.clock === 'cycle_minutes' ? Number(RV.cycle) : null, rate: pr.rate, rate_all: pr.rate_all, unlocked: res.funnel.unlocked, affordable: pr.affordable } } });
-        close(); RV.run = st.id; RV.cand = null; RV.comp = ''; rvSave(); toast('실행을 시작했어요. 끝나면 성장 기준표 위에 새 성장 보고서가 나와요.'); rvGoTargets();
+          growth_check: { investment: r.investment, base: 'BASE', new: 'NEW', context: ctx, estimate: { T: ctx.T, clock: ctx.clock, cycle: ctx.cycle, rate: pr.rate, rate_all: pr.rate_all, unlocked: res.funnel.unlocked, affordable: pr.affordable, target: res.funnel.target } } });
+        close(); RV.run = st.id; RV.cand = null; RV.comp = ''; rvSave(); toast('실행을 시작했어요. 끝나면 성장 기준표 위에 새 성장 보고서가 나와요(가격 탐색 때의 대상·시각 그대로).'); rvGoTargets();
       };
     } catch (e) { $('#pr-apply-err').textContent = ((e.data && e.data.errors) || []).map((x) => `${x.path}: ${x.message}`).join(' / ') || e.message; }
   };

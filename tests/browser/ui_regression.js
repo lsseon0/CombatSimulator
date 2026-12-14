@@ -170,7 +170,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await p.goto(`${BASE}/#/runs`); await p.waitForSelector('tr[data-run]', { timeout: 30000 });
   check((await p.$$('tr[data-run]')).length >= 2, '실행 기록 목록', String((await p.$$('tr[data-run]')).length));
   for (const src of [`run:${String(prid).replace(/^run:/, '')}`, 'example:campaign']) {
-    await p.goto(`${BASE}/#/results/${src}`); await p.waitForSelector('#r-tabs', { timeout: 120000 });
+    // 주소의 # 뒤만 바뀌면 페이지를 다시 읽지 않으므로, 이전 결과 화면의 #r-tabs 가 아니라 이 결과(src)가 그려진 화면을 기다린다
+    await p.goto(`${BASE}/#/results/${src}`);
+    await p.waitForFunction((s) => R.rid === s && R.doc && document.querySelector('#r-src') && document.querySelector('#r-src').value === s && document.querySelector('#r-tabs'), src, { timeout: 120000 });
     await p.click('#r-tabs [data-tab=ledger]');
     // 결과 화면이 주기적으로 다시 그려 요소가 잠깐 사라질 수 있으므로, 표가 있는 순간의 글을 한 번에 읽는다
     const txt = (await (await p.waitForFunction(() => { const c = document.querySelector('#ledger-cell'); return c && c.querySelector('.grid2') ? c.textContent : null; }, null, { timeout: 120000 })).jsonValue()).replace(/\s+/g, ' ');

@@ -950,7 +950,9 @@ function chartsHtml(S, stale) {
   const len = Math.max(B.d ? B.d.p50.length : 0, C.d ? C.d.p50.length : 0);
   const maxX = Math.max(step * Math.max(len, 1), step);
   const lo = Math.max(0, Number(c.lo) || 0), hi = Math.min(maxX, c.hi ? Number(c.hi) : maxX);
-  const k0 = Math.floor(lo / step), k1 = Math.max(k0 + 1, Math.ceil(hi / step));
+  // 고른 시각(hi) 뒤 거래는 넣지 않는다: hi 이전에 끝나는 구간까지만 그린다(구간이 hi 뒤에 끝나면 그 구간은 빼고 실제 집계 끝을 적는다)
+  const k0 = Math.floor(lo / step), k1 = Math.max(k0 + 1, Math.floor((hi + 1e-9) / step));
+  const cutAt = k1 * step;
   const W = 1100, H1 = 230, H2 = 170, L = 56, R = 16, T = 14, Bm = 24;
   const xs = (m) => L + (m - lo) / Math.max(1, hi - lo) * (W - L - R);
   const series = [['base', B, BASE_C, '기준안'], ['cand', C, CAND_C, stale ? '후보안(수정 전 결과)' : '후보안']];
@@ -989,6 +991,8 @@ function chartsHtml(S, stale) {
   }).join('');
   const na = (X, lab) => (X.missing ? `${lab}: 결과 없음` : X.notEntered ? `${lab}: 이 회차 진입 표본 없음` : !X.d ? (X.known ? `${lab}: 거래 없음(잔고 0 유지)` : `${lab}: 해당 없음(이 팩에 없는 재화)`) : '');
   const notes = [na(B, '기준안'), na(C, '후보안')].filter(Boolean);
+  if (cutAt < hi - 1e-9) notes.push(`고른 시각 ${num(hi, 0)}분 → 실제 집계 끝 ${num(cutAt, 0)}분(${step}분 구간). ${num(cutAt, 0)}분 뒤 거래는 넣지 않았어요. 정확한 ${num(hi, 0)}분 값은 성장·재화 검토의 재화 관리표에서 보세요.`);
+  if ([S.series[bk], S.series[ck]].some((x) => x && (x.schema || 1) >= 2 && (x.schema || 1) < 3)) notes.push('이전 결과: 구간 안에서 관측이 끝난 사람도 그 구간에 셉니다. 다시 실행하면 재화 관리표와 같은 분모(그 시각까지 플레이한 사람)로 셉니다.');
   if ([S.series[bk], S.series[ck]].some((x) => x && (x.schema || 1) < 2)) notes.push(`옛 기록(${step}분 구간): 구간 끝이 아닌 시각은 다음 구간 끝 값입니다. 정확한 시각은 「변경 전후 비교」를 다시 실행하거나 성장·재화 검토에서 보세요.`);
   const chart1 = `<svg id="c-bal" viewBox="0 0 ${W} ${H1}" width="100%" role="img" aria-label="${esc(cur)} 잔고 중앙값과 P10~P90">${grid}${endX}${dls}${lines}<line id="c-x1" class="cross" y1="${T}" y2="${H1 - Bm}" x1="-10" x2="-10"/><rect x="${L}" y="${T}" width="${W - L - R}" height="${H1 - T - Bm}" fill="transparent" class="hover" data-chart="1"/></svg>`;
   // 막대: 구간별 생산(위) · 소비(아래), 선택 노드 기여분 진하게

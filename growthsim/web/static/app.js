@@ -428,10 +428,15 @@ async function ledgerTab(el) {
   el.innerHTML = `<div class="row"><label class="f">재화<select id="r-cur">${curOptsR}</select></label><span class="small muted">${esc(d.cohort_labels[co])} · ${MODE_LABEL[m]} · 1인 평균. 서로 다른 재화·기한은 합산하지 않습니다. 행을 누르면 그 후보의 장부 상세.</span></div>
     <h2>후보 비교: ${esc(R.cur)} ${esc((ents[R.cur] || {}).name || '')}</h2>${cmp}<div id="ledger-cell" class="muted">장부 상세 불러오는 중…</div>`;
   bindResultBody(el);
-  const key = `${m}|${k}|${co}`;
+  // 늦게 도착한 이전 요청의 응답이 새로 그린 화면(다른 실행·후보·재화)을 덮지 않도록 그리기 세대를 확인한다
+  const gen = R.ledgerGen = (R.ledgerGen || 0) + 1, rid = R.rid;
+  const key = `${rid}|${m}|${k}|${co}`;
+  let cell = R.cellKey === key ? R.cell : null;
   try {
-    if (R.cellKey !== key) { R.cell = await api('GET', `/api/results/${R.rid}/cell?mode=${m}&key=${encodeURIComponent(`${k}|${co}`)}`); R.cellKey = key; }
-  } catch (e) { $('#ledger-cell').innerHTML = `<div class="errbox">${esc(e.message)}</div>`; return; }
+    if (!cell) cell = await api('GET', `/api/results/${rid}/cell?mode=${m}&key=${encodeURIComponent(`${k}|${co}`)}`);
+  } catch (e) { if (gen === R.ledgerGen && $('#ledger-cell')) $('#ledger-cell').innerHTML = `<div class="errbox">${esc(e.message)}</div>`; return; }
+  if (gen !== R.ledgerGen || R.rid !== rid || !$('#ledger-cell')) return;
+  R.cell = cell; R.cellKey = key;
   $('#ledger-cell').classList.remove('muted');
   $('#ledger-cell').innerHTML = ledgerCell(R.cell, k);
   bindResultBody($('#ledger-cell'));

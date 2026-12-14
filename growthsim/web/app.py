@@ -750,8 +750,31 @@ class App:
         if (not isinstance(allow, list) or len(allow) > 20
                 or any(not isinstance(x, str) or not re.fullmatch(r"[A-Za-z0-9_.\-]{1,40}", x) for x in allow)):
             raise ApiError(400, "공급 부족 허용 재화: 재화 ID 목록")
+        src_specs = {}
+
+        def src_spec(rid):
+            """다른 실행의 제출 명세(후보 패치·설정·플레이 성향). 그 실행과 같은 게임이어야 한다."""
+            if not isinstance(rid, str) or not re.fullmatch(r"[0-9a-f]{12}", rid):
+                raise ApiError(400, "원래 실행 ID가 올바르지 않습니다")
+            if rid not in src_specs:
+                stt = self.store.status(rid)
+                if stt.get("study") != sid:
+                    raise ApiError(400, "다른 게임의 실행입니다")
+                src_specs[rid] = json.loads((self.store.run_dir(rid) / "spec.json").read_text(encoding="utf-8"))
+            return src_specs[rid]
+        run_settings = None
+        if b.get("settings_from_run"):                  # 원래 실행의 공통 설정(정책·성향 기본값)을 그대로
+            run_settings = copy.deepcopy(src_spec(b["settings_from_run"]).get("settings"))
         for c in cands:
             label = c.get("label") or c["key"]
+            fr = c.get("from_run")
+            src_entry = None
+            if fr is not None:
+                if not isinstance(fr, dict) or not isinstance(fr.get("cand"), str):
+                    raise ApiError(400, "from_run: {run, cand}")
+                src_entry = (src_spec(fr.get("run")).get("candidates") or {}).get(fr["cand"])
+                if src_entry is None:
+                    raise ApiError(400, f"원래 실행에 없는 후보: {fr['cand']}")
             if not isinstance(label, str) or len(label) > 80:
                 raise ApiError(400, "후보 이름은 80자 이내")
             if c.get("draft"):
@@ -760,9 +783,14 @@ class App:
                     raise ApiError(400, "다른 비교 기준의 초안입니다")
                 patch = copy.deepcopy(d["patch"])                # 제출 시점 내용으로 고정(이후 초안 편집과 무관)
                 sources[c["key"]] = {"draft": d["id"], "draft_name": d["name"], "draft_updated": d["updated"]}
+            elif src_entry is not None and "patch" not in c:   # 원래 실행의 그 후보 그대로(패치)
+                patch = copy.deepcopy(src_entry.get("patch") or {})
+                sources[c["key"]] = {"run": fr.get("run"), "cand": fr["cand"]}
             else:
                 patch = c.get("patch") or {}
                 sources[c["key"]] = {"draft": c.get("from_draft")} if c.get("from_draft") else {}
+            if src_entry is not None:
+                sources[c["key"]].update({"settings_from": {"run": fr.get("run"), "cand": fr["cand"]}})
             if not isinstance(patch, dict):
                 raise ApiError(400, "patch: JSON 객체")
             try:
@@ -772,11 +800,13 @@ class App:
             entry = {"label": label}
             if patch:
                 entry["patch"] = patch
+            if src_entry is not None and src_entry.get("settings"):   # 원래 후보의 설정(플레이 성향 포함)을 보존
+                entry["settings"] = copy.deepcopy(src_entry["settings"])
             sty = c.get("style")
             if sty not in (None, "", "standard"):
                 if sty not in player_styles(bp):
                     raise ApiError(400, f"없는 플레이 성향: {sty}")
-                entry["settings"] = {"style": sty}
+                entry["settings"] = {**(entry.get("settings") or {}), "style": sty}
             cand_spec[c["key"]] = entry
             labels[c["key"]] = label
         if errors:
@@ -792,7 +822,7 @@ class App:
         spec = {"id": f"{spec0['id']}_web", "label": b.get("title") or spec0.get("label"),
                 "note": "웹 UI에서 만든 비교. 가상 데이터. 팩은 제출 시점 스냅숏(base_pack.json·reference_pack.json).",
                 "experiment_type": etype, "base": {"pack": "base_pack.json", "overlays": [], "sets": []},
-                "baseline": baseline, "candidates": cand_spec, "settings": spec0["settings"],
+                "baseline": baseline, "candidates": cand_spec, "settings": run_settings or spec0["settings"],
                 # 허용 기준이 요구하는 코호트(all)는 명세의 코호트 전체다. 실행 코호트를 줄이면 누락 검사로 유보된다.
                 "cohorts": summ["cohorts"], "runs": runs, "seeds": seeds, "modes": summ["modes"],
                 "focus_currencies": spec0.get("focus_currencies", []),
@@ -859,8 +889,8 @@ class App:
                   "engine": engine_id(), "base_pack": {"id": bp["pack"]["id"], "version": bp["pack"]["version"],
                                                        "sha256": pack_sha256(bp)},
                   "summary": summary, "snapshot": True, "records": req["records"],
-                  "styles": {c["key"]: c.get("style") or "standard" for c in cands},
-                  "sources": sources, "settings": spec0["settings"],
+                  "styles": {k: (e.get("settings") or {}).get("style") or "standard" for k, e in cand_spec.items()},
+                  "sources": sources, "settings": spec["settings"],
                   "candidate_sha": {k: pack_sha256(packs[k][1]) for k in keys},
                   "horizon": {"max_sessions": bp["observation"].get("max_sessions"),
                               "min_minutes": bp["observation"].get("min_minutes")}}
@@ -874,8 +904,16 @@ class App:
             status["growth_check"] = {
                 "investment": str(gc.get("investment") or "")[:40], "base": str(gc.get("base") or baseline)[:40],
                 "new": str(gc.get("new") or "NEW")[:40],
-                "estimate": {k: est[k] for k in ("T", "clock", "cycle", "rate", "rate_all", "unlocked", "affordable")
+                "estimate": {k: est[k] for k in ("T", "clock", "cycle", "rate", "rate_all", "unlocked", "affordable",
+                                                 "target", "bought_est")
                              if isinstance(est.get(k), (int, float, str)) and not isinstance(est.get(k), bool)}}
+            ctx = gc.get("context") if isinstance(gc.get("context"), dict) else {}
+            # 가격 탐색 때의 조건(대상·시각·원래 실행·기준 버전): 보고서가 같은 조건으로 계산한다
+            status["growth_check"]["context"] = {
+                k: (str(ctx[k])[:60] if isinstance(ctx[k], str) else ctx[k]) for k in
+                ("source_run", "source_cand", "source_comp", "cohort", "character", "style", "T", "clock", "cycle",
+                 "criteria_id", "criteria_revision", "target_event")
+                if k in ctx and (ctx[k] is None or isinstance(ctx[k], (str, int, float))) and not isinstance(ctx[k], bool)}
         if isinstance(b.get("quick"), dict):                     # 그래프 편집기의 빠른 비교(초안·팩 해시)
             status["quick"] = {k: str(v)[:80] for k, v in b["quick"].items() if k in ("draft", "pack_sha", "cohort")}
         _write_json(d / "status.json", status)
