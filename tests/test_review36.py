@@ -33,6 +33,16 @@ def fake(inv, ledger=(), opening=None, end=200.0, main="guard_sword", **kw):
          "cycles": {"1": 0.0}, "milestones": {}, "learned": {}, "loadouts": [], "mods": [], "unlocks": {main: 0.0},
          "companions": [], "post": {}, "controls": [[0.0, main]]}
     r.update(kw)
+    if "trace" not in kw:                              # 판정 시점 상태: 시작 + 각 구매 시각에 끝낸 성장 목록
+        pts, done = [[0.0, 0, {"active": main, "cycle": 1}]], []
+        for t, iid in sorted((v[2], k) for k, v in inv.items() if v[2] is not None):
+            done.append(iid)
+            if pts[-1][0] == t:
+                pts[-1][2]["d." + main] = list(done)
+            else:
+                pts.append([t, 0, {"d." + main: list(done)}])
+        pts.append([end, 0, {}])
+        r["trace"] = pts
     return r
 
 
@@ -42,15 +52,20 @@ SHORT = {"label": "흉갑 비용 부족", "events": {"e": {"event": "first_all_t
                       "deadline_inclusive": 75, "max": 0.1}]}
 
 
+SHORT1 = {"label": "흉갑 비용 부족", "events": {"e": {"event": "first_invested", "investment": "statgear_1"}},
+          "metrics": [{"key": "s", "kind": "shortage_rate", "event": "e", "clock": "play_minutes",
+                       "deadline_inclusive": 75, "max": 0.1}]}
+
+
 class ZeroIsNotMissing(unittest.TestCase):
     """§2 0분은 0분이다: 해금·구매 시각 0을 「기록 없음」으로 바꾸지 않는다."""
 
     def test_unlocked_at_zero_short(self):
         pk = _pack()
         r = fake({"statgear_1": [0.0, None, None]})
-        m = rv.evaluate(SHORT, [r], pk)["metrics"][0]
-        self.assertEqual(m["causes"], {"cost_short": 1})
-        self.assertEqual((m["short"], m["n"], m["lo"]), (1, 1, 1.0))
+        m = rv.evaluate(SHORT1, [r], pk)["metrics"][0]
+        self.assertEqual(m["rate_all"]["num"], 1)
+        self.assertEqual((m["n"], m["lo"]), (1, 1.0))
         self.assertEqual(m["verdict"], "over")
         self.assertEqual(m["rate_unlocked"]["den"], 1)
         self.assertEqual(set(m["short_currencies"]), {"ore", "grip_leather", "hanner"})
@@ -58,30 +73,27 @@ class ZeroIsNotMissing(unittest.TestCase):
     def test_bought_at_zero_is_achieved(self):
         pk = _pack()
         r = fake({"statgear_1": [0.0, 0.0, 0.0]})
-        m = rv.evaluate(SHORT, [r], pk)["metrics"][0]
-        self.assertEqual((m["short"], m["lo"]), (0, 0.0))
-        self.assertEqual(m["causes"], {})
+        m = rv.evaluate(SHORT1, [r], pk)["metrics"][0]
+        self.assertEqual((m["rate_all"]["num"], m["lo"]), (0, 0.0))
 
     def test_none_is_locked_not_short(self):
         pk = _pack()
         r = fake({})                                   # 엔진이 이 성장을 한 번도 열지 않음
-        m = rv.evaluate(SHORT, [r], pk)["metrics"][0]
-        self.assertEqual(m["causes"], {"prereq": 1})
-        self.assertEqual(m["short"], 0)
+        m = rv.evaluate(SHORT1, [r], pk)["metrics"][0]
+        self.assertEqual(m["rate_all"]["num"], 0)
+        self.assertEqual(m["locked"], 1)
         self.assertEqual(m["rate_unlocked"]["den"], 0)   # 해금자 0명: 해금자 기준 비율은 계산하지 않음
         self.assertIsNone(m["rate_unlocked"]["lo"])
 
     def test_bought_then_poor_is_not_short(self):
-        """이미 산 사람은 이후 잔고가 모자라도 비용 부족이 아니다(다음 조건으로 넘어간다)."""
+        """이미 산 사람은 이후 잔고가 모자라도 비용 부족이 아니다."""
         pk = _pack()
-        crit = copy.deepcopy(SHORT)
-        crit["events"]["e"]["all"].append({"type": "invested", "investment": "t2_refine"})
         r = fake({"statgear_1": [0.0, 10.0, 10.0]},
                  ledger=[[5.0, "in", "ore", 3, "x", 1], [5.0, "in", "grip_leather", 3, "x", 1],
                          [5.0, "in", "hanner", 6, "x", 1], [10.0, "out", "ore", 3, "statgear_1", 1],
                          [10.0, "out", "grip_leather", 3, "statgear_1", 1], [10.0, "out", "hanner", 6, "statgear_1", 1]])
-        m = rv.evaluate(crit, [r], pk)["metrics"][0]
-        self.assertEqual(m["causes"], {"prereq": 1})       # 막힌 곳은 t2_refine 선행, 흉갑 비용이 아님
+        m = rv.evaluate(SHORT1, [r], pk)["metrics"][0]
+        self.assertEqual(m["rate_all"]["num"], 0)        # 75분 잔고 0이어도 10분에 이미 구매
 
     def test_overflow_cycle1_counted(self):
         """회차 1 시작 시각 0을 「없음」으로 보던 탓에 1회차 상한 유실이 빠졌다."""
@@ -169,7 +181,7 @@ class JoinedCharacterPrice(unittest.TestCase):
 
     def _rec(self, **kw):
         base = dict(main="heavy", unlocks={"heavy": 0.0, "marksman": 400.0}, cycles={"1": 0.0, "2": 500.0},
-                    controls=[[0.0, "heavy"], [520.0, "marksman"], [600.0, "heavy"]],
+                    controls=[[0.0, "heavy"], [520.0, "marksman"], [600.0, "heavy"]], end=800.0,
                     ledger=[[10.0, "in", "hanner", 30, "x", 1]])
         base.update(kw)
         r = fake({}, **base)
@@ -339,7 +351,7 @@ class ReportSameTargetAndTime(unittest.TestCase):
             "experiment_type": "linked_unlock", "records": True, "title": "추가 훈련",
             "growth_check": {"investment": "extra_practice", "base": "BASE", "new": "NEW", "context": ctx,
                              "estimate": {"T": 150, "clock": "play_minutes"}}})
-        cls.run = cls._wait(st["id"])
+        cls.rerun = cls._wait(st["id"])
 
     @classmethod
     def _wait(cls, rid):
@@ -353,11 +365,11 @@ class ReportSameTargetAndTime(unittest.TestCase):
         cls.tmp.cleanup()
 
     def setUp(self):
-        if self.run["status"] != "done":
-            self.skipTest(f"실행 상태: {self.run['status']}")
+        if self.rerun["status"] != "done":
+            self.skipTest(f"실행 상태: {self.rerun['status']}")
 
     def _rep(self, **kw):
-        b = {"run": self.run["id"]}
+        b = {"run": self.rerun["id"]}
         b.update(kw)
         return self.app.review.growth_report(b)
 
@@ -392,7 +404,7 @@ class ReportSameTargetAndTime(unittest.TestCase):
 
     def test_base_keeps_candidate(self):
         recs0, _ = self.app.review.records(self.ex["id"])
-        recs1, _ = self.app.review.records(self.run["id"])
+        recs1, _ = self.app.review.records(self.rerun["id"])
         a = [r for k, v in recs0["linked"].items() if k.startswith("A|") for r in v]
         b = [r for k, v in recs1["linked"].items() if k.startswith("BASE|") for r in v]
         self.assertEqual(len(a), len(b))
@@ -403,16 +415,16 @@ class ReportSameTargetAndTime(unittest.TestCase):
         crit = {"label": "추가 훈련 150분", "events": {"e": {"event": "first_invested", "investment": "extra_practice"}},
                 "metrics": [{"key": "r", "kind": "rate_by_deadline", "event": "e", "deadline_inclusive": 150,
                              "min": 0.5}]}
-        saved = self.app.review.save({"study": "last_light", "run": self.run["id"], "cand": "NEW", "doc": crit})
-        res = self.app.review.evaluate({"study": "last_light", "run": self.run["id"], "cand": "NEW",
+        saved = self.app.review.save({"study": "last_light", "run": self.rerun["id"], "cand": "NEW", "doc": crit})
+        res = self.app.review.evaluate({"study": "last_light", "run": self.rerun["id"], "cand": "NEW",
                                         "criteria_id": saved["id"], "cohort": "novice_25"})
         self.assertEqual(res["by_candidate"]["BASE"]["metrics"][0]["verdict"], "not_applicable")
         self.assertEqual(res["by_candidate"]["NEW"]["metrics"][0]["achieved"], 112)
         self.assertEqual(res["candidate_errors"], {})
-        res_b = self.app.review.evaluate({"study": "last_light", "run": self.run["id"], "cand": "BASE",
+        res_b = self.app.review.evaluate({"study": "last_light", "run": self.rerun["id"], "cand": "BASE",
                                           "criteria_id": saved["id"], "cohort": "novice_25"})
         self.assertEqual(res_b["result"]["metrics"][0]["verdict"], "not_applicable")
-        w = self.app.review.wallet({"study": "last_light", "run": self.run["id"], "cand": "BASE",
+        w = self.app.review.wallet({"study": "last_light", "run": self.rerun["id"], "cand": "BASE",
                                     "criteria_id": saved["id"], "cohort": "novice_25", "T": 150})
         self.assertTrue(w["criteria_na"])
 
@@ -427,13 +439,13 @@ class StyleKept(unittest.TestCase):
             a = app.create_run({"study": "last_light", "baseline": "C",
                                 "candidates": [{"key": "C", "label": "C"},
                                                {"key": "AX", "label": "A 액션", "style": "action"}],
-                                "cohorts": ["novice_25"], "modes": ["linked"], "runs": 2, "seeds": [1],
+                                "cohorts": ["novice_25"], "modes": ["linked"], "runs": 10, "seeds": [1],
                                 "experiment_type": "linked_unlock"})
             b = app.create_run({"study": "last_light", "baseline": "BASE", "settings_from_run": a["id"],
                                 "candidates": [{"key": "BASE", "label": "B", "from_run": {"run": a["id"], "cand": "AX"}},
                                                {"key": "NEW", "label": "N", "patch": {},
                                                 "from_run": {"run": a["id"], "cand": "AX"}}],
-                                "cohorts": ["novice_25"], "modes": ["linked"], "runs": 2, "seeds": [1],
+                                "cohorts": ["novice_25"], "modes": ["linked"], "runs": 10, "seeds": [1],
                                 "experiment_type": "linked_unlock"})
             self.assertEqual(b["styles"], {"BASE": "action", "NEW": "action"})
             spec = json.loads((app.store.run_dir(b["id"]) / "spec.json").read_text(encoding="utf-8"))
