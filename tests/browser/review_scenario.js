@@ -171,7 +171,7 @@ const ERRS = [];
   await waitRunDone();
   await p.waitForSelector('#rv-growth-report h2', { timeout: 60000 });
   const gr = await txt('#rv-growth-report');
-  check(/실제 구매/.test(gr) && /해금된 사람/.test(gr) && /효과 적용/.test(gr), '새 성장 자체 성과', gr.slice(0, 200));
+  check(/실제 구매/.test(gr) && /해금된 사람/.test(gr) && /효과 실제 적용/.test(gr), '새 성장 자체 성과', gr.slice(0, 200));
   check(/가늠값/.test(gr), '가늠값과 실제값 비교');
   check(await p.isVisible('#rv-impact'), '기존 성장 영향 표');
   const gcx = await txt('#rv-gr-context');
