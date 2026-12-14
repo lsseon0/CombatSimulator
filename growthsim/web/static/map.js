@@ -622,7 +622,7 @@ function inspectorHtml(model) {
   if (n.type === 'activity') {
     const c = p.contents[n.key];
     const rules = Object.entries(p.reward_rules).filter(([, r]) => r.content === n.key);
-    return `${head}<h3>${esc(n.label)}</h3>${nameRow('contents')}
+    return `${head}<h3>${esc(n.label)}</h3><div class="pol-slot" data-pol-slot="${esc(n.key)}"></div>${nameRow('contents')}
       <div class="row"><label class="f">성공 분<input type="number" min="1" data-set="contents.${esc(n.key)}.minutes.success" value="${c.minutes?.success ?? ''}" ${ro}></label><label class="f">실패 분<input type="number" min="1" data-set="contents.${esc(n.key)}.minutes.fail" value="${c.minutes?.fail ?? ''}" ${ro}></label>
       <label class="f">지역<select data-set="contents.${esc(n.key)}.region" ${ro}>${Object.entries(p.regions || {}).map(([r, d]) => `<option value="${esc(r)}" ${r === c.region ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label></div>
       <div class="row">${Object.entries(p.profiles).map(([pr, d]) => `<label class="f">성공률 ${esc(d.name || pr)}<input type="number" step="0.01" min="0" max="1" data-set="profiles.${esc(pr)}.success.${esc(n.key)}" value="${d.success?.[n.key] ?? ''}" ${ro}></label>`).join('')}</div>
@@ -792,6 +792,7 @@ function joinKeys(ks) {
   return out.concat(ks.slice(i));
 }
 function bindInspector() {
+  $$('#m-insp [data-pol-slot]').forEach((el) => polMount(el, polMapOpts(el.dataset.polSlot)));
   $$('[data-pick]').forEach((b) => b.onclick = () => { M.sel = { type: 'node', id: b.dataset.pick }; const n = M.nodes[b.dataset.pick]; if (n && n.type === 'currency') M.chart.cur = n.key; if (n?.type === 'investment' && n.axis === 'actions') { M.expanded.add('cluster:actions'); M.expanded.add(`cluster:${n.sub}`); } renderMap(); scrollToNode(b.dataset.pick); });
   $$('[data-pick-edge]').forEach((b) => b.onclick = () => { M.sel = { type: 'edge', id: b.dataset.pickEdge }; renderMap(); });
   const ex = $('#i-expand'); if (ex) ex.onclick = () => { M.expanded.add(M.sel.id); if (M.sel.id.startsWith('cluster:actor')) M.expanded.add('cluster:actions'); renderMap(); };

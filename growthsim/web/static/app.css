@@ -431,3 +431,27 @@ tr.rv-in { background: #eef8f1; }
 .rv-funnel h4 { margin: 10px 0 4px; }
 .dlg-in { max-height: calc(100vh - 60px); overflow: auto; }
 @media (max-width: 1100px) { .rv-two { grid-template-columns: minmax(0, 1fr); } .formgrid { grid-template-columns: minmax(0, 1fr); } }
+
+/* 보상 정책(policy.js) */
+.pol-guide-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 14px; align-items: start; }
+.pol-list { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--surface); }
+.pol-ul { list-style: none; margin: 2px 0 6px; padding-left: 10px; }
+.pol-ul li { margin: 1px 0; }
+.pol-ul button.link.on { font-weight: 700; text-decoration: underline; }
+.pol-card .tw > table { min-width: 0; }
+.pol-card table.pol-lines td, .pol-card table.pol-lines th { padding: 4px 8px; }
+.pol-head { margin-bottom: 4px; }
+.pol-goal { font-size: 15px; margin: 4px 0; }
+.pol-diff { margin: 6px 0; padding: 6px 10px; border-left: 3px solid var(--line); background: var(--bg, #f6f6f4); }
+.pol-in, .pol-n { width: 64px; }
+input.bad { outline: 2px solid #c0392b; }
+.pol-more { margin: 6px 0; }
+.pol-slot:empty { display: none; }
+.pol-slot .pol-card { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 6px 0 10px; }
+.pol-lrow { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 2px 0 6px; }
+.pol-lrow input[type=text] { min-width: 160px; flex: 1; }
+.pol-plans td { vertical-align: top; }
+@media (max-width: 900px) { .pol-guide-layout { grid-template-columns: 1fr; } .pol-list { position: static; max-height: 260px; } }
+.pol-slot table.pol-lines { font-size: 12px; }
+.pol-slot table.pol-lines th, .pol-slot table.pol-lines td { white-space: nowrap; padding: 3px 5px; }
+.pol-slot .pol-head { white-space: normal; }

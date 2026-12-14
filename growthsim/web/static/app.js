@@ -471,7 +471,7 @@ async function policyTab(el) {
   const cand = R.polCand || R.sel && R.sel !== '@reference' && R.sel || d.baseline;
   R.polCand = cand;
   el.innerHTML = `<div class="row"><label class="f">후보<select id="pol-cand">${d.keys.filter((k) => k !== '@reference').map((k) => `<option value="${esc(k)}" ${k === cand ? 'selected' : ''}>${esc(k)} ${esc(d.labels[k])}</option>`).join('')}</select></label>
-    <a id="pol-dl" class="small" href="/api/results/${R.rid}/policy?cand=${encodeURIComponent(cand)}&format=csv" download>지급 정책표 CSV</a>
+    <a id="pol-dl" class="small" href="/api/results/${R.rid}/policy?cand=${encodeURIComponent(cand)}&format=csv" download>지급 내역 CSV</a>
     <label class="small"><input type="checkbox" id="pol-only"> 변경된 행만</label><input type="search" id="pol-q" placeholder="재화·지급처 검색">
     <span class="small muted">기준(${esc(d.baseline)}) 대비. 귀속·리셋·상한은 팩 정의(캠페인 재고 상한은 비교 옵션)에서 읽습니다.</span></div><div id="pol-body" class="muted">불러오는 중…</div>`;
   $('#pol-cand').onchange = (e) => { R.polCand = e.target.value; policyTab(el); };
@@ -507,7 +507,7 @@ async function showEntity(cand, kind, id) {
 // 경로는 배열(["investments","guard_sword.drill.learn","cost","train_seal"])로 다룬다. ID에 점이 있어도 안전하다.
 // 서버 검증 오류 경로(점·[n] 표기)와 맞출 때만 점으로 이은 문자열(data-path)을 쓴다.
 const D = { sid: null, draftId: null, base: null, cand: null, saved: null, name: '', project: '', baseRev: null, baseChanged: false, val: null, timer: null, tab: 'flow', q: '', filter: 'all', recovered: null, saving: false };
-const DTABS = [['flow', '연결 흐름'], ['contents', '콘텐츠'], ['milestones', '이정표'], ['currencies', '재화'], ['rules', '지급 규칙'], ['investments', '투자'], ['actions', '액션·빌드'], ['goals', '목표'], ['changes', '변경 목록'], ['issues', '검증·연결'], ['policy', '지급 정책표']];
+const DTABS = [['flow', '연결 흐름'], ['contents', '콘텐츠'], ['milestones', '이정표'], ['currencies', '재화'], ['rules', '지급 규칙'], ['investments', '투자'], ['actions', '액션·빌드'], ['goals', '목표'], ['changes', '변경 목록'], ['issues', '검증·연결'], ['policy', '지급 내역']];
 const TAB_OF = { contents: 'contents', profiles: 'contents', milestones: 'milestones', currencies: 'currencies', reward_rules: 'rules', claims: 'rules', investments: 'investments', policies: 'investments', actions: 'actions', builds: 'actions', goals: 'goals' };
 
 const getP = (o, p) => p.reduce((x, k) => (x == null ? undefined : x[k]), o);
@@ -706,7 +706,7 @@ function contentsTab() {
       <td class="small">성공 ${fld(['contents', id, 'minutes', 'success'])}분<br>실패 ${fld(['contents', id, 'minutes', 'fail'])}분</td>
       <td class="small">${profs.map((pf) => `${esc(c.profiles[pf].name || pf)} ${fld(['profiles', pf, 'success', id], 'prob')}`).join('<br>')}</td>
       <td>${condEditor(['contents', id, 'unlock'], x.unlock)}</td>
-      <td class="small">${l ? `지급: ${relLinks(l.rules.map((r) => ['rules', r])) || '<b class="bad">없음</b>'}${l.unlocks.length ? `<br>여는 콘텐츠: ${relLinks(l.unlocks.map((u) => ['contents', u]))}` : ''}` : ''}</td>
+      <td class="small"><button class="link" data-pol-row="${esc(id)}">보상 정책</button><br>${l ? `지급: ${relLinks(l.rules.map((r) => ['rules', r])) || '<b class="bad">없음</b>'}${l.unlocks.length ? `<br>여는 콘텐츠: ${relLinks(l.unlocks.map((u) => ['contents', u]))}` : ''}` : ''}</td>
       <td>${!(id in D.base.contents) ? `<button class="link" data-act="del-content" data-id="${esc(id)}">삭제</button>` : ''}</td></tr>`;
   }).join('');
   return `<h2>콘텐츠(활동)</h2><div class="small muted">성공률은 플레이어 묶음별. 해금 조건은 모두 충족(AND). 순환 해금은 엔진 검증이 거절합니다.</div>
@@ -725,7 +725,7 @@ function rulesTab() {
   const rows = Object.entries(c.reward_rules).filter(([id, r]) => keep('reward_rules', id, `${r.content} ${(c.contents[r.content] || {}).name}`)).map(([id, r]) => {
     const seq = 'sequence' in r;
     const curs = seq ? [] : Object.keys(r.grant || {});
-    return `<tr data-row="reward_rules.${esc(id)}"><td class="small">${esc(id)}${newTag('reward_rules', id)}</td><td>${fld(['reward_rules', id, 'content'], 'select', { options: optsOf('contents', false) })}</td>
+    return `<tr data-row="reward_rules.${esc(id)}"><td class="small">${esc(id)}${newTag('reward_rules', id)}<div><button class="link" data-pol-row="${esc(r.content)}">보상 정책</button></div></td><td>${fld(['reward_rules', id, 'content'], 'select', { options: optsOf('contents', false) })}</td>
       <td>${fld(['reward_rules', id, 'when'], 'select', { options: Object.entries(WHEN_LABEL) })}</td>
       <td><div class="costs">${seq ? `<span class="small muted">순서별 지급(읽기 전용)</span>` : curs.map((cu) => `<span class="cur">${esc(cu)}</span>${fld(['reward_rules', id, 'grant', cu])}<button class="link" data-act="del" data-p='${esc(JSON.stringify(['reward_rules', id, 'grant', cu]))}'>×</button>`).join('')}
         ${seq ? '' : `<select data-addkey='${esc(JSON.stringify(['reward_rules', id, 'grant']))}'><option value="">+ 지급 재화</option>${optsOf('currencies').filter(([k]) => !curs.includes(k)).map(([k, l]) => `<option value="${esc(k)}">${esc(l)}</option>`).join('')}</select>`}</div></td>
@@ -892,6 +892,7 @@ function goToPath(path) {
 }
 
 function bindDesign(el) {
+  $$('[data-pol-row]', el).forEach((b) => b.onclick = (e) => { e.stopPropagation(); const cid = b.dataset.polRow; polGuideDialog({ study: D.sid, content: cid, pack: D.cand, title: (D.cand.contents[cid] || {}).name }); });
   const c = D.cand;
   $$('[data-p][data-type]', el).forEach((i) => (i.onchange = () => {
     const p = JSON.parse(i.dataset.p), t = i.dataset.type;
@@ -967,13 +968,16 @@ function showValidation() {
 }
 
 async function designPolicy(el) {
-  el.innerHTML = `<div class="row"><button id="dp-csv" class="primary">지급 정책표 CSV</button><label class="small"><input type="checkbox" id="dp-only"> 변경된 행만</label>
-    <span class="small muted">기준 대비 이 프로젝트의 지급 정책표: 목적·지급처·발동 조건·수량·지급 범위·귀속·리셋·상한·관련 목표.</span></div><div id="dp-body" class="muted">불러오는 중…</div>`;
+  el.innerHTML = `<div class="row"><button id="dp-csv" class="primary">지급 내역 CSV</button><button id="dp-csv-ext">확장 CSV(목적·발동 조건·범위·관련 목표)</button>
+    <label class="small"><input type="checkbox" id="dp-only"> 변경된 행만</label><label class="small"><input type="checkbox" id="dp-ext" ${D.polExt ? 'checked' : ''}> 확장 열 보기</label>
+    <a class="small" href="#/policy">보상 정책(콘텐츠별 목적·권장량) →</a></div>
+    <p class="small muted">기준 대비 이 프로젝트의 지급 내역. 「사용처」는 재화를 쓰는 투자(재화 쪽), 「관련 목표」는 그 투자가 속한 성장 목표(콘텐츠 목표 쪽)예요. 적용되지 않는 칸은 「해당 없음」으로 적어요. 기존 CSV 열은 그대로이고, 확장 열은 새 형식으로 따로 내려받아요.</p><div id="dp-body" class="muted">불러오는 중…</div>`;
   let res;
   try { res = await api('POST', '/api/policy', { study: D.sid, pack: D.cand }); } catch (e) { $('#dp-body').innerHTML = `<div class="errbox">${esc(e.message)}</div>`; return; }
-  const draw = () => { $('#dp-body').innerHTML = policyTable(res.columns, res.rows, $('#dp-only').checked, D.q); };
-  $('#dp-only').onchange = draw; draw();
+  const draw = () => { $('#dp-body').innerHTML = policyTable(D.polExt ? res.ext_columns : res.columns, res.rows, $('#dp-only').checked, D.q); };
+  $('#dp-only').onchange = draw; $('#dp-ext').onchange = (e) => { D.polExt = e.target.checked; draw(); }; draw();
   $('#dp-csv').onclick = () => downloadPost('/api/policy', { study: D.sid, pack: D.cand, format: 'csv' }, `policy_${D.sid}_${D.draftId || 'draft'}.csv`).then(() => toast('CSV를 내려받았습니다')).catch((e) => toast(e.message));
+  $('#dp-csv-ext').onclick = () => downloadPost('/api/policy', { study: D.sid, pack: D.cand, format: 'csv_ext' }, `policy_${D.sid}_${D.draftId || 'draft'}_ext.csv`).then(() => toast('확장 CSV를 내려받았습니다')).catch((e) => toast(e.message));
 }
 
 // ============================================================ 새 실험(후보·허용 기준·제출 전 확인)
@@ -1286,11 +1290,12 @@ async function viewStyles() {
 }
 
 // ============================================================ 라우팅
-const NAV_GROUP = { flow: 'flow', map: 'map', new: 'play', runs: 'play', results: 'play', players: 'play', review: 'play', design: 'tools', payout: 'tools', styles: 'tools' };
+const NAV_GROUP = { flow: 'flow', map: 'map', policy: 'policy', new: 'play', runs: 'play', results: 'play', players: 'play', review: 'play', design: 'tools', payout: 'tools', styles: 'tools' };
 // 메뉴마다 「여기서 무엇을 할 수 있는지」 한 줄
 const GUIDE = {
   flow: '얼마나 자주 주고 얼마나 쓸지 정하면, 시간에 따라 남는 수량이 보여요.',
   map: '재료를 고르면 어디서 얻고 어디에 쓰는지 보여요.',
+  policy: '콘텐츠를 고르면 왜 주는지·얼마를 권장하는지부터 보고, 계획 수량을 정해 검토·공유해요.',
   new: '비교할 설정을 골라요. 보상이나 비용을 바꾸고 어떤 플레이어가 성장 목표에 늦어지는지 비교해요.',
   runs: '전에 돌린 실험을 다시 열어요.',
   results: '어떤 설정에서 목표를 더 많이 달성했는지 봐요.',
@@ -1323,6 +1328,7 @@ async function route() {
     else if (page === 'styles') await viewStyles();
     else if (page === 'players') await viewPlayers(a);
     else if (page === 'review') await viewReview(a, b);
+    else if (page === 'policy') await viewPolicy(a, b);
     else location.hash = '#/flow';
   } catch (e) {
     app().innerHTML = `<div class="errbox" id="route-err"><b>${esc(e.message)}</b></div>`;
@@ -1364,7 +1370,7 @@ function campOf(doc) { const m = doc.modes[0]; const a = doc.results[m][`${doc.b
 function resultTabs(doc) {
   const base = (doc.acceptance ? [['verdict', '판정']] : []).concat([['rate', '성장 달성률·원인'], ['ledger', '재화 장부']]);
   if (campOf(doc)) Object.entries(CAMP_TABS).forEach(([k, t]) => base.push([k, t.label]));
-  return base.concat([['policy', '지급 정책표']]);
+  return base.concat([['policy', '지급 내역']]);
 }
 function actorName(a) { const x = ((R.doc && R.doc.web.pack.actors) || {})[a]; return x ? x.name : a; }
 function msName(m) { const x = (R.doc.web.pack.milestones || []).find((y) => y.id === m); return x ? `${m} ${x.name}` : m; }

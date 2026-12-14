@@ -146,6 +146,7 @@ function atlasDetailHtml(sel, rel) {
     const c = n.type === 'activity' ? p.contents[n.key] : p.claims[n.key];
     const opens = E.filter((e) => e.from === n.id && (e.kind === 'unlock' || e.kind === 'requires'));
     body = `${n.type === 'activity' && c.minutes ? `<p class="small">한 번에 성공 ${c.minutes.success}분 · 실패 ${c.minutes.fail}분${n.region_name ? ` · ${esc(n.region_name)}` : ''}</p>` : ''}
+      ${n.type === 'activity' ? `<div class="pol-slot" data-pol-slot="${esc(n.key)}"></div>` : ''}
       ${listBlock('out', '주는 것', outs.map((e) => e.kind === 'item_grant' ? reqRow(e, e.to) : grantRow(e, e.to)), '주는 보상이 없어요.')}
       ${(n.conds || []).length ? `<h4>열리는 조건</h4><p class="small">${esc(n.conds.join(', '))}</p>` : ''}
       ${ATLAS.conds ? listBlock('opens', '이걸 끝내면 열리는 것', opens.map((e) => reqRow(e, e.to)), '') : ''}`;
@@ -233,6 +234,7 @@ function atlasRender() {
 }
 
 function atlasBind(sel) {
+  $$('.a-detail [data-pol-slot]').forEach((el) => polMount(el, polMapOpts(el.dataset.polSlot)));
   $$('[data-a-toggle]').forEach((b) => b.onclick = () => { const k = b.dataset.aToggle; ATLAS.open.has(k) ? ATLAS.open.delete(k) : ATLAS.open.add(k); atlasSave(); atlasRender(); });
   $$('[data-a-more]').forEach((b) => b.onclick = () => { ATLAS.more.add(b.dataset.aMore); atlasRender(); });
   $$('[data-a-pick]').forEach((b) => b.onclick = () => {
