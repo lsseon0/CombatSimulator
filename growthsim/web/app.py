@@ -37,6 +37,8 @@ from ..growth_compare import (EXPERIMENT_TYPES, acceptance_modes, METRICS, MODES
                               check_fixed, compare_document, load_spec, run_compare, signature, Cancelled)
 from ..pack import player_styles
 from .review_api import EXPORT_COLUMNS as REVIEW_COLUMNS, ReviewAPI, ReviewError, to_csv as review_csv
+from .policy_api import PolicyAPI
+from ..content_policy import PolicyError
 from .review_api import change_list as review_change_list
 from ..growth_compare_report import format_compare
 from ..growth_table import COLUMNS, policy_rows, to_csv
@@ -478,6 +480,7 @@ class App:
         self.store = Store(data_dir)
         self.runner = Runner(self.store, workers)
         self.review = ReviewAPI(self, _now)
+        self.cpolicy = PolicyAPI(self, _now)                       # 콘텐츠 보상 정책(정책 문서·수량 계획·공유)
         self._docs = {}
         self._doc_lock = threading.Lock()
         # 응답에서 서버 절대 경로를 지운다(저장소 안 → 상대 경로, 데이터 폴더 → webdata/…).
@@ -1730,6 +1733,40 @@ def make_handler(app: App):
                     m = re.fullmatch(r"/api/results/((?:example|run):\w+)/pack", path)
                     if m:
                         return self._json(app.run_pack(m.group(1), (qs.get("cand") or [""])[0]))
+                    if path.startswith("/api/content-policy/"):
+                        g = lambda k: (qs.get(k) or [None])[0]
+                        cpa = app.cpolicy
+                        if path == "/api/content-policy/docs":
+                            return self._json(cpa.list_docs(g("study")))
+                        m = re.fullmatch(r"/api/content-policy/doc/([\w\-]+)", path)
+                        if m:
+                            return self._json(cpa.doc_payload(m.group(1), g("study"), g("revision")))
+                        m = re.fullmatch(r"/api/content-policy/diff/([\w\-]+)", path)
+                        if m:
+                            return self._json(cpa.diff(m.group(1), g("study"), g("a"), g("b")))
+                        if path == "/api/content-policy/qplans":
+                            return self._json(cpa.list_qplans(g("study"), g("policy")))
+                        m = re.fullmatch(r"/api/content-policy/qplan/([\w\-]+)", path)
+                        if m:
+                            return self._json(cpa.get_qplan(m.group(1), g("revision")))
+                        m = re.fullmatch(r"/api/content-policy/run/(?:run:)?([a-f0-9]{12})", path)
+                        if m:
+                            return self._json({"snapshot": cpa.run_policy(m.group(1))})
+                        if path == "/api/content-policy/export":
+                            fmt = g("format") or "html"
+                            b = {k: g(k) for k in ("study", "policy", "revision", "draft", "qplan", "qplan_revision", "run", "cand")}
+                            body = cpa.export(b, fmt)
+                            name = re.sub(r"[^\w\-]", "_", f"policy_{b.get('policy')}_r{b.get('revision') or 'latest'}")
+                            if fmt == "json":
+                                return self._send(200, json.dumps(body, ensure_ascii=False, indent=1).encode("utf-8"),
+                                                  "application/json; charset=utf-8",
+                                                  {"Content-Disposition": f"attachment; filename=\"{name}.json\""})
+                            if fmt == "csv":
+                                return self._send(200, body.encode("utf-8"), "text/csv; charset=utf-8",
+                                                  {"Content-Disposition": f"attachment; filename=\"{name}_payout.csv\""})
+                            return self._send(200, body.encode("utf-8"), "text/html; charset=utf-8",
+                                              {"Content-Disposition": f"attachment; filename=\"{name}.html\""})
+                        raise ApiError(404, "없는 주소")
                     if path.startswith("/api/review/"):
                         g = lambda k: (qs.get(k) or [None])[0]
                         if path == "/api/review/criteria":
@@ -1791,6 +1828,17 @@ def make_handler(app: App):
                     b = self._body()
                     if path == "/api/validate":
                         return self._json(app.validate(b))
+                    if path.startswith("/api/content-policy/"):
+                        cpa = app.cpolicy
+                        fn = {"/api/content-policy/doc": cpa.save_doc, "/api/content-policy/state": cpa.set_state,
+                              "/api/content-policy/guide": cpa.guide, "/api/content-policy/overview": cpa.overview,
+                              "/api/content-policy/impact": cpa.impact, "/api/content-policy/qplan": cpa.save_qplan,
+                              "/api/content-policy/draft": cpa.make_draft, "/api/content-policy/compare": cpa.compare,
+                              "/api/content-policy/compare-result": cpa.compare_result,
+                              "/api/content-policy/import": cpa.import_doc}.get(path)
+                        if not fn:
+                            raise ApiError(404, "없는 주소")
+                        return self._json(fn(b))
                     if path == "/api/policy":
                         rows = app.policy(b)
                         if b.get("format") == "csv":               # 기존 형식(첫 열 「재화 ID」·열 이름·순서 유지)
@@ -1932,6 +1980,8 @@ def make_handler(app: App):
                     raise ApiError(404, "없는 주소")
             except (ApiError, ReviewError) as e:
                 return self._json({"error": str(e), **e.extra}, e.status)
+            except PolicyError as e:
+                return self._json({"error": "정책 문서 오류", "errors": e.errors}, 400)
             except fl.FlowError as e:
                 return self._json({"error": "흐름 문서 오류", "errors": [{"message": m} for m in e.errors]}, 400)
             except PackError as e:
