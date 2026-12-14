@@ -32,7 +32,7 @@ def scripts():
 
 class ScriptGlobals(unittest.TestCase):
     def test_index_loads_all_screens(self):
-        self.assertEqual(scripts(), ["app.js", "map.js", "atlas.js", "payout.js", "flow.js", "players.js", "review.js"])
+        self.assertEqual(scripts(), ["app.js", "map.js", "atlas.js", "payout.js", "flow.js", "players.js", "review.js", "policy.js"])
 
     def test_no_top_level_name_collisions(self):
         seen = {}
@@ -85,6 +85,11 @@ class BrowserRegression(unittest.TestCase):
     def test_review_scenario(self):
         """성장·재화 검토(무터미널): 게임 목표 가져오기(조건 보존·판정 일치) → 후보 변경 → 비용 이력 → 연결된 변경안 수정·재실행 → 가격 깔때기 → 검토 후보 위 새 성장 적용·재실행 → 실제 구매율 → 캐릭터 → 새로 고침(1366×768)."""
         self._run("review_scenario.js", "ALL OK")
+
+    def test_policy_scenario(self):
+        """보상 정책(37차): 지도 선택 → 목적·권장량 가이드 → 계획 수량(빈칸·0·잘못된 값) → 기준 밖 사유 → 새로 고침 복구 →
+        초소장 1·0 비교 → 지급 기준·성장 결과·공급 → 내보내기·가져오기 → 다시 들어오기 → 지난 실행 읽기 전용 → 표의 같은 가이드(1366×768)."""
+        self._run("policy_scenario.js", "ALL OK")
 
     def _run(self, script, ok_mark):
         port = _free_port()
