@@ -56,7 +56,7 @@ class _HypoView:
 
 
 class GrowthSim:
-    def __new__(cls, pack, *args, **kwargs):
+    def __new__(cls, pack=None, *args, **kwargs):        # pack=None: copy.deepcopy(복제 탐색)
         # growth-pack/3(액터·액션·이정표·캠페인 회차)은 확장 엔진으로 만든다. 호출하는 쪽(배치·비교·웹)은 그대로.
         if cls is GrowthSim and isinstance(pack, dict) and pack.get("pack", {}).get("schema") == "growth-pack/3":
             from .campaign import CampaignSim

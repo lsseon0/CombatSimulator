@@ -1,0 +1,1536 @@
+"""39차 엑셀 원본: 표 규격, 팩·정책 → 엑셀(이관), 엑셀 → 팩·정책(컴파일)과 셀 단위 검증.
+
+원칙
+- 엑셀이 유일한 경제 데이터 편집 원본이다. 실행용 팩 JSON은 이 파일과 전투 기반 파일(비경제: 캐릭터·액션·빌드·
+  발동 기회 종류·전투 계수)에서 만들어지는 파생물이다.
+- 표는 엑셀 표 이름(T_...)이나 시트 이름으로 찾고, 열은 머리글(한글 이름 또는 키)로 찾는다. 행 번호·셀 위치·
+  자연어 문장·계산 열의 캐시는 의미 데이터로 읽지 않는다. 정렬·필터·숨김은 결과를 바꾸지 않는다(「순서」 열과
+  키로 정렬한다).
+- 빈칸은 미정, 0은 명시적 무지급이다. 입력 열의 수식은 오류다(계산 열은 무시).
+- 모든 오류는 시트·셀·표·키·열·값·수정 방법과 함께 돌려준다.
+"""
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import math
+import re
+from collections import OrderedDict, defaultdict
+
+from .pack import CONDITION_TYPES, PackError, validate_pack
+from .xlsx import SheetSpec, XlsxError, cell_ref, col_letter, read_book, write_book
+
+FORMAT = "roadmap-workbook/1"
+COMBAT_KEYS = ("stats", "slots", "opportunity_types", "actors", "actions", "builds", "party", "combat", "observation",
+               "calendar", "provenance", "validation", "experiments")
+CALC_VERSION = "workbook-compile/1"
+
+# ---------------------------------------------------------------- 한글 선택지
+KINDS = OrderedDict([("story", "스토리"), ("field", "필드 탐색"), ("mission", "반복 미션"), ("boss", "보스"),
+                     ("optional", "선택 도전"), ("endgame", "엔드게임")])
+WHENS = OrderedDict([("success", "매 성공"), ("first_success", "계정 첫 성공"), ("cycle_first_success", "회차 첫 성공"),
+                     ("success_count_after", "n회 성공 후"), ("claim", "수령"),
+                     ("activity_success", "투자 후 활동 성공"), ("manual_claim", "투자 후 모두 성공하면 수령")])
+SOURCES = OrderedDict([("content", "활동"), ("claim", "별도 수령"), ("growth", "성장 효과")])
+ITEM_CLASS = OrderedDict([("currency", "공용 재화"), ("material", "지역 재료"), ("progress", "누적 지표"),
+                          ("item", "보유품")])
+SCOPES = OrderedDict([("account", "계정"), ("character", "캐릭터")])
+CLAIM_LIMITS = OrderedDict([("account_once", "계정 1회"), ("character_once", "캐릭터 1회"), ("period", "기간"),
+                            ("cycle", "회차마다")])
+GRANT_LIMITS = OrderedDict([("cycle_first_while_owned", "보유 중 회차 첫 성공"), ("cycle_once", "회차당 1회")])
+AXES = OrderedDict([("equipment", "장비"), ("action", "액션"), ("skill", "스킬"), ("camp", "설비"), ("companion", "동료"),
+                    ("long", "장기"), ("training", "훈련")])
+NEED = OrderedDict([("required", "필수"), ("optional", "선택")])
+CLASSIFY = OrderedDict([("plan", "계획 적용"), ("support", "보조 지급 허용"), ("own_rule", "독립 기준 필요"),
+                        ("excluded", "의도적 제외"), ("unset", "미지정")])
+EFFECT_KINDS = OrderedDict([("stat", "능력치"), ("mod", "액션 변형"), ("party", "동료")])
+DEADLINE_UNITS = OrderedDict([("play_minutes", "누적 분"), ("cycle_minutes", "회차 내 분"), ("sessions", "세션")])
+COND_LABELS = OrderedDict([
+    ("cleared", "콘텐츠 성공"), ("earned", "누적 획득"), ("balance", "보유량"), ("item", "보유품"),
+    ("invested", "성장 완료"), ("level", "여정 레벨"), ("any", "하나 이상"), ("gear", "장비 보유"),
+    ("item_level", "장비 레벨"), ("milestone", "사건 도달"), ("cycle", "회차 이상"), ("cycle_at_most", "회차 이하"),
+    ("actor_unlocked", "캐릭터 해금"), ("learned", "액션 습득"), ("equipped_action", "액션 장착"),
+    ("learned_count", "습득 수"), ("claimed", "수령함"), ("companion_assigned", "동료 배정"),
+    ("mod_equipped", "변형 장착"), ("cleared_in_cycle", "이번 회차 성공")])
+COND_PARAMS = dict(CONDITION_TYPES)
+COND_PARAMS["cycle_at_most"] = ("max",)
+
+
+def _label_map(od):
+    m = {}
+    for k, v in od.items():
+        m[k] = k
+        m[v] = k
+    return m
+
+
+# ---------------------------------------------------------------- 표 규격
+class Col:
+    __slots__ = ("key", "label", "kind", "typ", "width", "note", "enum", "ref")
+
+    def __init__(self, key, label, typ="str", kind="input", width=12, note="", enum=None, ref=None):
+        self.key, self.label, self.typ, self.kind, self.width, self.note = key, label, typ, kind, width, note
+        self.enum, self.ref = enum, ref
+
+
+def C(*a, **k):
+    return Col(*a, **k)
+
+
+TABLES = OrderedDict()
+
+
+def table(tid, sheet, title, cols, key=None, help=""):
+    TABLES[tid] = {"id": tid, "sheet": sheet, "name": "T_" + tid, "title": title, "cols": cols, "key": key,
+                   "help": help}
+
+
+ORDER = C("order", "순서", "int", width=6, note="정렬·필터와 무관한 계산 순서(작은 수 먼저)")
+EXTRA = C("extra", "기타(JSON)", "json", width=18, note="표에 열이 없는 고급 설정(비우면 없음)")
+
+table("info", "기본정보", "기본 정보 · 파일 버전", [
+    C("field", "항목", kind="key", width=22), C("value", "값", width=60), C("desc", "설명", kind="calc", width=50)],
+    key="field", help="서식 버전·게임·데이터 버전·전투 기반 파일과 해시·부모 버전·담당·변경 이유")
+table("roadmap", "로드맵", "성장 로드맵 · 한 행 = 기획 단계", [
+    C("key", "단계 키", kind="key", width=10), ORDER, C("cycle", "회차", "int", width=6),
+    C("level", "기획 레벨", width=9), C("name", "단계 이름", width=26), C("act", "ACT", "int", width=5),
+    C("region", "지역", ref="regions", width=10), C("minutes", "회차 내 목표 분", "num", width=9),
+    C("event", "기준 사건", ref="milestones", width=9), C("intent", "의도", width=34),
+    C("observe", "관찰 이유", width=30), C("choice", "달라지는 선택", width=30),
+    C("goals_view", "성장 목표(파생)", kind="calc", width=36), C("contents_view", "소개 콘텐츠(파생)", kind="calc", width=36)],
+    key="key", help="기획 단계는 사건(P00~P11)·ACT와 분리한다. 소개 단계를 옮겨도 실제 진입 조건은 콘텐츠 표에서만 바뀐다")
+table("goals", "성장목표", "성장 목표 · 목표 키 × 단계 × 대상", [
+    C("key", "목표 키", kind="key", width=12), ORDER, C("stage", "로드맵 단계", ref="roadmap", width=9),
+    C("label", "목표 표시명", width=8), C("name", "목표 이름", width=30), C("scope", "대상", enum=SCOPES, width=7),
+    C("actor", "캐릭터", ref="actors", width=12), C("axis", "축", enum=AXES, width=6), C("need", "필수·선택", enum=NEED, width=7),
+    C("cycle", "회차", "int", width=5), C("population", "모집단", width=8), C("group", "비교군 묶음", width=12),
+    C("target_kind", "목표 종류", enum=OrderedDict([("stat", "능력치"), ("conditions", "조건")]), width=8),
+    C("stat", "능력치", width=8), C("lines", "계통", "list", width=12), C("min", "최소", "num", width=6),
+    C("deadline_unit", "마감 단위", enum=DEADLINE_UNITS, width=9), C("deadline", "마감 값", "num", width=7),
+    C("required", "필요 성장", "list", ref="growth", width=30), C("target_rate", "목표 달성률", "num", width=8),
+    C("delay_max", "허용 지연(분)", "num", width=8), C("stock_min", "잔고 하한", "num", width=7),
+    C("stock_max", "잔고 상한", "num", width=7), C("purpose", "목적", width=20), EXTRA],
+    key="key", help="조건 종류 목표의 조건은 「조건」 표(대상 표=goals, 칸=target)에 한 행씩")
+table("items", "품목", "품목 · 재화·재료·누적 지표·보유품", [
+    C("key", "품목 키", kind="key", width=14), ORDER, C("name", "이름", width=14),
+    C("cls", "분류", enum=ITEM_CLASS, width=9), C("unit", "단위", width=5), C("origin", "생산 지역", ref="regions", width=10),
+    C("role", "용도", width=40), C("spendable", "소비 가능", "bool", width=7), C("scope", "보유 범위", enum=SCOPES, width=7),
+    C("cap", "보유 한도", "int", width=7), C("first_stage", "첫 허용 단계", ref="roadmap", width=8),
+    C("carry", "이월", width=8), C("dup", "중복 처리", width=10),
+    C("sources_view", "주 공급처(파생)", kind="calc", width=30), C("uses_view", "주 소비처(파생)", kind="calc", width=30), EXTRA],
+    key="key")
+table("regions", "지역", "지역", [C("key", "지역 키", kind="key", width=8), ORDER, C("name", "이름", width=14)], key="key")
+table("milestones", "사건", "진행 사건(P00~) · 실제 사건 조건", [
+    C("key", "사건 키", kind="key", width=8), ORDER, C("name", "이름", width=24), C("region", "지역", ref="regions", width=8)],
+    key="key", help="도달 조건은 「조건」 표(대상 표=milestones, 칸=when)")
+table("contents", "콘텐츠", "콘텐츠 · 편성", [
+    C("key", "콘텐츠 키", kind="key", width=16), ORDER, C("name", "이름", width=18), C("kind", "유형", enum=KINDS, width=9),
+    C("region", "지역", ref="regions", width=8), C("act", "ACT", "int", width=5),
+    C("stage", "소개 단계", ref="roadmap", width=8), C("min_cycle", "최소 회차", "int", width=6),
+    C("max_cycle", "최대 회차", "int", width=6), C("success_min", "성공 분", "num", width=6),
+    C("fail_min", "실패 분", "num", width=6), C("profile", "전투 프로필", ref="profiles", width=16),
+    C("cycle_reset", "회차 초기화", "bool", width=7), C("optional", "선택 콘텐츠", "bool", width=7),
+    C("purpose", "플레이 목적", width=26), C("reward_role", "보상 역할", width=24), C("alt_source", "대체 공급처", width=18),
+    C("entry_view", "진입 조건(파생)", kind="calc", width=26), EXTRA],
+    key="key", help="진입 조건은 「조건」 표(대상 표=contents, 칸=unlock). 최소 회차는 여기서만 입력")
+table("profiles", "전투프로필", "전투 프로필 · 새 콘텐츠는 기존 프로필을 참조하거나 새 프로필을 만든다", [
+    C("key", "프로필 키", kind="key", width=16), ORDER, C("name", "이름", width=18),
+    C("interrupt", "방해 확률", "num", width=7), C("pattern", "패턴", width=8)],
+    key="key")
+table("rewards", "지급표", "지급표 · 한 규칙·한 품목씩", [
+    C("rule", "규칙 키", kind="key", width=26), ORDER, C("source", "출처 종류", enum=SOURCES, width=8),
+    C("source_key", "출처 키", width=18), C("event", "지급 사건", enum=WHENS, width=14), C("n", "n회", "int", width=5),
+    C("item", "품목", ref="items", width=12), C("qty", "수량", "int", width=6),
+    C("contents", "자격 활동", "list", ref="contents", width=18), C("region", "수령 지역", ref="regions", width=8),
+    C("limit", "한도", enum=GRANT_LIMITS, width=12), C("classify", "정책 분류", enum=CLASSIFY, width=11),
+    C("policy", "적용 정책", width=8), C("exception", "예외 키", width=8), C("basis", "근거", width=28),
+    C("source_view", "출처 이름(파생)", kind="calc", width=16), C("rule_extra", "규칙 기타(JSON)", "json", width=14)],
+    key=None, help="같은 규칙 키의 여러 행 = 한 규칙의 여러 품목. 보유품은 수량 1")
+table("claims", "별도수령", "별도 수령 · 자격과 실제 수령을 나눈다", [
+    C("key", "수령 키", kind="key", width=16), ORDER, C("name", "이름", width=28),
+    C("limit", "한도", enum=CLAIM_LIMITS, width=9), C("site_region", "현지 수령 지역", ref="regions", width=9),
+    C("earn_on", "자격 활동", "list", ref="contents", width=16), EXTRA],
+    key="key", help="수령 조건은 「조건」 표(대상 표=claims, 칸=requires), 지급 품목은 지급표(출처 종류=별도 수령)")
+table("growth", "성장", "성장 · 투자", [
+    C("key", "성장 키", kind="key", width=26), ORDER, C("name", "이름", width=20), C("scope", "소유", enum=SCOPES, width=7),
+    C("actor", "캐릭터", ref="actors", width=12), C("axis", "축", enum=AXES, width=6), C("slot", "슬롯", width=10),
+    C("makes_gear", "만드는 장비", ref="gear", width=10), C("teaches", "배우는 액션", "list", width=22),
+    C("effect_text", "효과 설명", width=34), C("metric", "관측 지표", width=24), EXTRA],
+    key="key", help="조건=「조건」 표(growth/requires), 비용=「성장비용」, 능력치·액션 변형=「성장효과」")
+table("costs", "성장비용", "성장 비용 · 성장 × 품목", [
+    C("growth", "성장 키", kind="key", ref="growth", width=26), ORDER, C("item", "품목", ref="items", width=12),
+    C("qty", "수량", "int", width=6), C("growth_view", "성장 이름(파생)", kind="calc", width=20)], key=None)
+table("effects", "성장효과", "성장 효과 · 능력치·액션 변형·동료", [
+    C("growth", "성장 키", kind="key", ref="growth", width=26), ORDER,
+    C("kind", "효과 종류", enum=EFFECT_KINDS, width=9), C("stat", "능력치", width=8), C("line", "계통", width=12),
+    C("value", "값", "num", width=5), C("gear", "장비", ref="gear", width=10), C("action", "액션", width=20),
+    C("mod_kind", "변형 구분", width=9), C("effect", "변형 효과", width=12), C("trigger", "발동", width=12),
+    C("window", "허용 구간", "int", width=7), C("resource", "자원", width=8), C("param", "변수", width=12),
+    C("condition", "추가 조건", width=14), C("group", "동시 장착 그룹", width=20), EXTRA], key=None)
+table("conditions", "조건", "조건 · 문장을 다시 파싱하지 않는 구조화 조건", [
+    C("owner", "대상 표", width=10), C("owner_key", "대상 키", width=24), C("field", "칸", width=9),
+    C("seq", "순번", "int", width=5), C("parent", "상위 순번", "int", width=6),
+    C("type", "조건 종류", enum=COND_LABELS, width=12), C("ref", "참조", width=22), C("value", "값", "num", width=6),
+    C("view", "설명(파생)", kind="calc", width=30)], key=None,
+    help="같은 칸의 행은 모두 충족(AND). 「하나 이상」 행 아래(상위 순번)의 행은 그중 하나(OR)")
+table("gear", "장비", "장비", [
+    C("key", "장비 키", kind="key", width=12), ORDER, C("name", "이름", width=14), C("slot", "부위", width=9),
+    C("ilvl", "아이템 레벨", "int", width=7), C("tier", "티어", "int", width=5), C("stat", "능력치", width=8),
+    C("line", "계통", width=9), C("value", "값", "num", width=5), EXTRA], key="key")
+table("levels", "레벨", "여정 레벨 · 누적 경험치", [
+    C("level", "레벨", "int", kind="key", width=6), C("xp", "누적 경험치", "int", width=10)], key="level")
+table("cohorts", "플레이조건", "플레이 조건 · 비교군", [
+    C("key", "비교군 키", kind="key", width=12), ORDER, C("label", "이름", width=12),
+    C("profile", "숙련도", width=8), C("session", "세션 분", "num", width=7)], key="key")
+table("settings", "설정", "엔진 설정(고급) · JSON 값", [
+    C("field", "설정 키", kind="key", width=30), C("value", "값(JSON)", "json", width=70), C("desc", "설명", kind="calc", width=30)],
+    key="field")
+table("pol_types", "유형정책", "유형 정책 · 유형의 목표와 역할", [
+    C("key", "유형", kind="key", enum=KINDS, width=9), C("name", "이름", width=10), C("goal", "목표", width=34),
+    C("guide", "지급 방침", width=40), C("avoid", "금지·주의", width=34), C("metric", "지표", width=24),
+    C("target", "목표값", width=24)], key="key")
+table("pol_stages", "정책단계", "정책 단계(지역)", [
+    C("key", "단계 키", kind="key", width=8), C("name", "이름", width=10), C("region", "지역 이름", width=12),
+    C("goal", "목표", width=40)], key="key")
+table("pol_plans", "정책계획", "정책 계획 · 권장·허용 수량", [
+    C("key", "계획 키", kind="key", width=8), ORDER, C("kind", "유형", enum=KINDS, width=9),
+    C("region", "단계", width=6), C("goal", "목표", width=26), C("focus", "품목", ref="items", width=10),
+    C("when", "지급 시점", enum=WHENS, width=12), C("min", "최소", "num", width=5), C("max", "최대", "num", width=5),
+    C("forbid", "금지", "bool", width=5), C("note", "근거", width=30), C("ids", "대상 콘텐츠", "list", ref="contents", width=26),
+    C("bindings", "연결 규칙", width=30), EXTRA], key="key")
+table("alloc", "배분계획", "배분 계획 · 목표 묶음 × 구간 × 품목 × 공급처", [
+    C("bundle", "목표 묶음", width=10), C("segment", "구간(단계)", ref="roadmap", width=8),
+    C("item", "품목", ref="items", width=10), C("supplier", "공급처", ref="contents", width=16),
+    C("role", "역할", width=12), C("weight", "비중", "num", width=6), C("fixed", "고정 수량", "int", width=7),
+    C("reserve", "예비량", "int", width=6), C("reclaim", "회수할 기존 지급", "int", width=8), C("note", "메모", width=24)],
+    key=None)
+table("exceptions", "예외변경", "예외·변경 기록", [
+    C("key", "변경 키", kind="key", width=10), C("target", "대상 행", width=24), C("base_version", "기준 버전", width=9),
+    C("before", "전", width=8), C("after", "후", width=8), C("reason", "허용 사유", width=30), C("reviewer", "검토자", width=8),
+    C("expires", "만료일", width=10), C("recheck", "재검토 조건", width=20)], key="key")
+
+
+# ---------------------------------------------------------------- 오류
+class WorkbookError(Exception):
+    def __init__(self, errors):
+        super().__init__(errors[0]["message"] if errors else "엑셀 검증 실패")
+        self.errors = errors
+
+
+class _Errs:
+    def __init__(self):
+        self.items = []
+
+    def add(self, msg, tid=None, cell=None, key=None, col=None, value=None, fix=None, severity="error", affects=None):
+        t = TABLES.get(tid) or {}
+        self.items.append({"severity": severity, "message": msg, "table": t.get("title"), "table_id": tid,
+                           "sheet": t.get("sheet"), "cell": cell, "key": key,
+                           "column": col, "value": None if value is None else str(value)[:80], "fix": fix,
+                           "affects": affects or []})
+
+    def errors(self):
+        return [e for e in self.items if e["severity"] == "error"]
+
+
+# ---------------------------------------------------------------- 값 변환
+_BOOL = {"y": True, "yes": True, "예": True, "o": True, "true": True, "1": True, "참": True,
+         "n": False, "no": False, "아니오": False, "x": False, "false": False, "0": False, "거짓": False}
+
+
+def _conv(col, v):
+    """셀 값 → 의미 값. (값, 오류 문구 또는 None)"""
+    if v is None or (isinstance(v, str) and v.strip() == ""):
+        return None, None
+    t = col.typ
+    if t in ("int", "num"):
+        if isinstance(v, bool):
+            return None, "숫자여야 합니다"
+        if isinstance(v, str):
+            s = v.strip().replace(",", "")
+            try:
+                v = float(s)
+            except ValueError:
+                return None, "숫자여야 합니다"
+        if not math.isfinite(v):
+            return None, "유한한 숫자여야 합니다"
+        if t == "int":
+            if float(v) != int(v):
+                return None, "정수여야 합니다(소수 불가)"
+            return int(v), None
+        return (int(v) if float(v).is_integer() else float(v)), None
+    if t == "bool":
+        if isinstance(v, bool):
+            return v, None
+        s = str(v).strip().lower()
+        if s in _BOOL:
+            return _BOOL[s], None
+        return None, "예/아니오(Y/N)로 입력하세요"
+    if t == "list":
+        if isinstance(v, (int, float)):
+            v = str(v)
+        return [x.strip() for x in re.split(r"[,\n]", str(v)) if x.strip()], None
+    if t == "json":
+        if isinstance(v, (int, float, bool)):
+            return v, None
+        try:
+            return json.loads(str(v)), None
+        except ValueError as e:
+            return None, f"JSON 형식 오류({e.msg})"
+    s = str(v).strip() if not isinstance(v, (int, float)) else (str(int(v)) if float(v).is_integer() else str(v))
+    if col.enum is not None:
+        m = _label_map(col.enum)
+        if s not in m:
+            return None, "선택지에 없는 값입니다: " + " / ".join(col.enum.values())
+        return m[s], None
+    return s, None
+
+
+# ---------------------------------------------------------------- 엑셀 → 표 행
+def _find_table(book, tdef):
+    """(시트, 머리글 행 번호, 시작 열, 끝 열) 또는 None. 엑셀 표 이름 → 시트 이름 순으로 찾는다."""
+    hit = book.table(tdef["name"])
+    if hit:
+        sh, t = hit
+        a, b = t["ref"].split(":")
+        from .xlsx import split_ref
+        c0, r0 = split_ref(a)
+        c1, _ = split_ref(b)
+        return sh, r0, c0, max(c1, sh.max_col())
+    sh = book.sheets.get(tdef["sheet"])
+    if sh is None:
+        return None
+    labels = {c.label for c in tdef["cols"]} | {c.key for c in tdef["cols"]}
+    for r in range(1, 12):
+        row = [sh.get(r, c) for c in range(0, sh.max_col() + 1)]
+        hits = sum(1 for x in row if x is not None and str(x.value).strip() in labels)
+        if hits >= max(2, len(tdef["cols"]) // 3):
+            return sh, r, 0, sh.max_col()
+    return None
+
+
+def read_rows(book, tid, errs):
+    tdef = TABLES[tid]
+    found = _find_table(book, tdef)
+    if found is None:
+        return None
+    sh, hr, c0, c1 = found
+    by_label = {}
+    for c in tdef["cols"]:
+        by_label[c.label] = c
+        by_label[c.key] = c
+    cols = {}
+    for ci in range(c0, c1 + 1):
+        cell = sh.get(hr, ci)
+        if cell is None or cell.value is None or str(cell.value).strip() == "":
+            continue
+        h = str(cell.value).strip()
+        col = by_label.get(h) or by_label.get(re.sub(r"\s*\(.*\)$", "", h))
+        if col is None:
+            if not h.startswith("#"):
+                errs.add(f"알 수 없는 열입니다: {h}", tid, cell.ref, col=h,
+                         fix="열 이름을 원본 서식과 같게 고치거나 열 이름 앞에 #을 붙여 메모 열로 표시하세요",
+                         severity="warning")
+            continue
+        if col.key in [x.key for x in cols.values()]:
+            errs.add(f"같은 열이 두 번 있습니다: {h}", tid, cell.ref, col=h, fix="하나를 지우세요")
+            continue
+        cols[ci] = col
+    missing = [c.label for c in tdef["cols"] if c.kind == "key" and c not in cols.values()]
+    if missing:
+        errs.add(f"필수 열이 없습니다: {', '.join(missing)}", tid, cell_ref(c0, hr), fix="원본 서식의 열 이름을 확인하세요")
+        return []
+    rows = []
+    for r in range(hr + 1, sh.max_row() + 1):
+        vals, refs, raw, anyv = {}, {}, {}, False
+        for ci, col in cols.items():
+            cell = sh.get(r, ci)
+            if cell is None:
+                continue
+            ref = cell.ref
+            if cell.formula and col.kind != "calc":
+                errs.add("입력 열에 수식이 있습니다. 값으로 붙여넣기 하세요", tid, ref, col=col.label,
+                         value=cell.value, fix="셀 복사 → 값으로 붙여넣기")
+                continue
+            if col.kind == "calc":
+                continue
+            v, e = _conv(col, cell.value)
+            if e:
+                errs.add(f"{col.label}: {e}", tid, ref, col=col.label, value=cell.value,
+                         fix=col.note or "올바른 값으로 고치세요")
+                anyv = True
+                raw[col.key] = cell.value
+                refs[col.key] = ref
+                continue
+            if v is not None:
+                vals[col.key] = v
+                refs[col.key] = ref
+                anyv = True
+        if anyv:
+            rows.append({"v": vals, "ref": refs, "row": r, "sheet": sh.name})
+    return rows
+
+
+# ---------------------------------------------------------------- 조건 변환
+def cond_rows(conds, owner, okey, field):
+    out, seq = [], [0]
+
+    def emit(c, parent):
+        seq[0] += 1
+        me = seq[0]
+        t = c["type"]
+        params = COND_PARAMS.get(t, ())
+        ref = val = None
+        for p in params:
+            if p == "of":
+                continue
+            if p in ("min", "max"):
+                val = c.get(p)
+            else:
+                ref = c.get(p)
+        out.append({"owner": owner, "owner_key": okey, "field": field, "seq": me, "parent": parent, "type": t,
+                    "ref": ref, "value": val})
+        for sub in c.get("of", []) if t == "any" else []:
+            emit(sub, me)
+
+    for c in conds:
+        emit(c, None)
+    return out
+
+
+def build_conds(rows, errs):
+    """조건 행 → {(owner, key, field): [cond]}. 상위 순번으로 「하나 이상」 묶음을 만든다."""
+    grp = defaultdict(list)
+    for r in rows:
+        v = r["v"]
+        if not v.get("owner") or not v.get("owner_key") or not v.get("field"):
+            errs.add("대상 표·대상 키·칸을 모두 적어야 합니다", "conditions", r["ref"].get("owner") or f"A{r['row']}",
+                     fix="예: contents / z39_rescue / unlock")
+            continue
+        grp[(v["owner"], v["owner_key"], v["field"])].append(r)
+    out = {}
+    for k, rs in grp.items():
+        rs.sort(key=lambda r: (r["v"].get("seq") if r["v"].get("seq") is not None else 1e9, r["row"]))
+        nodes, roots = {}, []
+        for i, r in enumerate(rs):
+            v = r["v"]
+            t = v.get("type")
+            if t is None:
+                errs.add("조건 종류가 비어 있습니다", "conditions", f"F{r['row']}", key="/".join(k),
+                         fix="선택지에서 고르세요")
+                continue
+            c = {"type": t}
+            for p in COND_PARAMS.get(t, ()):
+                if p == "of":
+                    c["of"] = []
+                elif p in ("min", "max"):
+                    if v.get("value") is None:
+                        errs.add(f"「{COND_LABELS[t]}」 조건에 값이 필요합니다", "conditions", f"H{r['row']}",
+                                 key="/".join(k), col="값", fix="최소값(수)을 입력하세요")
+                    c[p] = v.get("value")
+                else:
+                    if v.get("ref") is None:
+                        errs.add(f"「{COND_LABELS[t]}」 조건에 참조 키가 필요합니다", "conditions", f"G{r['row']}",
+                                 key="/".join(k), col="참조", fix="대상 키를 입력하세요")
+                    c[p] = v.get("ref")
+            seq = v.get("seq", i + 1)
+            nodes[seq] = c
+            par = v.get("parent")
+            if par is None:
+                roots.append(c)
+            elif par in nodes and nodes[par]["type"] == "any":
+                nodes[par]["of"].append(c)
+            else:
+                errs.add(f"상위 순번 {par}이(가) 「하나 이상」 조건이 아닙니다", "conditions", f"E{r['row']}",
+                         key="/".join(k), fix="상위 순번에는 같은 칸의 「하나 이상」 행 순번을 적으세요")
+        out[k] = roots
+    return out
+
+
+# ---------------------------------------------------------------- 팩·정책 → 엑셀 행(이관)
+def _ordered(d):
+    return list(d.items())
+
+
+def export_model(pack, policy=None, roadmap=None, combat_ref=None, info=None):
+    """팩(+정책·로드맵) → 표별 행 목록. 이관과 예시 파일 만들기에 쓴다."""
+    p = pack
+    T = defaultdict(list)
+    conds = []
+    rnames = {k: v["name"] for k, v in p.get("regions", {}).items()}
+    hdr = p["pack"]
+    inf = OrderedDict([
+        ("format", (FORMAT, "엑셀 원본 서식 버전")), ("game", (hdr["id"], "게임 키")), ("title", (hdr.get("title"), "게임 이름")),
+        ("version", (hdr["version"], "데이터 버전(경제 규칙 버전)")), ("schema", (hdr["schema"], "실행 팩 형식")),
+        ("notice", (hdr.get("data_notice"), "데이터 안내")),
+        ("combat_base", ((combat_ref or {}).get("path"), "전투 기반 파일(비경제: 캐릭터·액션·빌드)")),
+        ("combat_sha", ((combat_ref or {}).get("sha"), "전투 기반 파일 해시")),
+        ("parent_version", (None, "부모 버전")), ("owner", (None, "담당")), ("reason", (None, "변경 이유")),
+        ("active_compare", (None, "활성 비교안")),
+        ("policy_id", ((policy or {}).get("policy_id"), "정책 키")),
+        ("policy_version", ((policy or {}).get("version"), "정책 버전")),
+        ("policy_status", ((policy or {}).get("status"), "정책 상태"))])
+    for k, (v, d) in {**inf, **{k: (v, d) for k, (v, d) in (info or {}).items()}}.items():
+        T["info"].append({"field": k, "value": v, "desc": d})
+    for i, (k, r) in enumerate(_ordered(p.get("regions", {})), 1):
+        T["regions"].append({"key": k, "order": i, "name": r["name"]})
+    caps = (p.get("campaign") or {}).get("inventory_caps") or {}
+    o = 0
+    for k, c in p.get("currencies", {}).items():
+        o += 1
+        extra = {x: c[x] for x in c if x not in ("name", "kind", "role", "origin", "spendable")}
+        T["items"].append({"key": k, "order": o, "name": c["name"], "cls": c.get("kind", "currency"),
+                           "unit": "점" if k in ("ap",) else "개", "origin": c.get("origin"), "role": c.get("role"),
+                           "spendable": c.get("spendable"), "cap": caps.get(k), "extra": extra or None})
+    for k, it in p.get("items", {}).items():
+        o += 1
+        extra = {x: it[x] for x in it if x not in ("name", "scope", "role", "origin")}
+        T["items"].append({"key": k, "order": o, "name": it["name"], "cls": "item", "unit": "개", "scope": it.get("scope"),
+                           "role": it.get("role"), "origin": it.get("origin"), "extra": extra or None})
+    for i, m in enumerate(p.get("milestones", []), 1):
+        T["milestones"].append({"key": m["id"], "order": i, "name": m["name"], "region": m.get("region")})
+        conds += cond_rows(m.get("when", []), "milestones", m["id"], "when")
+    if "campaign" in p:
+        conds += cond_rows(p["campaign"].get("complete_when", []), "campaign", "campaign", "complete_when")
+    for i, (k, c) in enumerate(p["contents"].items(), 1):
+        unlock = list(c.get("unlock", []))
+        mc = None
+        top_cycles = [x for x in unlock if x["type"] == "cycle"]
+        if len(top_cycles) == 1:
+            mc = top_cycles[0]["min"]
+            unlock = [x for x in unlock if x is not top_cycles[0]]
+        mx = None
+        top_max = [x for x in unlock if x["type"] == "cycle_at_most"]
+        if len(top_max) == 1:
+            mx = top_max[0]["max"]
+            unlock = [x for x in unlock if x is not top_max[0]]
+        known = {"name", "kind", "region", "minutes", "unlock", "opportunities", "interrupt", "pattern", "cycle_reset",
+                 "optional", "design", "act", "stage", "purpose", "reward_role", "alt_source", "profile"}
+        extra = {x: c[x] for x in c if x not in known}
+        design = c.get("design") or {}
+        if design:
+            extra["design"] = design
+        T["contents"].append({
+            "key": k, "order": i, "name": c["name"], "kind": c["kind"], "region": c.get("region"), "act": c.get("act"),
+            "stage": c.get("stage"), "min_cycle": mc, "max_cycle": mx, "success_min": c["minutes"]["success"],
+            "fail_min": c["minutes"]["fail"], "profile": c.get("profile", k), "cycle_reset": c.get("cycle_reset"),
+            "optional": c.get("optional"), "purpose": c.get("purpose") or design.get("action_focus"),
+            "reward_role": c.get("reward_role") or design.get("role"), "alt_source": c.get("alt_source"),
+            "extra": extra or None})
+        conds += cond_rows(unlock, "contents", k, "unlock")
+        if c.get("profile", k) == k:
+            row = {"key": k, "order": i, "name": c["name"], "interrupt": c.get("interrupt"), "pattern": c.get("pattern")}
+            for ot, n in (c.get("opportunities") or {}).items():
+                row["opp:" + ot] = n
+            for pk, pr in p["profiles"].items():
+                row["rate:" + pk] = pr["success"].get(k)
+            T["profiles"].append(row)
+    for pk, pr in (p.get("_extra_profiles") or {}).items():
+        T["profiles"].append(pr)
+    # 지급표
+    o = 0
+    plan_bind = {}
+    for pl in (policy or {}).get("plans", []):
+        for cid, rid in (pl.get("bindings") or {}).items():
+            plan_bind[(rid, pl.get("focus"))] = pl["id"]
+    for rid, r in p["reward_rules"].items():
+        extra = {x: r[x] for x in r if x not in ("content", "when", "grant", "items", "n", "classify", "basis_text")}
+        first = True
+        lines = [(cur, q) for cur, q in r.get("grant", {}).items()] + [(it, 1) for it in r.get("items", [])]
+        for cur, q in lines:
+            o += 1
+            pid = plan_bind.get((rid, cur))
+            T["rewards"].append({"rule": rid, "order": o, "source": "content", "source_key": r["content"],
+                                 "event": r["when"], "n": r.get("n"), "item": cur, "qty": q,
+                                 "classify": "plan" if pid else ((r.get("classify") or {}).get(cur)),
+                                 "policy": pid, "rule_extra": (extra or None) if first else None})
+            first = False
+    for i, (cid, c) in enumerate(p.get("claims", {}).items(), 1):
+        site = c.get("site") or {}
+        extra = {x: c[x] for x in c if x not in ("name", "limit", "requires", "grant", "site")}
+        if site.get("note"):
+            extra["site_note"] = site["note"]
+        T["claims"].append({"key": cid, "order": i, "name": c["name"], "limit": c.get("limit"),
+                            "site_region": site.get("region"), "earn_on": site.get("earn_on"), "extra": extra or None})
+        conds += cond_rows(c.get("requires", []), "claims", cid, "requires")
+        for cur, q in c.get("grant", {}).items():
+            o += 1
+            T["rewards"].append({"rule": cid, "order": o, "source": "claim", "source_key": cid, "event": "claim",
+                                 "item": cur, "qty": q})
+    prio = p["policies"].get("investment_priority", {})
+    oc = oe = 0
+    for i, (iid, inv) in enumerate(p["investments"].items(), 1):
+        design = inv.get("design") or {}
+        known = {"name", "scope", "actor", "requires", "cost", "effects", "makes_gear", "teaches", "mod", "party",
+                 "slot", "grants_on", "design", "axis", "metric", "effect_text"}
+        extra = {x: inv[x] for x in inv if x not in known}
+        if design:
+            extra["design"] = design
+        row = {"key": iid, "order": i, "name": inv["name"], "scope": inv.get("scope"), "actor": inv.get("actor"),
+               "axis": inv.get("axis") or design.get("axis"), "slot": inv.get("slot"), "makes_gear": inv.get("makes_gear"),
+               "teaches": inv.get("teaches"), "effect_text": inv.get("effect_text") or design.get("effect"),
+               "metric": inv.get("metric") or design.get("metric"), "extra": extra or None}
+        for pname, lst in prio.items():
+            row["prio:" + pname] = (lst.index(iid) + 1) if iid in lst else None
+        T["growth"].append(row)
+        conds += cond_rows(inv.get("requires", []), "growth", iid, "requires")
+        for cur, q in inv.get("cost", {}).items():
+            oc += 1
+            T["costs"].append({"growth": iid, "order": oc, "item": cur, "qty": q})
+        for e in inv.get("effects", []):
+            oe += 1
+            ex = {x: e[x] for x in e if x not in ("stat", "line", "value", "gear")}
+            T["effects"].append({"growth": iid, "order": oe, "kind": "stat", "stat": e["stat"], "line": e.get("line"),
+                                 "value": e.get("value"), "gear": e.get("gear"), "extra": ex or None})
+        if inv.get("mod"):
+            m = inv["mod"]
+            oe += 1
+            ex = {x: m[x] for x in m if x not in ("action", "kind", "effect", "trigger", "window", "resource", "param",
+                                                   "condition", "group")}
+            T["effects"].append({"growth": iid, "order": oe, "kind": "mod", "action": m.get("action"),
+                                 "mod_kind": m.get("kind"), "effect": m.get("effect"), "trigger": m.get("trigger"),
+                                 "window": m.get("window"), "resource": m.get("resource"),
+                                 "param": None if m.get("param") is None else str(m.get("param")),
+                                 "condition": m.get("condition"), "group": m.get("group"), "extra": ex or None,
+                                 "_null": [x for x in ("condition", "group") if x in m and m[x] is None]})
+        if inv.get("party") is not None:
+            oe += 1
+            T["effects"].append({"growth": iid, "order": oe, "kind": "party", "extra": inv["party"]})
+        for k2, g in enumerate(inv.get("grants_on") or []):
+            for cur, q in g["grant"].items():
+                o += 1
+                T["rewards"].append({"rule": f"G/{iid}/{k2}", "order": o, "source": "growth", "source_key": iid,
+                                     "event": g["method"], "item": cur, "qty": q, "contents": g.get("contents"),
+                                     "region": g.get("region"), "limit": g.get("limit")})
+    for i, (gid, g) in enumerate(p.get("gear", {}).items(), 1):
+        effs = g.get("effects", [])
+        e0 = effs[0] if effs else {}
+        extra = {x: g[x] for x in g if x not in ("name", "slot", "ilvl", "tier", "effects")}
+        if len(effs) > 1:
+            extra["more_effects"] = effs[1:]
+        T["gear"].append({"key": gid, "order": i, "name": g["name"], "slot": g.get("slot"), "ilvl": g.get("ilvl"),
+                          "tier": g.get("tier"), "stat": e0.get("stat"), "line": e0.get("line"), "value": e0.get("value"),
+                          "extra": extra or None})
+    lv = p.get("levels")
+    if lv:
+        for i, x in enumerate(lv["thresholds"], 2):
+            T["levels"].append({"level": i, "xp": x})
+    for i, (k, c) in enumerate(p["cohorts"].items(), 1):
+        T["cohorts"].append({"key": k, "order": i, "label": c.get("label"), "profile": c["profile"],
+                             "session": c["session_minutes"]})
+    st = OrderedDict()
+    st["campaign"] = {x: v for x, v in (p.get("campaign") or {}).items() if x not in ("complete_when", "inventory_caps")}
+    st["reward_plans"] = p.get("reward_plans")
+    for k, v in p["policies"].items():
+        if k != "investment_priority":
+            st["policies." + k] = v
+    st["investment_priority.names"] = list(prio)
+    for pk, pr in p["profiles"].items():
+        st["profiles." + pk] = {x: v for x, v in pr.items() if x != "success"}
+    if lv:
+        st["levels"] = {x: v for x, v in lv.items() if x != "thresholds"}
+    st["goals.order"] = None
+    for k, v in st.items():
+        if v is not None:
+            T["settings"].append({"field": k, "value": v})
+    for i, (gid, g) in enumerate(p.get("goals", {}).items(), 1):
+        t = g.get("target") or {}
+        known = {"stage", "name", "scope", "actor", "cycle", "population", "group", "target", "deadline",
+                 "required_investments", "purpose", "design_target", "roadmap_stage", "axis", "need", "delay_max",
+                 "stock_min", "stock_max"}
+        extra = {x: g[x] for x in g if x not in known}
+        dt = g.get("design_target") or {}
+        if dt:
+            extra["design_target"] = dt
+        row = {"key": gid, "order": i, "stage": g.get("roadmap_stage"), "label": g.get("stage"), "name": g["name"],
+               "scope": g.get("scope"), "actor": g.get("actor"), "axis": g.get("axis"), "need": g.get("need"),
+               "cycle": g.get("cycle"), "population": g.get("population"), "group": g.get("group"),
+               "deadline_unit": (g.get("deadline") or {}).get("unit"), "deadline": (g.get("deadline") or {}).get("value"),
+               "required": g.get("required_investments"), "target_rate": dt.get("min"), "delay_max": g.get("delay_max"),
+               "stock_min": g.get("stock_min"), "stock_max": g.get("stock_max"), "purpose": g.get("purpose")}
+        if t.get("type") == "conditions":
+            row.update(target_kind="conditions", min=t.get("min"))
+            conds += cond_rows(t.get("all", []), "goals", gid, "target")
+            tex = {x: t[x] for x in t if x not in ("type", "min", "all")}
+        elif "stat" in t:
+            row.update(target_kind="stat", stat=t.get("stat"), lines=t.get("lines"), min=t.get("min"))
+            tex = {x: t[x] for x in t if x not in ("stat", "lines", "min")}
+        else:
+            tex = dict(t)
+        if tex:
+            extra["target_extra"] = tex
+        row["extra"] = extra or None
+        T["goals"].append(row)
+    T["conditions"] = conds
+    if policy:
+        for k, t in policy.get("types", {}).items():
+            T["pol_types"].append({"key": k, **{x: t.get(x) for x in ("name", "goal", "guide", "avoid", "metric",
+                                                                       "target")}})
+        for k, s in policy.get("stages", {}).items():
+            T["pol_stages"].append({"key": k, "name": s.get("name"), "region": s.get("region"), "goal": s.get("goal")})
+        for i, pl in enumerate(policy.get("plans", []), 1):
+            known = {"id", "kind", "region", "goal", "focus", "when", "min", "max", "note", "ids", "bindings", "forbid"}
+            extra = {x: pl[x] for x in pl if x not in known}
+            T["pol_plans"].append({"key": pl["id"], "order": i, "kind": pl.get("kind"), "region": pl.get("region"),
+                                   "goal": pl.get("goal"), "focus": pl.get("focus"), "when": pl.get("when"),
+                                   "min": pl.get("min"), "max": pl.get("max"), "forbid": pl.get("forbid"),
+                                   "note": pl.get("note"), "ids": pl.get("ids"),
+                                   "bindings": "; ".join(f"{a}={b}" for a, b in (pl.get("bindings") or {}).items()),
+                                   "extra": extra or None})
+    for row in (roadmap or {}).get("stages", []):
+        T["roadmap"].append(row)
+    for row in (roadmap or {}).get("alloc", []):
+        T["alloc"].append(row)
+    for row in (roadmap or {}).get("exceptions", []):
+        T["exceptions"].append(row)
+    return T, rnames
+
+
+# ---------------------------------------------------------------- 엑셀 쓰기
+def _cell_text(col, v):
+    if v is None:
+        return None
+    if col.typ == "list":
+        return ", ".join(str(x) for x in v) if isinstance(v, (list, tuple)) else v
+    if col.typ == "json":
+        return json.dumps(v, ensure_ascii=False)
+    if col.typ == "bool":
+        return "Y" if v else "N"
+    if col.enum is not None and v in col.enum:
+        return col.enum[v]
+    return v
+
+
+def _dynamic_cols(tid, combat):
+    tdef = TABLES[tid]
+    cols = list(tdef["cols"])
+    if tid == "profiles":
+        for pk, pr in (combat.get("_profiles") or {}).items():
+            cols.append(C("rate:" + pk, f"{pr.get('name', pk)} 성공률", "num", width=8))
+        for ot, o in (combat.get("opportunity_types") or {}).items():
+            cols.append(C("opp:" + ot, f"기회:{o['name']}", "num", width=7))
+    if tid == "growth":
+        for pname in combat.get("_priorities") or []:
+            cols.insert(len(cols) - 1, C("prio:" + pname, f"우선순위:{pname}", "int", width=8))
+    return cols
+
+
+def table_cols(tid, combat):
+    return _dynamic_cols(tid, combat)
+
+
+def write_workbook(tables, combat, title="", lists=None):
+    """표별 행 → .xlsx 바이트. combat: 전투 기반(동적 열 이름용)."""
+    sheets = []
+    guide = [[("CombatSimulator 엑셀 원본 · " + title, "title")], [],
+             [("이 파일이 유일한 밸런스 편집 원본입니다. 웹에서는 불러오기·검증·시뮬레이션·비교만 합니다.", "note")],
+             [("흰 칸 = 입력, 회색 칸 = 계산(파생) 열, 노란 칸 = 키. 빈칸은 미정, 0은 명시적 무지급입니다.", "note")],
+             [("행을 추가·삽입·정렬·복사·삭제해도 됩니다. 계산 순서는 「순서」 열과 키로 정해집니다.", "note")],
+             [("조건은 「조건」 시트에 한 행씩 적습니다(대상 표·대상 키·칸). 문장은 계산에 쓰지 않습니다.", "note")], [],
+             [("시트", "header"), ("내용", "header")]]
+    for tid, tdef in TABLES.items():
+        guide.append([tdef["sheet"], tdef["title"] + (" — " + tdef["help"] if tdef["help"] else "")])
+    sheets.append(SheetSpec("안내", guide, widths={0: 14, 1: 110}))
+    names = {}
+    list_rows = []
+    lists = lists or {}
+    for i, (lname, vals) in enumerate(lists.items()):
+        for j, v in enumerate(vals):
+            while len(list_rows) <= j + 1:
+                list_rows.append([])
+            row = list_rows[j + 1]
+            while len(row) < i:
+                row.append(None)
+            row.append(v)
+        while not list_rows:
+            list_rows.append([])
+        r0 = list_rows[0]
+        while len(r0) < i:
+            r0.append(None)
+        r0.append((lname, "header"))
+        if vals:
+            names["목록_" + lname] = f"'목록'!${col_letter(i)}$2:${col_letter(i)}${len(vals) + 1}"
+    for tid, tdef in TABLES.items():
+        cols = _dynamic_cols(tid, combat)
+        rows = [[(tdef["title"], "title")], [(tdef["help"] or " ", "note")],
+                [((c.note or ("계산 열" if c.kind == "calc" else "")), "note") for c in cols]]
+        hdr = [(c.label, "header") for c in cols]
+        rows.append(hdr)
+        data = tables.get(tid, [])
+        for d in data:
+            row = []
+            for c in cols:
+                v = _cell_text(c, d.get(c.key))
+                st = "calc" if c.kind == "calc" else ("key" if c.kind == "key" else "input")
+                row.append((v, st))
+            rows.append(row)
+        hr = 4
+        last = hr + max(len(data), 1)
+        ref = f"A{hr}:{col_letter(len(cols) - 1)}{last}"
+        if not data:
+            rows.append([(None, "input") for _ in cols])
+        vals = []
+        for ci, c in enumerate(cols):
+            lname = None
+            if c.enum is not None:
+                lname = c.key + "_" + tid
+                lists.setdefault(lname, list(c.enum.values()))
+            elif c.ref in ("regions", "items", "contents", "roadmap", "milestones", "growth", "profiles", "actors",
+                           "gear"):
+                lname = c.ref
+            if lname and lname in lists:
+                vals.append({"sqref": f"{col_letter(ci)}{hr + 1}:{col_letter(ci)}{last + 500}",
+                             "formula": f"목록_{lname}"})
+        sheets.append(SheetSpec(tdef["sheet"], rows, widths={i: c.width for i, c in enumerate(cols)},
+                                freeze=(hr + 1, 1), validations=vals,
+                                tables=[{"name": tdef["name"], "ref": ref, "columns": [c.label for c in cols]}]))
+    # 목록 시트(이름 선택 목록) — 위에서 열거형 목록이 더해졌으므로 다시 만든다
+    list_rows, names = [[]], {}
+    for i, (lname, vals) in enumerate(lists.items()):
+        list_rows[0].append((lname, "header"))
+        for j, v in enumerate(vals):
+            while len(list_rows) <= j + 1:
+                list_rows.append([])
+            row = list_rows[j + 1]
+            while len(row) < i:
+                row.append(None)
+            row.append(v)
+        if vals:
+            names["목록_" + lname] = f"'목록'!${col_letter(i)}$2:${col_letter(i)}${len(vals) + 1}"
+    sheets.append(SheetSpec("목록", list_rows, widths={i: 16 for i in range(len(lists))}, hidden=False))
+    return write_book(sheets, defined_names=names, title=title)
+
+
+# ---------------------------------------------------------------- 엑셀 → 모델
+def _sha(obj):
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def combat_base_of(pack):
+    """팩에서 비경제 전투 기반을 떼어낸다. 성공률은 콘텐츠별 전투 프로필(엑셀)로 옮겨지므로 profiles 이름·타이밍만."""
+    base = {k: copy.deepcopy(pack[k]) for k in COMBAT_KEYS if k in pack}
+    base["format"] = "combat-base/1"
+    base["source"] = {"pack": pack["pack"]["id"], "version": pack["pack"]["version"]}
+    return base
+
+
+def load_rows(book, combat):
+    errs = _Errs()
+    T = {}
+    for tid in TABLES:
+        cols = _dynamic_cols(tid, combat)
+        save = TABLES[tid]["cols"]
+        TABLES[tid]["cols"] = cols
+        try:
+            T[tid] = read_rows(book, tid, errs)
+        finally:
+            TABLES[tid]["cols"] = save
+    return T, errs
+
+
+REQUIRED_TABLES = ("info", "items", "contents", "profiles", "rewards", "growth", "costs", "conditions", "cohorts",
+                   "settings", "regions", "milestones")
+
+
+def compile_book(data: bytes, combat: dict, strict=True):
+    """엑셀 바이트 → {pack, policy, roadmap, cells, errors, warnings, summary}. 오류가 있으면 pack은 None."""
+    try:
+        book = read_book(data)
+    except XlsxError as e:
+        return {"pack": None, "errors": [{"severity": "error", "message": str(e), "table": None, "sheet": None,
+                                          "cell": None, "key": None, "column": None, "value": None,
+                                          "fix": "엑셀에서 「다른 이름으로 저장 → Excel 통합 문서(*.xlsx)」", "affects": []}],
+                "warnings": []}
+    T, errs = load_rows(book, combat)
+    for tid in REQUIRED_TABLES:
+        if T.get(tid) is None:
+            errs.add(f"필수 표가 없습니다: {TABLES[tid]['sheet']}({TABLES[tid]['name']})", tid,
+                     fix="예시 엑셀의 시트를 복사해 오세요")
+    if errs.errors():
+        return {"pack": None, "errors": errs.errors(), "warnings": [e for e in errs.items if e["severity"] != "error"]}
+    return _compile(T, combat, errs)
+
+
+def _keyed(T, tid, errs, keycol="key"):
+    """키 열 기준 dict(순서 열 → 키 순). 중복·누락 키는 오류."""
+    out, seen = OrderedDict(), {}
+    rows = T.get(tid) or []
+    for r in rows:
+        k = r["v"].get(keycol)
+        if k is None:
+            errs.add("키가 비어 있습니다", tid, r["ref"].get(keycol) or f"A{r['row']}", fix="고유한 키를 입력하세요(새 행은 새 키)")
+            continue
+        k = str(k)
+        if k in seen:
+            errs.add(f"키가 중복됩니다: {k} (처음 {seen[k]})", tid, r["ref"].get(keycol), key=k,
+                     fix="같은 이름이어도 키는 달라야 합니다. 한쪽 키를 바꾸세요")
+            continue
+        seen[k] = r["ref"].get(keycol)
+        out[k] = r
+    items = sorted(out.items(), key=lambda kv: (kv[1]["v"].get("order") is None, kv[1]["v"].get("order") or 0, kv[0]))
+    return OrderedDict(items)
+
+
+def _ref_ok(errs, tid, r, col, target, valid, label, affects=None):
+    v = r["v"].get(col)
+    if v is None:
+        return
+    vs = v if isinstance(v, list) else [v]
+    for x in vs:
+        if x not in valid:
+            errs.add(f"{label}: 없는 키를 참조합니다 「{x}」", tid, r["ref"].get(col), key=r["v"].get("key"), col=label,
+                     value=x, fix=f"{TABLES[target]['sheet'] if target in TABLES else target} 표에 있는 키로 고치세요",
+                     affects=affects)
+
+
+def _compile(T, combat, errs):
+    cells = {}
+    info = {r["v"]["field"]: r["v"].get("value") for r in T["info"] if r["v"].get("field")}
+    if info.get("format") != FORMAT:
+        errs.add(f"서식 버전이 다릅니다: {info.get('format')} (지원: {FORMAT})", "info", fix="예시 엑셀 서식으로 옮기세요")
+    if combat.get("_sha") and info.get("combat_sha") and info["combat_sha"] != combat["_sha"]:
+        errs.add("전투 기반 파일 해시가 다릅니다(다른 팩 버전)", "info", value=info.get("combat_sha"),
+                 fix="같은 기준판에서 받은 엑셀인지 확인하세요")
+    regions = _keyed(T, "regions", errs)
+    items = _keyed(T, "items", errs)
+    mils = _keyed(T, "milestones", errs)
+    contents = _keyed(T, "contents", errs)
+    profiles = _keyed(T, "profiles", errs)
+    claims = _keyed(T, "claims", errs)
+    growth = _keyed(T, "growth", errs)
+    gear = _keyed(T, "gear", errs)
+    cohorts = _keyed(T, "cohorts", errs)
+    goals = _keyed(T, "goals", errs)
+    roadmap = _keyed(T, "roadmap", errs) if T.get("roadmap") is not None else OrderedDict()
+    settings = {r["v"]["field"]: r["v"].get("value") for r in T["settings"] if r["v"].get("field")}
+    conds = build_conds(T["conditions"], errs)
+    actors = set((combat.get("actors") or {}))
+    actions = set((combat.get("actions") or {}))
+    # 참조 검사
+    for k, r in items.items():
+        _ref_ok(errs, "items", r, "origin", "regions", regions, "생산 지역")
+        if r["v"].get("cls") is None:
+            errs.add("분류가 비어 있습니다", "items", r["ref"].get("key"), key=k, fix="공용 재화/지역 재료/누적 지표/보유품")
+        cells[("item", k)] = f"{TABLES['items']['sheet']}!{r['ref'].get('key')}"
+    for k, r in contents.items():
+        v = r["v"]
+        _ref_ok(errs, "contents", r, "region", "regions", regions, "지역")
+        _ref_ok(errs, "contents", r, "profile", "profiles", profiles, "전투 프로필")
+        if roadmap:
+            _ref_ok(errs, "contents", r, "stage", "roadmap", roadmap, "소개 단계")
+        if v.get("profile") is None:
+            errs.add("전투 프로필이 비어 있습니다(성공률·발동 기회를 정할 수 없음)", "contents", r["ref"].get("key"), key=k,
+                     col="전투 프로필", fix="비슷한 기존 콘텐츠의 프로필 키를 적거나 전투프로필 시트에 새 행을 만드세요")
+        for c in ("success_min", "fail_min"):
+            if v.get(c) is None or v.get(c) <= 0:
+                errs.add(f"{'성공' if c == 'success_min' else '실패'} 분은 0보다 커야 합니다", "contents",
+                         r["ref"].get(c) or r["ref"].get("key"), key=k, value=v.get(c), fix="분 단위 양수")
+        if v.get("kind") is None:
+            errs.add("유형이 비어 있습니다", "contents", r["ref"].get("key"), key=k, fix=" / ".join(KINDS.values()))
+        if v.get("min_cycle") is not None and v.get("max_cycle") is not None and v["min_cycle"] > v["max_cycle"]:
+            errs.add("최소 회차가 최대 회차보다 큽니다", "contents", r["ref"].get("min_cycle"), key=k)
+        cells[("content", k)] = f"{TABLES['contents']['sheet']}!{r['ref'].get('key')}"
+    for k, r in growth.items():
+        _ref_ok(errs, "growth", r, "makes_gear", "gear", gear, "만드는 장비")
+        if r["v"].get("actor") and r["v"]["actor"] not in actors:
+            errs.add(f"없는 캐릭터입니다: {r['v']['actor']}", "growth", r["ref"].get("actor"), key=k,
+                     fix="전투 기반의 캐릭터 키(guard_sword 등)")
+        for a in r["v"].get("teaches") or []:
+            if a not in actions:
+                errs.add(f"없는 액션입니다: {a}", "growth", r["ref"].get("teaches"), key=k, fix="전투 기반의 액션 키")
+        cells[("growth", k)] = f"{TABLES['growth']['sheet']}!{r['ref'].get('key')}"
+    # 조건 대상·참조 검사
+    owners = {"contents": contents, "claims": claims, "growth": growth, "milestones": mils, "goals": goals,
+              "campaign": {"campaign": 1}}
+    refsets = {"content": contents, "currency": items, "item": items, "investment": growth, "milestone": mils,
+               "claim": claims, "gear": gear, "actor": actors, "action": actions}
+    for r in T["conditions"]:
+        v = r["v"]
+        if v.get("owner") and v["owner"] not in owners:
+            errs.add(f"조건의 대상 표가 없습니다: {v['owner']}", "conditions", r["ref"].get("owner"),
+                     fix="contents / claims / growth / milestones / goals / campaign")
+            continue
+        if v.get("owner") and v.get("owner_key") and v["owner_key"] not in owners[v["owner"]]:
+            errs.add(f"조건의 대상 키가 없습니다: {v['owner_key']}", "conditions", r["ref"].get("owner_key"),
+                     key=v["owner_key"], fix="해당 표에 있는 키로 고치거나 이 조건 행을 지우세요")
+        t = v.get("type")
+        if t and v.get("ref") is not None:
+            for p in COND_PARAMS.get(t, ()):
+                if p in refsets and v["ref"] not in refsets[p]:
+                    aff = [v.get("owner_key")] if v.get("owner_key") else []
+                    errs.add(f"조건이 없는 키를 참조합니다: {v['ref']}", "conditions", r["ref"].get("ref"),
+                             key=v.get("owner_key"), value=v["ref"], affects=aff,
+                             fix="참조 키를 고치세요(삭제한 콘텐츠·품목을 참조하는 조건은 함께 지우세요)")
+                elif p == "kind" and v["ref"] not in ("active", "variant"):
+                    errs.add("습득 수 조건의 참조는 active 또는 variant", "conditions", r["ref"].get("ref"))
+        if t and v.get("value") is not None and isinstance(v["value"], (int, float)) and v["value"] < 0:
+            errs.add("조건 값은 음수일 수 없습니다", "conditions", r["ref"].get("value"))
+    # ---------------- 팩 조립
+    pack = OrderedDict()
+    pack["pack"] = {"id": info.get("game") or "workbook", "version": str(info.get("version") or "0"),
+                    "schema": info.get("schema") or "growth-pack/3", "title": info.get("title") or "",
+                    "data_notice": info.get("notice") or "가상 데이터"}
+    cur, its, caps = OrderedDict(), OrderedDict(), {}
+    for k, r in items.items():
+        v = r["v"]
+        ex = v.get("extra") or {}
+        if v.get("cls") == "item":
+            d = {"name": v.get("name") or k}
+            if v.get("scope"):
+                d["scope"] = v["scope"]
+            for x in ("role", "origin"):
+                if v.get(x) is not None:
+                    d[x] = v[x]
+            d.update(ex)
+            its[k] = d
+        else:
+            d = {"name": v.get("name") or k, "kind": v.get("cls") or "currency"}
+            if v.get("role") is not None:
+                d["role"] = v["role"]
+            if v.get("origin") is not None:
+                d["origin"] = v["origin"]
+            if v.get("spendable") is not None:
+                d["spendable"] = v["spendable"]
+            d.update(ex)
+            cur[k] = d
+        if v.get("cap") is not None:
+            caps[k] = v["cap"]
+    pack["currencies"], pack["items"] = cur, its
+    for k in COMBAT_KEYS:
+        if k in combat:
+            pack[k] = copy.deepcopy(combat[k])
+    lvl = settings.get("levels")
+    if T.get("levels"):
+        th = [r["v"]["xp"] for r in sorted(T["levels"], key=lambda r: r["v"].get("level") or 0) if r["v"].get("xp") is not None]
+        pack["levels"] = {**(lvl or {}), "thresholds": th}
+        lv = OrderedDict([("name", pack["levels"].get("name")), ("currency", pack["levels"].get("currency")),
+                          ("thresholds", th)])
+        lv.update({x: y for x, y in pack["levels"].items() if x not in lv})
+        pack["levels"] = lv
+    pack["regions"] = OrderedDict((k, {"name": r["v"].get("name") or k}) for k, r in regions.items())
+    pg = OrderedDict()
+    for k, r in gear.items():
+        v = r["v"]
+        ex = dict(v.get("extra") or {})
+        more = ex.pop("more_effects", [])
+        eff = []
+        if v.get("stat"):
+            e = {"stat": v["stat"], "line": v.get("line"), "value": v.get("value")}
+            eff.append(e)
+        g = {"name": v.get("name") or k, "slot": v.get("slot"), "ilvl": v.get("ilvl"), "tier": v.get("tier"),
+             "effects": eff + more}
+        g.update(ex)
+        pg[k] = g
+    pack["gear"] = pg
+    pack["milestones"] = [{"id": k, "name": r["v"].get("name") or k, "region": r["v"].get("region"),
+                           "when": conds.get(("milestones", k, "when"), [])} for k, r in mils.items()]
+    # 콘텐츠·전투 프로필
+    pc, prof_rates = OrderedDict(), defaultdict(dict)
+    prof_names = list((combat.get("_profiles") or {}))
+    for k, r in contents.items():
+        v = r["v"]
+        pr = profiles.get(v.get("profile") or "")
+        prv = pr["v"] if pr else {}
+        unlock = []
+        if v.get("min_cycle") is not None:
+            unlock.append({"type": "cycle", "min": v["min_cycle"]})
+        unlock += conds.get(("contents", k, "unlock"), [])
+        if v.get("max_cycle") is not None:
+            unlock.append({"type": "cycle_at_most", "max": v["max_cycle"]})
+        c = OrderedDict([("name", v.get("name") or k), ("kind", v.get("kind")), ("region", v.get("region")),
+                         ("minutes", {"success": v.get("success_min"), "fail": v.get("fail_min")}),
+                         ("unlock", unlock)])
+        opps = OrderedDict((x[4:], prv[x]) for x in sorted(prv) if x.startswith("opp:") and prv[x])
+        c["opportunities"] = opps
+        c["interrupt"] = prv.get("interrupt") if prv.get("interrupt") is not None else 0
+        for x in ("cycle_reset", "optional"):
+            if v.get(x) is not None:
+                c[x] = v[x]
+        if prv.get("pattern"):
+            c["pattern"] = prv["pattern"]
+        ex = dict(v.get("extra") or {})
+        des = ex.get("design")
+        for x in ("act", "stage", "purpose", "reward_role", "alt_source"):
+            if v.get(x) is None:
+                continue
+            if des is not None and x in ("purpose", "reward_role"):
+                des["action_focus" if x == "purpose" else "role"] = v[x]
+            else:
+                c[x] = v[x]
+        if v.get("profile") != k:
+            c["profile"] = v.get("profile")
+        c.update(ex)
+        pc[k] = c
+        for pn in prof_names:
+            rate = prv.get("rate:" + pn)
+            if rate is None:
+                errs.add(f"전투 프로필 「{v.get('profile')}」에 {pn} 성공률이 없습니다", "profiles",
+                         (pr or {}).get("ref", {}).get("key"), key=v.get("profile"),
+                         fix="0~1 사이 성공률을 입력하세요", affects=[k])
+                rate = 0.5
+            prof_rates[pn][k] = rate
+    pack["contents"] = pc
+    # 지급표
+    rules, claim_grants, grants_on = OrderedDict(), defaultdict(OrderedDict), defaultdict(list)
+    rrows = sorted(T["rewards"], key=lambda r: (r["v"].get("order") is None, r["v"].get("order") or 0,
+                                                 str(r["v"].get("rule")), str(r["v"].get("item"))))
+    seen_pair = {}
+    for r in rrows:
+        v = r["v"]
+        rid, src = v.get("rule"), v.get("source")
+        if rid is None or src is None or v.get("item") is None:
+            errs.add("규칙 키·출처 종류·품목을 모두 적어야 합니다", "rewards", r["ref"].get("rule") or f"A{r['row']}",
+                     fix="한 행 = 한 규칙의 한 품목")
+            continue
+        if v["item"] not in items:
+            errs.add(f"없는 품목입니다: {v['item']}", "rewards", r["ref"].get("item"), key=rid, value=v["item"],
+                     fix="품목 표의 키를 쓰세요")
+            continue
+        q = v.get("qty")
+        if q is None:
+            errs.add("수량이 비어 있습니다(미정). 무지급이면 0을 쓰세요", "rewards", r["ref"].get("qty") or r["ref"].get("item"),
+                     key=rid, fix="0 = 명시적 무지급")
+            continue
+        if q < 0:
+            errs.add("수량은 음수일 수 없습니다", "rewards", r["ref"].get("qty"), key=rid, value=q, fix="0 이상의 정수")
+            continue
+        pair = (rid, v["item"])
+        if pair in seen_pair:
+            errs.add(f"같은 규칙에 같은 품목이 두 번 있습니다(중복 지급): {rid} · {v['item']}", "rewards", r["ref"].get("item"),
+                     key=rid, fix=f"한 행으로 합치세요(처음 {seen_pair[pair]})")
+            continue
+        seen_pair[pair] = r["ref"].get("item")
+        cells[("reward", rid, v["item"])] = f"{TABLES['rewards']['sheet']}!{r['ref'].get('qty') or r['ref'].get('item')}"
+        is_item = v["item"] in its
+        if src == "content":
+            if v.get("source_key") not in contents:
+                errs.add(f"출처 콘텐츠가 없습니다: {v.get('source_key')}", "rewards", r["ref"].get("source_key"), key=rid,
+                         fix="콘텐츠 표에 있는 키(삭제한 콘텐츠의 지급 행은 함께 지우세요)")
+                continue
+            if v.get("event") not in ("success", "first_success", "cycle_first_success", "success_count_after"):
+                errs.add("활동 지급 사건이 아닙니다", "rewards", r["ref"].get("event"), key=rid,
+                         fix="매 성공 / 계정 첫 성공 / 회차 첫 성공 / n회 성공 후")
+                continue
+            rule = rules.get(rid)
+            if rule is None:
+                rule = OrderedDict([("content", v["source_key"]), ("when", v["event"]), ("grant", OrderedDict())])
+                if v["event"] == "success_count_after":
+                    rule["n"] = v.get("n") or 1
+                rule.update(v.get("rule_extra") or {})
+                rules[rid] = rule
+            elif rule["content"] != v["source_key"] or rule["when"] != v["event"]:
+                errs.add("같은 규칙 키인데 출처나 지급 사건이 다릅니다", "rewards", r["ref"].get("event"), key=rid,
+                         fix="규칙 키를 나누거나 출처·사건을 맞추세요")
+                continue
+            elif v.get("rule_extra"):
+                rule.update(v["rule_extra"])
+            if is_item:
+                if q not in (0, 1):
+                    errs.add("보유품은 수량 1(또는 0)만 줄 수 있습니다", "rewards", r["ref"].get("qty"), key=rid, value=q)
+                if q:
+                    rule.setdefault("items", []).append(v["item"])
+            else:
+                rule["grant"][v["item"]] = q
+            if v.get("classify") or v.get("basis") or v.get("policy"):
+                rule.setdefault("_meta", {})[v["item"]] = {"classify": v.get("classify"), "basis": v.get("basis"),
+                                                           "policy": v.get("policy"), "exception": v.get("exception")}
+        elif src == "claim":
+            if v.get("source_key") not in claims:
+                errs.add(f"수령 키가 없습니다: {v.get('source_key')}", "rewards", r["ref"].get("source_key"), key=rid)
+                continue
+            claim_grants[v["source_key"]][v["item"]] = q
+        elif src == "growth":
+            if v.get("source_key") not in growth:
+                errs.add(f"성장 키가 없습니다: {v.get('source_key')}", "rewards", r["ref"].get("source_key"), key=rid)
+                continue
+            if v.get("event") not in ("activity_success", "manual_claim"):
+                errs.add("성장 효과 지급 사건이 아닙니다", "rewards", r["ref"].get("event"), key=rid,
+                         fix="투자 후 활동 성공 / 투자 후 모두 성공하면 수령")
+                continue
+            for c in v.get("contents") or []:
+                if c not in contents:
+                    errs.add(f"자격 활동이 없습니다: {c}", "rewards", r["ref"].get("contents"), key=rid)
+            gl = grants_on[v["source_key"]]
+            ent = next((g for g in gl if g["_rid"] == rid), None)
+            if ent is None:
+                ent = {"_rid": rid, "method": v["event"], "contents": v.get("contents") or [],
+                       "region": v.get("region"), "grant": OrderedDict(), "limit": v.get("limit")}
+                gl.append(ent)
+            ent["grant"][v["item"]] = q
+    # 규칙 메타(분류)는 팩 밖 provenance로
+    meta = {}
+    for rid, rule in rules.items():
+        if "_meta" in rule:
+            meta[rid] = rule.pop("_meta")
+    pack["reward_rules"] = rules
+    pack["reward_plans"] = settings.get("reward_plans") or {"A": {"name": "기본 지급"}}
+    pcl = OrderedDict()
+    for k, r in claims.items():
+        v = r["v"]
+        c = OrderedDict([("name", v.get("name") or k), ("limit", v.get("limit") or "account_once"),
+                         ("requires", conds.get(("claims", k, "requires"), [])),
+                         ("grant", dict(claim_grants.get(k, {})))])
+        ex = dict(v.get("extra") or {})
+        note = ex.pop("site_note", None)
+        if v.get("site_region") or v.get("earn_on"):
+            site = {"region": v.get("site_region"), "earn_on": v.get("earn_on") or []}
+            if note:
+                site["note"] = note
+            ex_site = ex.pop("site", None)
+            c["site"] = site
+        c.update(ex)
+        for key2 in ("basis",):
+            if key2 in c:
+                c.move_to_end(key2)
+        if "site" in c:
+            c.move_to_end("site")
+        pcl[k] = c
+    pack["claims"] = pcl
+    # 성장
+    costs, effects = defaultdict(OrderedDict), defaultdict(list)
+    for r in sorted(T["costs"], key=lambda r: (r["v"].get("order") is None, r["v"].get("order") or 0, r["row"])):
+        v = r["v"]
+        if v.get("growth") not in growth:
+            errs.add(f"비용의 성장 키가 없습니다: {v.get('growth')}", "costs", r["ref"].get("growth"),
+                     fix="성장 표의 키(삭제한 성장의 비용 행은 함께 지우세요)")
+            continue
+        if v.get("item") not in items:
+            errs.add(f"비용 품목이 없습니다: {v.get('item')}", "costs", r["ref"].get("item"), key=v["growth"])
+            continue
+        q = v.get("qty")
+        if q is None or q < 0:
+            errs.add("비용 수량은 0 이상의 정수여야 합니다", "costs", r["ref"].get("qty") or r["ref"].get("item"),
+                     key=v["growth"], value=q)
+            continue
+        it = items[v["item"]]["v"]
+        if it.get("cls") == "progress" or it.get("spendable") is False:
+            errs.add(f"누적 지표는 소비할 수 없습니다: {v['item']}", "costs", r["ref"].get("item"), key=v["growth"],
+                     fix="누적 지표는 조건(누적 획득)으로 쓰고 비용에서 빼세요")
+        if it.get("cls") == "item":
+            errs.add(f"보유품은 비용으로 소비하지 않습니다(자격은 조건으로): {v['item']}", "costs", r["ref"].get("item"),
+                     key=v["growth"], fix="조건 표에 「보유품」 조건으로 옮기세요")
+        if v["item"] in costs[v["growth"]]:
+            errs.add("같은 성장에 같은 비용 품목이 두 번 있습니다", "costs", r["ref"].get("item"), key=v["growth"])
+            continue
+        costs[v["growth"]][v["item"]] = q
+        cells[("cost", v["growth"], v["item"])] = f"{TABLES['costs']['sheet']}!{r['ref'].get('qty')}"
+    for r in sorted(T.get("effects") or [], key=lambda r: (r["v"].get("order") is None, r["v"].get("order") or 0,
+                                                            r["row"])):
+        v = r["v"]
+        if v.get("growth") not in growth:
+            errs.add(f"효과의 성장 키가 없습니다: {v.get('growth')}", "effects", r["ref"].get("growth"))
+            continue
+        effects[v["growth"]].append(v)
+    prio_names = settings.get("investment_priority.names") or []
+    prio = OrderedDict((pn, []) for pn in prio_names)
+    pinv = OrderedDict()
+    for k, r in growth.items():
+        v = r["v"]
+        inv = OrderedDict([("name", v.get("name") or k), ("scope", v.get("scope") or "account")])
+        if v.get("actor"):
+            inv["actor"] = v["actor"]
+        inv["requires"] = conds.get(("growth", k, "requires"), [])
+        inv["cost"] = dict(costs.get(k, {}))
+        effs, mod, party = [], None, None
+        for e in effects.get(k, []):
+            if e.get("kind") == "stat":
+                d = {"stat": e.get("stat"), "line": e.get("line"), "value": e.get("value")}
+                if e.get("gear"):
+                    d["gear"] = e["gear"]
+                d.update(e.get("extra") or {})
+                effs.append(d)
+            elif e.get("kind") == "mod":
+                mod = OrderedDict()
+                for x in ("action", "kind", "effect", "trigger", "window", "resource", "param", "condition", "group"):
+                    src = "mod_kind" if x == "kind" else x
+                    if e.get(src) is not None or x in ("condition",):
+                        mod[x] = e.get(src)
+                if e.get("action") and e["action"] not in actions:
+                    errs.add(f"변형의 액션이 없습니다: {e['action']}", "effects", None, key=k)
+                mod.update(e.get("extra") or {})
+            elif e.get("kind") == "party":
+                party = e.get("extra")
+        inv["effects"] = effs
+        if v.get("makes_gear"):
+            inv["makes_gear"] = v["makes_gear"]
+        if v.get("teaches"):
+            inv["teaches"] = v["teaches"]
+        if mod is not None:
+            inv["mod"] = mod
+        if party is not None:
+            inv["party"] = party
+        if v.get("slot"):
+            inv["slot"] = v["slot"]
+        ex = dict(v.get("extra") or {})
+        des = ex.get("design")
+        for x, dk in (("axis", "axis"), ("effect_text", "effect"), ("metric", "metric")):
+            if v.get(x) is None:
+                continue
+            if des is not None and (dk in des or x != "axis"):
+                des[dk] = v[x]
+            else:
+                inv[x] = v[x]
+        inv.update(ex)
+        gl = grants_on.get(k)
+        if gl:
+            inv["grants_on"] = [{x: g[x] for x in ("method", "contents", "region", "grant", "limit")} for g in gl]
+        for pn in prio_names:
+            n = v.get("prio:" + pn)
+            if n is not None:
+                prio[pn].append((n, k))
+        pinv[k] = inv
+    pack["investments"] = pinv
+    # 목표
+    pgo = OrderedDict()
+    for k, r in goals.items():
+        v = r["v"]
+        ex = dict(v.get("extra") or {})
+        dt = ex.pop("design_target", None)
+        tex = ex.pop("target_extra", {})
+        g = OrderedDict()
+        g["stage"] = v.get("label") or k
+        g["name"] = v.get("name") or k
+        g["population"] = v.get("population") or "all"
+        g["scope"] = v.get("scope") or "character"
+        if v.get("cycle") is not None:
+            g["cycle"] = v["cycle"]
+        if v.get("actor"):
+            g["actor"] = v["actor"]
+        if v.get("group"):
+            g["group"] = v["group"]
+        g["required_investments"] = v.get("required") or []
+        if v.get("target_kind") == "conditions":
+            t = OrderedDict([("type", "conditions"), ("min", v.get("min") if v.get("min") is not None else 1),
+                             ("all", conds.get(("goals", k, "target"), []))])
+        elif v.get("target_kind") == "stat":
+            t = OrderedDict([("stat", v.get("stat")), ("lines", v.get("lines") or []), ("min", v.get("min"))])
+        else:
+            t = OrderedDict()
+        t.update(tex or {})
+        g["target"] = t
+        if v.get("deadline") is not None:
+            g["deadline"] = {"unit": v.get("deadline_unit") or "play_minutes", "value": v["deadline"]}
+        if dt or v.get("target_rate") is not None:
+            dt = dict(dt or {})
+            if v.get("target_rate") is not None:
+                dt["min"] = v["target_rate"]
+            g["design_target"] = dt
+        for x in ("purpose",):
+            if v.get(x) is not None:
+                g[x] = v[x]
+        for x, y in (("stage", "roadmap_stage"), ("axis", "axis"), ("need", "need"), ("delay_max", "delay_max"),
+                     ("stock_min", "stock_min"), ("stock_max", "stock_max")):
+            if v.get(x) is not None:
+                g[y] = v[x]
+        g.update(ex)
+        for r2 in g["required_investments"]:
+            if r2 not in growth:
+                errs.add(f"목표의 필요 성장이 없습니다: {r2}", "goals", r["ref"].get("required"), key=k)
+        pgo[k] = g
+    pack["goals"] = pgo
+    profs = OrderedDict()
+    for pn in prof_names:
+        base = dict((settings.get("profiles." + pn) or {}))
+        base["success"] = prof_rates[pn]
+        profs[pn] = base
+    pack["profiles"] = profs
+    pack["cohorts"] = OrderedDict((k, {"profile": r["v"].get("profile"), "session_minutes": r["v"].get("session"),
+                                       "label": r["v"].get("label") or k}) for k, r in cohorts.items())
+    pol = OrderedDict()
+    for x in ("choice",):
+        pol[x] = settings.get("policies." + x)
+    pol["investment_priority"] = OrderedDict((pn, [k for _, k in sorted(lst, key=lambda t: (t[0], t[1]))])
+                                             for pn, lst in prio.items())
+    for x in ("investment_timing", "actor_plans", "defaults", "groups"):
+        if settings.get("policies." + x) is not None:
+            pol[x] = settings["policies." + x]
+    for x, val in settings.items():
+        if x.startswith("policies.") and x[9:] not in pol:
+            pol[x[9:]] = val
+    pack["policies"] = pol
+    camp = OrderedDict(settings.get("campaign") or {})
+    camp_full = OrderedDict()
+    for x in ("max_cycles",):
+        if x in camp:
+            camp_full[x] = camp[x]
+    camp_full["complete_when"] = conds.get(("campaign", "campaign", "complete_when"), [])
+    for x, y in camp.items():
+        if x not in camp_full:
+            camp_full[x] = y
+    if "inventory_caps" not in camp_full:
+        camp_full["inventory_caps"] = caps
+    order_c = ["max_cycles", "complete_when", "carry", "reset", "inventory_caps", "exchange", "note"]
+    pack["campaign"] = OrderedDict(sorted(camp_full.items(), key=lambda kv: order_c.index(kv[0]) if kv[0] in order_c
+                                          else 99))
+    # 정책(유형·단계·계획)
+    policy = None
+    if T.get("pol_plans") is not None and T.get("pol_types") is not None:
+        ptypes = _keyed(T, "pol_types", errs)
+        pstages = _keyed(T, "pol_stages", errs) if T.get("pol_stages") is not None else {}
+        plans = []
+        for k, r in _keyed(T, "pol_plans", errs).items():
+            v = r["v"]
+            b = OrderedDict()
+            for part in re.split(r"[;\n]", v.get("bindings") or ""):
+                if "=" in part:
+                    a, c = part.split("=", 1)
+                    b[a.strip()] = c.strip()
+            pl = OrderedDict([("id", k), ("kind", v.get("kind")), ("region", v.get("region")), ("goal", v.get("goal")),
+                              ("focus", v.get("focus")), ("when", v.get("when")), ("min", v.get("min")),
+                              ("max", v.get("max")), ("note", v.get("note")), ("ids", v.get("ids") or []),
+                              ("bindings", b)])
+            if v.get("forbid") is not None:
+                pl["forbid"] = v["forbid"]
+            pl.update(v.get("extra") or {})
+            plans.append(pl)
+            for cid, rid in b.items():
+                if rid not in rules:
+                    errs.add(f"정책 계획이 없는 지급 규칙에 연결돼 있습니다: {rid}", "pol_plans", r["ref"].get("bindings"),
+                             key=k, fix="지급표의 규칙 키로 고치거나 연결을 지우세요")
+        policy = OrderedDict([("format", "content-policy-seed/1"), ("policy_id", info.get("policy_id") or "workbook"),
+                              ("version", str(info.get("policy_version") or "0.1")),
+                              ("status", info.get("policy_status") or "draft"), ("study", pack["pack"]["id"]),
+                              ("pack_id", pack["pack"]["id"]), ("pack_version", pack["pack"]["version"]),
+                              ("types", OrderedDict((k, {x: r["v"].get(x) for x in ("name", "goal", "guide", "avoid",
+                                                                                    "metric", "target")})
+                                                    for k, r in ptypes.items())),
+                              ("stages", OrderedDict((k, {x: r["v"].get(x) for x in ("name", "region", "goal")})
+                                                     for k, r in pstages.items())),
+                              ("plans", plans)])
+    road = {"stages": [dict(r["v"], _ref=f"{TABLES['roadmap']['sheet']}!{r['ref'].get('key')}") for r in roadmap.values()],
+            "alloc": [r["v"] for r in T.get("alloc") or []],
+            "exceptions": [r["v"] for r in T.get("exceptions") or []], "reward_meta": meta}
+    # 의미 검사(원산지·누적 지표·보유품 중복·금지)
+    _semantic(pack, items, contents, rules, meta, cells, errs, T)
+    out = {"errors": errs.errors(), "warnings": [e for e in errs.items if e["severity"] != "error"],
+           "cells": {"|".join(map(str, k)): v for k, v in cells.items()}, "roadmap": road, "policy": policy,
+           "info": info, "calc_version": CALC_VERSION}
+    if errs.errors():
+        out["pack"] = None
+        return out
+    try:
+        validate_pack(json.loads(json.dumps(pack)))
+    except PackError as e:
+        out["errors"] = [{"severity": "error", "message": f"실행 팩 검증 실패: {e}", "table": None, "sheet": None,
+                          "cell": None, "key": None, "column": None, "value": None,
+                          "fix": "메시지의 경로(콘텐츠·성장 키)를 엑셀에서 찾아 고치세요", "affects": []}]
+        out["pack"] = None
+        return out
+    out["pack"] = json.loads(json.dumps(pack))
+    out["pack_sha"] = _sha(out["pack"])
+    out["summary"] = summarize(out["pack"], road)
+    return out
+
+
+def _semantic(pack, items, contents, rules, meta, cells, errs, T):
+    """원산지 위반, 누적 지표 소비, 보유품 중복 부여(반복 지급), 회차 조건. 다른 품목이 정상이어도 각 행에 표시."""
+    ref = {}
+    for r in T["rewards"]:
+        ref[(r["v"].get("rule"), r["v"].get("item"))] = r["ref"].get("item")
+    for rid, rule in rules.items():
+        c = pack["contents"].get(rule["content"]) or {}
+        for cur in list(rule.get("grant", {})) + list(rule.get("items", [])):
+            it = items.get(cur)
+            if not it:
+                continue
+            o = it["v"].get("origin")
+            if o and c.get("region") and o != c.get("region") and it["v"].get("cls") == "material":
+                m = (meta.get(rid) or {}).get(cur) or {}
+                if m.get("classify") != "excluded" and not m.get("exception"):
+                    errs.add(f"지역 위반: {it['v'].get('name')}은(는) {o} 생산 재료인데 {c.get('region')} 활동에서 지급합니다",
+                             "rewards", ref.get((rid, cur)), key=rid, value=cur,
+                             fix="생산 지역의 활동으로 옮기거나 예외 키와 근거를 적으세요",
+                             severity="error" if (meta.get(rid) or {}).get(cur, {}).get("classify") else "warning",
+                             affects=[rule["content"]])
+        for it_ in rule.get("items", []):
+            if rule["when"] in ("success", "success_count_after"):
+                errs.add(f"보유품 중복 부여: {it_}을(를) 매 성공마다 줍니다", "rewards", ref.get((rid, it_)), key=rid,
+                         fix="보유품은 계정 첫 성공 지급으로 옮기세요")
+
+
+def summarize(pack, road):
+    from collections import Counter
+    kinds = Counter(c["kind"] for c in pack["contents"].values())
+    cls = Counter(("item" if k in pack.get("items", {}) else pack["currencies"][k].get("kind", "currency"))
+                  for k in list(pack["currencies"]) + list(pack.get("items", {})))
+    return {"contents": len(pack["contents"]), "kinds": dict(kinds),
+            "regions": len(pack.get("regions", {})), "items": len(pack["currencies"]) + len(pack.get("items", {})),
+            "item_classes": dict(cls), "growth": len(pack["investments"]),
+            "cost_rows": sum(len(i.get("cost", {})) for i in pack["investments"].values()),
+            "reward_rules": len(pack["reward_rules"]),
+            "reward_rows": sum(len(r.get("grant", {})) + len(r.get("items", [])) for r in pack["reward_rules"].values()),
+            "claims": len(pack.get("claims", {})), "goals": len(pack.get("goals", {})),
+            "roadmap_stages": len(road.get("stages", [])), "actors": len(pack.get("actors", {})),
+            "builds": len(pack.get("builds", {}))}
+
+
+def combat_with_meta(combat, pack=None):
+    """동적 열(프로필 성공률·발동 기회·우선순위 목록)을 위한 메타를 붙인다."""
+    c = dict(combat)
+    if pack is not None:
+        c["_profiles"] = {k: {"name": v.get("name", k)} for k, v in pack["profiles"].items()}
+        c["_priorities"] = list(pack["policies"].get("investment_priority", {}))
+    return c
+
+
+def export_workbook(pack, policy=None, roadmap=None, title=None, combat_ref=None, info=None):
+    combat = combat_with_meta(combat_base_of(pack), pack)
+    T, _ = export_model(pack, policy, roadmap, combat_ref=combat_ref, info=info)
+    lists = OrderedDict()
+    lists["regions"] = list(pack.get("regions", {}))
+    lists["items"] = list(pack["currencies"]) + list(pack.get("items", {}))
+    lists["contents"] = list(pack["contents"])
+    lists["milestones"] = [m["id"] for m in pack.get("milestones", [])]
+    lists["roadmap"] = [r["key"] for r in (roadmap or {}).get("stages", [])]
+    lists["growth"] = list(pack["investments"])
+    lists["profiles"] = [r["key"] for r in T["profiles"]]
+    lists["actors"] = list(pack.get("actors", {}))
+    lists["gear"] = list(pack.get("gear", {}))
+    for k in list(lists):
+        if not lists[k]:
+            del lists[k]
+    _fill_views(T, pack)
+    return write_workbook(T, combat, title=title or pack["pack"].get("title", ""), lists=lists)
+
+
+def _fill_views(T, pack):
+    """계산(파생) 열: 사람이 읽는 보기. 다시 읽을 때 무시한다."""
+    from .pack import describe
+    names = {**{k: v["name"] for k, v in pack["contents"].items()}, **{k: v["name"] for k, v in pack["investments"].items()},
+             **{k: v["name"] for k, v in pack.get("claims", {}).items()}}
+    for r in T["rewards"]:
+        r["source_view"] = names.get(r.get("source_key"))
+    for r in T["costs"]:
+        r["growth_view"] = names.get(r.get("growth"))
+    for r in T["conditions"]:
+        try:
+            c = {"type": r["type"]}
+            for p in COND_PARAMS.get(r["type"], ()):
+                if p in ("min", "max"):
+                    c[p] = r.get("value")
+                elif p != "of":
+                    c[p] = r.get("ref")
+            r["view"] = describe(c, pack) if r["type"] not in ("any", "cycle_at_most") else COND_LABELS[r["type"]]
+        except Exception:                 # 보기 열만: 설명을 못 만들면 비운다
+            r["view"] = None
+    src, use = defaultdict(set), defaultdict(set)
+    for rr in pack["reward_rules"].values():
+        for cur in list(rr.get("grant", {})) + rr.get("items", []):
+            src[cur].add(pack["contents"][rr["content"]]["name"])
+    for inv in pack["investments"].values():
+        for cur in inv.get("cost", {}):
+            use[cur].add(inv["name"])
+    for r in T["items"]:
+        r["sources_view"] = ", ".join(sorted(src.get(r["key"], ())))[:200]
+        r["uses_view"] = ", ".join(sorted(use.get(r["key"], ())))[:200]
+    by_stage = defaultdict(list)
+    for r in T["contents"]:
+        if r.get("stage"):
+            by_stage[r["stage"]].append(r["name"])
+    gl = defaultdict(list)
+    for r in T["goals"]:
+        if r.get("stage"):
+            gl[r["stage"]].append(r["name"])
+    for r in T["roadmap"]:
+        r["contents_view"] = ", ".join(by_stage.get(r["key"], []))[:200]
+        r["goals_view"] = ", ".join(gl.get(r["key"], []))[:200]

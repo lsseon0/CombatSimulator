@@ -32,6 +32,7 @@ CONDITION_TYPES = {
     # growth-pack/3
     "milestone": ("milestone",),       # 현재 캠페인 회차에서 이 진행 이정표에 도달
     "cycle": ("min",),                 # 캠페인 회차 ≥ min
+    "cycle_at_most": ("max",),         # 캠페인 회차 ≤ max(39차: 엑셀 최대 회차)
     "actor_unlocked": ("actor",),      # 계정이 이 액터를 해금(선택·육성·동료 배정 권한)
     "learned": ("action",),            # 판정 대상 액터가 이 액션을 습득
     "equipped_action": ("action",),    # 판정 대상 액터가 이 액션을 장착(대표 액션은 습득 = 장착)
@@ -42,7 +43,7 @@ CONDITION_TYPES = {
     "cleared_in_cycle": ("content",),  # 이번 캠페인 회차에 이 콘텐츠를 성공(회차 초기화 여부와 무관)
 }
 V2_CONDITIONS = {"level", "any", "gear", "item_level"}
-V3_CONDITIONS = {"milestone", "cycle", "actor_unlocked", "learned", "equipped_action", "learned_count", "claimed",
+V3_CONDITIONS = {"milestone", "cycle", "cycle_at_most", "actor_unlocked", "learned", "equipped_action", "learned_count", "claimed",
                  "companion_assigned", "mod_equipped", "cleared_in_cycle"}
 # 메인 진행(스토리 입장·이정표·회차 완료)에 쓰면 안 되는 조건: 성장·육성·수평 선택을 필수로 만들지 않는다.
 GROWTH_CONDITIONS = {"invested", "gear", "item_level", "learned", "equipped_action", "learned_count",
@@ -162,6 +163,8 @@ def check(cond, view):
         return view.milestone(cond["milestone"])
     if t == "cycle":
         return view.cycle_no() >= cond["min"]
+    if t == "cycle_at_most":
+        return view.cycle_no() <= cond["max"]
     if t == "actor_unlocked":
         return view.actor_unlocked(cond["actor"])
     if t == "learned":
@@ -233,6 +236,8 @@ def describe(cond, pack):
         return f"이정표 {cond['milestone']} {m.get('name', '')}".strip()
     if t == "cycle":
         return f"캠페인 {cond['min']}회차 이상"
+    if t == "cycle_at_most":
+        return f"캠페인 {cond['max']}회차 이하"
     if t == "actor_unlocked":
         return f"액터 {pack['actors'][cond['actor']]['name']} 해금"
     if t in ("learned", "equipped_action"):
@@ -366,7 +371,7 @@ def validate_pack(p):
             continue
         v.known(c, {"name", "kind", "minutes", "unlock", "note",
                     *v3keys("region", "cycle_reset", "opportunities", "interrupt", "optional", "basis", "pattern",
-                            "design")}, path)
+                            "design", "act", "stage", "purpose", "reward_role", "alt_source", "profile")}, path)
         if not isinstance(c.get("name"), str):
             v.err(f"{path}.name", "문자열이어야 합니다")
         m = c.get("minutes")
@@ -457,7 +462,8 @@ def validate_pack(p):
             continue
         v.known(inv, {"name", "scope", "requires", "cost", "effects", "note",
                       *v2keys("makes_gear", "consumes_gear", "chance", "basis"),
-                      *v3keys("actor", "teaches", "party", "mod", "slot", "grants_on", "design")}, path)
+                      *v3keys("actor", "teaches", "party", "mod", "slot", "grants_on", "design",
+                              "axis", "effect_text", "metric")}, path)
         if inv.get("scope") not in SCOPES:
             v.err(f"{path}.scope", "account 또는 character")
         if "party" in inv:
@@ -513,7 +519,8 @@ def validate_pack(p):
             continue
         v.known(g, {"stage", "name", "population", "scope", "required_investments", "target", "deadline", "note",
                     *v2keys("compare_key", "basis"), *v3keys("actor", "cycle", "purpose", "group", "design_target",
-                                                                 "diagnostics")}, path)
+                                                                 "diagnostics", "roadmap_stage", "axis", "need",
+                                                                 "delay_max", "stock_min", "stock_max")}, path)
         if g.get("population") != "all":
             v.err(f"{path}.population", "all(배정된 전체 시작 인원)만 지원합니다")
         if g.get("scope") not in SCOPES:
@@ -698,6 +705,8 @@ def reachability(pack, plan, carryover=None, options=None):
             return c["milestone"] in st["milestones"]
         if t == "cycle":
             return st["cycle"] >= c["min"]
+        if t == "cycle_at_most":
+            return True                        # 도달성: 이른 회차에서 열린다고 본다
         if t == "actor_unlocked":
             return c["actor"] in st["actors"]
         if t in ("learned", "equipped_action"):
@@ -828,6 +837,7 @@ def _cycle_from(pack, start, unreachable):
 def _sat_v3(c, st):
     t = c["type"]
     return {"milestone": lambda: c["milestone"] in st["milestones"], "cycle": lambda: st["cycle"] >= c["min"],
+            "cycle_at_most": lambda: True,
             "actor_unlocked": lambda: c["actor"] in st["actors"], "learned": lambda: c["action"] in st["learned"],
             "equipped_action": lambda: c["action"] in st["learned"], "claimed": lambda: c["claim"] in st["claims"],
             "companion_assigned": lambda: len(st["actors"]) >= 2,
@@ -1046,6 +1056,8 @@ def supply_check(pack, plans=None, carryover=None):
 
 
 NEEDS_RULES = ("first_pending", "reachable")
+# 같은 시각 정산: single_pass = 38차까지(한 번 훑기, 과거 측정 재현용) · fixed_point = 39차(더 바뀌지 않을 때까지 재평가)
+SETTLE_RULES = ("single_pass", "fixed_point")
 STYLES_FILE = Path(__file__).resolve().parent.parent / "packs" / "player_styles.json"
 
 
@@ -1058,7 +1070,8 @@ def player_styles(pack=None):
     return out
 
 
-def variant_settings(pack, plan=None, priority=None, timing=None, claims=None, options=None, style=None, needs_rule=None):
+def variant_settings(pack, plan=None, priority=None, timing=None, claims=None, options=None, style=None, needs_rule=None,
+                     settle=None):
     """정책 조합. None은 팩 기본값. options(growth-pack/2)는 팩 기본 옵션에 덮어쓴다.
     style(플레이어 성향)·needs_rule(부족분 대상 고르기)은 지정할 때만 설정에 들어간다(이전 결과와 같은 설정 사전)."""
     d = pack["policies"]["defaults"]
@@ -1084,6 +1097,11 @@ def variant_settings(pack, plan=None, priority=None, timing=None, claims=None, o
         if needs_rule not in NEEDS_RULES:
             raise PackError(f"알 수 없는 부족분 규칙: {needs_rule}")
         s["needs_rule"] = needs_rule
+    settle = settle or d.get("settle")
+    if settle and settle != "single_pass":
+        if settle not in SETTLE_RULES:
+            raise PackError(f"알 수 없는 정산 규칙: {settle}")
+        s["settle"] = settle
     return s
 
 

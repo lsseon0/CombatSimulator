@@ -688,12 +688,37 @@ class CampaignSim(GrowthSim):
         if self.cycle not in self.cycle_ready and check_all(self.camp["complete_when"], self._view()):
             self.cycle_ready[self.cycle] = self.play
 
+    def _settle_sig(self):
+        return (len(self.unlocked), sum(len(v) for v in self.ms.values()), len(self.ledger_in), len(self.ledger_out),
+                len(self.claimed), len(self.claim_keys), len(self.cg_done), len(self.site_ok),
+                len(self.cycle_ready))
+
     def _settle(self):
-        self._progress()
-        if self.cg_manual:
-            self._manual_grants()
-        super()._settle()
-        self._progress()
+        """같은 시각 정산: 수령·이정표·해금·투자·투자로 열린 지급을 더 바뀌는 것이 없을 때까지 반복한다(39차).
+        한 번의 지급·투자·해금은 각자의 한도 표시로 중복되지 않는다. 끝나지 않으면 순환으로 보고 멈춘다.
+        설정 settle이 fixed_point가 아니면 38차까지의 한 번 훑기(과거 측정 재현용)."""
+        if self.settings.get("settle") != "fixed_point":
+            self._progress()
+            if self.cg_manual:
+                self._manual_grants()
+            super()._settle()
+            self._progress()
+            return
+        seen = []
+        for _ in range(64):
+            sig = self._settle_sig()
+            self._progress()
+            if self.cg_manual:
+                self._manual_grants()
+            super()._settle()
+            self._progress()
+            new = self._settle_sig()
+            if new == sig:
+                return
+            if new in seen:
+                break
+            seen.append(new)
+        raise PackError(f"같은 시각 재평가가 끝나지 않습니다(순환 의심) · {self.play}분 · 해금 {len(self.unlocked)}")
 
     def cycle_eligible(self):
         return self.cycle < self.max_cycles and check_all(self.camp["complete_when"], self._view())
