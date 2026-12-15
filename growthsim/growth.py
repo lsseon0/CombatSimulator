@@ -340,8 +340,11 @@ class GrowthSim:
 
     def expected_minutes(self, content):
         p = self.success_rate(content)
-        m = self.contents[content]["minutes"]
-        return p * m["success"] + (1 - p) * m["fail"]
+        return p * self.minutes_of(content, True) + (1 - p) * self.minutes_of(content, False)
+
+    def minutes_of(self, content, ok):
+        """한 번 도전에 드는 분. 확장 엔진은 장착 효과(지역 활동 시간 단축)를 반영한다."""
+        return self.contents[content]["minutes"]["success" if ok else "fail"]
 
     # ------------------------------------------------------------ 입장
     def remaining(self):
@@ -382,7 +385,7 @@ class GrowthSim:
         p = self.success_rate(content)
         roll = self.rng.random()            # 강제 결과여도 난수 1회 소비
         ok = (roll < p) if success is None else bool(success)
-        m = self.contents[content]["minutes"]["success" if ok else "fail"]
+        m = self.minutes_of(content, ok)
         self.attempt_no += 1
         self.log.append((content, ok, self.session, m))
         self.play += m

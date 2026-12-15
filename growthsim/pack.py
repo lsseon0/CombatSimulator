@@ -463,7 +463,21 @@ def validate_pack(p):
         v.known(inv, {"name", "scope", "requires", "cost", "effects", "note",
                       *v2keys("makes_gear", "consumes_gear", "chance", "basis"),
                       *v3keys("actor", "teaches", "party", "mod", "slot", "grants_on", "design",
-                              "axis", "effect_text", "metric")}, path)
+                              "axis", "effect_text", "metric", "equip_effects")}, path)
+        for i, e in enumerate(inv.get("equip_effects") or []):
+            ep = f"{path}.equip_effects[{i}]"
+            if not (inv.get("mod") or inv.get("slot")):
+                v.err(ep, "장착 효과는 선택 개조(mod)나 공용 슬롯(slot) 성장에만 둘 수 있습니다")
+            if "stat" in e:
+                if e["stat"] not in p.get("stats", {}) or not isinstance(e.get("value"), (int, float)):
+                    v.err(ep, "stat은 정의된 능력치, value는 숫자여야 합니다")
+            elif "minutes" in e:
+                if not isinstance(e["minutes"], (int, float)) or e["minutes"] >= 0:
+                    v.err(ep, "minutes는 음수(성공 시간 단축 분)여야 합니다")
+                if e.get("region") is not None and e["region"] not in p.get("regions", {}):
+                    v.err(ep, f"정의되지 않은 지역: {e['region']}")
+            else:
+                v.err(ep, "stat+value 또는 minutes(+region) 중 하나가 필요합니다")
         if inv.get("scope") not in SCOPES:
             v.err(f"{path}.scope", "account 또는 character")
         if "party" in inv:
@@ -1058,6 +1072,8 @@ def supply_check(pack, plans=None, carryover=None):
 NEEDS_RULES = ("first_pending", "reachable")
 # 같은 시각 정산: single_pass = 38차까지(한 번 훑기, 과거 측정 재현용) · fixed_point = 39차(더 바뀌지 않을 때까지 재평가)
 SETTLE_RULES = ("single_pass", "fixed_point")
+# 선택 성장(그룹의 priority_first) 순서: choice_first = 기존(맨 앞) · gear_first = policies.gear_first_investments 뒤로(39차 장비 우선)
+CHOICE_ORDERS = ("choice_first", "gear_first")
 STYLES_FILE = Path(__file__).resolve().parent.parent / "packs" / "player_styles.json"
 
 
@@ -1071,7 +1087,7 @@ def player_styles(pack=None):
 
 
 def variant_settings(pack, plan=None, priority=None, timing=None, claims=None, options=None, style=None, needs_rule=None,
-                     settle=None):
+                     settle=None, choice_order=None):
     """정책 조합. None은 팩 기본값. options(growth-pack/2)는 팩 기본 옵션에 덮어쓴다.
     style(플레이어 성향)·needs_rule(부족분 대상 고르기)은 지정할 때만 설정에 들어간다(이전 결과와 같은 설정 사전)."""
     d = pack["policies"]["defaults"]
@@ -1102,6 +1118,13 @@ def variant_settings(pack, plan=None, priority=None, timing=None, claims=None, o
         if settle not in SETTLE_RULES:
             raise PackError(f"알 수 없는 정산 규칙: {settle}")
         s["settle"] = settle
+    choice_order = choice_order or d.get("choice_order")
+    if choice_order and choice_order != "choice_first":
+        if choice_order not in CHOICE_ORDERS:
+            raise PackError(f"알 수 없는 선택 성장 순서: {choice_order}")
+        if not pack["policies"].get("gear_first_investments"):
+            raise PackError("장비 우선(gear_first)에는 policies.gear_first_investments(먼저 끝낼 장비 투자)가 필요합니다")
+        s["choice_order"] = choice_order
     return s
 
 

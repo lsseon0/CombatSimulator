@@ -44,7 +44,7 @@ AXES = OrderedDict([("equipment", "장비"), ("action", "액션"), ("skill", "�
 NEED = OrderedDict([("required", "필수"), ("optional", "선택")])
 CLASSIFY = OrderedDict([("plan", "계획 적용"), ("support", "보조 지급 허용"), ("own_rule", "독립 기준 필요"),
                         ("excluded", "의도적 제외"), ("unset", "미지정")])
-EFFECT_KINDS = OrderedDict([("stat", "능력치"), ("mod", "액션 변형"), ("party", "동료")])
+EFFECT_KINDS = OrderedDict([("stat", "능력치"), ("mod", "액션 변형"), ("party", "동료"), ("equip", "장착 중 효과")])
 DEADLINE_UNITS = OrderedDict([("play_minutes", "누적 분"), ("cycle_minutes", "회차 내 분"), ("sessions", "세션")])
 COND_LABELS = OrderedDict([
     ("cleared", "콘텐츠 성공"), ("earned", "누적 획득"), ("balance", "보유량"), ("item", "보유품"),
@@ -540,10 +540,12 @@ def export_model(pack, policy=None, roadmap=None, combat_ref=None, info=None):
         for cur, q in lines:
             o += 1
             pid = plan_bind.get((rid, cur))
+            rm = ((roadmap or {}).get("reward_meta") or {}).get(rid, {}).get(cur) or {}
             T["rewards"].append({"rule": rid, "order": o, "source": "content", "source_key": r["content"],
                                  "event": r["when"], "n": r.get("n"), "item": cur, "qty": q,
-                                 "classify": "plan" if pid else ((r.get("classify") or {}).get(cur)),
-                                 "policy": pid, "rule_extra": (extra or None) if first else None})
+                                 "classify": "plan" if pid else (rm.get("classify") or (r.get("classify") or {}).get(cur)),
+                                 "policy": pid or rm.get("policy"), "exception": rm.get("exception"),
+                                 "basis": rm.get("basis"), "rule_extra": (extra or None) if first else None})
             first = False
     for i, (cid, c) in enumerate(p.get("claims", {}).items(), 1):
         site = c.get("site") or {}
@@ -562,7 +564,7 @@ def export_model(pack, policy=None, roadmap=None, combat_ref=None, info=None):
     for i, (iid, inv) in enumerate(p["investments"].items(), 1):
         design = inv.get("design") or {}
         known = {"name", "scope", "actor", "requires", "cost", "effects", "makes_gear", "teaches", "mod", "party",
-                 "slot", "grants_on", "design", "axis", "metric", "effect_text"}
+                 "slot", "grants_on", "design", "axis", "metric", "effect_text", "equip_effects"}
         extra = {x: inv[x] for x in inv if x not in known}
         if design:
             extra["design"] = design
@@ -596,6 +598,11 @@ def export_model(pack, policy=None, roadmap=None, combat_ref=None, info=None):
         if inv.get("party") is not None:
             oe += 1
             T["effects"].append({"growth": iid, "order": oe, "kind": "party", "extra": inv["party"]})
+        for e in inv.get("equip_effects") or []:
+            oe += 1
+            ex = {x: e[x] for x in e if x not in ("stat", "line", "value")}
+            T["effects"].append({"growth": iid, "order": oe, "kind": "equip", "stat": e.get("stat"), "line": e.get("line"),
+                                 "value": e.get("value"), "extra": ex or None})
         for k2, g in enumerate(inv.get("grants_on") or []):
             for cur, q in g["grant"].items():
                 o += 1
@@ -1231,7 +1238,7 @@ def _compile(T, combat, errs):
             inv["actor"] = v["actor"]
         inv["requires"] = conds.get(("growth", k, "requires"), [])
         inv["cost"] = dict(costs.get(k, {}))
-        effs, mod, party = [], None, None
+        effs, mod, party, eqe = [], None, None, []
         for e in effects.get(k, []):
             if e.get("kind") == "stat":
                 d = {"stat": e.get("stat"), "line": e.get("line"), "value": e.get("value")}
@@ -1250,6 +1257,10 @@ def _compile(T, combat, errs):
                 mod.update(e.get("extra") or {})
             elif e.get("kind") == "party":
                 party = e.get("extra")
+            elif e.get("kind") == "equip":
+                d = OrderedDict((x, e[x]) for x in ("stat", "line", "value") if e.get(x) is not None)
+                d.update(e.get("extra") or {})
+                eqe.append(d)
         inv["effects"] = effs
         if v.get("makes_gear"):
             inv["makes_gear"] = v["makes_gear"]
@@ -1261,6 +1272,8 @@ def _compile(T, combat, errs):
             inv["party"] = party
         if v.get("slot"):
             inv["slot"] = v["slot"]
+        if eqe:
+            inv["equip_effects"] = eqe
         ex = dict(v.get("extra") or {})
         des = ex.get("design")
         for x, dk in (("axis", "axis"), ("effect_text", "effect"), ("metric", "metric")):

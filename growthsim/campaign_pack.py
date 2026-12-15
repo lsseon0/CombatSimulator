@@ -320,7 +320,7 @@ def validate_v3(p, v, conds=None):
 
 MOD_KINDS = ("foundation", "variant")
 MOD_EFFECTS = ("set_marker", "followup", "restore", "guard_ally")
-SLOT_KINDS = ("weapon_mod", "ally_order", "camp")
+SLOT_KINDS = ("weapon_mod", "ally_order", "camp", "ally_drill")   # ally_drill: 39차 동료 지시(장착형, 나중 것으로 교체)
 
 
 def _validate_expedition(p, v):

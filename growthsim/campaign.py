@@ -464,6 +464,11 @@ class CampaignSim(GrowthSim):
                 self._equip_mod(a, iid)
             if inv.get("slot") in ("weapon_mod", "ally_order") and inv["slot"] not in self.slot_equip:
                 self.slot_equip[inv["slot"]] = iid
+            elif inv.get("slot") and inv.get("equip_effects"):
+                # 39차 장착형 슬롯(동료 지시 등): 마지막에 산 것으로 교체. 이전 것의 비용은 돌려주지 않는다.
+                prev = self.slot_equip.get(inv["slot"])
+                self.slot_equip[inv["slot"]] = iid
+                self._event({"type": "slot_equip", "slot": inv["slot"], "investment": iid, "replaced": prev})
             for b in (list(self.actors) if inv["scope"] == "account" else [a]):
                 if self.track[b][iid]["invested"] is None:
                     self.track[b][iid]["invested"] = t
@@ -518,7 +523,14 @@ class CampaignSim(GrowthSim):
         first = list(gdef.get("priority_first") or [])
         if gdef:
             # 사전 배정 정책: 그룹 목표 투자를 먼저, 그 밖의 액터 개조는 일괄 구매하지 않는다.
-            self.priority = first + [i for i in self.priority if i not in first and not self.invs[i].get("mod")]
+            rest = [i for i in self.priority if i not in first and not self.invs[i].get("mod")]
+            gear = [i for i in (self.pack["policies"].get("gear_first_investments") or []) if i in rest]
+            if self.settings.get("choice_order") == "gear_first" and gear:
+                # 장비 우선(39차): 지정한 장비 투자까지는 기존 순서, 그 뒤에 선택 성장
+                k = max(rest.index(i) for i in gear) + 1
+                self.priority = rest[:k] + first + rest[k:]
+            else:
+                self.priority = first + rest
         self.goal_mods = set(first)
         self.slot_equip = {}                   # 공용 성장 슬롯 -> 장착 투자(무기 조정·협력 지시)
         self.cur_region = None
@@ -787,9 +799,32 @@ class CampaignSim(GrowthSim):
         return self.stat_of(a, stat, [line], "character")
 
     # ------------------------------------------------------------ 전투 성공률(동료 장비 기여)
+    def equip_effects(self, a):
+        """장착 중에만 적용하는 효과(39차 equip_effects): 그 캐릭터의 선택 개조(장착 묶음당 하나)와 공용 슬롯(동료 지시 등).
+        해제·교체하면 바로 빠진다. 이미 지불한 비용은 돌려주지 않는다."""
+        out = []
+        for iid in self.char[a]["mod_equip"].values():
+            out += self.invs[iid].get("equip_effects") or []
+        for iid in self.slot_equip.values():
+            out += self.invs[iid].get("equip_effects") or []
+        return out
+
+    def minutes_of(self, content, ok):
+        m = super().minutes_of(content, ok)
+        if not ok:
+            return m
+        r = self.contents[content].get("region")
+        d = sum(e["minutes"] for e in self.equip_effects(self.active)
+                if "minutes" in e and (e.get("region") in (None, r)))
+        return max(1, m + d) if d else m
+
     def stat_of(self, a, stat, lines=None, scope="character"):
         ch = self.char[a]
         tot = 0
+        if scope == "character":
+            for e in self.equip_effects(a):
+                if e.get("stat") == stat and (lines is None or e.get("line") in lines):
+                    tot += e["value"]
         for src in (self.acc_lines, ch["lines"]):
             for (s, ln, sc), v in src.items():
                 if s == stat and (lines is None or ln in lines) and (scope != "account" or sc == "account"):
