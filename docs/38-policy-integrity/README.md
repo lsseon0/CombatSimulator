@@ -75,6 +75,10 @@ CI: [.github/workflows/policy-verify.yml](../../.github/workflows/policy-verify.
   화면 시험의 시작판 기록 — [evidence/before_e4f502c_browser.log](evidence/before_e4f502c_browser.log).
 - 수정 후: `verify_policy.py --release` 요약 — [evidence/after_summary.md](evidence/after_summary.md).
 - 재현의 기준: 시작 코드에서 실제로 틀린 수량·판정·상태가 나온 것만 재현으로 센다. ImportError·없는 함수·선택자 시간 초과는 재현으로 세지 않고 공개 경로나 호환 어댑터(`_needs`·`_timepoint`·CSV 열)를 썼다. 근거 표는 [evidence/before_after.md](evidence/before_after.md).
+- 시작판 결과: 서버 시험 36건 중 실패 31·오류 1·통과 4(F02·F03·B01 서버·작은 기준표), 화면 시험 실패 15건.
+  재현 사례 21개 중 **17개 재현됨**(시작 코드에서 틀린 수량·판정·상태), **4개 재현 미확인**:
+  B01·B02·B06(시작판 화면은 선택자·대기 시간 초과로만 실패, B01 서버 시험은 시작판에서도 통과)과 D07(시작 코드에 회차별 기초 집계가 없어 KeyError로만 실패).
+  이 4개는 수정 후 시험으로 보호하지만 「재현」으로 세지 않는다. 보호 사례 11개 중 8개는 시작 코드에서 이미 틀려 함께 고쳤다.
 
 ## 5. 화면
 

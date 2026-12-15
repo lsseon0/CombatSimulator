@@ -1,0 +1,35 @@
+ok   준비: 예시 사본 정책 — 61bd64dd0fdb
+ok   [B01] 지도 가이드가 미저장 편집(합금 3)을 현행으로 표시
+FAIL [B01] 예외 — page.waitForSelector: Timeout 20000ms exceeded.
+FAIL [B02] 예외 — page.$eval: Failed to find element matching selector "[data-pol-qmeta]"
+ok   [B03] 두 탭이 같은 계획(광차 2)
+FAIL [B03] 409 뒤 변경안 요청 0건 — 1
+ok   [B03] 성공 문구 없음
+FAIL [B03] 내보내기 막힘(링크 없음)
+FAIL [B03] 비교·확정·내보내기 요청 0건 — 5
+ok   [B03] 서버 현재값 4 유지 — {"R/x26_r2_wagon/repeat|alloy_chip":4}
+FAIL [B03] 예외 — page.waitForSelector: Timeout 20000ms exceeded.
+FAIL [B04] 예외 — page.waitForSelector: Timeout 30000ms exceeded.
+ok   [B05] 늦은 응답은 버리고 마지막 선택(초소장)만 표시 — b_region
+FAIL [B05] 예외 — page.waitForSelector: Timeout 20000ms exceeded.
+FAIL [B06] 예외 — page.selectOption: Timeout 30000ms exceeded.
+FAIL [E01] 예외 — page.waitForSelector: Timeout 30000ms exceeded.
+FAIL [E02] 수량 입력 전에 지급 방향·목적·권장·차이 — {"dir":false,"goal":true,"rec":true,"diff":false,"inView":true}
+ok   [E02] 첫 화면(1366×768) 안에 계획 입력
+FAIL [E02] 처음: 저장·영향·변경 수 보임
+FAIL [E02] 예외 — page.evaluate: TypeError: Cannot read properties of null (reading 'getBoundingClientRect')
+ok   [E03] 예시는 읽기 전용(입력 비활성)
+ok   [E03] 화면: -1 거부
+ok   [E03] 화면: 1.5 거부
+ok   [E03] 화면: 최소>최대 경고
+ok   [E03] 서버: 최소>최대 저장 거부 — 정책을 저장할 수 없습니다plans[27].lines[0].min 최소가 최대보다 큽니다
+ok   [E03] 단계 추가·계획 복제·품목 연결 저장(3판)
+ok   [E03] 정책만 편집: 게임 데이터 해시 불변 — feb89e947f3d323908f3c8790427611b56311535cb48a7e3f6f31e158118f50b
+ok   [E03] 정책만 편집: 지급량(현행) 불변
+ok   [E03] 원본 지급 규칙 불변
+FAIL [E03] 예외 — page.$eval: TypeError: Cannot read properties of null (reading 'textContent')
+FAIL [F01] 예외 — page.$eval: TypeError: Cannot read properties of null (reading 'textContent')
+ok   브라우저 오류 없음
+CASES B01,B02,B03,B04,B05,B06,E01,E02,E03,F01
+FAILED 15
+rc=1 d1=<tmp>/c38/d1.Kf3q

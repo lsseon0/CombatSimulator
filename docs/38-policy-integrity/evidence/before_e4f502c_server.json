@@ -136,6 +136,12 @@
   "test_policy_integrity.A_FrozenRun.test_A02_draft_edited_to_nine_recompare_runs_one": {
    "outcome": "fail",
    "message": "AssertionError: '9c019c7a281becffa891b93d4de31b6a6e4000be2a6f72f5e18050810c66648f' != '91370bf979574f2ca6733bfcbaa46244e8333547059a1f885fffae5a04529c29'"
+  },
+  "test_policy_integrity.F02_Standard.test_F02_standard_three_plans": {
+   "outcome": "ok"
+  },
+  "test_policy_integrity.R_SmallTable.test_REF_small_table_six_rows": {
+   "outcome": "ok"
   }
  },
  "tail": [
