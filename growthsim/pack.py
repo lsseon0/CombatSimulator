@@ -532,7 +532,7 @@ def validate_pack(p):
         if not v.obj(g, path):
             continue
         v.known(g, {"stage", "name", "population", "scope", "required_investments", "target", "deadline", "note",
-                    *v2keys("compare_key", "basis"), *v3keys("actor", "cycle", "purpose", "group", "design_target",
+                    *v2keys("compare_key", "basis"), *v3keys("actor", "cycle", "purpose", "group", "groups", "design_target",
                                                                  "diagnostics", "roadmap_stage", "axis", "need",
                                                                  "delay_max", "stock_min", "stock_max")}, path)
         if g.get("population") != "all":

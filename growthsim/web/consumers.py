@@ -16,6 +16,21 @@ ROOT = Path(__file__).resolve().parents[2]
 
 # 경로 템플릿: <id>(문서·계획·묶음 ID), <rid>(run:… 또는 example:…), <run>(실행 ID) — 정규식 그룹을 정규화한 것
 METRIC = {
+    # 39차 엑셀 원본 · 성장 로드맵: 표본 기록 → wbrun.aggregate 하나로 목표·콘텐츠·품목·검토선을 낸다
+    "/api/roadmap/result": {"via": "wbrun.aggregate · wbrun.review_lines", "screens": ["roadmap.js"],
+                            "tests": [("tests/test_roadmap_web39.py", ".result("), ("tests/browser/roadmap39.js", "[R-RESULT]")]},
+    "/api/roadmap/compare": {"via": "wbrun.compare(aggregate 두 개)", "screens": ["roadmap.js"],
+                             "tests": [("tests/test_roadmap_web39.py", ".compare("), ("tests/browser/roadmap39.js", "[R-COMPARE]")]},
+    "/api/roadmap/content": {"via": "wbrun.aggregate(콘텐츠) · 컴파일 셀 위치", "screens": ["roadmap.js"],
+                             "tests": [("tests/test_roadmap_web39.py", ".content("), ("tests/browser/roadmap39.js", "[R-CONTENT]")]},
+    "/api/roadmap/item": {"via": "wbrun.aggregate(품목·장부) · 컴파일 셀 위치", "screens": ["roadmap.js"],
+                          "tests": [("tests/test_roadmap_web39.py", ".item("), ("tests/browser/roadmap39.js", "[R-ITEM]")]},
+    "/api/roadmap/check": {"via": "roadmap.replay · roadmap.deficit · roadmap.two_step_search", "screens": ["roadmap.js"],
+                           "tests": [("tests/test_roadmap_web39.py", ".check("), ("tests/browser/roadmap39.js", "[R-CHECK]")]},
+    "/api/roadmap/bundle": {"via": "roadmap_api.result(고정 결과 해시)", "screens": ["roadmap.js"],
+                            "tests": [("tests/test_roadmap_web39.py", "bundle_create("), ("tests/browser/roadmap39.js", "[R-BUNDLE]")]},
+    "/api/roadmap/bundle/<id>": {"via": "roadmap_api.bundle_get(다시 열기 재현 확인)", "screens": ["roadmap.js"],
+                                 "tests": [("tests/test_roadmap_web39.py", "bundle_get("), ("tests/browser/roadmap39.js", "/api/roadmap/bundle/")]},
     "/api/content-policy/guide": {"via": "content_policy.guide", "screens": ["policy.js"],
                                   "tests": [("tests/test_content_policy.py", ".guide("), ("tests/test_policy_integrity.py", ".guide("),
                                             ("tests/browser/policy_integrity.js", "[B02]")]},
@@ -89,6 +104,10 @@ METRIC = {
 }
 
 OTHER = {
+    "/api/roadmap/sources": "엑셀 원본 목록(예시·올린 파일)", "/api/roadmap/source": "원본 검증 결과(오류 칸·규모, 시뮬레이션 수치 없음)",
+    "/api/roadmap/upload": "엑셀 원본 올리기(내용 해시로 보관·검증)", "/api/roadmap/file/<id>.xlsx": "원본 엑셀 내려받기(바이트 그대로)",
+    "/api/roadmap/job": "실행 진행률", "/api/roadmap/cancel": "실행 취소", "/api/roadmap/run": "실행 요청(입력 고정·요청 키)",
+    "/api/roadmap/bundles": "검토 묶음 목록(이름·시각만)",
     "/api/health": "상태 확인", "/api/studies": "게임 목록", "/api/studies/<id>": "게임 데이터(원본 팩)", "/api/styles": "플레이 성향 목록",
     "/api/players": "캐릭터 목록", "/api/validate": "팩 검증(판정·지표 없음)", "/api/projects": "작업 목록",
     "/api/drafts": "변경안 목록·저장", "/api/drafts/<id>": "변경안 하나", "/api/flows": "흐름 문서", "/api/flows/<id>": "흐름 문서 하나",

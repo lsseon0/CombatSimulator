@@ -38,6 +38,7 @@ from ..growth_compare import (EXPERIMENT_TYPES, acceptance_modes, METRICS, MODES
 from ..pack import player_styles
 from .review_api import EXPORT_COLUMNS as REVIEW_COLUMNS, ReviewAPI, ReviewError, to_csv as review_csv
 from .policy_api import PolicyAPI
+from .roadmap_api import RoadmapAPI
 from ..content_policy import PolicyError
 from .review_api import change_list as review_change_list
 from ..growth_compare_report import format_compare
@@ -484,6 +485,7 @@ class App:
         self.runner = Runner(self.store, workers)
         self.review = ReviewAPI(self, _now)
         self.cpolicy = PolicyAPI(self, _now)                       # 콘텐츠 보상 정책(정책 문서·수량 계획·공유)
+        self.roadmap = RoadmapAPI(self, _now, workers=None if workers > 1 else 1)   # 39차 엑셀 원본·성장 로드맵
         self._docs = {}
         self._doc_lock = threading.Lock()
         # 응답에서 서버 절대 경로를 지운다(저장소 안 → 상대 경로, 데이터 폴더 → webdata/…).
@@ -1759,6 +1761,35 @@ def make_handler(app: App):
                     m = re.fullmatch(r"/api/results/((?:example|run):\w+)/pack", path)
                     if m:
                         return self._json(app.run_pack(m.group(1), (qs.get("cand") or [""])[0]))
+                    if path.startswith("/api/roadmap/"):
+                        g = lambda k: (qs.get(k) or [None])[0]
+                        rma = app.roadmap
+                        if path == "/api/roadmap/sources":
+                            return self._json(rma.list_sources())
+                        if path == "/api/roadmap/source":
+                            return self._json(rma.source(g("id")))
+                        if path == "/api/roadmap/job":
+                            return self._json(rma.job(g("id")))
+                        if path == "/api/roadmap/result":
+                            return self._json(rma.result(g("source"), g("preset") or "quick", g("cohort"), g("order"), g("group")))
+                        if path == "/api/roadmap/compare":
+                            return self._json(rma.compare(g("a"), g("b"), g("preset") or "quick"))
+                        if path == "/api/roadmap/content":
+                            return self._json(rma.content(g("source"), g("id"), g("preset") or "quick"))
+                        if path == "/api/roadmap/item":
+                            return self._json(rma.item(g("source"), g("id"), g("preset") or "quick"))
+                        if path == "/api/roadmap/bundles":
+                            return self._json(rma.bundles())
+                        m = re.fullmatch(r"/api/roadmap/bundle/([\w\-]+)", path)
+                        if m:
+                            return self._json(rma.bundle_get(m.group(1)))
+                        m = re.fullmatch(r"/api/roadmap/file/([\w\-]+)\.xlsx", path)
+                        if m:
+                            data, name = rma.file(m.group(1))
+                            safe = re.sub(r"[^A-Za-z0-9_.\-]", "_", name)   # 머리글은 ASCII만
+                            return self._send(200, data, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                              {"Content-Disposition": f"attachment; filename=\"{safe}\""})
+                        raise ApiError(404, "없는 주소")
                     if path.startswith("/api/content-policy/"):
                         g = lambda k: (qs.get(k) or [None])[0]
                         cpa = app.cpolicy
@@ -1860,6 +1891,19 @@ def make_handler(app: App):
                     b = self._body()
                     if path == "/api/validate":
                         return self._json(app.validate(b))
+                    if path.startswith("/api/roadmap/"):
+                        rma = app.roadmap
+                        if path == "/api/roadmap/upload":
+                            return self._json(rma.upload(b))
+                        if path == "/api/roadmap/run":
+                            return self._json(rma.run(b))
+                        if path == "/api/roadmap/cancel":
+                            return self._json(rma.cancel(b))
+                        if path == "/api/roadmap/check":
+                            return self._json(rma.check(b))
+                        if path == "/api/roadmap/bundle":
+                            return self._json(rma.bundle_create(b))
+                        raise ApiError(404, "없는 주소")
                     if path.startswith("/api/content-policy/"):
                         cpa = app.cpolicy
                         fn = {"/api/content-policy/doc": cpa.save_doc, "/api/content-policy/state": cpa.set_state,
@@ -2164,7 +2208,7 @@ def serve(host="127.0.0.1", port=8765, data_dir="webdata", workers=1, open_brows
         if kind == "ours":
             print(f"이 폴더의 시뮬레이터가 이미 실행 중입니다(프로세스 {info.get('pid')}). 새로 띄우지 않고 브라우저만 엽니다.",
                   flush=True)
-            _open_browser(url)
+            _open_browser(url + "#/roadmap")
             return 0
         if kind in ("busy", "other_copy"):
             return _port_error(kind, port, info)
@@ -2176,7 +2220,7 @@ def serve(host="127.0.0.1", port=8765, data_dir="webdata", workers=1, open_brows
                 kind, info = probe(host, port, inst)
                 if kind == "ours":
                     print("이 폴더의 시뮬레이터가 방금 먼저 시작했습니다. 브라우저만 엽니다.", flush=True)
-                    _open_browser(url)
+                    _open_browser(url + "#/roadmap")
                     return 0
                 if kind == "other_copy":
                     return _port_error(kind, port, info)
@@ -2199,7 +2243,7 @@ def serve(host="127.0.0.1", port=8765, data_dir="webdata", workers=1, open_brows
         def _when_ready():
             for _ in range(100):
                 if probe(host, port, inst)[0] == "ours":
-                    _open_browser(url)
+                    _open_browser(url + "#/roadmap")
                     print("이 창을 닫으면 서버가 꺼집니다.", flush=True)
                     return
                 time.sleep(0.1)

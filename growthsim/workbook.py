@@ -105,6 +105,7 @@ table("goals", "성장목표", "성장 목표 · 목표 키 × 단계 × 대상"
     C("label", "목표 표시명", width=8), C("name", "목표 이름", width=30), C("scope", "대상", enum=SCOPES, width=7),
     C("actor", "캐릭터", ref="actors", width=12), C("axis", "축", enum=AXES, width=6), C("need", "필수·선택", enum=NEED, width=7),
     C("cycle", "회차", "int", width=5), C("population", "모집단", width=8), C("group", "비교군 묶음", width=12),
+    C("groups", "대상 그룹", "list", width=18, note="쉼표로 여러 그룹. 비우면 모든 표본이 대상"),
     C("target_kind", "목표 종류", enum=OrderedDict([("stat", "능력치"), ("conditions", "조건")]), width=8),
     C("stat", "능력치", width=8), C("lines", "계통", "list", width=12), C("min", "최소", "num", width=6),
     C("deadline_unit", "마감 단위", enum=DEADLINE_UNITS, width=9), C("deadline", "마감 값", "num", width=7),
@@ -642,7 +643,7 @@ def export_model(pack, policy=None, roadmap=None, combat_ref=None, info=None):
             T["settings"].append({"field": k, "value": v})
     for i, (gid, g) in enumerate(p.get("goals", {}).items(), 1):
         t = g.get("target") or {}
-        known = {"stage", "name", "scope", "actor", "cycle", "population", "group", "target", "deadline",
+        known = {"stage", "name", "scope", "actor", "cycle", "population", "group", "groups", "target", "deadline",
                  "required_investments", "purpose", "design_target", "roadmap_stage", "axis", "need", "delay_max",
                  "stock_min", "stock_max"}
         extra = {x: g[x] for x in g if x not in known}
@@ -652,6 +653,7 @@ def export_model(pack, policy=None, roadmap=None, combat_ref=None, info=None):
         row = {"key": gid, "order": i, "stage": g.get("roadmap_stage"), "label": g.get("stage"), "name": g["name"],
                "scope": g.get("scope"), "actor": g.get("actor"), "axis": g.get("axis"), "need": g.get("need"),
                "cycle": g.get("cycle"), "population": g.get("population"), "group": g.get("group"),
+               "groups": g.get("groups"),
                "deadline_unit": (g.get("deadline") or {}).get("unit"), "deadline": (g.get("deadline") or {}).get("value"),
                "required": g.get("required_investments"), "target_rate": dt.get("min"), "delay_max": g.get("delay_max"),
                "stock_min": g.get("stock_min"), "stock_max": g.get("stock_max"), "purpose": g.get("purpose")}
@@ -1321,6 +1323,8 @@ def _compile(T, combat, errs):
             g["actor"] = v["actor"]
         if v.get("group"):
             g["group"] = v["group"]
+        if v.get("groups"):
+            g["groups"] = list(v["groups"])
         g["required_investments"] = v.get("required") or []
         if v.get("target_kind") == "conditions":
             t = OrderedDict([("type", "conditions"), ("min", v.get("min") if v.get("min") is not None else 1),

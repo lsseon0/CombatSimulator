@@ -598,6 +598,25 @@ def _closest(rows, c):
     return rows[0]["key"]
 
 
+def assign_goal_groups(P):
+    """캐릭터 목표의 대상 = 그 캐릭터를 그 회차에 직접 조작하는 그룹(구조로 정한다. 결과로 정하지 않는다).
+    목표에 actor가 없으면 그룹의 평가 캐릭터가 대상 캐릭터다. 모든 그룹이 대상이면 groups를 두지 않는다."""
+    groups = P["policies"].get("groups") or {}
+    plans = P["policies"].get("actor_plans") or {}
+    for gid, g in P["goals"].items():
+        if g.get("scope") != "character" or g.get("group"):
+            continue
+        cyc = str(g.get("cycle") or 1)
+        hit = []
+        for name, gd in groups.items():
+            plan = plans.get(gd.get("actor_plan")) or {}
+            ctl = (plan.get(cyc) or plan.get("default") or {}).get("control")
+            if ctl == (g.get("actor") or gd.get("evaluation_actor")):
+                hit.append(name)
+        if hit and len(hit) < len(groups):
+            g["groups"] = hit
+
+
 def build_goals(P, stages):
     """로드맵 단계별 목표. 마감은 단계 기준 분 × 1.25(5분 단위 올림) = 필수 경로 시간 + 여유. G0 150분은 그대로."""
     st = {s["key"]: s for s in stages}
@@ -778,6 +797,7 @@ def main():
     for k in X["contents"]:
         X["contents"][k].pop("_key", None)
     build_goals(X, stages)
+    assign_goal_groups(X)
     validate_pack(X)
     pol_x, meta_x = expansion_policy(X, policy, set(base["reward_rules"]))
     meta_all = copy.deepcopy(bmeta)

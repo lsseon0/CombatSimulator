@@ -23,7 +23,7 @@ from .workbook import compile_book
 
 ROOT = Path(__file__).resolve().parents[1]
 WB_DIR = ROOT / "packs" / "workbook"
-ENGINE = "wbrun/1"
+ENGINE = "wbrun/2"
 EXAMPLES = [
     ("expansion", "last_light_expansion_39.xlsx", "마지막 등대 확장판(96개) · 첫 실행본"),
     ("expansion_adj", "last_light_expansion_39_adjusted.xlsx", "마지막 등대 확장판 · 병목 조정안"),
@@ -135,7 +135,9 @@ def sample_record(sim, pack):
             "earn": dict(earn), "spend": dict(spend),
             "lin": [(round(a, 2), c, q) for (a, _s, _src, c, q) in sim.ledger_in],
             "lout": [(round(a, 2), c, q) for (a, _s, _i, c, q) in sim.ledger_out],
-            "bal": {k: v for k, v in sim.bal.items() if v}}
+            "bal": {k: v for k, v in sim.bal.items() if v},
+            # 보유품(설계도·통행증 등): 소비하지 않는다. 처음 얻은 시각과 출처만 남는다
+            "hold": {it: [round(t, 2), src] for (t, src, it) in sim.ledger_items}}
 
 
 def run_sample(pack, cohort, order, seed, idx, success=None):
@@ -351,8 +353,14 @@ def aggregate(pack, road, recs, filt=None):
                 a, iid = key.split("|", 1)
                 if a == cur:
                     s_by[iid] += q
+        if cur in pack.get("items", {}):          # 보유품: 획득 표본 비율·출처(소비 없음)
+            for _k, r in sel:
+                h = (r.get("hold") or {}).get(cur)
+                if h:
+                    e_by[h[1]] += 1
         earned, spent = sum(e_by.values()), sum(s_by.values())
-        end = sum(r["bal"].get(cur, 0) for _k, r in sel)
+        end = (sum(1 for _k, r in sel if cur in (r.get("hold") or {})) if cur in pack.get("items", {})
+               else sum(r["bal"].get(cur, 0) for _k, r in sel))
         items.append({"id": cur, "name": names.get(cur, cur), "earned": earned / n if n else None,
                       "spent": spent / n if n else None, "end": end / n if n else None,
                       "sources": [(s, v / n) for s, v in e_by.most_common(8)] if n else [],
@@ -453,3 +461,43 @@ def compare(pack_a, agg_a, pack_b, agg_b):
 
 def default_workers():
     return max(1, min(4, (os.cpu_count() or 2) - 1))
+
+
+def review_lines(pack, recs):
+    """policies.review_lines(엑셀 설정 표)로 검토선 판정. 값이 없으면 「기준 미설정」. 기록만으로 계산한다."""
+    rl = (pack.get("policies") or {}).get("review_lines") or {}
+    out = []
+    by_order = defaultdict(list)
+    for k, r in recs:
+        by_order[k[1]].append((k, r))
+    req = rl.get("required_goal")
+    if req and req in pack.get("goals", {}):
+        xs = [r["goals"][req] for _k, r in recs if r["goals"].get(req, {}).get("asg", True)
+              and r["goals"][req].get("ent", True) and not r["goals"][req]["cen"]]
+        rate = sum(1 for x in xs if x["ok"]) / len(xs) if xs else None
+        lim = rl.get("required_rate")
+        out.append({"key": "required_rate", "label": f"필수 목표 {req} 기한 내 달성률", "value": rate, "limit": lim,
+                    "op": ">=", "n": len(xs),
+                    "verdict": "기준 미설정" if lim is None else ("미관측" if rate is None else ("충족" if rate >= lim else "미달"))})
+        dp = delay_pairs(recs, required=req, choice=rl.get("choice_goal"))
+        lim = rl.get("choice_delay_p90")
+        v = dp["delay_p90"]
+        out.append({"key": "choice_delay_p90", "label": f"선택 우선이 {req} 달성을 늦춘 시간 p90(분, 짝 비교)", "value": v,
+                    "limit": lim, "op": "<=", "n": dp["both"], "pairs": dp,
+                    "verdict": "기준 미설정" if lim is None else ("미관측" if v is None else ("충족" if v <= lim else "미달"))})
+    nxt = rl.get("next_goal")
+    if nxt and nxt in pack.get("goals", {}):
+        cyc = pack["goals"][nxt].get("cycle")
+
+        def p50(order):
+            ts = [(r["goals"][nxt]["tc"] if cyc else r["goals"][nxt]["t"]) for _k, r in by_order.get(order, [])
+                  if r["goals"].get(nxt, {}).get("ok")]
+            return _dist(ts)["p50"], len(ts)
+        a, na = p50("gear_first")
+        b, nb = p50("choice_first")
+        v = None if a is None or b is None else b - a
+        lim = rl.get("next_worsen_p50")
+        out.append({"key": "next_worsen_p50", "label": f"다음 장비 목표 {nxt} 중앙값 악화(선택 우선 − 장비 우선, 분)",
+                    "value": v, "limit": lim, "op": "<=", "n": min(na, nb), "gear_first": a, "choice_first": b,
+                    "verdict": "기준 미설정" if lim is None else ("미관측" if v is None else ("충족" if v <= lim else "미달"))})
+    return out

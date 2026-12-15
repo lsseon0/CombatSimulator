@@ -1208,6 +1208,7 @@ async function viewRuns(id) {
   bindRows('tr[data-run]', (tr) => { location.hash = `#/runs/${tr.dataset.run}`; });
   const rr = $('#rerun'); if (rr) rr.onclick = async () => { rr.disabled = true; try { const r = await api('POST', `/api/runs/${id}/rerun`, {}); toast('같은 스냅숏으로 다시 제출했습니다'); location.hash = `#/runs/${r.id}`; } catch (e) { toast(e.message); rr.disabled = false; } };
   clearTimeout(pollTimer);
+  if (typeof RM !== 'undefined') clearTimeout(RM.poll);
   if (runs.some((r) => r.status === 'queued' || r.status === 'running')) pollTimer = setTimeout(() => { if (location.hash.startsWith('#/runs')) viewRuns(id); }, 2000);
 }
 function verdictSummary(r) {
@@ -1290,9 +1291,10 @@ async function viewStyles() {
 }
 
 // ============================================================ 라우팅
-const NAV_GROUP = { flow: 'flow', map: 'map', policy: 'policy', new: 'play', runs: 'play', results: 'play', players: 'play', review: 'play', design: 'tools', payout: 'tools', styles: 'tools' };
+const NAV_GROUP = { roadmap: 'roadmap', flow: 'flow', map: 'map', policy: 'policy', new: 'play', runs: 'play', results: 'play', players: 'play', review: 'play', design: 'tools', payout: 'tools', styles: 'tools' };
 // 메뉴마다 「여기서 무엇을 할 수 있는지」 한 줄
 const GUIDE = {
+  roadmap: '엑셀 원본을 올려 검증하고, 같은 파일로 시뮬레이션해 단계별 성장 목표와 실제 결과·지급·소비를 봐요. 수정은 엑셀에서 해요.',
   flow: '얼마나 자주 주고 얼마나 쓸지 정하면, 시간에 따라 남는 수량이 보여요.',
   map: '재료를 고르면 어디서 얻고 어디에 쓰는지 보여요.',
   policy: '콘텐츠를 고르면 왜 주는지·얼마를 권장하는지부터 보고, 계획 수량을 정해 검토·공유해요.',
@@ -1329,6 +1331,7 @@ async function route() {
     else if (page === 'players') await viewPlayers(a);
     else if (page === 'review') await viewReview(a, b);
     else if (page === 'policy') await viewPolicy(a, b);
+    else if (page === 'roadmap') await viewRoadmap(a, b);
     else location.hash = '#/flow';
   } catch (e) {
     app().innerHTML = `<div class="errbox" id="route-err"><b>${esc(e.message)}</b></div>`;

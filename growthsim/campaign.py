@@ -1280,7 +1280,7 @@ class CampaignSim(GrowthSim):
     def _cycle_goals_open(self):
         """이번 회차 목표 중 아직 달성하지 않은 것(회차 지정 목표만)."""
         return [g for g, gd in self.goals.items() if gd.get("cycle") == self.cycle
-                and self.goal_track[g]["achieved"] is None and gd.get("group") in (None, self.group)]
+                and self.goal_track[g]["achieved"] is None and self._goal_assigned(gd)]
 
     def _ready_to_advance(self):
         if self.cycle not in self.cycle_ready:
@@ -1357,12 +1357,18 @@ class CampaignSim(GrowthSim):
         st = self.cycle_starts.get(cyc)
         return None if st is None else (max(0.0, t[0] - st), t[1])   # 회차 진입 전에 이미 충족: 0분
 
+    def _goal_assigned(self, g):
+        """목표 대상 그룹: group(하나, 사전 배정) 또는 groups(목록, 39차: 그 캐릭터를 직접 조작하는 그룹만)."""
+        if g.get("group") and g["group"] != self.group:
+            return False
+        return not g.get("groups") or self.group in g["groups"]
+
     def goal_result(self, gid):
         g = self.goals[gid]
-        if g.get("group") and g["group"] != self.group:
+        if not self._goal_assigned(g):
             return self._unassigned(gid)
         res = self._goal_result(gid)
-        if g.get("group"):
+        if g.get("group") or g.get("groups"):
             res["assigned"], res["group"] = True, self.group
         if self.classified:
             self._cause(gid, res)

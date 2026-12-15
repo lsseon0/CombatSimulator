@@ -385,3 +385,10 @@ def _validate_expedition(p, v):
     for gid, g in p["goals"].items():
         if isinstance(g, dict) and "group" in g and g["group"] not in gp:
             v.err(f"goals.{gid}.group", "정의되지 않은 사전 배정 그룹")
+        if isinstance(g, dict) and "groups" in g:
+            if not isinstance(g["groups"], list) or not g["groups"]:
+                v.err(f"goals.{gid}.groups", "대상 그룹 목록은 비어 있지 않은 목록")
+            else:
+                for x in g["groups"]:
+                    if x not in gp:
+                        v.err(f"goals.{gid}.groups", f"정의되지 않은 그룹: {x}")
