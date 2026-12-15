@@ -1,0 +1,146 @@
+{
+ "start_commit": "e4f502cf8453197c26853fbaa3a26c5786b69989",
+ "seconds": 149,
+ "returncode": 1,
+ "tests": {
+  "test_policy_integrity.A05_SourceChanged.test_A05_conflict_before_confirmation": {
+   "outcome": "fail",
+   "message": "AssertionError: (<class 'growthsim.web.review_api.ReviewError'>, <class 'growthsim.web.app.ApiError'>) not raised"
+  },
+  "test_policy_integrity.A05_SourceChanged.test_A05_reject_other_policy_game_missing_revision": {
+   "outcome": "fail",
+   "message": "AssertionError: (<class 'growthsim.web.review_api.ReviewError'>, <class 'growthsim.web.app.ApiError'>) not raised"
+  },
+  "test_policy_integrity.A06_DeriveFromRun.test_A06_inherits_request_and_settings": {
+   "outcome": "fail",
+   "message": "AssertionError: Lists differ: ['novice_25'] != ['novice_25', 'expert_25']"
+  },
+  "test_policy_integrity.A06_DeriveFromRun.test_A06_rerun_ledgers_match": {
+   "outcome": "fail",
+   "message": "AssertionError: 120 != 10"
+  },
+  "test_policy_integrity.A_Submit.test_A03_same_request_key_one_run": {
+   "outcome": "fail",
+   "message": "AssertionError: 4 != 1"
+  },
+  "test_policy_integrity.A_Submit.test_A04_all_files_exist_at_submit": {
+   "outcome": "fail",
+   "message": "AssertionError: {'spe[48 chars]n': True, 'base_pack.json': True, 'content_policy.json': False} != {'spe[48 chars]n': True, 'base_pack.json': True, 'content_policy.json': True}"
+  },
+  "test_policy_integrity.A_Submit.test_A04_build_mismatch_zero_artifacts": {
+   "outcome": "fail",
+   "message": "AssertionError: (<class 'growthsim.web.review_api.ReviewError'>, <class 'growthsim.web.app.ApiError'>) not raised"
+  },
+  "test_policy_integrity.A_Submit.test_A04_change_after_validation_runs_frozen": {
+   "outcome": "fail",
+   "message": "AssertionError: 9 != 1"
+  },
+  "test_policy_integrity.B_ServerGuards.test_B01_editing_pack_base_and_candidate": {
+   "outcome": "ok"
+  },
+  "test_policy_integrity.B_ServerGuards.test_B03_stale_save_then_zero_followups": {
+   "outcome": "fail",
+   "message": "AssertionError: (<class 'growthsim.web.review_api.ReviewError'>, <class 'growthsim.web.app.ApiError'>) not raised"
+  },
+  "test_policy_integrity.B_ServerGuards.test_B04_legacy_id_only_resolves_once": {
+   "outcome": "fail",
+   "message": "AssertionError: (<class 'growthsim.web.review_api.ReviewError'>, <class 'growthsim.web.app.ApiError'>) not raised"
+  },
+  "test_policy_integrity.B_ServerGuards.test_B05_invalid_input_zero_created": {
+   "outcome": "fail",
+   "message": "AssertionError: Tuples differ: (['e9b233903325'], []) != ([], [])"
+  },
+  "test_policy_integrity.C05_Criteria.test_C05_assigned_criteria_and_frozen_body": {
+   "outcome": "fail",
+   "message": "AssertionError: 'ex_first_gear' != 'd479efc54554'"
+  },
+  "test_policy_integrity.C05_Criteria.test_C06_per_type_criteria_manual_and_empty": {
+   "outcome": "fail",
+   "message": "AssertionError: Tuples differ: (None, None) != ('d479efc54554', 1)"
+  },
+  "test_policy_integrity.C_Bundle.test_C01_final_link_frozen": {
+   "outcome": "fail",
+   "message": "AssertionError: 0 != 1"
+  },
+  "test_policy_integrity.C_Bundle.test_C01_policy_only_finalize_labelled": {
+   "outcome": "fail",
+   "message": "AssertionError: '수량 미포함' not found in '<!DOCTYPE html><html lang=\"ko\"><head><meta charset=\"utf-8\"><title>마지막 등대 · 안개를 걷는 사람들 콘텐츠 보상 정책 (사본) · 0.1판</title>\\n<style>body{font-family:sans-serif;margin:24px;color:#1f2328}table{border-collapse:collapse;margin:8px 0 20px;font-size:13px}th,td{border:1px solid #d0d7de;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f6f8fa}.muted{color:#5"
+  },
+  "test_policy_integrity.C_Bundle.test_C02_round_trip_import_restart": {
+   "outcome": "fail",
+   "message": "AssertionError: None is not true"
+  },
+  "test_policy_integrity.C_Bundle.test_C03_reimport_legacy_forged_atomic": {
+   "outcome": "fail",
+   "message": "AssertionError: False is not true : {'ok': True, 'errors': [], 'warnings': [], 'conflicts': [], 'saved': None, 'summary': {'types': 6, 'plans': 27, 'exceptions': 0}}"
+  },
+  "test_policy_integrity.C_Bundle.test_C04_no_bad_final_or_active_exception": {
+   "outcome": "fail",
+   "message": "AssertionError: 'final' == 'final'"
+  },
+  "test_policy_integrity.D_Judgement.test_D01_successes_needed_with_first_extra": {
+   "outcome": "fail",
+   "message": "AssertionError: 2 != 1 : x26_r1_jetty"
+  },
+  "test_policy_integrity.D_Judgement.test_D02_zero_fail_stock_gate_blueprint_unknown": {
+   "outcome": "fail",
+   "message": "AssertionError: 4 != 0"
+  },
+  "test_policy_integrity.D_Judgement.test_D03_timepoint_total_vs_rule_part": {
+   "outcome": "fail",
+   "message": "AssertionError: Tuples differ: (1, 0) != (4, 3)"
+  },
+  "test_policy_integrity.D_Judgement.test_D04_forbid_wins": {
+   "outcome": "fail",
+   "message": "AssertionError: Tuples differ: (3, 'in') != (3, 'forbidden_hit')"
+  },
+  "test_policy_integrity.D_Judgement.test_D05_exception_date_inclusive": {
+   "outcome": "fail",
+   "message": "AssertionError: None != '2026-12-13'"
+  },
+  "test_policy_integrity.D_Judgement.test_D06_archive_stage_and_unlink": {
+   "outcome": "fail",
+   "message": "AssertionError: Lists differ: [{'id': 'M2C', 'goal': '장비 숙련에 필요한 합금 보충',[88 chars]r2'}] != []"
+  },
+  "test_policy_integrity.D_Ledger.test_D07_cycle2_opening": {
+   "outcome": "error",
+   "message": "KeyError: 'cycle'"
+  },
+  "test_policy_integrity.D_Ledger.test_D08_cohort_selection_and_denominators": {
+   "outcome": "fail",
+   "message": "AssertionError: Tuples differ: (20, 69, 58) != (10, 34, 28)"
+  },
+  "test_policy_integrity.E_Server.test_E01_first_policy_for_empty_game": {
+   "outcome": "fail",
+   "message": "AssertionError: (<class 'growthsim.web.review_api.ReviewError'>, <class 'growthsim.web.app.ApiError'>) not raised"
+  },
+  "test_policy_integrity.E_Server.test_E03_validation_and_hash_stability": {
+   "outcome": "fail",
+   "message": "AssertionError: Lists differ: [('s0[77 chars]ogue/first', 'ap', '1'), ('s00_prologue', 'R/s[7876 chars]'1')] != [('s0[77 chars]ogue/repeat', 'xp', '10'), ('s01_training', 'R[7725 chars]'1')]"
+  },
+  "test_policy_integrity.F03_OtherItems.test_F03_ore_gold_temp_content_and_revert": {
+   "outcome": "ok"
+  },
+  "test_policy_integrity.A05_SourceChanged.test_A05_open_old_and_copy_new_are_separate": {
+   "outcome": "fail",
+   "message": "AssertionError: 19 != 3"
+  },
+  "test_policy_integrity.A06_DeriveFromRun.test_A06_rerun_keeps_policy_record_and_parent": {
+   "outcome": "fail",
+   "message": "AssertionError: None != 'eb0e08f46221'"
+  },
+  "test_policy_integrity.A_FrozenRun.test_A01_draft_edited_to_zero_recompare_runs_one": {
+   "outcome": "fail",
+   "message": "AssertionError: '633814ec8a2fb898282a817786e9aa457ab8fa8c64660dfd5a4adcdd40a96547' != '91370bf979574f2ca6733bfcbaa46244e8333547059a1f885fffae5a04529c29'"
+  },
+  "test_policy_integrity.A_FrozenRun.test_A02_draft_edited_to_nine_recompare_runs_one": {
+   "outcome": "fail",
+   "message": "AssertionError: '9c019c7a281becffa891b93d4de31b6a6e4000be2a6f72f5e18050810c66648f' != '91370bf979574f2ca6733bfcbaa46244e8333547059a1f885fffae5a04529c29'"
+  }
+ },
+ "tail": [
+  "Ran 36 tests in 148.853s",
+  "",
+  "FAILED (failures=31, errors=1)"
+ ]
+}
