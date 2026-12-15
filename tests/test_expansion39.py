@@ -88,6 +88,15 @@ class Migration(unittest.TestCase):
         self.assertEqual(diffs, [])
         self.assertTrue(all(same for _i, same in led))
 
+    def test_non_plan_rows_are_classified(self):
+        """기준판 직접 지급 145행 = 계획 적용 43 + 나머지 102(보조 지급 허용·독립 기준 필요). 미지정 0."""
+        r = W.compile_source((ROOT / "packs" / "workbook" / "last_light_base_39.xlsx").read_bytes())
+        c = Counter(v.get("classify") for d in r["roadmap"]["reward_meta"].values() for v in d.values())
+        self.assertEqual(sum(c.values()), 145)
+        self.assertEqual(c["plan"], 43)
+        self.assertEqual(c["support"] + c["own_rule"] + c.get("excluded", 0), 102)
+        self.assertNotIn(None, c)
+
 
 class EveryContent(unittest.TestCase):
     def test_every_content_reachable_and_pays_its_success_rule(self):

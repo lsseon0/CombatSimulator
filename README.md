@@ -4,6 +4,23 @@
 
 처음이라면 이 순서로 보세요: **① Windows에서 실행 → ② 마지막 등대 예시 열기 → ③ 보상·성장 지도에서 재료 찾기 → ④ 플레이 실험 열기.** 긴 CLI 사용법과 과거 실험 결과는 맨 아래 「더 찾아보기」에서 링크로 이어집니다. 이번 단계(성장·재화 검토)의 사용법·결과·한계는 [docs/34-balance-review](docs/34-balance-review/README.md)에, 이전 단계는 [docs/32-last-light](docs/32-last-light/README.md)에 있습니다.
 
+## 39차: 엑셀 원본 · 성장 로드맵 (먼저 보세요)
+
+밸런스 수치의 **편집 원본은 엑셀(.xlsx) 하나**입니다. 웹은 엑셀을 고치지 않고 **불러오기 · 검증 · 시뮬레이션 · 결과 · 변경 전후 비교 · 검토 묶음 공유**만 합니다.
+서버를 켠 뒤 메뉴 맨 앞 **「엑셀 원본·성장 로드맵」**(`#/roadmap`)을 누르면 1366×768 한 화면에 원본 파일 · 목표 단계 · 실제 성장 · 다음 행동이 보입니다.
+
+| 예시 원본(`packs/workbook/`) | 내용 |
+|---|---|
+| `last_light_expansion_39.xlsx` | 확장판 첫 실행본: 4지역 12 ACT · 콘텐츠 96(기존 43 + 신규 53) · 품목 24 · 성장 161 · 로드맵 96단계 · 캐릭터 12 · 빌드 24 · 1~5회차 |
+| `last_light_expansion_39_adjusted.xlsx` | 병목 조정안(지급표 한 칸 변경, 근거는 docs/39) |
+| `last_light_base_39.xlsx` | 기준판 43개(1.2.0 동결 이관 · 정산 규칙만 같은 시각 고정점) |
+| `last_light_check_B/C/D.xlsx` | 폐갱 구조 검산판(성공 8·7·7분 · 첫 성공 기술점 2·2·1) |
+| `last_light_expansion_39_errors.xlsx` | 오류 10종을 일부러 넣은 사본(검증 화면 확인용) |
+
+사용법은 [3분 안내](docs/39-excel-roadmap/guide-3min.md), 열 정의는 [데이터 사전](docs/39-excel-roadmap/data-dictionary.md),
+실험·결과·병목 조정 전후·남은 한계는 [docs/39-excel-roadmap](docs/39-excel-roadmap/README.md)에 있습니다.
+시험 전용으로 `python -m pip install -r tests/requirements.txt`(openpyxl: 엑셀에서 고친 파일 재현)가 필요합니다. 제품 코드는 여전히 표준 라이브러리만 씁니다.
+
 ## ① Windows에서 실행 (원클릭)
 
 1. **Python 3.10 이상**을 설치합니다([python.org](https://www.python.org/downloads/windows/)). 설치 화면에서 「Add python.exe to PATH」를 체크하면 `python`으로도 찾습니다. Python 런처(`py`)가 있으면 그것을 먼저 씁니다. 추가 패키지는 필요 없습니다(표준 라이브러리만 사용).
@@ -21,6 +38,7 @@
 
 | 메뉴 | 화면(주소) | 한 줄 안내 |
 |---|---|---|
+| **엑셀 원본·성장 로드맵** | `#/roadmap` | 엑셀 원본을 올려 검증하고, 같은 파일로 시뮬레이션해 단계별 성장 목표와 실제 결과·지급·소비를 봐요. 수정은 엑셀에서 해요. |
 | **흐름 편집** | `#/flow` (기본) | 얼마나 자주 주고 얼마나 쓸지 정하면, 시간에 따라 남는 수량이 보여요. |
 | **보상·성장 지도** | `#/map` | 재료를 고르면 어디서 얻고 어디에 쓰는지 보여요. |
 | **플레이 실험** ▾ | 새 실험 `#/new` · 실행 기록 `#/runs` · 결과 `#/results` · 성장·재화 검토 `#/review` · 플레이 성향 비교 `#/players` | 보상이나 비용을 바꾸고 어떤 플레이어가 성장 목표에 늦어지는지 비교해요. |
