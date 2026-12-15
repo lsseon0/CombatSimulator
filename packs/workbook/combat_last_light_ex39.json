@@ -1153,7 +1153,10 @@
    ],
    "category": "resource",
    "effect": "beat_hit",
-   "basis": "virtual"
+   "basis": "virtual",
+   "gain": {
+    "beat": 1
+   }
   },
   "tempo.finisher": {
    "name": "마무리 변형",

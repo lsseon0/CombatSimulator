@@ -34,8 +34,11 @@ class Book:
             m = {}
             for c in range(1, ws.max_column + 1):
                 v = ws.cell(r, c).value
-                if v is not None and str(v).strip() in labels:
-                    m[labels[str(v).strip()]] = c
+                h = str(v).strip() if v is not None else ""
+                if h in labels:
+                    m[labels[h]] = c
+                elif h.startswith("우선순위:"):          # 동적 열(전투 기반에서 이름이 오는 우선순위 열)
+                    m["prio:" + h.split(":", 1)[1]] = c
             if len(m) >= max(2, len(tdef["cols"]) // 3):
                 return ws, r, m
         raise KeyError(f"표를 찾지 못함: {tid}")

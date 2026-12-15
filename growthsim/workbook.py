@@ -227,7 +227,8 @@ class _Errs:
         t = TABLES.get(tid) or {}
         self.items.append({"severity": severity, "message": msg, "table": t.get("title"), "table_id": tid,
                            "sheet": t.get("sheet"), "cell": cell, "key": key,
-                           "column": col, "value": None if value is None else str(value)[:80], "fix": fix,
+                           "column": col, "value": None if value is None else str(value)[:80],
+                           "fix": fix or "엑셀 원본에서 이 칸의 값을 고친 뒤 다시 올리세요",
                            "affects": affects or []})
 
     def errors(self):
@@ -863,11 +864,73 @@ def compile_book(data: bytes, combat: dict, strict=True):
     # 칸 단위 오류(형식·수식)가 있어도 나머지 검사는 계속해 한 번에 모든 오류를 보인다. 오류가 있으면 실행 팩은 만들지 않는다.
     had = bool(errs.errors())
     try:
-        return _compile(T, combat, errs)
+        out = _compile(T, combat, errs)
     except (KeyError, TypeError, ValueError, AttributeError):
         if not had:
             raise
-        return {"pack": None, "errors": errs.errors(), "warnings": [e for e in errs.items if e["severity"] != "error"]}
+        out = {"pack": None, "errors": errs.errors(), "warnings": [e for e in errs.items if e["severity"] != "error"]}
+    _fill_goals(T, errs.items)
+    return out
+
+
+def _fill_goals(T, items):
+    """오류·경고마다 영향 목표(goals)를 붙인다. 컴파일 실패여도 엑셀 행에서 직접 따라간다.
+    목표의 필요 성장 → 선행(조건 표 invested) 닫힘 → 그 성장들의 비용 품목. 오류 행이 그 품목을 주거나(지급 행·콘텐츠),
+    그 성장 자체이거나(성장·비용·조건 행), 그 품목이면(품목 행) 영향 목표다."""
+    def rows(tid):
+        return T.get(tid) or []
+    pre = {}
+    for r in rows("conditions"):
+        v = r["v"]
+        if v.get("owner") in ("growth", "성장") and v.get("type") == "invested" and v.get("ref"):
+            pre.setdefault(v.get("owner_key"), set()).add(v["ref"])
+    cost = {}
+    for r in rows("costs"):
+        v = r["v"]
+        if v.get("growth") and v.get("item"):
+            cost.setdefault(v["growth"], set()).add(v["item"])
+    rule_content, content_items = {}, {}
+    for r in rows("rewards"):
+        v = r["v"]
+        if v.get("rule"):
+            rule_content[v["rule"]] = v.get("source_key")
+            if v.get("item"):
+                content_items.setdefault(v.get("source_key"), set()).add(v["item"])
+    goals = []
+    for r in rows("goals"):
+        v = r["v"]
+        if not v.get("key"):
+            continue
+        need, stack = set(), list(v.get("required") or [])
+        while stack:
+            g = stack.pop()
+            if g in need:
+                continue
+            need.add(g)
+            stack.extend(pre.get(g, ()))
+        its = set().union(*[cost.get(g, set()) for g in need]) if need else set()
+        goals.append((v["key"], need, its))
+    for e in items:
+        if e.get("goals") is not None:
+            continue
+        tid, key = e.get("table_id"), e.get("key")
+        growth, its = set(), set()
+        if tid == "rewards":
+            c = rule_content.get(key, key)
+            its = set(content_items.get(c, ()))
+        elif tid == "contents":
+            its = set(content_items.get(key, ()))
+        elif tid in ("growth", "costs"):
+            growth = {key}
+        elif tid == "conditions":
+            growth = {key}
+            its = set(content_items.get(key, ()))
+        elif tid == "items":
+            its = {key}
+        for a in e.get("affects") or []:
+            growth.add(a)
+            its |= content_items.get(a, set())
+        e["goals"] = [gid for gid, need, gits in goals if (growth & need) or (its & gits)]
 
 
 def _keyed(T, tid, errs, keycol="key"):
@@ -1474,6 +1537,26 @@ def _semantic(pack, items, contents, rules, meta, cells, errs, T):
                 errs.add(f"보유품 중복 부여: {it_}을(를) 매 성공마다 줍니다", "rewards", ref.get((rid, it_)), key=rid,
                          fix="보유품은 계정 첫 성공 지급으로 옮기세요")
     _prereq_cycles(pack, errs, T)
+    _unsupplied(pack, errs, T)
+
+
+def _unsupplied(pack, errs, T):
+    """비용으로 쓰는 재화·재료인데 지급처(활동·별도 수령·성장 효과)가 하나도 없으면 오류. 그 성장은 영원히 살 수 없다."""
+    supplied = set()
+    for r in pack["reward_rules"].values():
+        supplied |= set(r.get("grant", {}))
+    for c in pack.get("claims", {}).values():
+        supplied |= set((c.get("grant") or {}))
+    users = {}
+    for iid, inv in pack["investments"].items():
+        for cur, q in (inv.get("cost") or {}).items():
+            if q:
+                users.setdefault(cur, []).append(iid)
+    cell = {r["v"].get("key"): r["ref"].get("key") for r in T.get("items") or []}
+    for cur, iids in users.items():
+        if cur not in supplied and cur in pack["currencies"]:
+            errs.add(f"사용처가 {len(iids)}곳 있는데 지급처가 없습니다: {cur}", "items", cell.get(cur), key=cur,
+                     fix="지급표에 이 품목을 주는 행을 추가하거나 성장비용에서 빼세요", affects=iids[:12])
 
 
 def _cond_refs(conds):

@@ -14,6 +14,7 @@ python tools/verify_policy.py --release
 - 실패·오류·건너뜀·예상 실패·시험 0건·사례 누락·브라우저 없음·Playwright 버전 불일치·증거 누락은 모두 비정상 종료다. 「통과」로 보고하지 않는다.
 - 증거는 매번 새 임시 폴더에 생긴다. 증거를 손으로 채우거나 고치지 않는다. 증거만 커밋해서 SHA를 또 바꾸지 않는다(커밋 밖 산출물로 둔다).
 - 브라우저 시험 준비: `cd tests/browser && npm ci && npx playwright install chromium` (Playwright 버전은 package.json에 고정).
+- 엑셀 편집 시험 준비: `python -m pip install -r tests/requirements.txt` (openpyxl 고정. 제품 코드는 표준 라이브러리만 쓴다).
 
 ## 금지
 

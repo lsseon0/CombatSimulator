@@ -33,6 +33,9 @@ PRESETS = OrderedDict([
     ("full", {"label": "검토용 전체(2,400명)", "cohorts": list(W.COHORTS), "orders": list(W.ORDERS),
               "seeds": [4101, 4102, 4103], "n": 100}),
 ])
+CAUSE_NAMES = {"prereq_locked": "선행 미해금", "material_only": "재료만 부족", "wallet_only": "공용 재화만 부족",
+               "both_short": "재료·재화 부족", "alt_short": "대체 선택 부족", "bought_not_equipped": "구매 후 미장착",
+               "withheld": "투자 보류", "target_unmet": "목표 조건 미충족", "stat_short": "목표 수치 부족"}
 COHORT_NAMES = {"novice_25": "초보 · 25분 접속", "expert_25": "숙련 · 25분 접속",
                 "novice_50": "초보 · 50분 접속", "expert_50": "숙련 · 50분 접속"}
 
@@ -294,7 +297,8 @@ class RoadmapAPI:
         bad = [g for g in agg["goals"] if g["need"] == "required" and g["verdict"] == "미달"]
         bad.sort(key=lambda g: (g["rate"] if g["rate"] is not None else 1))
         for g in bad[:3]:
-            short = ", ".join(g["short_items"]) or ", ".join(g["causes"]) or "원인 기록 없음"
+            short = (", ".join(f"{k} 부족" for k in g["short_items"]) or ", ".join(CAUSE_NAMES.get(c, c) for c in g["causes"])
+                     or "원인 기록 없음")
             out.append({"kind": "goal", "id": g["id"],
                         "text": f"필수 목표 {g['id']} 「{g['name']}」 달성률 {round((g['rate'] or 0) * 100)}% < "
                                 f"{round(g['target_rate'] * 100)}% · 주 원인 {short}"})

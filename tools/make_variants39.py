@@ -1,9 +1,11 @@
 """39차 파생 엑셀 만들기(엑셀 대역 편집기 사용).
 
     python tools/make_variants39.py errors     # 오류 사본: 검증 화면 시연·인수 01·13용(일부러 틀린 칸 10곳)
+    python tools/make_variants39.py adjusted   # 조정안: 실험에서 찾은 병목 한 변수만 바꾼 후보(수초밭 정리 물길 매듭 1→2)
+    python tools/make_variants39.py planner OUT.xlsx   # 기획자 실사용(실험 7): 신규 콘텐츠·신규 품목·지급처·비용·지급량 변경
 
 원본 확장판(packs/workbook/last_light_expansion_39.xlsx)을 열어 기획자가 엑셀에서 하는 편집을 그대로 하고 저장한다.
-조정 사본(_adjusted)은 실험 결과에 따라 tools/experiments39.py가 만든다.
+조정안의 근거(변경 전후 수치)는 docs/39-excel-roadmap/experiments.md에 있다.
 """
 from __future__ import annotations
 
@@ -51,12 +53,71 @@ def make_errors(data: bytes) -> bytes:
     return b.save()
 
 
+# 병목 조정(한 변수): 린 「도발 뒤 역습」 그룹이 선택 우선일 때 G0를 0%로 놓친 원인 = 연계기 재료(물길 매듭) 반복 공급 부족.
+ADJUST = ("rewards", {"rule": "R/exp39_003/repeat", "item": "tide_knot"}, {"qty": 2})
+
+
+def make_adjusted(data: bytes) -> bytes:
+    b = Book(data)
+    tid, match, vals = ADJUST
+    b.update(tid, match, **vals)
+    b.update("info", {"field": "reason"}, value="병목 조정: 수초밭 정리 매 성공 물길 매듭 1→2(한 변수)")
+    b.update("info", {"field": "parent_version"}, value="last_light_expansion_39.xlsx")
+    return b.save()
+
+
+# 기획자 실사용(실험 7·인수 14): 엑셀에서 하는 네 가지 편집
+PLANNER = {
+    "new_content": "exp39_901", "new_item": "slag_seal",
+    "cost_change": ("t1_mastery", "hanner", 3, 4), "payout_change": ("R/z39_rescue/repeat", "ore", 2, 3),
+}
+
+
+def make_planner(data: bytes) -> bytes:
+    b = Book(data)
+    # 1) 신규 보상 아이템 등록(2지역 재료)
+    b.copy_row("items", {"key": "press_plate"}, key="slag_seal", name="슬래그 봉인", order=99,
+               role="녹슨 배수로에서 나오는 2지역 재료. 선별 공방과 선별장 교대 지시가 나눠 쓴다",
+               sources_view=None, uses_view=None)
+    # 2) 신규 콘텐츠(기존 전투 프로필 참조) + 진입 조건(P05)
+    b.copy_row("contents", {"key": "z39_rescue"}, key="exp39_901", name="녹슨 배수로 정리", order=200, success_min=8, fail_min=4,
+               profile="x26_r2_chain", purpose="막힌 배수로를 치워 슬래그 봉인을 모으는 반복 의뢰", reward_role="선별 공방 재료 공급",
+               alt_source="exp39_019")
+    b.append("conditions", owner="contents", owner_key="exp39_901", field="unlock", seq=1, type="사건 도달", ref="P05")
+    # 3) 지급처 연결: 새 콘텐츠(매 성공 2 + 골드 2) + 기존 2지역 탐색(잿가루 체질 매 성공 1)
+    b.append("rewards", rule="R/exp39_901/repeat", source="활동", source_key="exp39_901", event="매 성공", item="slag_seal", qty=2,
+             classify="계획 적용", basis="신규 재료 기본 공급")
+    b.append("rewards", rule="R/exp39_901/repeat", source="활동", source_key="exp39_901", event="매 성공", item="hanner", qty=2,
+             classify="보조 지급 허용", basis="반복 의뢰 기본 골드")
+    b.append("rewards", rule="R/exp39_019/repeat", source="활동", source_key="exp39_019", event="매 성공", item="slag_seal", qty=1,
+             classify="계획 적용", basis="두 번째 반복 공급처")
+    # 4) 사용처 두 곳(경쟁): 선별 공방 2 · 선별장 교대 지시 1
+    b.append("costs", growth="camp39_press", item="slag_seal", qty=2)
+    b.append("costs", growth="ally39_press", item="slag_seal", qty=1)
+    # 5) 기존 성장 비용 변경 · 6) 콘텐츠 지급량 변경
+    g, it, _a, new = PLANNER["cost_change"]
+    b.update("costs", {"growth": g, "item": it}, qty=new)
+    rule, it, _a, new = PLANNER["payout_change"]
+    b.update("rewards", {"rule": rule, "item": it}, qty=new)
+    b.update("info", {"field": "reason"}, value="기획자 실사용: 녹슨 배수로·슬래그 봉인 추가, 숙련 골드 3→4, 폐갱 구조 철광석 2→3")
+    return b.save()
+
+
 def main(argv):
     what = argv[1] if len(argv) > 1 else "errors"
-    if what != "errors":
-        raise SystemExit("사용: make_variants39.py errors")
-    out = SRC.with_name("last_light_expansion_39_errors.xlsx")
-    out.write_bytes(make_errors(SRC.read_bytes()))
+    if what == "errors":
+        out = SRC.with_name("last_light_expansion_39_errors.xlsx")
+        out.write_bytes(make_errors(SRC.read_bytes()))
+    elif what == "adjusted":
+        out = SRC.with_name("last_light_expansion_39_adjusted.xlsx")
+        out.write_bytes(make_adjusted(SRC.read_bytes()))
+    elif what == "planner" and len(argv) > 2:
+        out = Path(argv[2]).resolve()
+        out.write_bytes(make_planner(SRC.read_bytes()))
+        print(out)
+        return
+    else:
+        raise SystemExit("사용: make_variants39.py errors | adjusted | planner OUT.xlsx")
     print(out.relative_to(ROOT))
 
 

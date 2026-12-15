@@ -203,6 +203,9 @@ def build_expansion(base):
     holdings = set(P["items"])
     for k, c in P["contents"].items():
         c["act"] = ACT_OF[k]
+    # 39차 빌드 검증에서 찾은 기준판 결함(기준판은 동결, 확장판에서만 수정): 템포의 박자(beat)는 시작 0·재생 0이고
+    # 얻는 액션이 없어 강박(1)·박자 막기(2)·마무리(3)가 영원히 발동하지 않았다. 대표 액션 박자 베기가 성공할 때 1 쌓는다.
+    P["actions"]["tempo.beat"]["gain"] = {"beat": 1}
     # 신규 53개
     by_rk = defaultdict(list)
     for k, c in base["contents"].items():

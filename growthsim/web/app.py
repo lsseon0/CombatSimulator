@@ -2208,7 +2208,7 @@ def serve(host="127.0.0.1", port=8765, data_dir="webdata", workers=1, open_brows
         if kind == "ours":
             print(f"이 폴더의 시뮬레이터가 이미 실행 중입니다(프로세스 {info.get('pid')}). 새로 띄우지 않고 브라우저만 엽니다.",
                   flush=True)
-            _open_browser(url + "#/roadmap")
+            _open_browser(url)
             return 0
         if kind in ("busy", "other_copy"):
             return _port_error(kind, port, info)
@@ -2220,7 +2220,7 @@ def serve(host="127.0.0.1", port=8765, data_dir="webdata", workers=1, open_brows
                 kind, info = probe(host, port, inst)
                 if kind == "ours":
                     print("이 폴더의 시뮬레이터가 방금 먼저 시작했습니다. 브라우저만 엽니다.", flush=True)
-                    _open_browser(url + "#/roadmap")
+                    _open_browser(url)
                     return 0
                 if kind == "other_copy":
                     return _port_error(kind, port, info)
@@ -2243,7 +2243,7 @@ def serve(host="127.0.0.1", port=8765, data_dir="webdata", workers=1, open_brows
         def _when_ready():
             for _ in range(100):
                 if probe(host, port, inst)[0] == "ours":
-                    _open_browser(url + "#/roadmap")
+                    _open_browser(url)
                     print("이 창을 닫으면 서버가 꺼집니다.", flush=True)
                     return
                 time.sleep(0.1)

@@ -7,19 +7,30 @@ const RM = { src: null, preset: 'quick', tab: 'validate', filter: {}, sources: n
   job: null, poll: null, cmpB: null, cmp: null, check: null, detail: null, bundle: null };
 const RM_TABS = [['validate', '파일 검증'], ['roadmap', '성장 로드맵'], ['result', '성장 결과'], ['flow', '지급·소비']];
 const RM_COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17'];
-const RM_AXIS = { equipment: '장비', action: '액션·연계', skill: '스킬', camp: '야영지', ally: '동료', long: '장기 성장' };
+const RM_AXIS = { equipment: '장비', action: '액션·연계', skill: '스킬', training: '훈련', camp: '야영지', ally: '동료', long: '장기 성장' };
+const RM_CAUSE = { prereq_locked: '선행 미해금', material_only: '재료만 부족', wallet_only: '공용 재화만 부족', both_short: '재료·재화 부족',
+  alt_short: '대체 선택 부족', bought_not_equipped: '구매 후 미장착', withheld: '투자 보류', target_unmet: '목표 조건 미충족',
+  stat_short: '목표 수치 부족', material_short: '재료 부족', censored: '관측 중단', not_assigned: '대상 아님' };
+const rmCause = (k) => RM_CAUSE[k] || k;
 const RM_UNIT = { play_minutes: '누적 분', cycle_minutes: '회차 내 분', sessions: '세션' };
 const rmQ = (o) => Object.entries(o).filter(([, v]) => v != null && v !== '').map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 const rmCell = (c) => (c ? `<code class="cell" title="엑셀 원본에서 이 칸을 고치세요">${esc(c)}</code>` : '<span class="muted">-</span>');
 const rmVerdict = (v) => `<span class="badge rm-v rm-v-${({ 충족: 'ok', 미달: 'bad', 미관측: 'none', '기준 미설정': 'none' })[v] || 'none'}" data-verdict="${esc(v)}">${esc(v)}</span>`;
 
 async function viewRoadmap(a, b) {
-  if (a && RM_TABS.some(([k]) => k === a)) RM.tab = a;
-  if (b) RM.src = decodeURIComponent(b);
   if (!RM.sources) {
     const d = await api('GET', '/api/roadmap/sources');
     RM.sources = d.sources; RM.presets = d.presets;
   }
+  if (a === 'bundle' && b) {
+    // 공유 묶음 다시 열기: 묶음이 고정한 원본·실행 범위로 열고, 서버가 같은 결과인지 다시 대조한다
+    RM.bundle = await api('GET', `/api/roadmap/bundle/${encodeURIComponent(decodeURIComponent(b))}`);
+    RM.src = RM.bundle.source.id; RM.preset = RM.bundle.preset; RM.tab = 'result'; RM.filter = {};
+    history.replaceState(null, '', `#/roadmap/bundle/${encodeURIComponent(RM.bundle.id)}`);
+    await rmLoadSource(); rmRender(); return;
+  }
+  if (a && RM_TABS.some(([k]) => k === a)) RM.tab = a;
+  if (b) RM.src = decodeURIComponent(b);
   if (!RM.src || !RM.sources.some((s) => s.id === RM.src)) RM.src = (RM.sources[0] || {}).id;
   await rmLoadSource();
   rmRender();
@@ -88,7 +99,8 @@ function rmRender() {
     ${tabsHtml('rm-tabs', RM_TABS, RM.tab)}<div id="rm-body"></div></section>`;
   bindTabs('rm-tabs', (t) => { RM.tab = t; history.replaceState(null, '', `#/roadmap/${t}/${encodeURIComponent(RM.src)}`); rmRender(); });
   $('#rm-src').onchange = async (e) => { RM.src = e.target.value; RM.filter = {}; RM.cmp = null; RM.check = null; RM.detail = null; RM.job = null;
-    history.replaceState(null, '', `#/roadmap/${RM.tab}/${encodeURIComponent(RM.src)}`); await rmLoadSource(); rmRender(); };
+    await rmLoadSource(); if (!RM.val.ok) RM.tab = 'validate';
+    history.replaceState(null, '', `#/roadmap/${RM.tab}/${encodeURIComponent(RM.src)}`); rmRender(); };
   $('#rm-preset').onchange = async (e) => { RM.preset = e.target.value; RM.job = null; await rmLoadResult(); rmRender(); };
   $('#rm-file').onchange = (e) => rmUpload(e.target.files[0]);
   $('#rm-run').onclick = rmRun;
@@ -141,14 +153,14 @@ function rmPoll() {
 // ------------------------------------------------------------ 파일 검증
 function rmValidate() {
   const v = RM.val, s = v.summary || {};
-  const errs = v.errors.map((e, i) => `<tr data-err="${i}"><td>${esc(e.sheet || '-')}</td><td>${rmCell(e.cell)}</td><td>${esc(e.key || '')}</td><td>${esc(e.message)}</td><td class="small">${esc(e.fix || '')}</td></tr>`).join('');
+  const errs = v.errors.map((e, i) => `<tr data-err="${i}"><td>${esc(e.sheet || '-')}</td><td>${rmCell(e.cell)}</td><td>${esc(e.key || '')}</td><td>${esc(e.message)}</td><td class="small">${esc(e.fix || '')}</td><td class="small" data-goals="${esc((e.goals || []).join(','))}">${(e.goals || []).length ? esc(e.goals.slice(0, 6).join(', ')) + (e.goals.length > 6 ? ` 외 ${e.goals.length - 6}` : '') : '<span class="muted">없음</span>'}</td></tr>`).join('');
   const warns = v.warnings.map((e) => `<tr><td>${esc(e.sheet || '-')}</td><td>${rmCell(e.cell)}</td><td>${esc(e.message)}</td></tr>`).join('');
   const kinds = Object.entries(s.kinds || {}).map(([k, n]) => `${esc(v.kinds[k] || k)} ${n}`).join(' · ');
   const cls = Object.entries(v.classify || {}).map(([k, n]) => `${esc(k)} ${n}`).join(' · ');
   return `<div class="rm-grid2">
     <div><h3>검증 결과</h3>
       ${v.errors.length ? `<p class="errbox">오류 ${v.errors.length}칸 — 엑셀 원본에서 아래 시트·칸을 고친 뒤 다시 올리세요. 오류가 있으면 실행하지 않아요.</p>
-      ${tw(`<table class="rm-t" id="rm-errors"><thead><tr><th>시트</th><th>칸</th><th>키</th><th>문제</th><th>고치는 법</th></tr></thead><tbody>${errs}</tbody></table>`)}`
+      ${tw(`<table class="rm-t" id="rm-errors"><thead><tr><th>시트</th><th>칸</th><th>키</th><th>문제</th><th>고치는 법</th><th>영향 목표</th></tr></thead><tbody>${errs}</tbody></table>`)}`
     : '<p class="okbox" id="rm-valid-ok">오류 없음 — 이 원본으로 시뮬레이션할 수 있어요.</p>'}
       ${warns ? `<h4>경고 ${v.warnings.length}</h4>${tw(`<table class="rm-t" id="rm-warnings"><thead><tr><th>시트</th><th>칸</th><th>내용</th></tr></thead><tbody>${warns}</tbody></table>`)}` : ''}
     </div>
@@ -234,7 +246,7 @@ function rmResult() {
   const rows = g.map((x) => `<tr data-goal="${esc(x.id)}"><td>${esc(x.id)}</td><td>${esc(x.name)}<div class="small muted">${esc(RM_AXIS[x.axis] || x.axis || '')} · ${x.stage ? esc(x.stage) : ''}</div></td><td>${x.need === 'required' ? '필수' : '선택'}</td>
     <td>${x.deadline ?? '-'}${esc(RM_UNIT[x.deadline_unit] || '')}</td><td>${x.targets}/${x.entered}/${x.observed}</td><td>${x.target_rate != null ? pct(x.target_rate, 0) : '-'}</td>
     <td><b>${pct(x.rate, 1)}</b></td><td>${num(x.time.p50, 0)} / ${num(x.time.p90, 0)}</td><td>${rmVerdict(x.verdict)}</td>
-    <td class="small">${Object.entries(x.causes).map(([k, n]) => `${esc(k)} ${n}`).join(', ')}${Object.keys(x.short_items).length ? `<br>부족: ${Object.entries(x.short_items).map(([k, n]) => `${esc(k)} ${n}`).join(', ')}` : ''}</td></tr>`).join('');
+    <td class="small">${Object.entries(x.causes).map(([k, n]) => `${esc(rmCause(k))} ${n}`).join(', ')}${Object.keys(x.short_items).length ? `<br>부족: ${Object.entries(x.short_items).map(([k, n]) => `${esc(k)} ${n}`).join(', ')}` : ''}</td></tr>`).join('');
   const others = RM.sources.filter((s) => s.id !== RM.src);
   return `${rmFilters()}
     <div class="rm-grid2"><div><h3>검토선</h3>${tw(`<table class="rm-t" id="rm-lines"><thead><tr><th>검토선</th><th>값</th><th>기준</th><th>표본</th><th>판정</th></tr></thead><tbody>${lines}</tbody></table>`)}
@@ -268,7 +280,7 @@ function rmCmpHtml(c) {
 }
 
 function rmBundleHtml(b) {
-  return `<div class="small" id="rm-bundle-info" data-reopen="${esc(b.reopen.result)}">묶음 <a href="/api/roadmap/bundle/${esc(b.id)}" target="_blank" rel="noopener"><code>${esc(b.id)}</code></a> · ${esc(b.source.name)} · ${esc(b.preset)}
+  return `<div class="small" id="rm-bundle-info" data-reopen="${esc(b.reopen.result)}">묶음 <a id="rm-bundle-link" href="#/roadmap/bundle/${esc(b.id)}"><code>${esc(b.id)}</code></a> · ${esc(b.source.name)} · ${esc(b.preset)}
     ${b.flags.length ? b.flags.map((f) => `<span class="badge">${esc(f)}</span>`).join(' ') : ''}<br>다시 열기 확인: 원본 <b>${esc(b.reopen.source)}</b> · 결과 <b>${esc(b.reopen.result)}</b></div>`;
 }
 
@@ -277,7 +289,7 @@ function rmFlow() {
   if (!RM.res) return rmNoResult();
   const r = RM.res.result;
   const items = r.items.map((i) => `<tr data-item="${esc(i.id)}" class="rm-click"><td>${esc(i.name)}<div class="small muted">${esc(i.id)}</div></td>
-    <td>${i.holding ? `획득 ${pct(i.end / r.n, 0)}` : num(i.earned, 1)}</td><td>${i.holding ? '<span class="muted">소비 안 함</span>' : num(i.spent, 1)}</td><td>${i.holding ? '' : num(i.end, 1)}</td>
+    <td>${i.holding ? `보유 표본 ${pct(i.end, 0)}` : num(i.earned, 1)}</td><td>${i.holding ? '<span class="muted">소비 안 함</span>' : num(i.spent, 1)}</td><td>${i.holding ? '' : num(i.end, 1)}</td>
     <td>${i.ledger_ok == null ? '' : i.ledger_ok ? '맞음' : '<b class="rm-err-n">불일치</b>'}</td>
     <td class="small">${i.sources.slice(0, 3).map((s) => esc(s.name)).join(', ')}</td><td class="small">${i.uses.slice(0, 3).map((s) => esc(s.name)).join(', ')}</td></tr>`).join('');
   const cs = r.contents.map((c) => `<tr data-content="${esc(c.id)}" class="rm-click ${c.tried ? '' : 'rm-zero'}"><td>${esc(c.name)}<div class="small muted">${esc(c.id)}</div></td><td>${esc(c.kind_name)}</td><td>${esc(c.region || '')}</td>
@@ -328,7 +340,7 @@ function rmBind() {
   };
   $$('#rm-items tr[data-item]').forEach((tr) => { tr.onclick = async () => {
     RM.detail = { kind: 'item', data: await api('GET', `/api/roadmap/item?${rmQ({ source: RM.src, id: tr.dataset.item, preset: RM.preset })}`) };
-    $('#rm-detail').innerHTML = rmDetailHtml(RM.detail); }; });
+    $('#rm-detail').innerHTML = rmDetailHtml(RM.detail); $('#rm-detail').scrollIntoView({ block: 'nearest' }); }; });
   $$('#rm-contents tr[data-content]').forEach((tr) => { tr.onclick = async () => {
     RM.detail = { kind: 'content', data: await api('GET', `/api/roadmap/content?${rmQ({ source: RM.src, id: tr.dataset.content, preset: RM.preset })}`) };
     $('#rm-detail').innerHTML = rmDetailHtml(RM.detail); $('#rm-detail').scrollIntoView({ block: 'nearest' }); }; });

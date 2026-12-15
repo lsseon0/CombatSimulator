@@ -474,7 +474,7 @@ input.bad { outline: 2px solid #c0392b; }
 .rm-t th { background: var(--soft); position: sticky; top: 0; } .rm-kv th { text-align: left; padding-right: 10px; font-weight: 500; color: var(--ink2); }
 .rm-click { cursor: pointer; } .rm-click:hover { background: var(--soft); } .rm-zero td:first-child { border-left: 3px solid var(--hold); }
 .rm-box { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--surface); margin: 6px 0; }
-.rm-goal { margin: 2px 0; } code.cell { background: var(--chg); padding: 0 4px; border-radius: 3px; font-size: 12px; }
+.rm-goal { margin: 2px 0; } code.cell { white-space: nowrap; background: var(--chg); padding: 0 4px; border-radius: 3px; font-size: 12px; }
 .rm-v-ok { background: var(--good-bg); color: var(--good); } .rm-v-bad { background: var(--bad-bg); color: var(--bad); } .rm-v-none { background: var(--soft); color: var(--ink2); }
 .okbox { background: var(--good-bg); color: var(--good); padding: 6px 10px; border-radius: 6px; }
 .rm-fig { margin: 0; } .rm-grid { stroke: var(--line); stroke-width: 1; } .rm-axt { font-size: 10px; fill: var(--ink2); }

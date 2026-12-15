@@ -27,6 +27,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: 엑셀 대역 편집기 의존성(시험 전용 · 고정 버전)
+        run: python -m pip install -r tests/requirements.txt
       - name: 브라우저 시험 의존성(고정 버전 · package-lock)
         working-directory: tests/browser
         run: |

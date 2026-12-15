@@ -32,7 +32,7 @@ def scripts():
 
 class ScriptGlobals(unittest.TestCase):
     def test_index_loads_all_screens(self):
-        self.assertEqual(scripts(), ["app.js", "map.js", "atlas.js", "payout.js", "flow.js", "players.js", "review.js", "policy.js"])
+        self.assertEqual(scripts(), ["app.js", "map.js", "atlas.js", "payout.js", "flow.js", "players.js", "review.js", "policy.js", "roadmap.js"])
 
     def test_no_top_level_name_collisions(self):
         seen = {}
@@ -97,6 +97,13 @@ class BrowserRegression(unittest.TestCase):
         cases = next((ln.split(" ", 1)[1] for ln in out.splitlines() if ln.startswith("CASES ")), "")
         self.assertEqual(cases.split(","), ["B01", "B02", "B03", "B04", "B05", "B06", "E01", "E02", "E03", "F01"])
 
+    def test_roadmap39(self):
+        """39차 엑셀 원본 실사용(1366×768): 첫 화면 → 오류 사본 → 기획자 수정 엑셀 올리기 → 실행 → 검토선·그래프 → 73분 역산 →
+        신규 품목·콘텐츠 상세(엑셀 칸) → 확장판과 비교 → 검토 묶음 → 다른 탭에서 다시 열기 → 잘못된 파일 거부."""
+        out = self._run("roadmap39.js", "ALL OK")
+        for tag in ("[R-FIRST]", "[R-VALIDATE]", "[R-ERRORS]", "[R-RESULT]", "[R-CHECK]", "[R-ITEM]", "[R-CONTENT]", "[R-COMPARE]", "[R-BUNDLE]"):
+            self.assertIn(tag, out)
+
     def _run(self, script, ok_mark, servers=1):
         env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost"}
         dirs, procs, bases = [], [], []
@@ -117,7 +124,7 @@ class BrowserRegression(unittest.TestCase):
                         break
                     except OSError:
                         time.sleep(0.2)
-            benv = {**env, "BASE": bases[0]}
+            benv = {**env, "BASE": bases[0], "PYTHON": sys.executable}
             if len(bases) > 1:
                 benv["BASE2"] = bases[1]
             r = subprocess.run(["node", script], cwd=ROOT / "tests" / "browser", capture_output=True,
