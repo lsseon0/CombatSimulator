@@ -1,0 +1,186 @@
+"""정책 판정·재화 지표를 내보내는 경로의 단일 등록부(38차 §5-7).
+
+서버의 모든 API 경로는 여기 둘 중 하나로 등록한다.
+- METRIC: 지급 판정·성장 결과·재화(유입·소비·잔고·이월) 수치를 계산하거나 내보내는 경로.
+  공통 계산 함수(via), 그 경로를 부르는 화면(screens), 그 경로를 실제로 검증하는 시험(tests: (파일, 시험 안의 표식))을 적는다.
+- OTHER: 판정·지표를 내지 않는 경로(목록·저장·입력 재현 등)와 그 이유.
+
+tests/test_consumer_registry.py와 tools/verify_policy.py가 app.py의 실제 경로 목록과 화면(static/*.js)의 호출을
+이 등록부와 대조한다. 등록되지 않은 경로·화면 호출, 없는 시험 파일·표식이 있으면 실패한다.
+새 화면·API·출력 경로가 지급·성장·이월을 보이면 여기에 등록하고 정상·편집 후·실패 후·재시작 시험을 붙인다.
+"""
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+# 경로 템플릿: <id>(문서·계획·묶음 ID), <rid>(run:… 또는 example:…), <run>(실행 ID) — 정규식 그룹을 정규화한 것
+METRIC = {
+    "/api/content-policy/guide": {"via": "content_policy.guide", "screens": ["policy.js"],
+                                  "tests": [("tests/test_content_policy.py", ".guide("), ("tests/test_policy_integrity.py", ".guide("),
+                                            ("tests/browser/policy_integrity.js", "[B02]")]},
+    "/api/content-policy/overview": {"via": "content_policy.overview", "screens": ["policy.js"],
+                                     "tests": [("tests/test_content_policy.py", ".overview("), ("tests/test_policy_integrity.py", ".overview(")]},
+    "/api/content-policy/impact": {"via": "content_policy.overview(전후 비교)", "screens": ["policy.js"],
+                                   "tests": [("tests/test_content_policy.py", ".impact("), ("tests/browser/policy_integrity.js", "#pol-impact-btn")]},
+    "/api/content-policy/qplan": {"via": "content_policy.apply_quantities(검증)", "screens": ["policy.js"],
+                                  "tests": [("tests/test_policy_integrity.py", "save_qplan("), ("tests/browser/policy_integrity.js", "[B03]")]},
+    "/api/content-policy/draft": {"via": "content_policy.apply_quantities", "screens": ["policy.js"],
+                                  "tests": [("tests/test_policy_integrity.py", "make_draft(")]},
+    "/api/content-policy/compare": {"via": "app.create_run(동결 입력)", "screens": ["policy.js"],
+                                    "tests": [("tests/test_policy_integrity.py", ".compare(")]},
+    "/api/content-policy/compare-result": {"via": "review.Rec.totals · policy_api._evaluate", "screens": ["policy.js"],
+                                           "tests": [("tests/test_policy_integrity.py", "compare_result("),
+                                                     ("tests/browser/policy_integrity.js", "/api/content-policy/compare-result")]},
+    "/api/content-policy/state": {"via": "policy_api._freeze_bundle · _run_summary", "screens": ["policy.js"],
+                                  "tests": [("tests/test_policy_integrity.py", "set_state(")]},
+    "/api/content-policy/export": {"via": "content_policy.payout_rows · policy_api._export_bundle", "screens": ["policy.js"],
+                                   "tests": [("tests/test_policy_integrity.py", ".export("), ("tests/browser/policy_integrity.js", "#bx-csv")]},
+    "/api/content-policy/bundle/<id>": {"via": "policy_api._bundle_json", "screens": [],
+                                        "tests": [("tests/browser/policy_integrity.js", "/api/content-policy/bundle/")]},
+    "/api/content-policy/import": {"via": "content_policy.validate · _hash_body", "screens": ["policy.js"],
+                                   "tests": [("tests/test_policy_integrity.py", "import_doc(")]},
+    "/api/content-policy/run/<run>": {"via": "policy_api.run_policy(실행 당시 정책)", "screens": [],
+                                      "tests": [("tests/test_policy_integrity.py", "run_policy(")]},
+    "/api/review/evaluate": {"via": "review.evaluate", "screens": ["review.js"],
+                             "tests": [("tests/test_review.py", ".evaluate("), ("tests/test_review36.py", ".evaluate(")]},
+    "/api/review/wallet": {"via": "review.Rec.totals", "screens": ["review.js"],
+                           "tests": [("tests/test_review35.py", ".wallet("), ("tests/test_review36.py", ".wallet(")]},
+    "/api/review/wallet_detail": {"via": "review.Rec.totals", "screens": ["review.js"],
+                                  "tests": [("tests/test_review35.py", "wallet_detail("), ("tests/test_review36.py", "wallet_detail(")]},
+    "/api/review/growth_report": {"via": "review.evaluate · Rec", "screens": ["review.js"],
+                                  "tests": [("tests/test_review36.py", "growth_report(")]},
+    "/api/review/cost_history": {"via": "review.Rec", "screens": ["review.js"],
+                                 "tests": [("tests/test_review35.py", "cost_history(")]},
+    "/api/review/check": {"via": "review.evaluate(기준 검사)", "screens": ["review.js"],
+                          "tests": [("tests/test_review.py", ".check(")]},
+    "/api/review/price": {"via": "review 가격 탐색(evaluate 재사용)", "screens": ["review.js"],
+                          "tests": [("tests/browser/review_scenario.js", "#rv-price-open")]},
+    "/api/review/actions": {"via": "review 행동 깔때기", "screens": ["review.js"],
+                            "tests": [("tests/browser/review_scenario.js", "rv-act")]},
+    "/api/review/export.csv": {"via": "review.export_rows → evaluate", "screens": ["review.js"],
+                               "tests": [("tests/test_review36.py", ".export_rows(")]},
+    "/api/results/<rid>": {"via": "app.doc(저장된 집계)", "screens": ["app.js", "map.js", "review.js"],
+                           "tests": [("tests/test_web.py", "/api/results/example:t3")]},
+    "/api/results/<rid>/series": {"via": "app.series(원장 시계열)", "screens": ["app.js", "map.js"],
+                                  "tests": [("tests/test_graph_editor.py", ".series(")]},
+    "/api/results/<rid>/cell": {"via": "app.cell", "screens": ["app.js"],
+                                "tests": [("tests/test_workbench.py", "/cell")]},
+    "/api/results/<rid>/entity": {"via": "app.entity", "screens": ["app.js"],
+                                  "tests": [("tests/test_workbench.py", "entity")]},
+    "/api/results/<rid>/policy": {"via": "app.result_policy → payout 표", "screens": ["app.js", "map.js"],
+                                  "tests": [("tests/test_consumer_registry.py", "result_policy(")]},
+    "/api/results/<rid>/compare.csv": {"via": "app.compare_csv", "screens": ["app.js"],
+                                       "tests": [("tests/test_workbench.py", "compare.csv")]},
+    "/api/payout-result": {"via": "app.payout_result(원장)", "screens": ["payout.js", "app.js", "map.js"],
+                           "tests": [("tests/test_payout.py", "payout_result")]},
+    "/api/payout/<id>": {"via": "app.payout_get(분석)", "screens": ["payout.js"],
+                         "tests": [("tests/test_payout.py", "payout_get(")]},
+    "/api/payout/<id>/run": {"via": "app.payout_run", "screens": ["payout.js"],
+                             "tests": [("tests/test_payout.py", ".payout_run(")]},
+    "/api/policy": {"via": "app.policy → 지급 내역 표", "screens": ["app.js", "map.js"],
+                    "tests": [("tests/browser/policy_scenario.js", "#policy-table"), ("tests/test_web.py", "/api/policy")]},
+    "/api/quick": {"via": "app.quick(빠른 비교 집계)", "screens": ["map.js", "flow.js"],
+                   "tests": [("tests/test_graph_editor.py", ".quick(")]},
+    "/api/grid": {"via": "app.grid", "screens": ["app.js"],
+                  "tests": [("tests/test_web.py", "/api/grid")]},
+    "/api/runs/<id>/report.txt": {"via": "report(저장된 집계)", "screens": ["app.js"],
+                                  "tests": [("tests/test_web.py", "report.txt")]},
+}
+
+OTHER = {
+    "/api/health": "상태 확인", "/api/studies": "게임 목록", "/api/studies/<id>": "게임 데이터(원본 팩)", "/api/styles": "플레이 성향 목록",
+    "/api/players": "캐릭터 목록", "/api/validate": "팩 검증(판정·지표 없음)", "/api/projects": "작업 목록",
+    "/api/drafts": "변경안 목록·저장", "/api/drafts/<id>": "변경안 하나", "/api/flows": "흐름 문서", "/api/flows/<id>": "흐름 문서 하나",
+    "/api/flow/catalog": "흐름 편집 카탈로그", "/api/flow/import": "흐름 가져오기", "/api/flow/meta": "흐름 메타", "/api/flow/preview": "흐름 미리보기(팩 변환)",
+    "/api/graph": "그래프 편집 → 패치", "/api/graph/delete": "그래프 삭제", "/api/origin-check": "출처 연결 검사",
+    "/api/runs": "실행 목록·생성(입력)", "/api/runs/preview": "실행 입력 미리보기", "/api/runs/<id>": "실행 상태",
+    "/api/runs/<id>/rerun": "같은 입력으로 다시 실행", "/api/runs/<id>/cancel": "실행 취소",
+    "/api/results": "결과 목록", "/api/results/<rid>/pack": "실행 당시 팩(입력)", "/api/results/<rid>/bundle.json": "입력 재현 묶음(판정·지표 없음)",
+    "/api/payout": "지급 정책 비교 목록·생성", "/api/payout/op": "지급 정책 편집 연산", "/api/payout/table": "지급표 편집 입력",
+    "/api/payout/example": "지급 정책 예시 입력", "/api/payout/<id>/decision": "결정 기록(사람 입력)",
+    "/api/review/criteria": "기준 목록·저장", "/api/review/criteria/<id>": "기준 하나", "/api/review/criteria/<id>/copy": "기준 사본",
+    "/api/review/examples": "기준 예시", "/api/review/runs": "검토할 실행 목록", "/api/review/from_goal": "게임 목표 → 기준 초안",
+    "/api/review/design_project": "작업 연결", "/api/review/apply_growth": "새 성장을 변경안으로(입력)", "/api/review/changes": "변경 이력",
+    "/api/review/example_run": "예시 실행 시작(입력)",
+    "/api/content-policy/docs": "정책 문서 목록", "/api/content-policy/doc": "정책 문서 저장", "/api/content-policy/doc/<id>": "정책 문서(판·경고)",
+    "/api/content-policy/blank": "첫 정책 시작본", "/api/content-policy/diff/<id>": "두 판의 문서 차이", "/api/content-policy/qplans": "수량 계획 목록",
+    "/api/content-policy/qplan/<id>": "수량 계획 하나(입력)",
+}
+
+
+def _norm_py(pat):
+    p = pat.replace(r"\.", ".")
+    p = p.replace(r"((?:example|run):\w+)", "<rid>").replace(r"(?:run:)?([a-f0-9]{12})", "<run>")
+    p = re.sub(r"\(\[\\w\\-\]\+\)|\(\\w\+\)", "<id>", p)
+    return p
+
+
+def app_routes(src=None):
+    """app.py에 실제로 있는 API 경로(정규화한 템플릿)."""
+    src = src if src is not None else (ROOT / "growthsim" / "web" / "app.py").read_text(encoding="utf-8")
+    out = set(re.findall(r'path == "(/api/[^"]+)"', src))
+    out |= {_norm_py(m) for m in re.findall(r'fullmatch\(r"(/api/[^"]+)"', src)}
+    out |= set(re.findall(r'"(/api/content-policy/[a-z\-]+)": cpa\.', src))
+    return out
+
+
+def _tmpl_re(t):
+    return re.compile("^" + re.sub(r"<\w+>", "[^/]+", re.escape(t).replace(r"\<", "<").replace(r"\>", ">")) + "$")
+
+
+def screen_calls(static_dir=None):
+    """화면 스크립트가 부르는 API 경로: {(파일, 정규화 경로)}. ${…}는 <x>로 바꾸고 ?질의는 뗀다."""
+    static_dir = Path(static_dir or ROOT / "growthsim" / "web" / "static")
+    out = set()
+    for f in sorted(static_dir.glob("*.js")):
+        t = f.read_text(encoding="utf-8")
+        for m in re.finditer(r"/api/[A-Za-z0-9_.:/\-]*(?:\$\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}[A-Za-z0-9_.:/\-]*)*", t):
+            raw = m.group(0)
+            # `${sid ? `?study=…` : ''}`처럼 질의만 붙이는 치환은 경로가 아니다
+            s = re.sub(r"\$\{[^{}]*\?\s*`\?[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", "", raw)
+            s = re.sub(r"\$\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", "X", s)
+            out.add((f.name, s))
+    return out
+
+
+def match_route(path, routes):
+    for r in routes:
+        if r == path or _tmpl_re(r).match(path):
+            return r
+    return None
+
+
+def audit(root=None):
+    """등록부와 실제 경로·화면·시험을 대조한다. 문제 목록(빈 목록이면 통과)."""
+    root = Path(root or ROOT)
+    probs = []
+    routes = app_routes((root / "growthsim" / "web" / "app.py").read_text(encoding="utf-8"))
+    reg = set(METRIC) | set(OTHER)
+    dup = set(METRIC) & set(OTHER)
+    for r in sorted(dup):
+        probs.append(f"중복 등록: {r}")
+    for r in sorted(routes - reg):
+        probs.append(f"미등록 경로: {r}")
+    for r in sorted(reg - routes):
+        probs.append(f"없는 경로 등록: {r}")
+    for f, p in sorted(screen_calls(root / "growthsim" / "web" / "static")):
+        if p.rstrip("/") in ("/api", "/api/content-policy", "/api/results", "/api/payout", "/api/review/criteria", "/api/review"):
+            continue                                  # 공통 도우미가 앞부분만 쓰는 경우(실제 경로는 아래에서 따로 잡힌다)
+        r = match_route(p, routes)
+        if not r:
+            probs.append(f"화면 호출이 서버 경로와 맞지 않음: {f} {p}")
+        elif r in METRIC and f not in METRIC[r]["screens"]:
+            probs.append(f"판정·지표 경로를 부르는 화면 미등록: {r} ← {f}")
+    for r, v in METRIC.items():
+        if not v.get("via"):
+            probs.append(f"공통 계산 함수 없음: {r}")
+        if not v.get("tests"):
+            probs.append(f"검증 시험 없음: {r}")
+        for fn, probe in v.get("tests", []):
+            fp = root / fn
+            if not fp.exists():
+                probs.append(f"시험 파일 없음: {r} → {fn}")
+            elif probe not in fp.read_text(encoding="utf-8"):
+                probs.append(f"시험이 경로를 쓰지 않음: {r} → {fn} ({probe})")
+    return probs

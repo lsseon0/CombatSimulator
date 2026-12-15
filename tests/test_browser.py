@@ -91,31 +91,53 @@ class BrowserRegression(unittest.TestCase):
         초소장 1·0 비교 → 지급 기준·성장 결과·공급 → 내보내기·가져오기 → 다시 들어오기 → 지난 실행 읽기 전용 → 표의 같은 가이드(1366×768)."""
         self._run("policy_scenario.js", "ALL OK")
 
-    def _run(self, script, ok_mark):
-        port = _free_port()
-        with tempfile.TemporaryDirectory(prefix="growthsim-ui-") as data:       # 사용자 webdata는 쓰지 않는다
-            env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost"}
-            srv = subprocess.Popen([sys.executable, "-m", "growthsim", "serve", "--host", "127.0.0.1", "--port", str(port),
-                                    "--data-dir", data, "--workers", "2"], cwd=ROOT, env=env,
-                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            try:
-                op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    def test_policy_integrity(self):
+        """38차 화면 사례(B01–B06 · E01–E03 · F01): 두 브라우저 세션, 다른 데이터 폴더의 「다른 앱」으로 가져오기까지(1366×768)."""
+        out = self._run("policy_integrity.js", "ALL OK", servers=2)
+        cases = next((ln.split(" ", 1)[1] for ln in out.splitlines() if ln.startswith("CASES ")), "")
+        self.assertEqual(cases.split(","), ["B01", "B02", "B03", "B04", "B05", "B06", "E01", "E02", "E03", "F01"])
+
+    def _run(self, script, ok_mark, servers=1):
+        env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost"}
+        dirs, procs, bases = [], [], []
+        try:
+            for _ in range(servers):                     # 서버마다 따로 만든 임시 데이터 폴더(사용자 webdata는 쓰지 않는다)
+                d = tempfile.TemporaryDirectory(prefix="growthsim-ui-")
+                dirs.append(d)
+                port = _free_port()
+                procs.append(subprocess.Popen([sys.executable, "-m", "growthsim", "serve", "--host", "127.0.0.1", "--port", str(port),
+                                               "--data-dir", d.name, "--workers", "2"], cwd=ROOT, env=env,
+                                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+                bases.append(f"http://127.0.0.1:{port}")
+            op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            for base in bases:
                 for _ in range(100):
                     try:
-                        op.open(f"http://127.0.0.1:{port}/api/health", timeout=1).read()
+                        op.open(f"{base}/api/health", timeout=1).read()
                         break
                     except OSError:
                         time.sleep(0.2)
-                r = subprocess.run(["node", script], cwd=ROOT / "tests" / "browser", capture_output=True,
-                                   text=True, encoding="utf-8", timeout=1800, env={**env, "BASE": f"http://127.0.0.1:{port}"})
-                self.assertEqual(r.returncode, 0, r.stdout[-6000:] + r.stderr[-3000:])
-                self.assertIn(ok_mark, r.stdout)
-            finally:
+            benv = {**env, "BASE": bases[0]}
+            if len(bases) > 1:
+                benv["BASE2"] = bases[1]
+            r = subprocess.run(["node", script], cwd=ROOT / "tests" / "browser", capture_output=True,
+                               text=True, encoding="utf-8", timeout=2400, env=benv)
+            ev = os.environ.get("POLICY_EVIDENCE_DIR")             # tools/verify_policy.py: 화면 시험 출력도 증거로 남긴다
+            if ev:
+                Path(ev, f"browser_{Path(script).stem}.log").write_text(r.stdout + ("\n[stderr]\n" + r.stderr if r.stderr else ""),
+                                                                       encoding="utf-8")
+            self.assertEqual(r.returncode, 0, r.stdout[-6000:] + r.stderr[-3000:])
+            self.assertIn(ok_mark, r.stdout)
+            return r.stdout
+        finally:
+            for srv in procs:
                 srv.terminate()
                 try:
                     srv.wait(10)
                 except subprocess.TimeoutExpired:
                     srv.kill()
+            for d in dirs:
+                d.cleanup()
 
 
 if __name__ == "__main__":

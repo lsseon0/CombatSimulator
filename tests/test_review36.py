@@ -410,6 +410,23 @@ class ReportSameTargetAndTime(unittest.TestCase):
         self.assertEqual(len(a), len(b))
         self.assertTrue(all(x["ledger"] == y["ledger"] and x["inv"] == y["inv"] for x, y in zip(a, b)))
 
+    def test_export_rows_same_as_evaluate(self):
+        """38차 등록부: 비교표 CSV(export_rows)는 화면과 같은 evaluate 결과를 그대로 옮긴다(독자 계산 없음)."""
+        crit = {"label": "추가 훈련 150분(내보내기 대조)",
+                "events": {"e": {"event": "first_invested", "investment": "extra_practice"}},
+                "metrics": [{"key": "r", "kind": "rate_by_deadline", "event": "e", "deadline_inclusive": 150,
+                             "min": 0.5}]}
+        saved = self.app.review.save({"study": "last_light", "run": self.rerun["id"], "cand": "NEW", "doc": crit})
+        b = {"study": "last_light", "run": self.rerun["id"], "cand": "NEW", "cohort": "novice_25",
+             "criteria_id": saved["id"]}
+        res = self.app.review.evaluate(dict(b))
+        rows = self.app.review.export_rows(dict(b))
+        want = [(k, m["label"], m.get("value"), m.get("achieved"), m.get("n"), m["verdict_label"])
+                for k, r in res["by_candidate"].items() for m in r["metrics"]]
+        got = [(x["candidate"], x["metric"], x["value"], x["achieved"], x["n"], x["verdict"]) for x in rows]
+        self.assertTrue(want)
+        self.assertEqual(got, want)
+
     def test_criterion_on_new_only_growth(self):
         """§3 재현: NEW에만 있는 성장의 첫 완료를 기준으로 → BASE는 해당 없음, NEW는 계산, 서버 오류 없음."""
         crit = {"label": "추가 훈련 150분", "events": {"e": {"event": "first_invested", "investment": "extra_practice"}},

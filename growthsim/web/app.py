@@ -458,6 +458,9 @@ class Runner:
 
 # ------------------------------------------------------------------ 앱
 
+RUN_EXTRA_FILES = ("content_policy.json",)
+
+
 def _purpose(req, study):
     reasons = []
     if req["runs"] < REPRESENTATIVE["runs"]:
@@ -715,10 +718,11 @@ class App:
         """제출 전 요약: 후보·코호트·시드·모드·표본·총 실행량과 경고(실행하지 않음)."""
         return self._prepare(b, dry=True)
 
-    def create_run(self, b):
-        return self._prepare(b, dry=False)
+    def create_run(self, b, files=None):
+        """files: 서버 안 호출(보상 정책 비교)만 쓰는 제출 기록 {이름: 객체}. 이름은 정해진 목록만(사용자 입력 경로 아님)."""
+        return self._prepare(b, dry=False, files=files)
 
-    def _prepare(self, b, dry):
+    def _prepare(self, b, dry, files=None):
         sid = b.get("study")
         st = self.studies.get(sid)
         summ = self.studies.summary(sid)
@@ -781,7 +785,7 @@ class App:
                     raise ApiError(400, f"원래 실행에 없는 후보: {fr['cand']}")
             if not isinstance(label, str) or len(label) > 80:
                 raise ApiError(400, "후보 이름은 80자 이내")
-            if c.get("draft"):
+            if c.get("draft") and "patch" not in c:
                 d = self.store.get_draft(c["draft"])
                 if d["study"] != sid:
                     raise ApiError(400, "다른 비교 기준의 초안입니다")
@@ -791,8 +795,10 @@ class App:
                 patch = copy.deepcopy(src_entry.get("patch") or {})
                 sources[c["key"]] = {"run": fr.get("run"), "cand": fr["cand"]}
             else:
+                # 검증을 마친 고정 패치가 우선(초안 ID는 표시용 from_draft). 제출 사이에 초안이 바뀌어도 이 패치가 돈다.
                 patch = c.get("patch") or {}
-                sources[c["key"]] = {"draft": c.get("from_draft")} if c.get("from_draft") else {}
+                fd = c.get("from_draft") or (c.get("draft") if isinstance(c.get("draft"), str) else None)
+                sources[c["key"]] = {"draft": fd} if fd else {}
             if src_entry is not None:
                 sources[c["key"]].update({"settings_from": {"run": fr.get("run"), "cand": fr["cand"]}})
             if not isinstance(patch, dict):
@@ -855,6 +861,17 @@ class App:
         except PackError as e:
             shutil.rmtree(d, ignore_errors=True)
             raise ApiError(400, str(e), errors=parse_errors(e)) from None
+        # 기대 해시(호출자가 검증한 팩)와 실제로 만든 팩이 다르면 0실행: 대기열·부분 산출물을 남기지 않는다
+        mism = {}
+        for c in cands:
+            exp = c.get("expect_sha")
+            if exp is not None:
+                got = pack_sha256(packs[c["key"]][1])
+                if not isinstance(exp, str) or got != exp:
+                    mism[c["key"]] = {"expected": exp, "built": got}
+        if mism:
+            shutil.rmtree(d, ignore_errors=True)
+            raise ApiError(409, "만든 게임 데이터가 검증한 데이터와 다릅니다. 실행하지 않았습니다.", mismatch=mism)
         req = {"study": sid, "baseline": baseline, "cohorts": cohorts, "modes": [m for m in MODES if m in modes],
                "runs": runs, "seeds": seeds, "experiment_type": etype, "labels": labels, "sources": sources,
                "records": b.get("records", True) is not False}
@@ -920,6 +937,10 @@ class App:
                 if k in ctx and (ctx[k] is None or isinstance(ctx[k], (str, int, float))) and not isinstance(ctx[k], bool)}
         if isinstance(b.get("quick"), dict):                     # 그래프 편집기의 빠른 비교(초안·팩 해시)
             status["quick"] = {k: str(v)[:80] for k, v in b["quick"].items() if k in ("draft", "pack_sha", "cohort")}
+        for name, obj in (files or {}).items():           # 제출 전에 모든 기록을 남긴다(제출 뒤 쓰기 없음)
+            if name not in RUN_EXTRA_FILES:
+                raise ApiError(500, f"허용하지 않은 실행 기록: {name}")
+            _write_json(d / name, obj)
         _write_json(d / "status.json", status)
         self.runner.submit(rid)
         return status
@@ -1116,6 +1137,11 @@ class App:
         for f in ("spec.json", "request.json", "base_pack.json", "reference_pack.json"):
             if (src / f).exists():
                 shutil.copyfile(src / f, d / f)
+        for f in RUN_EXTRA_FILES:                                 # 보상 정책 기록도 그대로, 부모 실행을 남긴다
+            if (src / f).exists():
+                rec = _read_json(src / f)
+                rec["parent"] = rid
+                _write_json(d / f, rec)
         req = _read_json(d / "request.json")
         req["records"] = True                                    # 다시 실행하면 검토 기록도 남긴다
         _write_json(d / "request.json", req)
@@ -1738,6 +1764,11 @@ def make_handler(app: App):
                         cpa = app.cpolicy
                         if path == "/api/content-policy/docs":
                             return self._json(cpa.list_docs(g("study")))
+                        if path == "/api/content-policy/blank":
+                            return self._json(cpa.blank_doc(g("study")))
+                        m = re.fullmatch(r"/api/content-policy/bundle/([\w\-]+)", path)
+                        if m:
+                            return self._json(cpa._bundle_json(cpa._bundle(m.group(1), g("study"))))
                         m = re.fullmatch(r"/api/content-policy/doc/([\w\-]+)", path)
                         if m:
                             return self._json(cpa.doc_payload(m.group(1), g("study"), g("revision")))
@@ -1748,15 +1779,16 @@ def make_handler(app: App):
                             return self._json(cpa.list_qplans(g("study"), g("policy")))
                         m = re.fullmatch(r"/api/content-policy/qplan/([\w\-]+)", path)
                         if m:
-                            return self._json(cpa.get_qplan(m.group(1), g("revision")))
+                            return self._json(cpa.get_qplan(m.group(1), g("revision"), g("study")))
                         m = re.fullmatch(r"/api/content-policy/run/(?:run:)?([a-f0-9]{12})", path)
                         if m:
                             return self._json({"snapshot": cpa.run_policy(m.group(1))})
                         if path == "/api/content-policy/export":
                             fmt = g("format") or "html"
-                            b = {k: g(k) for k in ("study", "policy", "revision", "draft", "qplan", "qplan_revision", "run", "cand")}
+                            b = {k: g(k) for k in ("study", "policy", "revision", "draft", "qplan", "qplan_revision", "run", "cand", "bundle")}
                             body = cpa.export(b, fmt)
-                            name = re.sub(r"[^\w\-]", "_", f"policy_{b.get('policy')}_r{b.get('revision') or 'latest'}")
+                            name = re.sub(r"[^\w\-]", "_", f"policy_bundle_{b['bundle']}" if b.get("bundle") else
+                                          f"policy_{b.get('policy')}_r{b.get('revision') or 'latest'}")
                             if fmt == "json":
                                 return self._send(200, json.dumps(body, ensure_ascii=False, indent=1).encode("utf-8"),
                                                   "application/json; charset=utf-8",

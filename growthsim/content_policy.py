@@ -19,6 +19,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import datetime as _dt
 import math
 import re
 
@@ -34,7 +35,9 @@ STATUS = {
     "in": "권장 범위 안", "below": "권장보다 적음", "above": "권장보다 많음", "zero": "0개(지급 없음)",
     "forbidden_hit": "금지 품목 지급", "missing_required": "필수 품목 없음", "no_plan": "계획 없음",
     "unlinked": "정책 미연결", "check": "조건 확인 필요", "unbound": "연결된 지급 규칙 없음",
+    "hold": "대상 선택 필요(같은 순위 기준이 둘 이상)",
 }
+CALC_VERSION = "content-policy-calc/2"   # 판정 계산 방식(시점 합계·금지 우선·날짜 명시·단계 보관). 바뀌면 올린다.
 REVIEW_STATES = {"draft": "초안", "review": "검토 요청", "final": "확정", "needs_work": "보완 필요", "archived": "보관"}
 ITEM_CLASS = {"currency": "공용 재화", "material": "지역 재료", "progress": "진행 기록", "item": "보유 아이템"}
 ID_RE = re.compile(r"^[A-Za-z0-9_\-]{1,40}$")
@@ -212,6 +215,8 @@ def validate(doc, pack, strict_refs=False):
                                   "message": f"같은 콘텐츠·품목·시점에 계획이 둘 이상입니다({seen_bind[key][0]} · {p.get('id')}): 하나를 고르세요"})
                 seen_bind.setdefault(key, (p.get("id"), ln.get("id")))
     for k, tid in (d.get("content_types") or {}).items():
+        if tid is None:                                   # 명시적 연결 해제(미연결)
+            continue
         if tid not in types:
             errs.append({"path": f"content_types.{k}", "message": f"없는 유형: {tid}"})
     for i, r in enumerate(d.get("content_rules") or []):
@@ -226,6 +231,16 @@ def validate(doc, pack, strict_refs=False):
             errs.append({"path": f"exceptions[{i}].reason", "message": "예외 사유가 필요합니다"})
         if x.get("status") not in ("requested", "approved", "rejected", "expired"):
             errs.append({"path": f"exceptions[{i}].status", "message": "요청·승인·반려·만료 중 하나"})
+        if x["min"] is not None and x["max"] is not None and x["min"] > x["max"]:
+            errs.append({"path": f"exceptions[{i}].min", "message": "최소가 최대보다 큽니다"})
+        if not x.get("item") or x["item"] not in items:
+            errs.append({"path": f"exceptions[{i}].item", "message": f"팩에 없는 품목: {x.get('item')}"})
+        if x.get("content") not in contents:
+            errs.append({"path": f"exceptions[{i}].content", "message": f"팩에 없는 콘텐츠: {x.get('content')}"})
+        if x.get("when") not in ("success", "first_success", "cycle_first_success"):
+            errs.append({"path": f"exceptions[{i}].when", "message": "지급 시점: 성공마다·계정 첫 성공·회차 첫 성공"})
+        if x.get("review_at") not in (None, "") and not valid_date(x.get("review_at")):
+            errs.append({"path": f"exceptions[{i}].review_at", "message": "재검토일은 YYYY-MM-DD 날짜"})
     d.setdefault("content_types", {})
     d.setdefault("content_rules", [])
     d.setdefault("forbid", [])
@@ -239,6 +254,20 @@ def validate(doc, pack, strict_refs=False):
         raise PolicyError(warns)
     d["_warnings"] = warns
     return d
+
+
+def valid_date(v):
+    try:
+        return bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(v))) and bool(_dt.date.fromisoformat(str(v)))
+    except ValueError:
+        return False
+
+
+def active_plans(doc):
+    """활성 계획: 계획 자체와 그 단계가 모두 보관되지 않은 것. 보관된 단계의 계획은 연결을 지우지 않고 쉬게 둔다."""
+    st = (doc or {}).get("stages") or {}
+    return [p for p in (doc or {}).get("plans") or []
+            if not p.get("archived") and not (st.get(p.get("stage")) or {}).get("archived")]
 
 
 def strip(doc):
@@ -430,12 +459,17 @@ def type_of(doc, pack, cid):
     """콘텐츠의 정책 유형: 직접 연결 → 계획에 포함 → 팩 kind(유형 ID·별칭·분류 이름). 없으면 None(미연결)."""
     if not doc:
         return None, None
-    ct = (doc.get("content_types") or {}).get(cid)
+    cts = doc.get("content_types") or {}
+    ct = cts.get(cid)
+    if cid in cts and ct is None:
+        return None, "연결 해제"
     if ct in doc["types"]:
         return ct, "직접 연결"
-    for p in doc.get("plans") or []:
-        if not p.get("archived") and cid in p.get("contents", []) and p.get("type") in doc["types"]:
+    for p in active_plans(doc):
+        if cid in p.get("contents", []) and p.get("type") in doc["types"]:
             return p["type"], "단계 계획"
+    if any(cid in p.get("contents", []) for p in doc.get("plans") or []):
+        return None, "보관된 단계·계획에만 연결"
     c = pack.get("contents", {}).get(cid) or {}
     kind = c.get("kind")
     label = SOURCE_GROUPS.get(kind)
@@ -460,10 +494,16 @@ def _milestones(pack, c):
 
 
 def _exception_valid(x, today):
+    """승인된 예외는 재검토일 당일까지 유효(포함), 다음 날 만료. 판정 날짜(today)는 서버가 명시해 넘긴다.
+    날짜가 없으면(None) 재검토일이 있는 예외를 유효로 보지 않는다(9999년처럼 영원히 유효로 보지 않음)."""
     if x.get("status") != "approved":
         return False
     ra = x.get("review_at")
-    return not ra or str(ra) >= str(today)
+    if not ra:
+        return True
+    if not today:
+        return False
+    return str(ra) >= str(today)[:10]
 
 
 def _growth_for(pack, item, explicit=None):
@@ -488,8 +528,49 @@ def _runs_needed(cost, per):
     return math.ceil(cost / per)
 
 
-def guide(doc, pack, cid, quantities=None, today="9999-12-31", owned=()):
-    """콘텐츠 하나의 공통 판정. 모든 화면(지도·표·흐름·공유본)이 이 결과를 그대로 쓴다."""
+def _needs(pack, cid, pay, stock=None):
+    """필요 성공 수: 현재 재고 + 이 콘텐츠의 누적 지급(계정 첫 성공 추가 포함)이 성장 비용에 처음 닿는 성공 횟수.
+    실제 성장 완료(자동 플레이 결과)와는 따로다. 재고를 모르면(None) 「조건 확인 필요」, 닿지 않으면 「이 경로만으로 부족」."""
+    out = {}
+    items = set(pay["first"]) | set(pay["repeat"])
+    stock = stock or {}
+    for item in sorted(items):
+        gid, gsrc = _growth_for(pack, item)
+        cost = (pack.get("investments", {}).get(gid, {}).get("cost") or {}).get(item) if gid else None
+        first, rep = pay["first"].get(item, 0), pay["repeat"].get(item, 0)
+        cum = [c.get(item, 0) for c in pay["cumulative"]]
+        nd = {"item": item, "growth": gid, "growth_name": pack["investments"][gid]["name"] if gid else None,
+              "growth_source": gsrc, "cost": cost, "cumulative": cum, "first": first, "repeat": rep,
+              "successes": None, "base_only": None, "state": None, "stock": stock.get(item, 0)}
+        st = stock.get(item, 0) if item in stock else 0
+        if cost is None:
+            nd["state"] = "성장 기준 없음"
+        elif pay["check"]:
+            nd["state"] = "조건 확인 필요"
+        elif st is None or isinstance(st, bool) or not isinstance(st, (int, float)):
+            nd["state"] = "조건 확인 필요"
+            nd["stock"] = None
+        elif st >= cost:
+            nd["successes"], nd["state"] = 0, "재고로 충분"
+        elif first <= 0 and rep <= 0:
+            nd["state"] = "이 경로만으로 부족"
+        else:
+            if st + first >= cost:
+                nd["successes"] = 1
+            elif rep > 0:
+                nd["successes"] = 1 + math.ceil((cost - st - first) / rep)
+            nd["state"] = "계산됨" if nd["successes"] is not None else "이 경로만으로 부족"
+        if cost is not None and rep > 0:
+            nd["base_only"] = math.ceil(cost / rep)
+        out[item] = nd
+    return out
+
+
+def guide(doc, pack, cid, quantities=None, today=None, owned=(), stock=None):
+    """콘텐츠 하나의 공통 판정. 모든 화면(지도·표·흐름·공유본·비교)이 이 결과를 그대로 쓴다.
+    판정 순서: 전역 금지·엔진 검증 → 승인된 유효 예외 → 개별 콘텐츠 기준 → 단계 계획 → 유형 기본값.
+    줄(규칙별 편집 값)과 시점 합계(같은 지급 시점·같은 품목의 모든 규칙 합)를 따로 두고, 판정은 시점 합계로 한다.
+    today: 예외 유효성 판정 날짜(서버가 명시). None이면 재검토일이 있는 예외를 유효로 보지 않는다."""
     contents = pack.get("contents", {})
     if cid not in contents:
         raise PolicyError([{"path": "content", "message": f"없는 콘텐츠: {cid}"}])
@@ -507,7 +588,9 @@ def guide(doc, pack, cid, quantities=None, today="9999-12-31", owned=()):
     tid, tsrc = type_of(doc, pack, cid)
     out = {"content": info, "linked": tid is not None, "type": None, "stage": None, "plans": [], "lines": [],
            "payout": {"current": cur_pay, "planned": plan_pay}, "changed": changed, "quantity_errors": qerrs,
-           "claims_excluded": len(pack.get("claims") or {}), "policy": None}
+           "claims_excluded": len(pack.get("claims") or {}), "policy": None, "today": today[:10] if today else None,
+           "calc_version": CALC_VERSION, "link_source": tsrc, "link_action": None if tid else "연결",
+           "needs": _needs(pack, cid, cur_pay, stock), "needs_planned": _needs(planned_pack, cid, plan_pay, stock) if q else None}
     if doc:
         out["policy"] = {"id": doc.get("id"), "version": doc.get("version"), "revision": doc.get("_revision"),
                          "title": doc.get("title"), "state": (doc.get("review") or {}).get("state")}
@@ -516,9 +599,9 @@ def guide(doc, pack, cid, quantities=None, today="9999-12-31", owned=()):
         out["type"] = {"id": tid, "name": t["name"], "goal": t["goal"], "guide": t["guide"], "avoid": t["avoid"],
                        "metric": t["metric"], "target": t["target"], "source": tsrc,
                        "check": "직접 검토" if (t.get("check") or {}).get("mode", "manual") == "manual" else "자동 판정(지정 지표)"}
-    plans = [p for p in (doc or {}).get("plans", []) if not p.get("archived") and cid in p.get("contents", [])]
+    plans = [p for p in active_plans(doc) if cid in p.get("contents", [])] if tid else []
     stage_id = plans[0]["stage"] if plans else None
-    if stage_id is None and doc:
+    if stage_id is None and doc and tid:
         stage_id = next((s for s, d in doc["stages"].items() if d.get("region") == c.get("region") and not d.get("archived")), None)
     if stage_id and doc and stage_id in doc["stages"]:
         s = doc["stages"][stage_id]
@@ -540,6 +623,20 @@ def guide(doc, pack, cid, quantities=None, today="9999-12-31", owned=()):
             return None
         return (r.get("grant") or {}).get(item, 0)
 
+    def total(rr, item, when):
+        """같은 지급 시점·같은 품목의 모든 규칙 합. 순서 지급이 끼면 모름(None)."""
+        n, parts = 0, []
+        for rid2, r2 in rr.items():
+            if r2.get("when") != when:
+                continue
+            a = amount(rr, rid2, item)
+            if a is None:
+                return None, parts
+            if a:
+                parts.append({"rule": rid2, "amount": a})
+            n += a
+        return n, parts
+
     def rule_for(when, item, bound=None):
         if bound and bound in rules:
             return bound
@@ -547,19 +644,31 @@ def guide(doc, pack, cid, quantities=None, today="9999-12-31", owned=()):
         withit = [rid for rid in cands if item in (rules[rid].get("grant") or {}) or item in (rules[rid].get("items") or [])]
         return (withit or cands or [None])[0]
 
-    def line(item, when, crit, chain, role="recommended", basis="", growth=None, plan_id=None, bound=None):
+    def forbidden(item, when):
+        return any(f.get("item") == item and (not f.get("when") or f.get("when") == when) for f in forb)
+
+    def line(item, when, crit, chain, role="recommended", basis="", growth=None, plan_id=None, bound=None, hold=False):
         rid = rule_for(when, item, bound)
         new_rid = None
         if rid is None:
             new_rid = f"R/{cid}/{ {'success': 'repeat', 'first_success': 'first', 'cycle_first_success': 'cycle'}[when] }"
+        if forbidden(item, when):                      # 전역 금지는 어떤 기준·예외보다 먼저(항상 적용)
+            role = "forbidden"
+            if not chain or chain[0].get("level") != "forbid":
+                chain.insert(0, {"level": "forbid", "label": "전역 금지(항상 적용)", "min": 0, "max": 0})
         cur = amount(rules, rid, item) if rid else 0
         k = qkey(rid or new_rid, item)
         pv = q.get(k)
         planned = pv if pv is not None else cur
+        tp_cur, parts_cur = total(rules, item, when)
+        tp_plan, parts_plan = total(prules, item, when)
         if rid and rid in rules and "sequence" in rules[rid]:
-            status, planned = "check", None
+            status, planned, st_cur = "check", None, "check"
+        elif hold:
+            status = st_cur = "hold"
         else:
-            status = _judge(role, planned, crit)
+            status = _judge(role, tp_plan, crit)
+            st_cur = _judge(role, tp_cur, crit)
         same_item_rules = [rid2 for rid2, r2 in rules.items() if rid2 != rid and
                            (item in (r2.get("grant") or {}) or item in (r2.get("items") or []))]
         gid, gsrc = _growth_for(pack, item, growth)
@@ -571,7 +680,9 @@ def guide(doc, pack, cid, quantities=None, today="9999-12-31", owned=()):
             "role": role, "role_label": ROLES.get(role, role), "rule": rid, "new_rule": new_rid, "key": k,
             "current": cur, "planned": planned, "plan_set": pv is not None, "criterion": crit, "chain": chain,
             "status": status, "status_label": STATUS[status], "basis": basis, "plan": plan_id,
-            "deviation": _dev(planned, crit), "other_rules": same_item_rules,
+            "timepoint": {"current": tp_cur, "planned": tp_plan, "rules_current": parts_cur, "rules_planned": parts_plan,
+                          "status_current": st_cur, "multi": len(parts_cur) > 1 or len(parts_plan) > 1},
+            "deviation": None if hold else _dev(tp_plan, crit), "other_rules": same_item_rules,
             "growth": {"id": gid, "name": pack["investments"][gid]["name"], "cost": gcost, "source": gsrc,
                        "runs_current": _runs_needed(gcost, cur) if rep else None,
                        "runs_planned": _runs_needed(gcost, planned) if rep else None} if gid else None})
@@ -581,9 +692,33 @@ def guide(doc, pack, cid, quantities=None, today="9999-12-31", owned=()):
     crules = [x for x in (doc or {}).get("content_rules", []) if x.get("content") == cid]
     forb = [f for f in (doc or {}).get("forbid", []) if (not f.get("type") or f.get("type") == tid)
             and (not f.get("stage") or f.get("stage") == stage_id)]
+
+    def with_exception(item, when, crit, chain):
+        ex = next((x for x in excs if x.get("item") == item and x.get("when") == when), None)
+        if ex:
+            ok = _exception_valid(ex, today)
+            why = "승인" if ok else ("판정 날짜 없음" if ex.get("status") == "approved" and not today else
+                                    {"requested": "요청 중", "rejected": "반려", "approved": "재검토 기한 지남",
+                                     "expired": "만료"}.get(ex.get("status"), ex.get("status")))
+            chain.insert(0, {"level": "exception", "label": f"예외({why})", "min": ex.get("min"), "max": ex.get("max"),
+                             "reason": ex.get("reason"), "valid": ok, "review_at": ex.get("review_at"), "judged_on": today})
+            if ok:
+                crit = {"min": ex.get("min"), "max": ex.get("max"), "source": "승인된 예외", "original": dict(crit or {})}
+            else:                                      # 예외가 무효여도 원래 기준과 그 예외 상태를 함께 보인다
+                crit = {**dict(crit or {}), "original": dict(crit or {}), "exception": why}
+        return crit
+
+    # 같은 순위(단계 계획) 기준이 한 콘텐츠·품목·시점에 둘 이상이고 범위가 다르면 대상을 고를 때까지 판정 보류
+    keyed = {}
+    for p in plans:
+        for ln in p.get("lines") or []:
+            keyed.setdefault((ln["item"], ln["when"]), set()).add((ln.get("min"), ln.get("max"), ln.get("role")))
     for p in plans:
         for ln in p.get("lines") or []:
             item, when = ln["item"], ln["when"]
+            hold = len(keyed[(item, when)]) > 1
+            if (item, when) in seen and not hold:      # 같은 기준을 가진 계획이 둘(복사한 단계 등): 판정은 한 줄
+                continue
             chain = [{"level": "stage", "label": f"단계 계획 {p['id']}({ROLES.get(ln['role'])})",
                       "min": ln.get("min"), "max": ln.get("max")}]
             crit = {"min": ln.get("min"), "max": ln.get("max"), "source": f"단계 계획 {p['id']}"}
@@ -591,30 +726,18 @@ def guide(doc, pack, cid, quantities=None, today="9999-12-31", owned=()):
             if cr:
                 chain.insert(0, {"level": "content", "label": "개별 콘텐츠 기준", "min": cr.get("min"), "max": cr.get("max")})
                 crit = {"min": cr.get("min"), "max": cr.get("max"), "source": "개별 콘텐츠 기준"}
-            ex = next((x for x in excs if x.get("item") == item and x.get("when") == when), None)
-            if ex:
-                ok = _exception_valid(ex, today)
-                chain.insert(0, {"level": "exception", "label": f"예외({'승인' if ok else {'requested': '요청 중', 'rejected': '반려', 'approved': '재검토 기한 지남', 'expired': '만료'}.get(ex.get('status'), ex.get('status'))})",
-                                 "min": ex.get("min"), "max": ex.get("max"), "reason": ex.get("reason"), "valid": ok,
-                                 "review_at": ex.get("review_at")})
-                if ok:
-                    crit = {"min": ex.get("min"), "max": ex.get("max"), "source": "승인된 예외",
-                            "original": dict(crit)}
+                hold = False                       # 상위 순위(콘텐츠 기준)가 있으면 단계 계획끼리의 충돌은 판정에 쓰지 않음
+            crit = with_exception(item, when, crit, chain)
             if tid:
                 chain.append({"level": "type", "label": f"유형 기본값({doc['types'][tid]['name']}): 문구 목표, 수량 없음", "min": None, "max": None})
-            if any(f.get("item") == item and (not f.get("when") or f.get("when") == when) for f in forb):
-                ln_role = "forbidden"
-                chain.insert(0, {"level": "forbid", "label": "전역 금지(항상 적용)", "min": 0, "max": 0})
-            else:
-                ln_role = ln.get("role", "recommended")
-            line(item, when, crit, chain, ln_role, ln.get("basis") or p.get("note", ""), ln.get("growth"), p["id"],
-                 (ln.get("bind") or {}).get(cid))
+            line(item, when, crit, chain, ln.get("role", "recommended"), ln.get("basis") or p.get("note", ""), ln.get("growth"),
+                 p["id"], (ln.get("bind") or {}).get(cid), hold=hold)
     for cr in crules:
         if (cr.get("item"), cr.get("when")) not in seen:
-            line(cr["item"], cr["when"], {"min": cr.get("min"), "max": cr.get("max"), "source": "개별 콘텐츠 기준"},
-                 [{"level": "content", "label": "개별 콘텐츠 기준", "min": cr.get("min"), "max": cr.get("max")}],
-                 cr.get("role", "recommended"), cr.get("basis", ""))
-    # 기준이 없는 실제 지급: 계획 없음 / 미연결로 따로 표시(0개·판단 불가와 구분)
+            chain = [{"level": "content", "label": "개별 콘텐츠 기준", "min": cr.get("min"), "max": cr.get("max")}]
+            crit = with_exception(cr["item"], cr["when"], {"min": cr.get("min"), "max": cr.get("max"), "source": "개별 콘텐츠 기준"}, chain)
+            line(cr["item"], cr["when"], crit, chain, cr.get("role", "recommended"), cr.get("basis", ""))
+    # 기준이 없는 실제 지급: 계획 없음 / 미연결로 따로 표시(0개·판단 불가와 구분). 금지 품목은 계획 수량으로 판정.
     for rid, r in rules.items():
         gs = dict(r.get("grant") or {})
         for it in r.get("items") or []:
@@ -622,19 +745,25 @@ def guide(doc, pack, cid, quantities=None, today="9999-12-31", owned=()):
         for item, n in gs.items():
             if (item, r.get("when")) in seen:
                 continue
-            if r.get("when") not in ("success", "first_success", "cycle_first_success") or "sequence" in r:
-                st = "check"
-            elif any(f.get("item") == item and (not f.get("when") or f.get("when") == r.get("when")) for f in forb):
-                st = "forbidden_hit"
-            else:
-                st = "no_plan" if tid else "unlinked"
             pv = q.get(qkey(rid, item))
+            planned = pv if pv is not None else (n if "sequence" not in r else None)
+            if r.get("when") not in ("success", "first_success", "cycle_first_success") or "sequence" in r:
+                st = st_cur = "check"
+            elif forbidden(item, r.get("when")):
+                st = "forbidden_hit" if planned else "in"
+                st_cur = "forbidden_hit" if n else "in"
+            else:
+                st = st_cur = "no_plan" if tid else "unlinked"
             lines.append({"item": item, "item_name": (pack.get("currencies", {}).get(item) or pack.get("items", {}).get(item) or {}).get("name", item),
                           "item_class": ITEM_CLASS.get(item_class(pack, item)), "when": r.get("when"),
-                          "when_label": WHEN.get(r.get("when"), r.get("when")), "role": None, "role_label": "기준 없음",
+                          "when_label": WHEN.get(r.get("when"), r.get("when")), "role": "forbidden" if st in ("forbidden_hit",) or forbidden(item, r.get("when")) else None,
+                          "role_label": "금지" if forbidden(item, r.get("when")) else "기준 없음",
                           "rule": rid, "new_rule": None, "key": qkey(rid, item), "current": n if "sequence" not in r else None,
-                          "planned": pv if pv is not None else (n if "sequence" not in r else None), "plan_set": pv is not None,
-                          "criterion": None, "chain": [], "status": st, "status_label": STATUS[st], "basis": "", "plan": None,
+                          "planned": planned, "plan_set": pv is not None,
+                          "criterion": {"min": 0, "max": 0, "source": "전역 금지"} if forbidden(item, r.get("when")) else None,
+                          "chain": [{"level": "forbid", "label": "전역 금지(항상 적용)", "min": 0, "max": 0}] if forbidden(item, r.get("when")) else [],
+                          "status": st, "status_label": STATUS[st], "basis": "", "plan": None,
+                          "timepoint": {"current": n, "planned": planned, "status_current": st_cur, "multi": False},
                           "deviation": None, "other_rules": [], "growth": None})
             seen.add((item, r.get("when")))
     out["lines"] = lines
@@ -705,10 +834,12 @@ def _summary(g):
     return out
 
 
-def overview(doc, pack, quantities=None, today="9999-12-31"):
+def overview(doc, pack, quantities=None, today=None):
     """정책 전체 점검: 유형·계획·연결 콘텐츠·지급 규칙 수, 계획마다 기준 밖 항목. 주요 보상(계획 줄)과 그 밖의 품목을 따로 센다."""
     contents = pack.get("contents", {})
-    linked = sorted({c for p in doc.get("plans", []) if not p.get("archived") for c in p.get("contents", [])})
+    act = active_plans(doc)
+    linked = sorted({c for p in act for c in p.get("contents", [])})
+    inactive = sorted({c for p in doc.get("plans", []) for c in p.get("contents", [])} - set(linked))
     rules = pack.get("reward_rules", {})
     whens = {}
     for r in rules.values():
@@ -722,12 +853,13 @@ def overview(doc, pack, quantities=None, today="9999-12-31"):
             row = {"content": cid, "name": g["content"]["name"], "item": ln["item"], "item_name": ln["item_name"], "when": ln["when"],
                    "current": ln["current"], "planned": ln["planned"], "criterion": ln["criterion"],
                    "status": ln["status"], "plan": ln["plan"]}
-            if ln["plan"] and ln["status"] in ("above", "below", "zero", "missing_required", "forbidden_hit"):
+            if ln["plan"] and ln["status"] in ("above", "below", "zero", "missing_required", "forbidden_hit", "hold"):
                 main_out.append(row)
             elif not ln["plan"] and ln["status"] in ("forbidden_hit",):
                 extra.append(row)
     unlinked = [c for c in contents if c not in linked]
-    return {"types": len(doc.get("types", {})), "plans": len([p for p in doc.get("plans", []) if not p.get("archived")]),
+    return {"types": len(doc.get("types", {})), "plans": len(act), "inactive_contents": inactive,
+            "today": today[:10] if today else None, "calc_version": CALC_VERSION,
             "contents": len(contents), "linked_contents": len(linked), "unlinked": unlinked,
             "rules": len(rules), "rules_by_when": whens, "claims": len(pack.get("claims") or {}),
             "out_of_range": main_out, "extra_checks": extra,
@@ -753,7 +885,7 @@ def diff_docs(a, b, path=""):
     return out
 
 
-def payout_rows(doc, pack, quantities=None, today="9999-12-31"):
+def payout_rows(doc, pack, quantities=None, today=None):
     """지급표(CSV): 콘텐츠 × 지급 줄. 지급 기준(권장·필수·금지)과 현행·계획·판정을 함께."""
     rows = []
     for cid in pack.get("contents", {}):
@@ -768,7 +900,7 @@ def payout_rows(doc, pack, quantities=None, today="9999-12-31"):
                          "criterion": rec_text(ln["criterion"]),
                          "criterion_source": (ln["criterion"] or {}).get("source", ""),
                          "planned": "" if ln["planned"] is None else ln["planned"],
-                         "status": ln["status_label"], "basis": ln["basis"]})
+                         "status": ln["status_label"], "status_key": ln["status"], "basis": ln["basis"]})
     return rows
 
 

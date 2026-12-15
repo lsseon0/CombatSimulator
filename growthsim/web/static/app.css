@@ -455,3 +455,9 @@ input.bad { outline: 2px solid #c0392b; }
 .pol-slot table.pol-lines { font-size: 12px; }
 .pol-slot table.pol-lines th, .pol-slot table.pol-lines td { white-space: nowrap; padding: 3px 5px; }
 .pol-slot .pol-head { white-space: normal; }
+
+/* 보상 정책: 저장·영향·변경 수를 처음과 끝에서 모두 보이게(화면 아래 고정, 겹침 없이 줄바꿈) */
+.pol-bar { position: sticky; bottom: 0; z-index: 4; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; margin: 8px 0; flex-wrap: wrap; gap: 6px 8px; box-shadow: 0 -2px 8px rgba(0,0,0,.06); }
+.pol-bar > * { flex: 0 1 auto; min-width: 0; }
+.pol-dir { margin: 2px 0 4px; }
+.btnlike.disabled { opacity: .45; pointer-events: none; }

@@ -123,6 +123,16 @@ python -m growthsim growth compare packs/compare/last_light_ah.json --json resul
 
 시나리오 D(C·A·K3·A-액션, `novice_25`, 시드 4101–4103 × 100)를 명령으로 재현하려면 `python -m growthsim.review_scenario`를 실행합니다(결과: `results/last_light_review_d.json`). 숙련 150분 달성률은 C 94.7% · A 87.0% · K3 91.0% · A-액션 90.7%입니다. 자세한 내용은 [docs/34-balance-review](docs/34-balance-review/README.md)에 있습니다.
 
+## ⑥ 보상 정책 검수: 한 명령으로 확인
+
+보상 정책(지급 판정·계획 수량·변경안·비교·확정·공유)을 고쳤다면 커밋한 뒤 아래 한 명령으로 전체를 검수합니다. 시작판 435개 시험, 38차 필수 사례 32개(A01–F03), 작은 기준표·표준 3안, 화면 시험(1366×768), 변조 탐지까지 한 번에 돌고, 결과 증거는 매번 새 임시 폴더에 남습니다. 하나라도 실패·건너뜀이 있으면 비정상 종료합니다.
+
+```
+python tools/verify_policy.py --release
+```
+
+브라우저 시험은 Node와 고정 버전 Playwright(`tests/browser/package.json`)가 필요합니다: `cd tests/browser && npm ci && npx playwright install chromium`. 사례·기대값·수정 전후 근거는 [docs/38-policy-integrity](docs/38-policy-integrity/README.md), 이후 작업의 검증 규칙은 [CLAUDE.md](CLAUDE.md)에 있습니다. GitHub에서는 push·PR마다 `.github/workflows/policy-verify.yml`이 같은 명령을 실행합니다.
+
 ## 더 찾아보기
 
 - CLI 사용법: [빠른 실행](#빠른-실행) · [성장 팩](#성장-팩-성장-목표-달성률-검토) · [비용·지급량 비교](#신규-성장-비용지급량-비교-growth-compare-growth-table)
