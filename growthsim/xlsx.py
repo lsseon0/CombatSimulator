@@ -335,11 +335,26 @@ def _table_xml(tid, t):
             'showRowStripes="1" showColumnStripes="0"/></table>')
 
 
+class _StampedZip:
+    """같은 입력이면 같은 바이트가 나오도록 압축 항목 시각을 고정한다."""
+
+    def __init__(self, zf, stamp):
+        self.zf, self.stamp = zf, stamp
+
+    def writestr(self, name, data):
+        zi = zipfile.ZipInfo(name, date_time=self.stamp)
+        zi.compress_type = zipfile.ZIP_DEFLATED
+        self.zf.writestr(zi, data)
+
+
 def write_book(sheets, defined_names=None, title="", created=None) -> bytes:
     """SheetSpec 목록 → .xlsx 바이트. defined_names: {이름: "'시트'!$A$2:$A$9"}(이름 선택 목록)."""
     buf = io.BytesIO()
-    now = (created or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+    stamp = created or datetime.now(timezone.utc)
+    now = stamp.strftime("%Y-%m-%dT%H:%M:%SZ")
+    zstamp = tuple(max(1980, stamp.year) if i == 0 else v for i, v in enumerate(stamp.timetuple()[:6]))
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        z = _StampedZip(zf, zstamp)
         ct = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
               '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">',
               '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>',

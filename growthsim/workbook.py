@@ -726,7 +726,7 @@ def table_cols(tid, combat):
     return _dynamic_cols(tid, combat)
 
 
-def write_workbook(tables, combat, title="", lists=None):
+def write_workbook(tables, combat, title="", lists=None, created=None):
     """표별 행 → .xlsx 바이트. combat: 전투 기반(동적 열 이름용)."""
     sheets = []
     guide = [[("CombatSimulator 엑셀 원본 · " + title, "title")], [],
@@ -805,7 +805,7 @@ def write_workbook(tables, combat, title="", lists=None):
         if vals:
             names["목록_" + lname] = f"'목록'!${col_letter(i)}$2:${col_letter(i)}${len(vals) + 1}"
     sheets.append(SheetSpec("목록", list_rows, widths={i: 16 for i in range(len(lists))}, hidden=False))
-    return write_book(sheets, defined_names=names, title=title)
+    return write_book(sheets, defined_names=names, title=title, created=created)
 
 
 # ---------------------------------------------------------------- 엑셀 → 모델
@@ -849,13 +849,23 @@ def compile_book(data: bytes, combat: dict, strict=True):
                                           "fix": "엑셀에서 「다른 이름으로 저장 → Excel 통합 문서(*.xlsx)」", "affects": []}],
                 "warnings": []}
     T, errs = load_rows(book, combat)
+    missing = False
     for tid in REQUIRED_TABLES:
         if T.get(tid) is None:
+            missing = True
             errs.add(f"필수 표가 없습니다: {TABLES[tid]['sheet']}({TABLES[tid]['name']})", tid,
                      fix="예시 엑셀의 시트를 복사해 오세요")
-    if errs.errors():
+    early = {"pack": None, "errors": errs.errors(), "warnings": [e for e in errs.items if e["severity"] != "error"]}
+    if missing:
+        return early
+    # 칸 단위 오류(형식·수식)가 있어도 나머지 검사는 계속해 한 번에 모든 오류를 보인다. 오류가 있으면 실행 팩은 만들지 않는다.
+    had = bool(errs.errors())
+    try:
+        return _compile(T, combat, errs)
+    except (KeyError, TypeError, ValueError, AttributeError):
+        if not had:
+            raise
         return {"pack": None, "errors": errs.errors(), "warnings": [e for e in errs.items if e["severity"] != "error"]}
-    return _compile(T, combat, errs)
 
 
 def _keyed(T, tid, errs, keycol="key"):
@@ -1459,6 +1469,62 @@ def _semantic(pack, items, contents, rules, meta, cells, errs, T):
             if rule["when"] in ("success", "success_count_after"):
                 errs.add(f"보유품 중복 부여: {it_}을(를) 매 성공마다 줍니다", "rewards", ref.get((rid, it_)), key=rid,
                          fix="보유품은 계정 첫 성공 지급으로 옮기세요")
+    _prereq_cycles(pack, errs, T)
+
+
+def _cond_refs(conds):
+    """조건 목록에서 선행 관계(성장 완료·콘텐츠 성공)만 뽑는다. 「하나 이상」 안쪽도 본다."""
+    for c in conds or []:
+        t = c.get("type")
+        if t == "invested" and c.get("investment"):
+            yield ("growth", c["investment"])
+        elif t in ("cleared", "cleared_in_cycle") and c.get("content"):
+            yield ("content", c["content"])
+        elif t == "any":
+            yield from _cond_refs(c.get("of") or [])
+
+
+def _prereq_cycles(pack, errs, T):
+    """선행 조건 순환(A가 B를 요구하고 B가 A를 요구)을 찾아 조건 행에 표시한다. 순환이 있으면 영원히 열리지 않는다."""
+    graph = {}
+    for k, c in pack["contents"].items():
+        graph[("content", k)] = list(_cond_refs(c.get("unlock")))
+    for k, inv in pack["investments"].items():
+        graph[("growth", k)] = list(_cond_refs(inv.get("requires")))
+    color, stack, found = {}, [], []
+
+    def dfs(n):
+        color[n] = 1
+        stack.append(n)
+        for m in graph.get(n, []):
+            if m not in graph:
+                continue
+            if color.get(m) == 1:
+                found.append(stack[stack.index(m):] + [m])
+            elif not color.get(m):
+                dfs(m)
+        stack.pop()
+        color[n] = 2
+
+    for n in graph:
+        if not color.get(n):
+            dfs(n)
+    rows = {}
+    for r in T.get("conditions") or []:
+        v = r["v"]
+        rows.setdefault((v.get("owner"), v.get("owner_key"), v.get("ref")), r["ref"].get("ref") or r["ref"].get("owner_key"))
+    owner_of = {"content": "contents", "growth": "growth"}
+    seen = set()
+    for cyc in found:
+        key = frozenset(cyc)
+        if key in seen:
+            continue
+        seen.add(key)
+        a, b = cyc[0], cyc[1]
+        cell = rows.get((owner_of[a[0]], a[1], b[1]))
+        errs.add("선행 조건이 순환합니다: " + " → ".join(x[1] for x in cyc), "conditions", cell, key=a[1],
+                 fix="순환하는 조건 중 하나를 지우세요(어느 쪽도 먼저 열리지 않습니다)",
+                 affects=[x[1] for x in cyc])
 
 
 def summarize(pack, road):
@@ -1486,7 +1552,7 @@ def combat_with_meta(combat, pack=None):
     return c
 
 
-def export_workbook(pack, policy=None, roadmap=None, title=None, combat_ref=None, info=None):
+def export_workbook(pack, policy=None, roadmap=None, title=None, combat_ref=None, info=None, created=None):
     combat = combat_with_meta(combat_base_of(pack), pack)
     T, _ = export_model(pack, policy, roadmap, combat_ref=combat_ref, info=info)
     lists = OrderedDict()
@@ -1503,7 +1569,7 @@ def export_workbook(pack, policy=None, roadmap=None, title=None, combat_ref=None
         if not lists[k]:
             del lists[k]
     _fill_views(T, pack)
-    return write_workbook(T, combat, title=title or pack["pack"].get("title", ""), lists=lists)
+    return write_workbook(T, combat, title=title or pack["pack"].get("title", ""), lists=lists, created=created)
 
 
 def _fill_views(T, pack):

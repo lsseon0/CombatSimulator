@@ -18,6 +18,7 @@ import re
 import sys
 from collections import OrderedDict, defaultdict
 from pathlib import Path
+from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -26,6 +27,7 @@ from growthsim import roadmap as RM  # noqa: E402
 from growthsim.pack import load_pack, validate_pack, variant_settings  # noqa: E402
 from growthsim.workbook import combat_base_of, combat_with_meta, compile_book, export_workbook  # noqa: E402
 
+STAMP = datetime(2026, 12, 1, tzinfo=timezone.utc)  # 재생성해도 같은 바이트(저작 시각 고정)
 OUT = ROOT / "packs" / "workbook"
 SPEC = ROOT / "docs" / "39-excel-roadmap" / "CLAUDE-39.md"
 COMBAT_FILE = "combat_last_light_39.json"
@@ -606,6 +608,10 @@ def build_goals(P, stages):
 
     G = P["goals"]
     G["G0"]["roadmap_stage"], G["G0"]["axis"], G["G0"]["need"] = "L23", "equipment", "required"
+    G["G0"]["design_target"] = {"min": 0.9, "basis": "entrants", "note": "39차 권장 검토선(가설): 1회차 150분 G0 90% 이상"}
+    P["policies"]["review_lines"] = {"required_goal": "G0", "required_rate": 0.9, "choice_goal": "G80X",
+                                     "choice_delay_p90": 15, "next_goal": "R08", "next_worsen_p50": 10,
+                                     "note": "첫 시안의 권장 검토선(가상 설계 가설). 시트에서 바꿀 수 있다"}
 
     def inv_goal(gid, stage, name, inv, need, axis, scope="account", actor=None, cycle=1, deadline=None, rate=None):
         g = OrderedDict([("stage", gid), ("name", name), ("population", "all"), ("scope", scope)])
@@ -711,7 +717,7 @@ def expansion_policy(P, policy, base_rules):
         lo, hi = min(qs), max(qs)
         if key[0] == "mission" and cur == "ap" and when == "first_success" and any(c == "z39_rescue" for c, _r, _q in rows):
             lo, hi = 1, 2
-        pol["plans"].append({"id": pid, "kind": kind, "region": reg, "goal": f"{P['regions'][reg]['name']} {cur} 공급",
+        pol["plans"].append({"id": pid, "kind": kind, "region": reg, "goal": f"{P['regions'][reg]['name']} {P['currencies'][cur]['name']} 공급",
                              "focus": cur, "when": when, "min": lo, "max": hi,
                              "note": "39차 확장판 신규 편성 초안(부록 A 수량을 시작 가설로)",
                              "ids": [c for c, _r, _q in rows], "bindings": {c: r for c, r, _q in rows}})
@@ -749,7 +755,7 @@ def main():
         c["act"] = ACT_OF[k]
     road_b = {"stages": [], "reward_meta": bmeta}
     files = {}
-    files["last_light_base_39.xlsx"] = export_workbook(B, policy, road_b, combat_ref=cref,
+    files["last_light_base_39.xlsx"] = export_workbook(B, policy, road_b, combat_ref=cref, created=STAMP,
                                                        info={"reason": ("기준판 동결 이관(1.2.0) · 정산 규칙만 fixed_point", "변경 이유")})
     for tag, succ, ap in (("B", 8, 2), ("C", 7, 2), ("D", 7, 1)):
         V = RM.rescue_variant(B, succ, ap)
@@ -758,7 +764,7 @@ def main():
         vm["R/z39_rescue/repeat"] = {"ore": {"classify": "plan", "basis": "N1 철광석 2(지시서 4.4)"}}
         vm["R/z39_rescue/first"] = {"ap": {"classify": "plan", "basis": f"N2 기술점 1~2 중 {ap}"}}
         files[f"last_light_check_{tag}.xlsx"] = export_workbook(
-            V, policy, {"stages": [], "reward_meta": vm}, combat_ref=cref,
+            V, policy, {"stages": [], "reward_meta": vm}, combat_ref=cref, created=STAMP,
             info={"reason": (f"검산판 {tag}: 폐갱 구조 성공 {succ}분·실패 4분·매 성공 철광석 2·계정 첫 성공 기술점 {ap}",
                              "변경 이유"), "parent_version": ("last_light_base_39.xlsx", "부모 버전")})
     # 확장판
@@ -791,7 +797,7 @@ def main():
     xbytes = combat_bytes(X)
     (OUT / COMBAT_FILE_X).write_bytes(xbytes)
     files["last_light_expansion_39.xlsx"] = export_workbook(
-        X, pol_x, road_x, combat_ref={"path": f"packs/workbook/{COMBAT_FILE_X}", "sha": sha(xbytes)},
+        X, pol_x, road_x, created=STAMP, combat_ref={"path": f"packs/workbook/{COMBAT_FILE_X}", "sha": sha(xbytes)},
         info={"reason": ("확장판 첫 실행본: 기존 43 + 신규 53, 품목 24, 성장 161, 로드맵 96", "변경 이유"),
               "parent_version": ("last_light_base_39.xlsx", "부모 버전")})
     for name, data in files.items():
