@@ -4,7 +4,7 @@
 
 엑셀 원본(packs/workbook/*.xlsx)을 엑셀 대역 편집기(tools/xledit.py)로 한 변수씩 고쳐 실행하고,
 표본 기록(wbrun.records)만으로 결과를 센다. 결과는 --out 폴더(커밋 밖)에 results.json·results.md로 남는다.
-문서(docs/39-excel-roadmap/experiments.md)의 수치는 이 출력에서 옮겨 적었다.
+문서(docs/39-excel-roadmap/README.md)의 수치는 이 출력에서 옮겨 적었다.
 """
 from __future__ import annotations
 

@@ -5,7 +5,7 @@
     python tools/make_variants39.py planner OUT.xlsx   # 기획자 실사용(실험 7): 신규 콘텐츠·신규 품목·지급처·비용·지급량 변경
 
 원본 확장판(packs/workbook/last_light_expansion_39.xlsx)을 열어 기획자가 엑셀에서 하는 편집을 그대로 하고 저장한다.
-조정안의 근거(변경 전후 수치)는 docs/39-excel-roadmap/experiments.md에 있다.
+조정안의 근거(변경 전후 수치)는 docs/39-excel-roadmap/README.md에 있다.
 """
 from __future__ import annotations
 
