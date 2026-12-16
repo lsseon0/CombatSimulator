@@ -12,8 +12,10 @@
 from __future__ import annotations
 
 import copy
+import json
 import math
-from collections import Counter, OrderedDict
+from collections import Counter
+from pathlib import Path
 
 from .pack import check, check_all
 
@@ -124,17 +126,25 @@ def successes_needed(d, per, first_bonus=0, first_eligible=True, limit=None):
 
 
 # ---------------------------------------------------------------- 검산: 고정 경로·지정 투자·두 행동 탐색
-CHECK_PATH = ["s00_prologue", "s01_training", "f_explore", "s02_camp", "s03_companion", "f_ore", "s04_supply",
-              "b_region"]
-ORDER_EQUIP = ["t1_craft", "t1_mastery"]
-ORDER_COUNTER = ["guard_sword.mod.a", "t1_craft", "t1_mastery"]
+CHECK_FILE = Path(__file__).resolve().parent.parent / "packs" / "workbook" / "check39.json"
 
 
-def replay(pack, path=CHECK_PATH, cohort="novice_25"):
+def load_check(path=CHECK_FILE):
+    """검산 정의(고정 경로·투자 순서·지켜볼 투자·표시 재화). 키는 데이터 파일에만 둔다."""
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+CHECK = load_check()
+CHECK_PATH = CHECK["path"]
+ORDER_EQUIP = CHECK["orders"]["equip"]["targets"]
+ORDER_COUNTER = CHECK["orders"]["counter"]["targets"]
+
+
+def replay(pack, path=CHECK_PATH, cohort=None):
     """1회차 린, 성공 고정, 자동 수령, 기존 balanced 즉시 투자로 고정 경로를 재생한다."""
     from .growth import GrowthSim
     from .pack import variant_settings
-    sim = GrowthSim(pack, cohort, variant_settings(pack, settle="fixed_point"), seed=0, run_index=0)
+    sim = GrowthSim(pack, cohort or CHECK["cohort"], variant_settings(pack, settle="fixed_point"), seed=0, run_index=0)
     for c in path:
         if c not in sim.unlocked:
             raise ValueError(f"고정 경로의 {c}가 {sim.play}분에 열려 있지 않습니다")
@@ -142,8 +152,10 @@ def replay(pack, path=CHECK_PATH, cohort="novice_25"):
     return sim
 
 
-def _drive(sim, order, st, watch_mastery="t1_mastery", watch_mod="guard_sword.mod.a"):
+def _drive(sim, order, st, watch_mastery=None, watch_mod=None):
     """지정한 투자만 순서대로 즉시 결제(앞 항목이 안 되면 뒤도 보류)."""
+    watch_mastery = watch_mastery or CHECK["watch"]["mastery"]
+    watch_mod = watch_mod or CHECK["watch"]["mod"]
     while st["i"] < len(order):
         iid = order[st["i"]]
         if sim.invested(iid):
@@ -175,7 +187,7 @@ def two_step_search(pack, order, depth=2, path=CHECK_PATH):
     def rec(sim, st, seq):
         if seq:
             res.append({"mastery": st.get("mastery"), "counter": st.get("counter"), "seq": list(seq),
-                        "after": {k: sim.bal[k] for k in ("ore", "hanner", "ap", "alloy_chip")}})
+                        "after": {k: sim.bal[k] for k in CHECK["show"]}})
         if len(seq) == depth:
             return
         for c in [c for c in sim.order if c in sim.unlocked]:
@@ -193,20 +205,3 @@ def two_step_search(pack, order, depth=2, path=CHECK_PATH):
     ties = [r for r in res if key(r)[:3] == key(best)[:3]]
     return {"start": start, "best": best, "ties": len(ties), "tie_paths": [r["seq"] for r in ties],
             "candidates": len(res), "order": order, "depth": depth}
-
-
-def rescue_variant(pack, success_min, first_ap, fail_min=4, profile_from="x26_r2_chain"):
-    """검산판 B~D: 폐갱 구조 한 개만 넣는다(전투 프로필은 광차 끌어올리기, P05 해금, 지급 교체)."""
-    q = copy.deepcopy(pack)
-    ch = q["contents"][profile_from]
-    c = OrderedDict(copy.deepcopy(ch))
-    c.update(name="폐갱 구조", kind="mission", region="r2", minutes={"success": success_min, "fail": fail_min},
-             unlock=[{"type": "milestone", "milestone": "P05"}], profile=profile_from)
-    c.pop("design", None)
-    q["contents"]["z39_rescue"] = c
-    q["reward_rules"]["R/z39_rescue/repeat"] = {"content": "z39_rescue", "when": "success", "grant": {"ore": 2}}
-    q["reward_rules"]["R/z39_rescue/first"] = {"content": "z39_rescue", "when": "first_success",
-                                               "grant": {"ap": first_ap}}
-    for pr in q["profiles"].values():
-        pr["success"]["z39_rescue"] = pr["success"][profile_from]
-    return q

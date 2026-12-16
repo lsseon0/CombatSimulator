@@ -2,7 +2,7 @@
 
 한 번 쓰는 저작 도구다. 만든 뒤에는 packs/workbook/*.xlsx가 유일한 편집 원본이고, 앱은 엑셀만 읽는다.
 - 기준판: packs/last_light.json 1.2.0 + 정책 시드를 그대로 이관(경제 수치 동일). 정산 규칙만 fixed_point를 설정 표에 적는다.
-- 검산판 B~D: 기준판 + 폐갱 구조 1개(growthsim.roadmap.rescue_variant). A는 기준판 그대로.
+- 검산판 B~D: 기준판 + 폐갱 구조 1개(rescue_variant). A는 기준판 그대로.
 - 확장판: 기존 43개 + 부록 A의 53개(지시서 표를 그대로 파싱) + 품목 8 + 성장 48 + 로드맵 96행 + 목표.
   로드맵 목표 분은 확장판을 성공 고정(모든 성공률 1)으로 자동 진행한 기준 실행에서 각 단계의 기준 사건이 일어난 회차 내 분이다.
 
@@ -137,6 +137,23 @@ ALLY_ORDERS = [
     ("ally39_thaw", "수문 해빙 지시", "r3", "P07", {"ice_resin": 3, "ap": 2}, -2),
     ("ally39_lamp", "등대 신호 지시", "r4", "P09", {"lamp_wick": 3, "ap": 2}, -3),
 ]
+
+def rescue_variant(pack, success_min, first_ap, fail_min=4, profile_from="x26_r2_chain"):
+    """검산판 B~D: 폐갱 구조 한 개만 넣는다(전투 프로필은 광차 끌어올리기, P05 해금, 지급 교체). 저작 도구 전용."""
+    q = copy.deepcopy(pack)
+    ch = q["contents"][profile_from]
+    c = OrderedDict(copy.deepcopy(ch))
+    c.update(name="폐갱 구조", kind="mission", region="r2", minutes={"success": success_min, "fail": fail_min},
+             unlock=[{"type": "milestone", "milestone": "P05"}], profile=profile_from)
+    c.pop("design", None)
+    q["contents"]["z39_rescue"] = c
+    q["reward_rules"]["R/z39_rescue/repeat"] = {"content": "z39_rescue", "when": "success", "grant": {"ore": 2}}
+    q["reward_rules"]["R/z39_rescue/first"] = {"content": "z39_rescue", "when": "first_success",
+                                               "grant": {"ap": first_ap}}
+    for pr in q["profiles"].values():
+        pr["success"]["z39_rescue"] = pr["success"][profile_from]
+    return q
+
 LONG_TERM = [
     ("long39_c2", "물길 숙련", 2, "P02", {"trial_mark": 2, "tide_knot": 4}, ("survival", 1)),
     ("long39_c3", "압연 단련", 3, "P04", {"trial_mark": 3, "press_plate": 4}, ("attack", 1)),
@@ -780,7 +797,7 @@ def main():
     files["last_light_base_39.xlsx"] = export_workbook(B, policy, road_b, combat_ref=cref, created=STAMP,
                                                        info={"reason": ("기준판 동결 이관(1.2.0) · 정산 규칙만 fixed_point", "변경 이유")})
     for tag, succ, ap in (("B", 8, 2), ("C", 7, 2), ("D", 7, 1)):
-        V = RM.rescue_variant(B, succ, ap)
+        V = rescue_variant(B, succ, ap)
         V["contents"]["z39_rescue"].update(act=6)
         vm = copy.deepcopy(bmeta)
         vm["R/z39_rescue/repeat"] = {"ore": {"classify": "plan", "basis": "N1 철광석 2(지시서 4.4)"}}

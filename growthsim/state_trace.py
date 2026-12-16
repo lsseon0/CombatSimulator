@@ -18,7 +18,7 @@ TRACE_SCHEMA = "state-trace/1"
 # 키 접두어별 값 모양(기록 ↔ 재생)
 _SETS = ("fc", "cc", "it", "ad", "cl", "au", "ms", "d", "g", "l")       # 문자열 집합
 _PAIRS = ("al", "ln", "bo")                                               # (튜플 키 → 수) Counter
-_DICTS = ("eq", "me")                                                     # 문자열 → 문자열
+_DICTS = ("eq", "me", "se")                                                   # 문자열 → 문자열
 
 
 def _pre(k):
@@ -66,6 +66,7 @@ def snapshot(sim):
             put(f"ms.{c}", frozenset(ms))
         put("au", frozenset(sim.actor_unlocks))
         put("cp", tuple(sim.companions))
+        put("se", frozenset(sim.slot_equip.items()))   # 공용 성장 슬롯 장착(무기 조정·동료 지시): 장착 중 효과의 출처
     for a, ch in sim.char.items():
         put(f"d.{a}", frozenset(ch["done"]))
         put(f"ln.{a}", frozenset((k, v) for k, v in ch["lines"].items() if v))
@@ -133,6 +134,7 @@ class Replay:
             r.reset_contents = {c for c, cd in r.contents.items() if cd.get("cycle_reset")}
             r.cycle = 1
             r.cycle_clear, r.ms, r.actor_unlocks, r.companions = {}, {1: {}}, {}, []
+            r.slot_equip = {}
         for a in r.char_defs:
             r.char[a] = self._blank(campaign)
         self.r = r
@@ -170,6 +172,8 @@ class Replay:
                 r.ms[int(rest)] = {x: True for x in (v or [])}
             elif p == "cp":
                 r.companions = list(v or [])
+            elif p == "se":
+                r.slot_equip = {x[0]: x[1] for x in (v or [])}
             else:
                 ch = r.char.setdefault(rest, self._blank(self.campaign))
                 if p == "d":

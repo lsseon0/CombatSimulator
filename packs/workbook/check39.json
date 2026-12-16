@@ -1,0 +1,12 @@
+{
+  "schema": "roadmap-check/1",
+  "about": "39차 검산(1회차 린 73분 고정 경로·두 행동 탐색) 정의. 엔진 코드에 콘텐츠·성장 키를 두지 않도록 데이터로 분리했다. 지시서 39차 부록 B §2.3.",
+  "cohort": "novice_25",
+  "path": ["s00_prologue", "s01_training", "f_explore", "s02_camp", "s03_companion", "f_ore", "s04_supply", "b_region"],
+  "orders": {
+    "equip": {"label": "필수만(제작 → 숙련)", "targets": ["t1_craft", "t1_mastery"]},
+    "counter": {"label": "반격 포함(반격 → 제작 → 숙련)", "targets": ["guard_sword.mod.a", "t1_craft", "t1_mastery"]}
+  },
+  "watch": {"mastery": "t1_mastery", "mod": "guard_sword.mod.a"},
+  "show": ["ore", "hanner", "ap", "alloy_chip"]
+}

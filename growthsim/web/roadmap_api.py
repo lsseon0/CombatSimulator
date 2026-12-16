@@ -450,14 +450,13 @@ class RoadmapAPI:
         bal = {k: v for k, v in sim.bal.items() if v}
         bal["_items"] = list(sim.items)
         done = [i for i in pack["investments"] if sim.invested(i)]
-        defs = [{"label": "필수만(제작 → 숙련)", "targets": RM.ORDER_EQUIP, "paths": RM.deficit(pack, bal, RM.ORDER_EQUIP, done=done)},
-                {"label": "반격 포함(반격 → 제작 → 숙련)", "targets": RM.ORDER_COUNTER,
-                 "paths": RM.deficit(pack, bal, RM.ORDER_COUNTER, done=done)}]
+        defs = [{"label": o["label"], "targets": o["targets"], "paths": RM.deficit(pack, bal, o["targets"], done=done)}
+                for o in RM.CHECK["orders"].values()]
         out = {"applicable": True, "minutes": sim.play, "balance": {k: v for k, v in bal.items() if k != "_items"},
                "items": bal["_items"], "done": done, "deficit": defs, "searches": []}
         if b.get("search"):
-            for order in (RM.ORDER_EQUIP, RM.ORDER_COUNTER):
-                out["searches"].append(RM.two_step_search(pack, order))
+            for o in RM.CHECK["orders"].values():
+                out["searches"].append(RM.two_step_search(pack, o["targets"]))
         return out
 
     # ------------------------------------------------------------ 검토 묶음(공유)
