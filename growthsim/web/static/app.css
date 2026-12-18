@@ -479,4 +479,8 @@ input.bad { outline: 2px solid #c0392b; }
 .okbox { background: var(--good-bg); color: var(--good); padding: 6px 10px; border-radius: 6px; }
 .rm-fig { margin: 0; } .rm-grid { stroke: var(--line); stroke-width: 1; } .rm-axt { font-size: 10px; fill: var(--ink2); }
 .rm-hit { fill: transparent; } .rm-hit:hover { fill: rgba(0,0,0,.12); }
+.rm-hitcol { fill: transparent; cursor: pointer; } .rm-hitcol:hover { fill: rgba(37,125,224,.10); }
+.rm-road .rm-sticky { position: sticky; left: 0; background: var(--bg, #fff); z-index: 1; min-width: 92px; }
+.rm-warnbox { border-left: 4px solid #d1495b; }
+.rm-kind { display: inline-block; margin-right: 6px; white-space: nowrap; }
 .rm-lg { margin-right: 10px; white-space: nowrap; } .rm-lg i { display: inline-block; width: 10px; height: 3px; margin-right: 4px; vertical-align: middle; }

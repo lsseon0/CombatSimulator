@@ -101,7 +101,8 @@ class BrowserRegression(unittest.TestCase):
         """39차 엑셀 원본 실사용(1366×768): 첫 화면 → 오류 사본 → 기획자 수정 엑셀 올리기 → 실행 → 검토선·그래프 → 73분 역산 →
         신규 품목·콘텐츠 상세(엑셀 칸) → 확장판과 비교 → 검토 묶음 → 다른 탭에서 다시 열기 → 잘못된 파일 거부."""
         out = self._run("roadmap39.js", "ALL OK")
-        for tag in ("[R-FIRST]", "[R-VALIDATE]", "[R-ERRORS]", "[R-RESULT]", "[R-CHECK]", "[R-ITEM]", "[R-CONTENT]", "[R-COMPARE]", "[R-BUNDLE]"):
+        for tag in ("[R-FIRST]", "[R-VALIDATE]", "[R-ERRORS]", "[R-RESULT]", "[R-CHECK]", "[R-ITEM]", "[R-CONTENT]", "[R-COMPARE]", "[R-BUNDLE]",
+                    "[R-POLICY]", "[R-PLAN]", "[R-GROWTH]"):                   # 40차: 정책 판정·역산 배분·실제 성장 그래프
             self.assertIn(tag, out)
 
     def _run(self, script, ok_mark, servers=1):

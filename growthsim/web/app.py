@@ -1781,6 +1781,10 @@ def make_handler(app: App):
                             return self._json(rma.compare(g("a"), g("b"), g("preset") or "quick", g("mode"), filt()))
                         if path == "/api/roadmap/content":
                             return self._json(rma.content(g("source"), g("id"), g("preset") or "quick", g("mode"), filt()))
+                        if path == "/api/roadmap/growth":
+                            return self._json(rma.growth(g("source"), g("preset") or "quick", g("mode"), filt(),
+                                                         g("gmode") or "current", g("x") or "time", g("t0"), g("t1"),
+                                                         g("axis"), g("owner")))
                         if path == "/api/roadmap/item":
                             return self._json(rma.item(g("source"), g("id"), g("preset") or "quick", g("mode"), filt()))
                         if path == "/api/roadmap/bundles":

@@ -17,7 +17,7 @@ import re
 import threading
 import time
 import uuid
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 from pathlib import Path
 
 from .. import roadmap as RM
@@ -519,9 +519,109 @@ class RoadmapAPI:
                 needs.append({"growth": k, "name": inv["name"], "cell": res["cells"].get(f"growth|{k}")})
         agg = self._agg_opt(sid, preset, mode, filt)
         stat = next((x for x in (agg or {}).get("items", []) if x["id"] == iid), None)
-        return {"id": iid, "name": d.get("name", iid), "holding": holding, "kind": d.get("kind"), "origin": d.get("origin"),
+        timeline = None
+        if agg is not None and not holding:
+            _r, _m, recs = self._records(sid, preset, mode)
+            timeline = self._item_timeline(pack, W.select(recs, filt), iid)
+        return {"timeline": timeline, "id": iid, "name": d.get("name", iid), "holding": holding, "kind": d.get("kind"), "origin": d.get("origin"),
                 "cell": res["cells"].get(f"item|{iid}"), "sources": sources, "uses": uses, "requires_by": needs,
                 "stat": stat, "preset": preset, "filter": filt, "n": (agg or {}).get("n")}
+
+    # ------------------------------------------------------------ 성장 그래프 → 사건 → 거래 → 엑셀 칸(40차 G·K)
+    def growth(self, sid, preset="quick", mode="prob", filt=None, gmode="current", x="time", t0=None, t1=None,
+               axis=None, owner=None):
+        """실제 성장 추이(소유자×투자 단위). t0·t1을 주면 그 구간에 성장 수를 바꾼 투자·장착과
+        같은 구간의 재화 획득·소비(장부), 해당 투자의 비용 칸·지급 칸을 함께 돌려준다."""
+        filt = self._filt(filt)
+        if gmode not in ("current", "first"):
+            raise ReviewError(400, "그래프 기준은 current(현재 효과)·first(최초 획득) 중 하나입니다")
+        if x not in ("time", "stage"):
+            raise ReviewError(400, "가로축은 time(분)·stage(로드맵 단계) 중 하나입니다")
+        res, meta, recs = self._records(sid, preset, mode)
+        pack = res["pack"]
+        sel = W.select(recs, filt)
+        names = self._names(pack)
+        out = {"source": meta, "preset": preset, "mode": W.run_mode(mode), "filter": filt, "n": len(sel),
+               "series": W.growth_series(pack, res["roadmap"], sel, mode=gmode, x=x)}
+        if t0 in (None, "") and t1 in (None, ""):
+            return out
+        try:
+            a, b = float(t0), float(t1)
+        except (TypeError, ValueError):
+            raise ReviewError(400, "구간(t0·t1)은 분 단위 수여야 합니다") from None
+        if b < a or a < 0:
+            raise ReviewError(400, "구간은 0 ≤ t0 ≤ t1 이어야 합니다")
+        evs = W.growth_point(pack, sel, a, b, axis or None, owner or None)
+        for e in evs:
+            inv = pack["investments"].get(e["investment"]) or {}
+            e["name"] = inv.get("name", e["investment"])
+            e["owner_name"] = names.get(e["owner"], e["owner"])
+            e["cell"] = res["cells"].get(f"growth|{e['investment']}")
+            e["cost"] = [{"item": c, "item_name": names.get(c, c), "qty": q, "cell": res["cells"].get(f"cost|{e['investment']}|{c}")}
+                         for c, q in (inv.get("cost") or {}).items()]
+        # 같은 구간의 재화 장부(표본 평균): 획득·소비·순변화
+        flow = {}
+        live = [r for _k, r in sel if r.get("play", 0) + 1e-9 >= a]
+        for r in live:
+            for t, c, q in r.get("lin") or []:
+                if a < t <= b + 1e-9:
+                    flow.setdefault(c, [0.0, 0.0])[0] += q
+            for t, c, q in r.get("lout") or []:
+                if a < t <= b + 1e-9:
+                    flow.setdefault(c, [0.0, 0.0])[1] += q
+        nl = max(1, len(live))
+        tx = []
+        for c, (i, o) in sorted(flow.items()):
+            src = Counter()
+            for _k, r in sel:
+                for key, q in r["earn"].items():
+                    cur, _, rid = key.partition("|")
+                    if cur == c:
+                        src[rid] += q
+            tot = sum(src.values()) or 1
+            tx.append({"item": c, "item_name": names.get(c, c), "earned": round(i / nl, 3), "spent": round(o / nl, 3),
+                       "net": round((i - o) / nl, 3),
+                       "sources": [{"rule": rid, "name": self._src_name(pack, rid, names), "share": round(q / tot, 3),
+                                    "cell": res["cells"].get(f"reward|{rid}|{c}")} for rid, q in src.most_common(3)]})
+        out["drill"] = {"t0": a, "t1": b, "axis": axis or None, "owner": owner or None, "samples": len(live),
+                        "events": evs, "ledger": tx,
+                        "basis": "사건 = 이 구간에 성장 수를 바꾼 투자·장착(표본 수). 장부 = 같은 구간 획득·소비의 표본 평균. "
+                                 "지급처 비중은 전체 관측 기간 기준"}
+        return out
+
+    @staticmethod
+    def _item_timeline(pack, sel, iid, bins=12):
+        """시각 구간별 획득·소비·순변화·구간 끝 재고(표본 평균, 그 구간에 관측 중인 표본만)와
+        다음 투자 필요량(구간 끝까지 하지 않은 투자 중 이 품목 비용이 가장 작은 것의 비용, 남은 투자가 있는 표본 평균)."""
+        uses = {k: (inv.get("cost") or {}).get(iid) for k, inv in pack["investments"].items()}
+        uses = {k: q for k, q in uses.items() if q}
+        end = max((r.get("play", 0) for _k, r in sel), default=0)
+        if not end:
+            return {"step": None, "rows": []}
+        step = max(5, int(-(-end // bins / 5)) * 5)
+        rows, t0 = [], 0.0
+        while t0 < end - 1e-9:
+            t1 = t0 + step
+            live = [r for _k, r in sel if r.get("play", 0) > t0 + 1e-9]
+            if not live:
+                break
+            ein = sum(q for r in live for t, c, q in r["lin"] if c == iid and t0 < t <= t1 + 1e-9)
+            eout = sum(q for r in live for t, c, q in r["lout"] if c == iid and t0 < t <= t1 + 1e-9)
+            stock = sum(sum(q for t, c, q in r["lin"] if c == iid and t <= t1 + 1e-9)
+                        - sum(q for t, c, q in r["lout"] if c == iid and t <= t1 + 1e-9) for r in live)
+            needs = []
+            for r in live:
+                inv = r.get("inv") or {}
+                left = [q for k, q in uses.items() if inv.get(k) is None or inv[k] > t1 + 1e-9]
+                if left:
+                    needs.append(min(left))
+            n = len(live)
+            rows.append({"t0": t0, "t1": t1, "samples": n, "earned": round(ein / n, 3), "spent": round(eout / n, 3),
+                         "net": round((ein - eout) / n, 3), "stock": round(stock / n, 3),
+                         "next_need": round(sum(needs) / len(needs), 3) if needs else None, "need_n": len(needs)})
+            t0 = t1
+        return {"step": step, "rows": rows,
+                "basis": "구간마다 관측 중인 표본 평균. 다음 투자 필요량 = 아직 하지 않은 이 품목 사용 투자 중 최소 비용"}
 
     # ------------------------------------------------------------ 목표 묶음 → 부족량 → 배분(40차 E)
     def plan(self, b):
