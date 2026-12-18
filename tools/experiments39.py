@@ -401,6 +401,15 @@ def main(argv=None):
     rf = out / "results.json"
     if rf.exists():
         res = json.loads(rf.read_text(encoding="utf-8"))
+    import hashlib
+    adj = make_adjusted(EXP.read_bytes())
+    res["meta"] = {"engine": W.ENGINE, "settle": W.SETTLE, "mode": "prob", "std": STD, "full": FULL,
+                   "expansion_sha256": hashlib.sha256(EXP.read_bytes()).hexdigest(),
+                   "adjusted_sha256": hashlib.sha256(adj).hexdigest(),
+                   "adjusted_file_sha256": hashlib.sha256((WB / "last_light_expansion_39_adjusted.xlsx").read_bytes()).hexdigest(),
+                   # 바이트(zip 시각)는 다를 수 있어 컴파일 팩 해시로 같은 안인지 확인한다
+                   "adjusted_pack_equals_file": W.compile_source(adj)["pack_sha"]
+                   == W.compile_source((WB / "last_light_expansion_39_adjusted.xlsx").read_bytes())["pack_sha"]}
     full = None
     if any(x in only for x in ("full", "e3", "e5")):
         print("2,400명 전후 비교", flush=True)
