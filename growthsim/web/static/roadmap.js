@@ -6,7 +6,7 @@
 
 const RM = { src: null, preset: 'quick', tab: 'validate', filter: {}, sources: null, presets: [], val: null, res: null,
   job: null, poll: null, cmpB: null, cmp: null, check: null, detail: null, bundle: null,
-  mode: 'prob', gx: 'time', gmode: 'current', growth: null, gdrill: null, plan: null, pol: null, purpose: 'review', planForm: null };
+  mode: 'prob', gx: 'stage', gmode: 'current', growth: null, gdrill: null, plan: null, pol: null, purpose: 'review', planForm: null };
 // 서버 호출마다 같은 실행 범위·모드·필터를 붙인다(화면마다 모집단이 달라지지 않게)
 const rmScope = () => ({ preset: RM.preset, mode: RM.mode, ...RM.filter });
 const RM_TABS = [['validate', '파일 검증'], ['roadmap', '성장 로드맵'], ['result', '성장 결과'], ['flow', '지급·소비']];
@@ -241,7 +241,13 @@ function rmRoadmap() {
     return `<div class="rm-goal" data-goal="${esc(g.id)}" data-need="${esc(g.need)}"><b>${esc(g.id)}</b> ${esc(g.name)} <span class="small muted">${g.deadline ?? '-'}${esc(RM_UNIT[g.deadline_unit] || '')}${g.target_rate != null ? ` · 목표 ${pct(g.target_rate, 0)}` : ''}</span>
       ${r ? ` → 실제 <b data-rate="${r.rate}">${pct(r.rate, 1)}</b>${d != null ? ` <span class="small ${d < 0 ? 'rm-err-n' : ''}" data-diff="${d.toFixed(1)}">(${d >= 0 ? '+' : ''}${d.toFixed(1)}%p)</span>` : ''} ${rmVerdict(r.verdict)}` : ''}</div>`;
   };
-  const kindsCell = (s) => Object.entries(s.new_contents || {}).map(([k, n]) => `<span class="rm-kind" data-kind="${esc(k)}">${esc(v.kinds[k] || k)} <b>${n}</b></span>`).join(' ');
+  const byStage = {};
+  (RM.res ? RM.res.result.contents : []).forEach((c) => { if (c.stage) (byStage[c.stage] = byStage[c.stage] || []).push(c); });
+  const kindsCell = (s) => {
+    const head = Object.entries(s.new_contents || {}).map(([k, n]) => `<span class="rm-kind" data-kind="${esc(k)}">${esc(v.kinds[k] || k)} <b>${n}</b></span>`).join(' ');
+    const cs = byStage[s.key] || [];
+    return cs.length ? `<details class="rm-stage-c"><summary>${head || '콘텐츠'}</summary><ul>${cs.map((c) => `<li data-content="${esc(c.id)}">${esc(c.name)} <span class="muted">해금 ${c.unlocked} · 플레이 ${c.tried} · 성공 ${c.succeeded}</span></li>`).join('')}</ul></details>` : head;
+  };
   let rows = '';
   if (stages && stages.length) {
     rows = stages.map((s) => {

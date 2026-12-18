@@ -149,14 +149,14 @@ function check(ok, name, detail = '') {
     return g;
   };
   const nAll = Number(((await txt('#rm-growth')).match(/표본 (\d+)명/) || [])[1]);
+  // 기본 = 로드맵 단계 종료 시점의 현재 상태. 분 축으로 바꿔 구간을 누른다
+  const ch0 = await p.$eval('#rm-axis-chart', (s) => ({ x: s.dataset.x, mode: s.dataset.mode, pts: Number(s.dataset.points) }));
+  check(ch0.x === 'stage' && ch0.mode === 'current' && ch0.pts >= 3, '[R-GROWTH] 기본 그래프 = 단계 축 · 현재 효과', JSON.stringify(ch0));
+  await p.selectOption('#rm-gx', 'time');
+  await p.waitForFunction(() => document.querySelector('#rm-axis-chart')?.dataset.x === 'time', null, { timeout: 60000 });
   const ch = await p.$eval('#rm-axis-chart', (s) => ({ x: s.dataset.x, pts: Number(s.dataset.points) }));
   check(ch.x === 'time' && ch.pts >= 6, '[R-GROWTH] 실제 성장 그래프(분 축)', JSON.stringify(ch));
   await drillCheck('전체', nAll);
-  await p.selectOption('#rm-gx', 'stage');
-  await p.waitForFunction(() => document.querySelector('#rm-axis-chart')?.dataset.x === 'stage', null, { timeout: 60000 });
-  check(Number(await p.$eval('#rm-axis-chart', (s) => s.dataset.points)) >= 3, '[R-GROWTH] 로드맵 단계 축 전환');
-  await p.selectOption('#rm-gx', 'time');
-  await p.waitForFunction(() => document.querySelector('#rm-axis-chart')?.dataset.x === 'time', null, { timeout: 60000 });
   await p.selectOption('#rm-f-order', 'choice_first');
   await p.waitForTimeout(800);
   check((await txt('#rm-growth')).includes('표본 20명'), '[R-RESULT] 필터(선택 우선) → 표본 20명', await txt('#rm-growth'));
@@ -183,6 +183,11 @@ function check(ok, name, detail = '') {
   const miss = resJ.result.goals.filter((g) => g.need === 'required' && g.verdict === '미달')
     .sort((a, b) => (order.indexOf(a.stage) < 0 ? 1e9 : order.indexOf(a.stage)) - (order.indexOf(b.stage) < 0 ? 1e9 : order.indexOf(b.stage)));
   check(em.goal === (miss[0] ? miss[0].id : ''), '[R-PLAN] 가장 이른 필수 미달 = 단계 순서 첫 미달', `${em.goal} / ${miss.map((g) => g.id).join(',')}`);
+  // 오른쪽 칸 펼침: 단계별 새 콘텐츠의 해금·플레이·성공 표본 수 = 결과 API
+  const stc = await p.$$eval('#rm-stages details.rm-stage-c li[data-content]', (ls) => ls.map((l) => [l.dataset.content, l.textContent.replace(/\s+/g, ' ')]));
+  const byId = Object.fromEntries(resJ.result.contents.map((c) => [c.id, c]));
+  check(stc.length >= 20 && stc.every(([id, t]) => t.includes(`해금 ${byId[id].unlocked} · 플레이 ${byId[id].tried} · 성공 ${byId[id].succeeded}`)),
+    '[R-PLAN] 단계 펼침: 콘텐츠별 해금·플레이·성공 표본 수', `${stc.length}개 ${JSON.stringify(stc.slice(0, 2))}`);
   if (em.goal) {
     await p.click('#rm-earliest-plan');
     await p.waitForSelector('#rm-plan-res, #rm-plan-err', { timeout: 120000 });
