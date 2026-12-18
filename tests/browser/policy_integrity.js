@@ -452,7 +452,7 @@ async function openAct(p, act) {
     await p.waitForSelector('#a-detail [data-pol-open]', { timeout: 20000 });
     await p.click('#a-detail [data-pol-open]');
     await p.waitForSelector('#pol-guide [data-pol-in]', { timeout: 20000 });
-    if (await p.$('#pol-src-base')) { await p.click('#pol-src-base'); await p.waitForSelector('#pol-guide [data-pol-in]'); }
+    if (await p.$('#pol-src-base')) { await p.click('#pol-src-base'); await p.waitForFunction(() => !document.querySelector('#pol-src'), null, { timeout: 20000 }); await p.waitForSelector('#pol-guide [data-pol-in]', { timeout: 20000 }); }   // 다시 그리기 전 옛 화면을 잡지 않도록
     const order = await p.evaluate(() => {
       const g = document.querySelector('#pol-guide'); const inp = g.querySelector('[data-pol-in]');
       const before = (sel) => { const x = g.querySelector(sel); return !!x && !!(x.compareDocumentPosition(inp) & Node.DOCUMENT_POSITION_FOLLOWING); };
@@ -559,7 +559,7 @@ async function openAct(p, act) {
     await w.waitForSelector('#a-detail [data-pol-open]', { timeout: 20000 });
     await w.click('#a-detail [data-pol-open]');
     await w.waitForSelector('#pol-guide [data-pol-head]', { timeout: 20000 });
-    if (await w.$('#pol-src-base')) { await w.click('#pol-src-base'); await w.waitForSelector('#pol-guide [data-pol-head]'); }
+    if (await w.$('#pol-src-base')) { await w.click('#pol-src-base'); await w.waitForFunction(() => !document.querySelector('#pol-src'), null, { timeout: 20000 }); await w.waitForSelector('#pol-guide [data-pol-head]', { timeout: 20000 }); }
     if (await w.$('#pol-clone')) { await w.click('#pol-clone'); await w.waitForSelector('#pol-guide [data-pol-in]', { timeout: 20000 }); }
     const pidF = await w.$eval('#pol-doc', (s) => s.value);
     await w.selectOption('#pol-qsel', ''); await w.waitForSelector('#pol-guide [data-pol-head]');
