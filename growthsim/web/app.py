@@ -1763,21 +1763,24 @@ def make_handler(app: App):
                         return self._json(app.run_pack(m.group(1), (qs.get("cand") or [""])[0]))
                     if path.startswith("/api/roadmap/"):
                         g = lambda k: (qs.get(k) or [None])[0]
+                        filt = lambda: {k: g(k) for k in ("cohort", "order", "group", "seed")}
                         rma = app.roadmap
                         if path == "/api/roadmap/sources":
                             return self._json(rma.list_sources())
                         if path == "/api/roadmap/source":
                             return self._json(rma.source(g("id")))
+                        if path == "/api/roadmap/policy":
+                            return self._json(rma.policy(g("source")))
                         if path == "/api/roadmap/job":
                             return self._json(rma.job(g("id")))
                         if path == "/api/roadmap/result":
-                            return self._json(rma.result(g("source"), g("preset") or "quick", g("cohort"), g("order"), g("group")))
+                            return self._json(rma.result(g("source"), g("preset") or "quick", mode=g("mode"), filt=filt()))
                         if path == "/api/roadmap/compare":
-                            return self._json(rma.compare(g("a"), g("b"), g("preset") or "quick"))
+                            return self._json(rma.compare(g("a"), g("b"), g("preset") or "quick", g("mode"), filt()))
                         if path == "/api/roadmap/content":
-                            return self._json(rma.content(g("source"), g("id"), g("preset") or "quick"))
+                            return self._json(rma.content(g("source"), g("id"), g("preset") or "quick", g("mode"), filt()))
                         if path == "/api/roadmap/item":
-                            return self._json(rma.item(g("source"), g("id"), g("preset") or "quick"))
+                            return self._json(rma.item(g("source"), g("id"), g("preset") or "quick", g("mode"), filt()))
                         if path == "/api/roadmap/bundles":
                             return self._json(rma.bundles())
                         m = re.fullmatch(r"/api/roadmap/bundle/([\w\-]+)", path)

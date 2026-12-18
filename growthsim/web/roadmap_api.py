@@ -21,6 +21,7 @@ from collections import OrderedDict
 from pathlib import Path
 
 from .. import roadmap as RM
+from .. import reward_policy as RP
 from .. import wbrun as W
 from ..workbook import CLASSIFY, COND_LABELS, KINDS, WHENS
 from .review_api import ReviewError
@@ -42,6 +43,23 @@ COHORT_NAMES = {"novice_25": "초보 · 25분 접속", "expert_25": "숙련 · 2
 
 def _sha(obj):
     return hashlib.sha256(json.dumps(obj, sort_keys=True, ensure_ascii=False, default=str).encode("utf-8")).hexdigest()
+
+
+def _range(pls):
+    """연결된 계획의 권장 수량 범위(여러 계획이면 교집합). 계획이 없으면 None."""
+    if not pls:
+        return None
+    lo = max((p["min"] for p in pls if p.get("min") is not None), default=None)
+    hi = min((p["max"] for p in pls if p.get("max") is not None), default=None)
+    return {"min": lo, "max": hi, "forbid": any(p.get("forbid") for p in pls), "plans": [p["key"] for p in pls]}
+
+
+def _row_verdict(fs, pls):
+    if any(f["level"] in ("run", "confirm") for f in fs):
+        return "위반"
+    if any(f["code"] == "exception_ok" for f in fs):
+        return "예외 승인"
+    return "적합" if pls else "기준 미설정"
 
 
 def _clean_name(s):
@@ -187,17 +205,50 @@ class RoadmapAPI:
                 "summary": res.get("summary"), "info": res.get("info") or {}, "pack_sha": res.get("pack_sha"),
                 "classify": cls_count, "stages": len(road.get("stages") or []), "goals": goals,
                 "review_lines": ((pack or {}).get("policies") or {}).get("review_lines"),
-                "kinds": dict(KINDS)}
+                "kinds": dict(KINDS), "policy": self._policy_summary(sid)}
+
+    def _policy_summary(self, sid):
+        p = self.policy(sid)
+        return {k: p[k] for k in ("available", "run_allowed", "confirm_allowed", "run_block", "confirm_block",
+                                  "approved", "by_code", "today")}
+
+    def policy(self, sid):
+        """지급 행 정책 판정(엑셀 원본 기준). 실행 차단(run)과 확정 차단(confirm)을 나눠 돌려준다."""
+        res, meta = self.compiled(sid)
+        pc = res.get("policy_check")
+        ev = RP.evaluate(pc, str(self.now())[:10])
+        names = self._names(res["pack"]) if res.get("pack") else {}
+        for f in ev["findings"]:
+            f["item_name"] = names.get(f.get("item"), f.get("item"))
+            f["content_name"] = names.get(f.get("content"), f.get("content"))
+        return {"source": meta.get("id"), "sha": meta.get("sha"), "available": pc is not None,
+                "run_allowed": bool(res.get("pack")) and ev["run_block"] == 0,
+                "confirm_allowed": bool(res.get("pack")) and pc is not None and ev["confirm_block"] == 0,
+                **ev}
 
     def file(self, sid):
         data, meta = self._load(sid)
         return data, meta.get("name") or f"{sid}.xlsx"
 
     # ------------------------------------------------------------ 실행
-    def _spec(self, preset):
+    def _spec(self, preset, mode="prob"):
         if preset not in PRESETS:
             raise ReviewError(400, f"실행 범위는 {', '.join(PRESETS)} 중 하나입니다")
-        return {k: v for k, v in PRESETS[preset].items() if k != "label"}
+        try:
+            mode = W.run_mode(mode)
+        except W.SourceError as e:
+            raise ReviewError(400, str(e))
+        spec = {k: v for k, v in PRESETS[preset].items() if k != "label"}
+        if mode == "fixed":
+            spec["success"] = "fixed"
+        return spec
+
+    @staticmethod
+    def _filt(f):
+        try:
+            return W.norm_filter(f)
+        except W.SourceError as e:
+            raise ReviewError(400, str(e))
 
     def _ready(self, sid):
         res, meta = self.compiled(sid)
@@ -212,8 +263,8 @@ class RoadmapAPI:
         if key is not None and not re.fullmatch(r"[\w\-]{1,64}", str(key)):
             raise ReviewError(400, "request_key: 영문·숫자·_- 1~64자")
         res, meta = self._ready(sid)
-        spec = self._spec(preset)
-        jkey = f"{res['pack_sha']}|{preset}"
+        spec = self._spec(preset, b.get("mode"))
+        jkey = f"{res['pack_sha']}|{preset}|{W.spec_mode(spec)}"
         with self.lock:
             if key and key in self._reqs:
                 prev = self._reqs[key]
@@ -249,24 +300,26 @@ class RoadmapAPI:
         j.cancel = True
         return j.status()
 
-    def _records(self, sid, preset):
+    def _records(self, sid, preset, mode="prob"):
         res, meta = self._ready(sid)
-        spec = self._spec(preset)
+        spec = self._spec(preset, mode)
         recs = W.records(self.cache, res["pack_sha"], spec)
         if recs is None:
             have = self.cache.load(res["pack_sha"])
             done = sum(1 for (c, o, s, i) in W.expand_spec(spec)
-                       if W.plan_key(res["pack_sha"], c, o, s, i, False) in have)
-            running = [j.status() for j in self.jobs.values() if getattr(j, "key", "") == f"{res['pack_sha']}|{preset}"
+                       if W.plan_key(res["pack_sha"], c, o, s, i, W.spec_mode(spec)) in have)
+            running = [j.status() for j in self.jobs.values()
+                       if getattr(j, "key", "") == f"{res['pack_sha']}|{preset}|{W.spec_mode(spec)}"
                        and j.state == "running"]
             raise ReviewError(409, "이 원본·실행 범위의 표본이 아직 다 계산되지 않았습니다. 「시뮬레이션 실행」을 누르세요",
                               done=done, total=len(W.expand_spec(spec)), running=running[0] if running else None)
         return res, meta, recs
 
-    def result(self, sid, preset="quick", cohort=None, order=None, group=None):
-        res, meta, recs = self._records(sid, preset)
+    def result(self, sid, preset="quick", cohort=None, order=None, group=None, mode="prob", filt=None):
+        """filt(또는 cohort·order·group 인자)는 한 번 정규화해 목표표·상단 검토선·콘텐츠·품목에 같이 쓴다."""
+        filt = self._filt(filt or {"cohort": cohort, "order": order, "group": group})
+        res, meta, recs = self._records(sid, preset, mode)
         pack = res["pack"]
-        filt = {"cohort": cohort, "order": order, "group": group}
         agg = W.aggregate(pack, res["roadmap"], recs, filt)
         names = self._names(pack)
         for c in agg["contents"]:
@@ -277,16 +330,15 @@ class RoadmapAPI:
             it["holding"] = it["id"] in pack.get("items", {})
             it["sources"] = [{"id": s, "name": self._src_name(pack, s, names), "q": q} for s, q in it["sources"]]
             it["uses"] = [{"id": s, "name": names.get(s, s), "q": q} for s, q in it["uses"]]
-        sel = [(k, r) for k, r in recs if (not cohort or k[0] == cohort) and (not order or k[1] == order)
-               and (not group or r["group"] == group)]
-        lines = W.review_lines(pack, sel if (cohort or group) else recs)
+        lines = W.review_lines(pack, recs, filt)
         groups = pack["policies"].get("groups") or {}
         return {"source": meta, "preset": preset, "preset_label": PRESETS[preset]["label"], "pack_sha": res["pack_sha"],
-                "filter": filt, "result": agg, "review_lines": lines, "next_actions": self._next_actions(agg, lines),
+                "filter": filt, "mode": W.run_mode(mode), "mode_label": W.MODES[W.run_mode(mode)], "engine": W.ENGINE,
+                "result": agg, "review_lines": lines, "next_actions": self._next_actions(agg, lines),
                 "cohorts": [{"id": c, "name": COHORT_NAMES[c]} for c in W.COHORTS],
                 "orders": [{"id": o, "name": W.ORDER_NAMES[o]} for o in W.ORDERS],
                 "groups": [{"id": g, "name": d.get("name")} for g, d in groups.items()],
-                "result_sha": _sha(agg)}
+                "result_sha": _sha({"agg": agg, "lines": lines, "filter": filt, "mode": W.run_mode(mode)})}
 
     def _next_actions(self, agg, lines):
         """다음에 볼 곳(계산 결과에서 고른다): 미달 검토선 → 미달 필수 목표의 부족 품목 → 안 쓰인 콘텐츠."""
@@ -308,19 +360,20 @@ class RoadmapAPI:
                         "text": f"아무 표본도 하지 않은 콘텐츠 {len(zero)}개(잠김 {sum(1 for c in zero if c['unlocked'] == 0)}개)"})
         return out
 
-    def compare(self, a, b, preset="quick"):
-        ra, ma, reca = self._records(a, preset)
-        rb, mb, recb = self._records(b, preset)
-        aa = W.aggregate(ra["pack"], ra["roadmap"], reca)
-        ab = W.aggregate(rb["pack"], rb["roadmap"], recb)
+    def compare(self, a, b, preset="quick", mode="prob", filt=None):
+        filt = self._filt(filt)
+        ra, ma, reca = self._records(a, preset, mode)
+        rb, mb, recb = self._records(b, preset, mode)
+        aa = W.aggregate(ra["pack"], ra["roadmap"], reca, filt)
+        ab = W.aggregate(rb["pack"], rb["roadmap"], recb, filt)
         cmp = W.compare(ra["pack"], aa, rb["pack"], ab)
-        la = {x["key"]: x for x in W.review_lines(ra["pack"], reca)}
+        la = {x["key"]: x for x in W.review_lines(ra["pack"], reca, filt)}
         lines = []
-        for x in W.review_lines(rb["pack"], recb):
+        for x in W.review_lines(rb["pack"], recb, filt):
             y = la.get(x["key"]) or {}
             lines.append({"key": x["key"], "label": x["label"], "a": y.get("value"), "b": x["value"], "limit": x["limit"],
                           "verdict_a": y.get("verdict"), "verdict_b": x["verdict"]})
-        return {"a": ma, "b": mb, "preset": preset, "lines": lines, **cmp,
+        return {"a": ma, "b": mb, "preset": preset, "mode": W.run_mode(mode), "filter": filt, "lines": lines, **cmp,
                 "diff": self._diff(ra, rb)}
 
     def _diff(self, ra, rb):
@@ -379,20 +432,25 @@ class RoadmapAPI:
             return f"{names.get(r.get('content'), r.get('content') or r.get('claim') or src)} · {WHENS.get(r.get('when'), r.get('when'))}"
         return names.get(src, src)
 
-    def _agg_opt(self, sid, preset):
+    def _agg_opt(self, sid, preset, mode="prob", filt=None):
         try:
-            res, meta, recs = self._records(sid, preset)
-        except ReviewError:
-            return None
-        return W.aggregate(res["pack"], res["roadmap"], recs)
+            res, meta, recs = self._records(sid, preset, mode)
+        except ReviewError as e:
+            if e.status == 409:
+                return None
+            raise
+        return W.aggregate(res["pack"], res["roadmap"], recs, filt)
 
-    def content(self, sid, cid, preset="quick"):
+    def content(self, sid, cid, preset="quick", mode="prob", filt=None):
+        filt = self._filt(filt)
         res, meta = self.compiled(sid)
         pack = res.get("pack")
         if not pack or cid not in pack["contents"]:
             raise ReviewError(404, "없는 콘텐츠입니다")
         c = pack["contents"][cid]
         names = self._names(pack)
+        pc = res.get("policy_check")
+        pev = RP.evaluate(pc, str(self.now())[:10])
         rows = []
         for rid, r in pack["reward_rules"].items():
             if r.get("content") != cid and cid not in (r.get("contents") or []):
@@ -400,19 +458,30 @@ class RoadmapAPI:
             meta_r = (res["roadmap"].get("reward_meta") or {}).get(rid) or {}
             for it, q in list(r.get("grant", {}).items()) + [(i, 1) for i in r.get("items", [])]:
                 m = meta_r.get(it) or {}
+                pls = RP.row_plans(pc, rid, it)
+                fs = RP.row_findings(pev, rid, it)
                 rows.append({"rule": rid, "when": WHENS.get(r.get("when"), r.get("when")), "item": it,
                              "item_name": names.get(it, it), "qty": q, "classify": CLASSIFY.get(m.get("classify"), "미지정"),
-                             "basis": m.get("basis"), "cell": res["cells"].get(f"reward|{rid}|{it}")})
-        agg = self._agg_opt(sid, preset)
+                             "basis": m.get("basis"), "cell": res["cells"].get(f"reward|{rid}|{it}"),
+                             "plans": pls, "recommended": _range(pls), "findings": fs,
+                             "verdict": _row_verdict(fs, pls)})
+        agg = self._agg_opt(sid, preset, mode, filt)
         stat = next((x for x in (agg or {}).get("contents", []) if x["id"] == cid), None)
         prof = (pack.get("profiles") or {}).get(c.get("profile") or cid) or {}
         return {"id": cid, "name": c["name"], "kind": KINDS.get(c["kind"], c["kind"]), "region": names.get(c.get("region"), c.get("region")),
                 "act": c.get("act"), "stage": c.get("stage"), "purpose": c.get("purpose"), "reward_role": c.get("reward_role"),
                 "minutes": c.get("minutes"), "profile": c.get("profile") or cid,
                 "success_rates": prof.get("success"), "unlock": [cond_text(x, names) for x in c.get("unlock", [])],
-                "cell": res["cells"].get(f"content|{cid}"), "rewards": rows, "stat": stat, "preset": preset}
+                "cell": res["cells"].get(f"content|{cid}"), "rewards": rows, "stat": stat, "preset": preset,
+                "filter": filt, "n": (agg or {}).get("n"),
+                "policy": {"plans": [{**p, "focus_name": names.get(p.get("focus"), p.get("focus"))}
+                                     for p in RP.content_plans(pc, cid)],
+                           "findings": [f for f in pev["findings"] if f.get("content") == cid],
+                           "confirm_block": sum(1 for f in pev["findings"] if f.get("content") == cid and f["level"] == "confirm"),
+                           "run_block": sum(1 for f in pev["findings"] if f.get("content") == cid and f["level"] == "run")}}
 
-    def item(self, sid, iid, preset="quick"):
+    def item(self, sid, iid, preset="quick", mode="prob", filt=None):
+        filt = self._filt(filt)
         res, meta = self.compiled(sid)
         pack = res.get("pack")
         if not pack or (iid not in pack["currencies"] and iid not in pack.get("items", {})):
@@ -433,11 +502,11 @@ class RoadmapAPI:
                 uses.append({"growth": k, "name": inv["name"], "qty": q, "cell": res["cells"].get(f"cost|{k}|{iid}")})
             if any(c.get("type") == "item" and c.get("item") == iid for c in inv.get("requires", [])):
                 needs.append({"growth": k, "name": inv["name"], "cell": res["cells"].get(f"growth|{k}")})
-        agg = self._agg_opt(sid, preset)
+        agg = self._agg_opt(sid, preset, mode, filt)
         stat = next((x for x in (agg or {}).get("items", []) if x["id"] == iid), None)
         return {"id": iid, "name": d.get("name", iid), "holding": holding, "kind": d.get("kind"), "origin": d.get("origin"),
                 "cell": res["cells"].get(f"item|{iid}"), "sources": sources, "uses": uses, "requires_by": needs,
-                "stat": stat, "preset": preset}
+                "stat": stat, "preset": preset, "filter": filt, "n": (agg or {}).get("n")}
 
     # ------------------------------------------------------------ 고정 경로 검산(1회차 린 73분)
     def check(self, b):
@@ -462,6 +531,13 @@ class RoadmapAPI:
     # ------------------------------------------------------------ 검토 묶음(공유)
     def bundle_create(self, b):
         sid, preset = b.get("source"), b.get("preset") or "quick"
+        mode = W.run_mode(b.get("mode")) if b.get("mode") in (None, "", "prob", "fixed") else None
+        if mode is None:
+            raise ReviewError(400, "실행 모드는 prob·fixed 중 하나입니다")
+        filt = self._filt(b.get("filter"))
+        purpose = b.get("purpose") or "review"
+        if purpose not in ("review", "approve"):
+            raise ReviewError(400, "묶음 목적은 review(검토 공유)·approve(승인) 중 하나입니다")
         key = b.get("request_key")
         if key is not None and not re.fullmatch(r"[\w\-]{1,64}", str(key)):
             raise ReviewError(400, "request_key: 영문·숫자·_- 1~64자")
@@ -470,12 +546,24 @@ class RoadmapAPI:
             for f in self.bundle_dir.glob("*.json"):
                 d = json.loads(f.read_text(encoding="utf-8"))
                 if d.get("request_key") == key:
-                    if d["source"]["sha"] != meta["sha"] or d["preset"] != preset:
+                    if (d["source"]["sha"] != meta["sha"] or d["preset"] != preset or d.get("mode", "prob") != mode
+                            or d.get("purpose", "review") != purpose
+                            or (d.get("filter") or W.norm_filter({})) != filt):
                         raise ReviewError(409, "같은 요청 키로 다른 묶음을 만들었습니다", conflict="request_key")
                     return self.bundle_get(d["id"])
         flags = []
+        pol = self.policy(sid)
+        unresolved = [{k: f.get(k) for k in ("code", "level", "message", "rule", "item", "content", "cell", "plan", "exception")}
+                      for f in pol["findings"] if f["level"] in ("run", "confirm")]
+        if purpose == "approve":
+            if not pol["available"]:
+                raise ReviewError(409, "정책 계획 표가 없어 지급 정책을 판정할 수 없습니다. 승인할 수 없습니다",
+                                  conflict="policy", unresolved=[])
+            if unresolved:
+                raise ReviewError(409, f"미해결 정책 위반 {len(unresolved)}건이 있어 승인할 수 없습니다(검토 공유는 가능)",
+                                  conflict="policy", unresolved=unresolved)
         try:
-            r = self.result(sid, preset)
+            r = self.result(sid, preset, mode=mode, filt=filt)
             frozen = {"result_sha": r["result_sha"], "review_lines": r["review_lines"],
                       "goals": [{k: g[k] for k in ("id", "name", "need", "rate", "target_rate", "verdict")} | {"p50": g["time"]["p50"]}
                                 for g in r["result"]["goals"]], "n": r["result"]["n"]}
@@ -484,10 +572,14 @@ class RoadmapAPI:
                 raise
             frozen = None
             flags.append("실행 미검증")
+            if purpose == "approve":
+                raise ReviewError(409, "실행 결과가 없어 승인할 수 없습니다. 먼저 실행하세요", conflict="run") from None
         bid = "b-" + uuid.uuid4().hex[:12]
         d = {"id": bid, "created_at": self.now(), "note": str(b.get("note") or "")[:400], "request_key": key,
              "source": {k: meta.get(k) for k in ("id", "kind", "name", "sha", "size")}, "pack_sha": res["pack_sha"],
-             "preset": preset, "spec": self._spec(preset), "engine": W.ENGINE, "frozen": frozen, "flags": flags}
+             "preset": preset, "mode": mode, "filter": filt, "spec": self._spec(preset, mode), "engine": W.ENGINE,
+             "frozen": frozen, "flags": flags, "purpose": purpose,
+             "policy": {"unresolved": unresolved, "approved": pol["approved"], "today": pol["today"]}}
         (self.bundle_dir / f"{bid}.json").write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
         return self.bundle_get(bid)
 
@@ -499,14 +591,19 @@ class RoadmapAPI:
             raise ReviewError(404, "없는 검토 묶음입니다")
         d = json.loads(p.read_text(encoding="utf-8"))
         # 다시 열기: 같은 원본 바이트·같은 팩·같은 표본으로 같은 결과가 나오는지 확인한다
-        check = {"source": "없음", "result": "미검증"}
+        check = {"source": "없음", "result": "미검증", "engine": "같음" if d.get("engine") == W.ENGINE else "이전 판"}
+        if check["engine"] == "이전 판":
+            # 이전 계산 판(예: 확률이 전승으로 처리되던 wbrun/2)의 결과는 재현 대상이 아니다. 다시 실행해 새 묶음을 만든다
+            check["result"] = f"이전 계산 판({d.get('engine')}) 결과 — 다시 실행해 새 묶음을 만드세요"
+            return {**d, "reopen": check, "stale": True}
         try:
             res, meta = self.compiled(d["source"]["id"])
             check["source"] = "같음" if meta["sha"] == d["source"]["sha"] else "다름"
             if check["source"] == "같음" and res.get("pack_sha") == d["pack_sha"] and d.get("frozen"):
                 try:
-                    r = self.result(d["source"]["id"], d["preset"])
-                    check["result"] = "재현됨" if r["result_sha"] == d["frozen"]["result_sha"] else "다름"
+                    r = self.result(d["source"]["id"], d["preset"], mode=d.get("mode", "prob"), filt=d.get("filter"))
+                    same = (r["result_sha"] == d["frozen"]["result_sha"] and r["filter"] == (d.get("filter") or r["filter"]))
+                    check["result"] = "재현됨" if same else "다름"
                 except ReviewError as e:
                     check["result"] = "표본 기록 없음(다시 실행하면 확인)" if e.status == 409 else str(e)
         except ReviewError:

@@ -1492,8 +1492,17 @@ def _compile(T, combat, errs):
             "exceptions": [r["v"] for r in T.get("exceptions") or []], "reward_meta": meta}
     # 의미 검사(원산지·누적 지표·보유품 중복·금지)
     _semantic(pack, items, contents, rules, meta, cells, errs, T)
+    # 40차 D: 지급 행별 정책 판정 재료(날짜 무관). 없는 정책 계획은 깨진 참조라 실행을 막는다
+    from . import reward_policy
+    pcheck = reward_policy.collect(T, pack, {k: TABLES[k]["sheet"] for k in TABLES})
+    for f in reward_policy.evaluate(pcheck)["findings"]:
+        if f["level"] == "run":
+            errs.add(f["message"], "rewards", (f["cell"] or "").split("!")[-1] or None, key=f"{f['rule']}|{f['item']}",
+                     col="정책", value=str(f["message"]).split(": ", 1)[-1],
+                     fix="정책계획 표에 있는 계획 키로 고치거나 칸을 비우세요")
     out = {"errors": errs.errors(), "warnings": [e for e in errs.items if e["severity"] != "error"],
            "cells": {"|".join(map(str, k)): v for k, v in cells.items()}, "roadmap": road, "policy": policy,
+           "policy_check": pcheck,
            "info": info, "calc_version": CALC_VERSION}
     if errs.errors():
         out["pack"] = None

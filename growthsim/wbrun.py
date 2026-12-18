@@ -23,7 +23,9 @@ from .workbook import compile_book
 
 ROOT = Path(__file__).resolve().parents[1]
 WB_DIR = ROOT / "packs" / "workbook"
-ENGINE = "wbrun/2"
+ENGINE = "wbrun/3"          # 40차: 확률 실행이 전승으로 처리되던 결함 수정. wbrun/2 결과는 재사용하지 않는다
+SETTLE = "fixed_point"      # 같은 시각 고정점 정산(실행 식별에 넣는다)
+MODES = {"prob": "원본 확률", "fixed": "성공 고정(100%)"}
 EXAMPLES = [
     ("expansion", "last_light_expansion_39.xlsx", "마지막 등대 확장판(96개) · 첫 실행본"),
     ("expansion_adj", "last_light_expansion_39_adjusted.xlsx", "마지막 등대 확장판 · 병목 조정안"),
@@ -94,29 +96,38 @@ def _cyc_of(sim, t):
 def sample_record(sim, pack):
     """엔진 결과 → 집계용 기록. 시각은 전역 분(t)과 회차(cyc)를 함께 둔다."""
     goals = {}
+    starts = {int(k): v for k, v in sim.cycle_starts.items()}
     for gid in pack.get("goals", {}):
         r = sim.goal_result(gid)
-        at = (r.get("times") or {}).get("achieved")
         g = pack["goals"][gid]
-        within = bool(r.get("achieved"))
-        goals[gid] = {"ok": within, "st": r.get("status"), "cen": bool(r.get("censored")),
+        cyc = g.get("cycle")
+        # 전역 분은 엔진의 원시 달성 시각(goal_track). goal_result의 times는 회차 기한이면 이미 회차 분이라
+        # 거기서 회차 시작을 다시 빼면 두 번 빠진다(40차 B). 회차 분은 여기서 한 번만 뺀다.
+        raw = (sim.goal_track.get(gid) or {}).get("achieved") if hasattr(sim, "goal_track") else None
+        at = raw[0] if raw else None
+        st0 = starts.get(cyc or 1, 0.0) if cyc else 0.0
+        goals[gid] = {"ok": bool(r.get("achieved")), "st": r.get("status"), "cen": bool(r.get("censored")),
                       "asg": r.get("assigned", True), "ent": r.get("entered", True),
-                      "t": at[0] if at else None,
-                      # 회차 목표를 그 회차 시작 전에 이미 충족했으면 회차 내 0분(시작과 동시에 충족)
-                      "tc": max(0.0, at[0] - sim.cycle_starts.get(g.get("cycle") or 1, 0.0)) if at else None,
+                      "t": at,
+                      # 회차 목표를 그 회차 시작 전에 이미 충족(이월): 회차 분 0, pre = True
+                      "tc": (max(0.0, at - st0) if st0 is not None else None) if at is not None else None,
+                      "pre": bool(cyc and at is not None and st0 is not None and at < st0 - 1e-9),
                       "cause": r.get("cause"), "short": r.get("cause_short") or r.get("short_by")}
     att, suc = Counter(), Counter()
     first = {}
-    for e in sim.log:
-        c, ok = e[0], e[1]
-        att[c] += 1
-        if ok:
-            suc[c] += 1
+    marks = []
     t = 0.0
     for e in sim.log:
         t += e[3]
-        if e[1] and e[0] not in first:
-            first[e[0]] = t
+        if e[0] not in pack["contents"]:
+            marks.append([e[0], e[1], round(t, 2)])       # 회차 전환 등 표시 행: 전투(시도·성공)가 아니다
+            continue
+        c, ok = e[0], e[1] is True
+        att[c] += 1
+        if ok:
+            suc[c] += 1
+            if c not in first:
+                first[c] = t
     inv = {}
     for a, tr in sim.track.items():
         for iid, d in tr.items():
@@ -130,20 +141,31 @@ def sample_record(sim, pack):
     for (tt, _s, iid, cur, q) in sim.ledger_out:
         spend[f"{cur}|{iid}"] += q
     unl = {c: (v[0] if isinstance(v, tuple) else v) for c, v in sim.unlocked.items()}
-    return {"group": sim.group, "cycles": sim.cycle, "play": sim.play, "starts": dict(sim.cycle_starts),
-            "goals": goals, "att": dict(att), "suc": dict(suc), "first": first, "inv": inv, "unl": unl,
+    return {"group": sim.group, "cycles": sim.cycle, "play": sim.play, "starts": {str(k): v for k, v in sim.cycle_starts.items()},
+            "goals": goals, "att": dict(att), "suc": dict(suc), "first": first, "marks": marks, "inv": inv, "unl": unl,
             "earn": dict(earn), "spend": dict(spend),
-            "lin": [(round(a, 2), c, q) for (a, _s, _src, c, q) in sim.ledger_in],
-            "lout": [(round(a, 2), c, q) for (a, _s, _i, c, q) in sim.ledger_out],
+            "lin": [[round(a, 2), c, q] for (a, _s, _src, c, q) in sim.ledger_in],
+            "lout": [[round(a, 2), c, q] for (a, _s, _i, c, q) in sim.ledger_out],
             "bal": {k: v for k, v in sim.bal.items() if v},
             # 보유품(설계도·통행증 등): 소비하지 않는다. 처음 얻은 시각과 출처만 남는다
             "hold": {it: [round(t, 2), src] for (t, src, it) in sim.ledger_items}}
 
 
-def run_sample(pack, cohort, order, seed, idx, success=None):
-    st = variant_settings(pack, settle="fixed_point",
+def run_mode(x):
+    """외부 입력의 실행 모드를 한 번만 정규화한다. 확률 = 원본 확률, 성공 고정만 100%.
+    구 호출부 호환: None·False·빈 값은 확률, True는 성공 고정. 그 밖의 값은 오류."""
+    if x is None or x is False or x == "" or x == "prob" or x == "probability":
+        return "prob"
+    if x is True or x == "fixed":
+        return "fixed"
+    raise SourceError(f"알 수 없는 실행 모드입니다: {x!r} (허용: prob·fixed)")
+
+
+def run_sample(pack, cohort, order, seed, idx, mode="prob"):
+    mode = run_mode(mode)
+    st = variant_settings(pack, settle=SETTLE,
                           choice_order=order if pack["policies"].get("gear_first_investments") else None)
-    if success is not None:
+    if mode == "fixed":
         pack = _fixed_success(pack)
     sim = GrowthSim(pack, cohort, st, seed=seed, run_index=idx).run()
     return sample_record(sim, pack)
@@ -153,16 +175,19 @@ _FIXED = {}
 
 
 def _fixed_success(pack):
-    key = id(pack)
-    if key not in _FIXED:
-        import copy
-        q = copy.deepcopy(pack)
-        q["combat"]["max_rate"] = 1.0
-        for pr in q["profiles"].values():
-            for c in pr["success"]:
-                pr["success"][c] = 1.0
-        _FIXED[key] = q
-    return _FIXED[key]
+    """성공 고정 사본. id(pack)만으로 찾지 않는다: 같은 객체일 때만 재사용한다(id 재사용으로 다른 팩이 섞이지 않게)."""
+    hit = _FIXED.get(id(pack))
+    if hit is not None and hit[0] is pack:
+        return hit[1]
+    import copy
+    q = copy.deepcopy(pack)
+    q["combat"]["max_rate"] = 1.0
+    for pr in q["profiles"].values():
+        for c in pr["success"]:
+            pr["success"][c] = 1.0
+    _FIXED.clear()
+    _FIXED[id(pack)] = (pack, q)
+    return q
 
 
 _WPACK = {}
@@ -173,13 +198,18 @@ def _winit(pack):
 
 
 def _wtask(args):
-    cohort, order, seed, idx, success = args
-    return (cohort, order, seed, idx), run_sample(_WPACK["p"], cohort, order, seed, idx, success)
+    cohort, order, seed, idx, mode = args
+    return (cohort, order, seed, idx), run_sample(_WPACK["p"], cohort, order, seed, idx, mode)
 
 
 # ---------------------------------------------------------------- 작업(진행률·재개·캐시)
-def plan_key(pack_sha, cohort, order, seed, idx, success):
-    return f"{ENGINE}|{pack_sha}|{cohort}|{order}|{seed}|{idx}|{'fixed' if success else 'prob'}"
+def plan_key(pack_sha, cohort, order, seed, idx, mode):
+    """실행 식별: 엔진·기록 판, 팩 해시(내용·전투 기반·정책·회차 한도 포함), 정산, 비교군, 순서, 시드, 번호, 실행 모드."""
+    return f"{ENGINE}|{pack_sha}|{SETTLE}|{cohort}|{order}|{seed}|{idx}|{run_mode(mode)}"
+
+
+def spec_mode(spec):
+    return run_mode((spec or {}).get("success"))
 
 
 class Cache:
@@ -246,7 +276,11 @@ def expand_spec(spec):
 
 
 def run_job(job, pack, pack_sha, cache, workers=1):
-    success = job.spec.get("success") == "fixed"
+    try:
+        success = spec_mode(job.spec)
+    except SourceError as e:
+        job.state, job.error, job.finished = "failed", str(e), time.time()
+        return
     have = cache.load(pack_sha)
     todo = []
     for (c, o, s, i) in expand_spec(job.spec):
@@ -277,7 +311,7 @@ def run_job(job, pack, pack_sha, cache, workers=1):
 
 def records(cache, pack_sha, spec):
     """spec의 모든 표본 기록. 하나라도 없으면 None(미완료 배치를 완료로 쓰지 않는다)."""
-    success = spec.get("success") == "fixed"
+    success = spec_mode(spec)
     have = cache.load(pack_sha)
     out = []
     for (c, o, s, i) in expand_spec(spec):
@@ -288,6 +322,30 @@ def records(cache, pack_sha, spec):
     return out
 
 
+# ---------------------------------------------------------------- 모집단(필터) — 모든 화면·비교·묶음이 이 한 곳을 쓴다
+FILTER_KEYS = ("cohort", "order", "group", "seed")
+
+
+def norm_filter(f):
+    """필터 정규화: 빈 값은 「전체」. 알 수 없는 비교군·순서는 오류(조용히 전체로 바꾸지 않는다)."""
+    f = f or {}
+    out = {}
+    for k in FILTER_KEYS:
+        v = f.get(k)
+        out[k] = None if v in (None, "", "all") else str(v)
+    if out["cohort"] and out["cohort"] not in COHORTS:
+        raise SourceError(f"없는 비교군입니다: {out['cohort']}")
+    if out["order"] and out["order"] not in ORDERS:
+        raise SourceError(f"없는 투자 순서입니다: {out['order']}")
+    return out
+
+
+def select(recs, filt=None):
+    f = norm_filter(filt)
+    return [(k, r) for k, r in recs if (not f["cohort"] or k[0] == f["cohort"]) and (not f["order"] or k[1] == f["order"])
+            and (not f["seed"] or str(k[2]) == f["seed"]) and (not f["group"] or r.get("group") == f["group"])]
+
+
 # ---------------------------------------------------------------- 집계
 def _dist(vals):
     v = sorted(x for x in vals if x is not None)
@@ -296,9 +354,7 @@ def _dist(vals):
 
 def aggregate(pack, road, recs, filt=None):
     """기록만으로 집계. filt: {"cohort":…, "order":…, "group":…}"""
-    filt = filt or {}
-    sel = [(k, r) for k, r in recs if (not filt.get("cohort") or k[0] == filt["cohort"]) and
-           (not filt.get("order") or k[1] == filt["order"]) and (not filt.get("group") or r["group"] == filt["group"])]
+    sel = select(recs, filt)
     n = len(sel)
     goals = []
     for gid, g in pack.get("goals", {}).items():
@@ -363,8 +419,12 @@ def aggregate(pack, road, recs, filt=None):
                else sum(r["bal"].get(cur, 0) for _k, r in sel))
         items.append({"id": cur, "name": names.get(cur, cur), "earned": earned / n if n else None,
                       "spent": spent / n if n else None, "end": end / n if n else None,
-                      "sources": [(s, v / n) for s, v in e_by.most_common(8)] if n else [],
-                      "uses": [(s, v / n) for s, v in s_by.most_common(8)] if n else [],
+                      # 출처·사용처는 자르지 않는다(40차 H: 상위 8개만 보여 출처 합계가 총획득과 달랐다)
+                      "sources": [(s, v / n) for s, v in e_by.most_common()] if n else [],
+                      "uses": [(s, v / n) for s, v in s_by.most_common()] if n else [],
+                      "earned_total": earned, "spent_total": spent,
+                      "receivers": sum(1 for _k, r in sel if any(key.split("|", 1)[0] == cur for key in r["earn"]))
+                      if cur in pack["currencies"] else None,
                       "ledger_ok": all(abs(sum(q for _t, c2, q in r["lin"] if c2 == cur) -
                                            sum(q for _t, c2, q in r["lout"] if c2 == cur) - r["bal"].get(cur, 0)) < 1e-6
                                        for _k, r in sel) if cur in pack["currencies"] else None})
@@ -408,34 +468,50 @@ def axis_series(pack, sel, step=10, horizon=420):
 
 
 def delay_pairs(recs, required="G0", choice="G80X"):
-    """같은 비교군·시드·표본 번호의 선택 우선 − 장비 우선(필수 목표 달성 시각). 양쪽·한쪽 미달 수를 나눈다."""
-    by = {}
-    for (c, o, s, i), r in recs:
-        by[(c, o, s, i)] = r
-    diffs, both, only_gear, only_choice, neither = [], 0, 0, 0, 0
+    """같은 비교군·초기 캐릭터/빌드(그룹)·시드·표본 번호의 선택 우선 − 장비 우선(필수 목표 최초 달성 시각, 전역 분).
+
+    기본 지연 = 관측 중 양쪽 모두 최초 달성한 쌍(늦은 달성 포함). 양쪽 기한 내 달성 쌍은 within으로 따로 센다.
+    한쪽만 달성·양쪽 미달·미관측(어느 쪽이든 관측 중단)·짝 없음을 분모와 함께 나눈다. 분위수는 최근접 순위."""
+    by = {k: r for k, r in recs}
+    diffs, within = [], []
+    cnt = Counter()
     for (c, o, s, i), r in by.items():
         if o != "gear_first":
             continue
         q = by.get((c, "choice_first", s, i))
-        if q is None:
+        if q is None or q.get("group") != r.get("group"):
+            cnt["unpaired"] += 1
             continue
         a, b = r["goals"].get(required), q["goals"].get(required)
-        if not a or not b:
+        if not a or not b or not a.get("asg", True) or not b.get("asg", True):
+            cnt["not_target"] += 1
             continue
-        ta, tb = a["t"] if a["ok"] else None, b["t"] if b["ok"] else None
+        if a.get("cen") or b.get("cen"):
+            cnt["unobserved"] += 1
+            continue
+        ta, tb = a.get("t"), b.get("t")
         if ta is not None and tb is not None:
-            both += 1
+            cnt["both"] += 1
             diffs.append(tb - ta)
+            if a["ok"] and b["ok"]:
+                within.append(tb - ta)
         elif ta is not None:
-            only_gear += 1
+            cnt["only_gear"] += 1
         elif tb is not None:
-            only_choice += 1
+            cnt["only_choice"] += 1
         else:
-            neither += 1
-    d = _dist(diffs)
-    return {"required": required, "pairs": both + only_gear + only_choice + neither, "both": both,
-            "only_gear_first": only_gear, "only_choice_first": only_choice, "neither": neither,
-            "delay_p50": d["p50"], "delay_p90": d["p90"]}
+            cnt["neither"] += 1
+    for (c, o, s, i) in by:
+        if o == "choice_first" and (c, "gear_first", s, i) not in by:
+            cnt["unpaired"] += 1
+    d, w = _dist(diffs), _dist(within)
+    pairs = cnt["both"] + cnt["only_gear"] + cnt["only_choice"] + cnt["neither"]
+    return {"required": required, "pairs": pairs, "both": cnt["both"], "only_gear_first": cnt["only_gear"],
+            "only_choice_first": cnt["only_choice"], "neither": cnt["neither"], "unobserved": cnt["unobserved"],
+            "unpaired": cnt["unpaired"], "not_target": cnt["not_target"],
+            "delay_p50": d["p50"], "delay_p90": d["p90"],
+            "within_n": w["n"], "within_p50": w["p50"], "within_p90": w["p90"],
+            "basis": "관측 중 양쪽 최초 달성 쌍(전역 분) · 최근접 순위 분위수"}
 
 
 def compare(pack_a, agg_a, pack_b, agg_b):
@@ -463,41 +539,62 @@ def default_workers():
     return max(1, min(4, (os.cpu_count() or 2) - 1))
 
 
-def review_lines(pack, recs):
-    """policies.review_lines(엑셀 설정 표)로 검토선 판정. 값이 없으면 「기준 미설정」. 기록만으로 계산한다."""
+def review_lines(pack, recs, filt=None):
+    """policies.review_lines(엑셀 설정 표)로 검토선 판정. 값이 없으면 「기준 미설정」, 표본 0은 「미관측」.
+    필터가 있으면 같은 모집단으로 센다. 두 투자 순서를 짝지어야 하는 지표는 순서를 하나로 좁히면 「비교 불가」."""
     rl = (pack.get("policies") or {}).get("review_lines") or {}
+    f = norm_filter(filt)
+    sel = select(recs, f)
+    one_order = f["order"] is not None
+    pair_sel = select(recs, dict(f, order=None))
     out = []
     by_order = defaultdict(list)
-    for k, r in recs:
+    for k, r in pair_sel:
         by_order[k[1]].append((k, r))
+
+    def verdict(lim, v, op):
+        if lim is None:
+            return "기준 미설정"
+        if v is None:
+            return "미관측"
+        return "충족" if (v >= lim if op == ">=" else v <= lim) else "미달"
     req = rl.get("required_goal")
     if req and req in pack.get("goals", {}):
-        xs = [r["goals"][req] for _k, r in recs if r["goals"].get(req, {}).get("asg", True)
+        xs = [r["goals"][req] for _k, r in sel if r["goals"].get(req, {}).get("asg", True)
               and r["goals"][req].get("ent", True) and not r["goals"][req]["cen"]]
-        rate = sum(1 for x in xs if x["ok"]) / len(xs) if xs else None
+        ok = sum(1 for x in xs if x["ok"])
+        rate = ok / len(xs) if xs else None
         lim = rl.get("required_rate")
         out.append({"key": "required_rate", "label": f"필수 목표 {req} 기한 내 달성률", "value": rate, "limit": lim,
-                    "op": ">=", "n": len(xs),
-                    "verdict": "기준 미설정" if lim is None else ("미관측" if rate is None else ("충족" if rate >= lim else "미달"))})
-        dp = delay_pairs(recs, required=req, choice=rl.get("choice_goal"))
+                    "op": ">=", "n": len(xs), "ok": ok, "filter": f, "verdict": verdict(lim, rate, ">=")})
         lim = rl.get("choice_delay_p90")
-        v = dp["delay_p90"]
-        out.append({"key": "choice_delay_p90", "label": f"선택 우선이 {req} 달성을 늦춘 시간 p90(분, 짝 비교)", "value": v,
-                    "limit": lim, "op": "<=", "n": dp["both"], "pairs": dp,
-                    "verdict": "기준 미설정" if lim is None else ("미관측" if v is None else ("충족" if v <= lim else "미달"))})
+        if one_order:
+            out.append({"key": "choice_delay_p90", "label": f"선택 우선이 {req} 달성을 늦춘 시간 p90(분, 짝 비교)",
+                        "value": None, "limit": lim, "op": "<=", "n": 0, "filter": f, "needs_orders": True,
+                        "verdict": "비교 불가", "reason": "두 투자 순서를 짝지어야 합니다. 투자 순서 필터를 「전체」로 바꾸세요"})
+        else:
+            dp = delay_pairs(pair_sel, required=req, choice=rl.get("choice_goal"))
+            v = dp["delay_p90"]
+            out.append({"key": "choice_delay_p90", "label": f"선택 우선이 {req} 달성을 늦춘 시간 p90(분, 짝 비교)", "value": v,
+                        "limit": lim, "op": "<=", "n": dp["both"], "pairs": dp, "filter": f, "verdict": verdict(lim, v, "<=")})
     nxt = rl.get("next_goal")
     if nxt and nxt in pack.get("goals", {}):
         cyc = pack["goals"][nxt].get("cycle")
-
-        def p50(order):
-            ts = [(r["goals"][nxt]["tc"] if cyc else r["goals"][nxt]["t"]) for _k, r in by_order.get(order, [])
-                  if r["goals"].get(nxt, {}).get("ok")]
-            return _dist(ts)["p50"], len(ts)
-        a, na = p50("gear_first")
-        b, nb = p50("choice_first")
-        v = None if a is None or b is None else b - a
         lim = rl.get("next_worsen_p50")
-        out.append({"key": "next_worsen_p50", "label": f"다음 장비 목표 {nxt} 중앙값 악화(선택 우선 − 장비 우선, 분)",
-                    "value": v, "limit": lim, "op": "<=", "n": min(na, nb), "gear_first": a, "choice_first": b,
-                    "verdict": "기준 미설정" if lim is None else ("미관측" if v is None else ("충족" if v <= lim else "미달"))})
+        label = f"다음 장비 목표 {nxt} 중앙값 악화(선택 우선 − 장비 우선, 분)"
+        if one_order:
+            out.append({"key": "next_worsen_p50", "label": label, "value": None, "limit": lim, "op": "<=", "n": 0,
+                        "filter": f, "needs_orders": True, "verdict": "비교 불가",
+                        "reason": "두 투자 순서를 비교해야 합니다. 투자 순서 필터를 「전체」로 바꾸세요"})
+        else:
+            def p50(order):
+                ts = [(r["goals"][nxt]["tc"] if cyc else r["goals"][nxt]["t"]) for _k, r in by_order.get(order, [])
+                      if r["goals"].get(nxt, {}).get("ok")]
+                return _dist(ts)["p50"], len(ts)
+            a, na = p50("gear_first")
+            b, nb = p50("choice_first")
+            v = None if a is None or b is None else b - a
+            out.append({"key": "next_worsen_p50", "label": label, "value": v, "limit": lim, "op": "<=", "n": min(na, nb),
+                        "gear_first": a, "choice_first": b, "filter": f, "verdict": verdict(lim, v, "<="),
+                        "basis": "두 집단 중앙값의 차(개별 지연의 중앙값이 아님)"})
     return out
