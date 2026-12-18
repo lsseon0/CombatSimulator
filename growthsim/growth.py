@@ -136,6 +136,7 @@ class GrowthSim:
         self.success_n = Counter()            # 콘텐츠별 성공 수(계정)
         self.first_clear = {}                 # 콘텐츠 -> 시각
         self.unlocked = {}                    # 콘텐츠 -> 시각
+        self.unlock_log = []                  # [(시각, 콘텐츠, 회차)] 해금 이력(회차 초기화와 무관하게 누적)
         self.count_after = Counter()          # success_count_after 규칙 카운터
         self.rule_once = set()
         self.claimed = {}                     # 수령 ID -> 시각
@@ -539,6 +540,8 @@ class GrowthSim:
         for c in self.order:
             if c not in self.unlocked and check_all(self.contents[c].get("unlock", []), self):
                 self.unlocked[c] = t[0]
+                # 40차 B: 해금 이력(시각, 콘텐츠, 회차). 회차 초기화로 unlocked에서 빠져도 이전 회차 이력은 남는다
+                self.unlock_log.append((t[0], c, getattr(self, "cycle", 1)))
                 if self._pending_event is not None:
                     self._pending_event["unlocks"].append(c)
         # 2) 수령

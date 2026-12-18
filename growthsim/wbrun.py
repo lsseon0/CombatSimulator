@@ -24,7 +24,7 @@ from .workbook import compile_book
 
 ROOT = Path(__file__).resolve().parents[1]
 WB_DIR = ROOT / "packs" / "workbook"
-ENGINE = "wbrun/4"          # 40차: 확률 실행 전승 결함 수정(3) + 장비 우선 비용 보호·마감 압박 선택(4). 이전 판 결과는 재사용하지 않는다
+ENGINE = "wbrun/5"          # 40차: 확률 실행 전승 결함 수정(3) + 장비 우선 비용 보호·마감 압박 선택(4) + 회차별 해금 이력(5). 이전 판 결과는 재사용하지 않는다
 SETTLE = "fixed_point"      # 같은 시각 고정점 정산(실행 식별에 넣는다)
 MODES = {"prob": "원본 확률", "fixed": "성공 고정(100%)"}
 EXAMPLES = [
@@ -156,6 +156,8 @@ def sample_record(sim, pack):
     return {"group": sim.group, "cycles": sim.cycle, "play": sim.play, "starts": {str(k): v for k, v in sim.cycle_starts.items()},
             "goals": goals, "att": dict(att), "suc": dict(suc), "first": first, "marks": marks, "inv": inv, "unl": unl,
             "invo": invo,
+            # 40차 B: 해금 이력 [시각, 콘텐츠, 회차] — 회차 초기화로 다시 잠겨도 이전 회차 해금이 남는다
+            "unlh": [[round(t, 2), c, cyc] for (t, c, cyc) in getattr(sim, "unlock_log", [])],
             # 변형 장착 이력 [시각, 액터, 묶음, 장착한 변형]: 같은 묶음의 다음 장착이 이전 변형의 해제다
             "eq": [[round(t, 2), a, g, m] for (t, a, g, m) in getattr(sim, "mod_hist", [])],
             # 40차 H: 회차별 장부(기초 + 유입 − 지출 ± 환전 = 기말)와 상한 때문에 받지 못한 양(지급 시도 − 실제 수령)
@@ -402,7 +404,7 @@ def aggregate(pack, road, recs, filt=None):
                       "causes": dict(causes.most_common(4)), "short_items": dict(short.most_common(4))})
     contents = []
     for cid, c in pack["contents"].items():
-        unl = sum(1 for _k, r in sel if cid in r["unl"])
+        unl = sum(1 for _k, r in sel if cid in r["unl"] or any(h[1] == cid for h in r.get("unlh") or []))
         tried = sum(1 for _k, r in sel if r["att"].get(cid))
         won = sum(1 for _k, r in sel if r["suc"].get(cid))
         tot = sum(r["att"].get(cid, 0) for _k, r in sel)

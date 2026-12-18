@@ -49,5 +49,40 @@ class CycleMinutes(unittest.TestCase):
         self.assertEqual(rec, json.loads(json.dumps(rec)))
 
 
+    def test_unlock_history_survives_cycle_reset(self):
+        """2회차에 열고 플레이한 활동이 다음 회차 초기화로 잠겨도 해금 이력이 남아야 한다.
+        재현(8c037cf~wbrun/4): 기록의 해금 표(unl)가 마지막 회차 상태뿐이라 집계의 「해금 표본」이 「플레이 표본」보다 적었다
+        (표준 400명: s01_training 해금 398 < 플레이 400 등 28개). 기대값은 엔진 원시 로그(sim.log의 시도)에서 직접 센다."""
+        recs = [((("expert_50", "gear_first", 4101, i)), json.loads(json.dumps(W.sample_record(sim, self.p))))
+                for i, sim in enumerate(self.sims)]
+        agg = W.aggregate(self.p, None, recs)
+        tried = {}
+        for sim in self.sims:
+            for c in {e[0] for e in sim.log if e[0] in self.p["contents"]}:
+                tried[c] = tried.get(c, 0) + 1
+        bad = [(c["id"], c["unlocked"], tried.get(c["id"], 0)) for c in agg["contents"] if c["unlocked"] < tried.get(c["id"], 0)]
+        self.assertEqual(bad, [], "플레이한 표본보다 해금 표본이 적다(회차 초기화로 해금 이력 유실)")
+        # 회차별 이력: 시도마다 그 시각 이전의 해금 기록이 있다. 회차 초기화 콘텐츠는 그 회차에 다시 연 기록이어야 한다
+        checked = 0
+        for (_k, rec), sim in zip(recs, self.sims):
+            starts = sorted((int(k), v) for k, v in rec["starts"].items())
+            hist = {}
+            for t, c, cyc in rec["unlh"]:
+                hist.setdefault(c, []).append((t, cyc))
+            t = 0.0
+            for e in sim.log:
+                t += e[3]
+                if e[0] not in self.p["contents"]:
+                    continue
+                t0 = t - e[3]
+                cyc = max([k for k, v in starts if v <= t0 + 1e-9] or [1])
+                before = [h for h in hist.get(e[0], []) if h[0] <= t0 + 1e-6]
+                self.assertTrue(before, f"{e[0]} {t0}분 시도 전 해금 이력 없음")
+                if e[0] in sim.reset_contents and cyc >= 2:
+                    self.assertEqual(max(before)[1], cyc, f"{e[0]}: {cyc}회차 재해금 이력")
+                    checked += 1
+        self.assertGreater(checked, 0, "2회차 이상 시도가 없다")
+
+
 if __name__ == "__main__":
     unittest.main()
