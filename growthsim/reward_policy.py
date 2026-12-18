@@ -119,7 +119,7 @@ def _exception_status(x, row, today):
 def evaluate(pc, today=None):
     """판정: 지급 행마다 findings. today(YYYY-MM-DD)는 서버가 넘긴다(만료 판정)."""
     if not pc:
-        return {"rows": [], "findings": [], "run_block": 0, "confirm_block": 0, "approved": 0}
+        return {"findings": [], "run_block": 0, "confirm_block": 0, "approved": 0, "by_code": {}, "today": today}
     plans, bound, excs = pc["plans"], pc["bound"], pc["exceptions"]
     out = []
     excepted = set()

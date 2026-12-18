@@ -26,6 +26,7 @@ ACTION_STATUS_LABELS = {"used": "실제 사용", "unused": "기회 있었지만 
                         "not_equipped": "미장착", "not_learned": "미습득", "not_evaluated": "기회 기록 없음(평가 안 함)"}
 CYCLE_MARK = "@cycle"
 EXCHANGE_SRC = "@exchange"                    # 회차 전환 환전 장부 행의 출처·사용처 ID
+ADJUST_SRC = "@experiment_adjust"             # 실험 전용 재고 조정 거래(40차 H·E5). 생산이 아니다
 OPP_REF = "@opp"                              # 활동 기록의 발동 기회 참조 (OPP_REF, 시드, 표본 번호, 시도 번호)
 
 
@@ -557,6 +558,36 @@ class CampaignSim(GrowthSim):
             return open_
         return [c for c in open_ if not self.contents[c].get("pattern")]
 
+    def _order_hold(self, iid):
+        """장비 우선(40차 F): 지정한 장비 투자가 「임박」(비용 말고는 조건을 다 갖춤)하면, 그 미완료 장비 비용과
+        같은 재화를 쓰는 선택 성장 결제를 미룬다. 장비가 보유품·사건·회차로 막혀 있으면 미루지 않는다(영구 대기 방지)."""
+        if self.settings.get("choice_order") != "gear_first" or iid not in getattr(self, "goal_mods", ()):
+            return None
+        gear = [g for g in self.pack["policies"].get("gear_first_investments") or []
+                if g in self.invs and self._owner_here(self.invs[g]) and not self._owned(g)]
+        if not gear:
+            return None
+        made = {self.invs[g].get("makes_gear") for g in gear if self.invs[g].get("makes_gear")}
+        g0 = gear[0]
+        if self._future_cycle(self.invs[g0]):
+            return None
+        miss = [c for c in unmet(self.invs[g0].get("requires", []), self._view())
+                if not (c["type"] == "invested" and c.get("investment") in gear)
+                and not (c["type"] == "gear" and c.get("gear") in made)]
+        if miss:
+            return None
+        need = Counter()
+        for g in gear:
+            for c, n in (self.invs[g].get("cost") or {}).items():
+                if n > 0:
+                    need[c] += n
+        cost = self.invs[iid].get("cost", {})
+        short = sorted(c for c in cost if cost[c] > 0 and need.get(c, 0) > 0 and self.bal[c] - cost[c] < need[c])
+        if not short:
+            return None
+        return ("gear_first:" + ",".join(short),
+                {c: {"keep": need[c], "have": self.bal[c], "cost": cost[c], "for": gear} for c in short})
+
     def _reserve_only(self, iid):
         # 목표 밖의 원정 공용 성장은 상위 우선순위(기존 성장·목표 투자) 비용을 보호한 뒤에만 산다.
         inv = self.invs[iid]
@@ -768,20 +799,43 @@ class CampaignSim(GrowthSim):
         out = {}
         for c in sorted(self.cycle_starts):
             inflow, spend, ex_in, ex_out = Counter(), Counter(), Counter(), Counter()
+            adj_in, adj_out = Counter(), Counter()
             for (_t, _s, src, cur, q), cy in zip(self.ledger_in, self.ledger_cyc_in):
                 if cy == c:
-                    (ex_in if src == EXCHANGE_SRC else inflow)[cur] += q
+                    (ex_in if src == EXCHANGE_SRC else adj_in if src == ADJUST_SRC else inflow)[cur] += q
             for (_t, _s, iid, cur, q), cy in zip(self.ledger_out, self.ledger_cyc_out):
                 if cy == c:
-                    (ex_out if iid == EXCHANGE_SRC else spend)[cur] += q
+                    (ex_out if iid == EXCHANGE_SRC else adj_out if iid == ADJUST_SRC else spend)[cur] += q
             opening = self.cycle_open[c]
             end = self.cycle_close.get(c) or Counter({k: n for k, n in self.bal.items() if n})
-            curs = set(opening) | set(inflow) | set(spend) | set(ex_in) | set(ex_out) | set(end)
-            balanced = all(opening[k] + inflow[k] - spend[k] + ex_in[k] - ex_out[k] == end[k] for k in curs)
+            curs = set(opening) | set(inflow) | set(spend) | set(ex_in) | set(ex_out) | set(end) | set(adj_in) | set(adj_out)
+            balanced = all(opening[k] + inflow[k] - spend[k] + ex_in[k] - ex_out[k] + adj_in[k] - adj_out[k] == end[k]
+                           for k in curs)
             out[str(c)] = {"opening": dict(opening), "inflow": dict(inflow), "spend": dict(spend),
                            "exchange_in": dict(ex_in), "exchange_out": dict(ex_out), "end": dict(end),
+                           "adjust_in": dict(adj_in), "adjust_out": dict(adj_out),
                            "overflow": {cur: n for (cy, cur), n in self.overflow.items() if cy == c},
                            "balanced": balanced}
+        return out
+
+    def adjust_stock(self, target):
+        """실험 전용(E5 같은 재고 대조군): 지정 재고를 target 값으로 맞추고 차이를 조정 거래로 남긴다.
+        총획득(earned_total)에는 넣지 않는다(생산이 아니다). 반환: 품목별 변경량."""
+        t, s = self.now()
+        out = {}
+        for cur, want in sorted(target.items()):
+            d = want - self.bal[cur]
+            if d > 0:
+                self.bal[cur] += d
+                self.ledger_in.append((t, s, ADJUST_SRC, cur, d))
+                self._lseq.append(0)
+            elif d < 0:
+                self.bal[cur] += d
+                self.ledger_out.append((t, s, ADJUST_SRC, cur, -d))
+                self._lseq.append(1)
+            if d:
+                out[cur] = d
+        self.adjustments = getattr(self, "adjustments", []) + [(self.play, self.cycle, out)]
         return out
 
     def _exchange(self):
@@ -1247,11 +1301,63 @@ class CampaignSim(GrowthSim):
         thr = self.pack["policies"]["choice"].get("story_min_rate", 0.3)
         for c in self.open_contents():
             if self.contents[c].get("kind") == "story" and not self.cleared(c) and self.success_rate(c) >= thr:
+                alt = self._deadline_first(c)
+                if alt is not None:
+                    pick, info = alt
+                    self.choice_reasons["deadline:need_before_story"] += 1
+                    if self.record:
+                        self.last_choice = {"reason": "deadline:need_before_story", "open": self.open_contents(), **info}
+                    return pick
                 self.choice_reasons["story:progress"] += 1
                 if self.record:
                     self.last_choice = {"reason": "story:progress", "open": self.open_contents()}
                 return c
         return super().choose()
+
+    def _deadline_left(self):
+        """이번 회차에 아직 달성하지 않은 배정 필수 목표 중 가장 이른 마감까지 남은 분(분 단위 마감만). 없으면 None."""
+        rem = None
+        for gid, g in self.goals.items():
+            if (g.get("need") or "required") != "required" or not self._goal_assigned(g):
+                continue
+            if self.goal_track[gid]["achieved"] is not None:
+                continue
+            if g["deadline"]["unit"] not in ("play_minutes", "cycle_minutes") or (g.get("cycle") and g["cycle"] != self.cycle):
+                continue
+            r = _abs_deadline(g, self.cycle_starts.get(self.cycle)) - self.play
+            if r > 0 and (rem is None or r < rem):
+                rem = r
+        return rem
+
+    def _deadline_first(self, story):
+        """40차 F: 스토리를 먼저 하면 마감을 넘기고 부족분 활동을 먼저 하면 마감 안에 끝나는 경우에만 부족분 활동을 고른다.
+        부족분은 기대 시간(실패 시간 포함, 성공 확률로 나눔)으로 추정한다. 반환 (콘텐츠, 근거) 또는 None."""
+        rem = self._deadline_left()
+        if rem is None:
+            return None
+        need, items, conds = self.needs()
+        if not need or items or conds:
+            return None
+        best = None
+        for c in self.open_contents():
+            if c == story or self.contents[c].get("kind") == "story":
+                continue
+            g = self._preview(c)[0]
+            if any(g.get(cur, 0) <= 0 for cur in need):
+                continue                                # 한 활동으로 필요한 재화를 모두 채울 수 없다
+            p = max(self.success_rate(c), 1e-6)
+            runs = max(-(-n // g[cur]) for cur, n in need.items())
+            est = runs * self.expected_minutes(c) / p
+            if best is None or est < best[1]:
+                best = (c, est)
+        if best is None:
+            return None
+        story_t = self.expected_minutes(story)
+        if best[1] <= rem < best[1] + story_t:
+            return best[0], {"need": dict(need), "remaining": round(rem, 2), "need_minutes": round(best[1], 2),
+                             "story": story, "story_minutes": round(story_t, 2),
+                             "why": "스토리를 먼저 하면 마감 안에 부족분을 채울 수 없다"}
+        return None
 
     def run(self):
         hm, hs = self.horizon()

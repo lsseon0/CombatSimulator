@@ -672,6 +672,10 @@ class GrowthSim:
     def _skip_purchase(self, iid):
         return False                           # 확장 엔진의 정책 제외 훅
 
+    def _order_hold(self, iid):
+        """확장 엔진의 순서 정책 보류 훅: (사유, 상세) 또는 None."""
+        return None
+
     def _next_purchase(self):
         for iid in self.priority:
             if not self.investable(iid) or self._skip_purchase(iid):
@@ -680,6 +684,10 @@ class GrowthSim:
                 self._hold(iid, "not_equippable")
                 continue
             cost = self.invs[iid].get("cost", {})
+            oh = self._order_hold(iid)
+            if oh is not None:
+                self._hold(iid, oh[0], oh[1])
+                continue
             if self._style_protect(iid):
                 # 성향 보호: 이 항목이 실제로 쓰는 재화만 본다(다음 장비 단계 비용을 깎지 않으면 산다)
                 nxt = self._style_next_cost()

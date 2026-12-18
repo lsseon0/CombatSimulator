@@ -22,6 +22,8 @@ from pathlib import Path
 
 from .. import roadmap as RM
 from .. import reward_policy as RP
+from .. import roadmap_plan as RPL
+from .. import source_diff as SD
 from .. import wbrun as W
 from ..workbook import CLASSIFY, COND_LABELS, KINDS, WHENS
 from .review_api import ReviewError
@@ -205,7 +207,8 @@ class RoadmapAPI:
                 "summary": res.get("summary"), "info": res.get("info") or {}, "pack_sha": res.get("pack_sha"),
                 "classify": cls_count, "stages": len(road.get("stages") or []), "goals": goals,
                 "review_lines": ((pack or {}).get("policies") or {}).get("review_lines"),
-                "kinds": dict(KINDS), "policy": self._policy_summary(sid)}
+                "kinds": dict(KINDS), "policy": self._policy_summary(sid),
+                "roadmap_quality": RPL.roadmap_quality(pack, road) if pack else None}
 
     def _policy_summary(self, sid):
         p = self.policy(sid)
@@ -373,8 +376,20 @@ class RoadmapAPI:
             y = la.get(x["key"]) or {}
             lines.append({"key": x["key"], "label": x["label"], "a": y.get("value"), "b": x["value"], "limit": x["limit"],
                           "verdict_a": y.get("verdict"), "verdict_b": x["verdict"]})
+        d = self.diff(a, b)
         return {"a": ma, "b": mb, "preset": preset, "mode": W.run_mode(mode), "filter": filt, "lines": lines, **cmp,
-                "diff": self._diff(ra, rb)}
+                "diff": d["rows"], "diff_total": d["total"], "diff_truncated": d["truncated"]}
+
+    def diff(self, a, b):
+        """두 원본의 입력 차이(40차 I): 모든 입력 표를 안정된 키로 대조. 실행 결과가 없어도 된다."""
+        da, ma = self._load(a)
+        db, mb = self._load(b)
+        try:
+            ca, cb = W.combat_for(W.read_info(da)), W.combat_for(W.read_info(db))
+        except W.SourceError as e:
+            raise ReviewError(400, f"원본을 읽을 수 없습니다: {e}") from None
+        out = SD.diff_sources(da, db, ca, cb)
+        return {"a": {k: ma.get(k) for k in ("id", "name")}, "b": {k: mb.get(k) for k in ("id", "name")}, **out}
 
     def _diff(self, ra, rb):
         """두 원본의 계산 입력 차이(엑셀 칸 위치 포함). 표본 결과 차이와 원인 후보를 잇는다."""
@@ -508,6 +523,65 @@ class RoadmapAPI:
                 "cell": res["cells"].get(f"item|{iid}"), "sources": sources, "uses": uses, "requires_by": needs,
                 "stat": stat, "preset": preset, "filter": filt, "n": (agg or {}).get("n")}
 
+    # ------------------------------------------------------------ 목표 묶음 → 부족량 → 배분(40차 E)
+    def plan(self, b):
+        res, meta = self._ready(b.get("source"))
+        pack, road = res["pack"], res["roadmap"]
+        bundle, segment = str(b.get("bundle") or ""), str(b.get("segment") or "")
+        stages = {s["key"]: s for s in road.get("stages") or []}
+        if segment not in stages:
+            raise ReviewError(400, f"없는 로드맵 단계입니다: {segment}")
+        known = set(pack["currencies"]) | set(pack.get("items", {}))
+
+        def qty_map(x, what):
+            if x in (None, ""):
+                return {}
+            if not isinstance(x, dict):
+                raise ReviewError(400, f"{what}는 품목→수량 형식이어야 합니다")
+            out = {}
+            for k, v in x.items():
+                if k not in known:
+                    raise ReviewError(400, f"{what}: 없는 품목입니다: {k}")
+                if not isinstance(v, (int, float)) or isinstance(v, bool) or v < 0:
+                    raise ReviewError(400, f"{what}: {k} 수량은 0 이상의 수여야 합니다")
+                out[k] = v
+            return out
+        supply = qty_map(b.get("supply"), "확정 공급")
+        rem = b.get("remaining_minutes")
+        if rem not in (None, "") and (not isinstance(rem, (int, float)) or rem < 0):
+            raise ReviewError(400, "남은 시간(분)은 0 이상의 수여야 합니다")
+        dl = RPL.bundle_deadline(pack, bundle)
+        basis = b.get("basis") or "samples"
+        pc = res.get("policy_check")
+        common = {"source": meta.get("id"), "sha": meta.get("sha"), "stage": {k: stages[segment].get(k) for k in
+                  ("key", "cycle", "name", "minutes", "_ref")}, "deadline": dl}
+        if basis == "path":
+            try:
+                sim = RM.replay(pack)
+            except (ValueError, KeyError) as e:
+                raise ReviewError(400, f"이 원본에는 검산 고정 경로가 없습니다: {e}") from None
+            bal = {k: v for k, v in sim.bal.items() if v}
+            done = [i for i in pack["investments"] if sim.invested(i)]
+            r = RPL.plan(pack, road, bundle, segment, bal, done, list(sim.items), supply,
+                         claimed_first=list(sim.first_clear),
+                         remaining_minutes=rem if rem not in (None, "") else (None if dl is None else max(0, dl - sim.play)),
+                         pc=pc, basis="path")
+            return {**common, **r, "at_minutes": sim.play, "balance": bal, "basis_label": "검산 고정 경로(기획값)"}
+        if basis == "input":
+            bal = qty_map(b.get("balance"), "기초 재고")
+            done = [x for x in (b.get("done") or []) if x in pack["investments"]]
+            held = [x for x in (b.get("held") or []) if x in pack.get("items", {})]
+            r = RPL.plan(pack, road, bundle, segment, bal, done, held, supply, remaining_minutes=rem or None, pc=pc,
+                         basis="input")
+            return {**common, **r, "balance": bal, "basis_label": "직접 입력 재고"}
+        if basis != "samples":
+            raise ReviewError(400, "재고 기준은 samples(표본)·path(검산 경로)·input(직접 입력) 중 하나입니다")
+        filt = self._filt(b.get("filter"))
+        _res, _meta, recs = self._records(b.get("source"), b.get("preset") or "quick", b.get("mode"))
+        sel = W.select(recs, filt)
+        r = RPL.sample_plan(pack, road, bundle, segment, sel, supply, rem if rem not in (None, "") else None, pc)
+        return {**common, **r, "filter": filt, "preset": b.get("preset") or "quick", "basis_label": "실제 표본 재고"}
+
     # ------------------------------------------------------------ 고정 경로 검산(1회차 린 73분)
     def check(self, b):
         res, meta = self._ready(b.get("source"))
@@ -591,11 +665,12 @@ class RoadmapAPI:
             raise ReviewError(404, "없는 검토 묶음입니다")
         d = json.loads(p.read_text(encoding="utf-8"))
         # 다시 열기: 같은 원본 바이트·같은 팩·같은 표본으로 같은 결과가 나오는지 확인한다
-        check = {"source": "없음", "result": "미검증", "engine": "같음" if d.get("engine") == W.ENGINE else "이전 판"}
-        if check["engine"] == "이전 판":
+        check = {"source": "없음", "result": "미검증"}
+        engine = {"saved": d.get("engine"), "now": W.ENGINE, "same": d.get("engine") == W.ENGINE}
+        if not engine["same"]:
             # 이전 계산 판(예: 확률이 전승으로 처리되던 wbrun/2)의 결과는 재현 대상이 아니다. 다시 실행해 새 묶음을 만든다
             check["result"] = f"이전 계산 판({d.get('engine')}) 결과 — 다시 실행해 새 묶음을 만드세요"
-            return {**d, "reopen": check, "stale": True}
+            return {**d, "reopen": check, "engine_check": engine, "stale": True}
         try:
             res, meta = self.compiled(d["source"]["id"])
             check["source"] = "같음" if meta["sha"] == d["source"]["sha"] else "다름"
@@ -608,7 +683,7 @@ class RoadmapAPI:
                     check["result"] = "표본 기록 없음(다시 실행하면 확인)" if e.status == 409 else str(e)
         except ReviewError:
             pass
-        return {**d, "reopen": check}
+        return {**d, "reopen": check, "engine_check": engine}
 
     def bundles(self):
         out = []

@@ -224,20 +224,27 @@ def e4(ctx):
 
 
 def _control_sample(pack, cohort, order, seed, idx, stock):
-    """회차 2 시작 재고를 모든 표본에서 같은 값으로 바꾼 대조군(실험 전용 · 장부 연속성은 일부러 깬다)."""
-    st = variant_settings(pack, settle="fixed_point", choice_order=order)
+    """같은 재고 대조군(40차 H): 같은 표본(같은 시드·번호 → 2회차 직전까지 같은 상태·같은 난수 소비)을 돌리다
+    2회차 진입 직후 지정 재고만 같은 값으로 맞춘다. 변경량은 실험 조정 거래(@experiment_adjust)로 장부에 남는다."""
+    st = variant_settings(pack, settle=W.SETTLE, choice_order=order)
     sim = GrowthSim(pack, cohort, st, seed=seed, run_index=idx)
     orig = sim.start_next_cycle
+    snap = {}
 
     def patched():
+        if sim.cycle == 1:
+            snap["log"] = len(sim.log)
+            snap["rng"] = sim.rng.getstate() if hasattr(sim, "rng") else None
+            snap["bal"] = dict(sim.bal)
         orig()
         if sim.cycle == 2:
-            for k in list(sim.bal):
-                if k in stock:
-                    sim.bal[k] = stock[k]
+            snap["adjust"] = sim.adjust_stock({k: v for k, v in stock.items()})
     sim.start_next_cycle = patched
     sim.run()
-    return W.sample_record(sim, pack)
+    rec = W.sample_record(sim, pack)
+    rec["control"] = {"pre_c2_log": snap.get("log"), "pre_c2_bal": snap.get("bal"), "adjust": snap.get("adjust"),
+                      "rng_hash": hash(str(snap.get("rng"))) if snap.get("rng") is not None else None}
+    return rec
 
 
 def e5(ctx, full):
@@ -292,8 +299,31 @@ def e5(ctx, full):
     spec = {"cohorts": list(W.COHORTS), "orders": list(W.ORDERS), "seeds": [4101], "n": 25}
     ctl = [((c, o, s, i), _control_sample(P, c, o, s, i, stock)) for (c, o, s, i) in W.expand_spec(spec)]
     cont = [(k, x) for k, x in recs if k[2] == 4101 and k[3] < 25]
+    # 2회차 진입 전 경로가 두 군에서 같은지(같은 표본의 연속 실행과 대조) · 조정 거래가 장부에 남았는지
+    cmap = {k: x for k, x in cont}
+    same_pre = diff_pre = 0
+    for k, x in ctl:
+        y = cmap.get(k)
+        s2x, s2y = c2(x), (c2(y) if y else None)
+        if y is None or s2x is None or s2y is None:
+            continue
+        pre = lambda z, t: ([e for e in z["lin"] if e[0] < t], [e for e in z["lout"] if e[0] < t])
+        same = s2x == s2y and x["goals"]["R11"] == y["goals"]["R11"] and pre(x, s2x) == pre(y, s2y)
+        same_pre += same
+        diff_pre += not same
+    adj = Counter()
+    for _k, x in ctl:
+        for cy, L in (x.get("cyl") or {}).items():
+            for cur, q in (L.get("adjust_in") or {}).items():
+                adj[f"+{cur}"] += q
+            for cur, q in (L.get("adjust_out") or {}).items():
+                adj[f"-{cur}"] += q
+    unbalanced = sum(1 for _k, x in ctl for L in (x.get("cyl") or {}).values() if not L.get("balanced"))
     out["stock_control"] = {"fixed_stock": stock, "continuous": {g: goal(cont, g, pack=P) for g in ("C2", "LT2", "R11")},
-                            "same_stock": {g: goal(ctl, g, pack=P) for g in ("C2", "LT2", "R11")}, "n": len(ctl)}
+                            "same_stock": {g: goal(ctl, g, pack=P) for g in ("C2", "LT2", "R11")}, "n": len(ctl),
+                            "pre_c2_identical": same_pre, "pre_c2_different": diff_pre,
+                            "adjust_total": dict(adj), "unbalanced_cycles": unbalanced,
+                            "note": "효과는 C2 이후로만 평가한다. 1회차부터 이어서 실행한 결과(continuous)와 구분한다"}
     return out
 
 

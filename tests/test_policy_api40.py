@@ -106,6 +106,20 @@ class PolicyApi(unittest.TestCase):
         with self.assertRaises(ReviewError):
             self.api.run({"source": sid, "preset": "quick"})
 
+    def test_old_engine_bundle_is_stale_not_reproduced(self):
+        """이전 계산 판(확률이 전승으로 처리되던 wbrun/2 등)의 묶음은 재현 대상이 아니다: 다시 실행을 요구한다."""
+        import json
+        b = self.api.bundle_create({"source": "ex-expansion", "preset": "quick", "purpose": "review"})
+        p = self.api.bundle_dir / f"{b['id']}.json"
+        d = json.loads(p.read_text(encoding="utf-8"))
+        d["engine"] = "wbrun/2"
+        p.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+        again = App(self.dir, workers=1).roadmap.bundle_get(b["id"])
+        self.assertTrue(again["stale"])
+        self.assertFalse(again["engine_check"]["same"])
+        self.assertNotEqual(again["reopen"]["result"], "재현됨")
+        self.assertIn("다시 실행", again["reopen"]["result"])
+
     def test_purpose_validated(self):
         with self.assertRaises(ReviewError) as cm:
             self.api.bundle_create({"source": "ex-expansion", "preset": "quick", "purpose": "publish"})

@@ -1775,6 +1775,8 @@ def make_handler(app: App):
                             return self._json(rma.job(g("id")))
                         if path == "/api/roadmap/result":
                             return self._json(rma.result(g("source"), g("preset") or "quick", mode=g("mode"), filt=filt()))
+                        if path == "/api/roadmap/diff":
+                            return self._json(rma.diff(g("a"), g("b")))
                         if path == "/api/roadmap/compare":
                             return self._json(rma.compare(g("a"), g("b"), g("preset") or "quick", g("mode"), filt()))
                         if path == "/api/roadmap/content":
@@ -1902,6 +1904,8 @@ def make_handler(app: App):
                             return self._json(rma.run(b))
                         if path == "/api/roadmap/cancel":
                             return self._json(rma.cancel(b))
+                        if path == "/api/roadmap/plan":
+                            return self._json(rma.plan(b))
                         if path == "/api/roadmap/check":
                             return self._json(rma.check(b))
                         if path == "/api/roadmap/bundle":

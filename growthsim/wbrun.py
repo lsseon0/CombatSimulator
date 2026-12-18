@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import threading
 import time
@@ -23,7 +24,7 @@ from .workbook import compile_book
 
 ROOT = Path(__file__).resolve().parents[1]
 WB_DIR = ROOT / "packs" / "workbook"
-ENGINE = "wbrun/3"          # 40차: 확률 실행이 전승으로 처리되던 결함 수정. wbrun/2 결과는 재사용하지 않는다
+ENGINE = "wbrun/4"          # 40차: 확률 실행 전승 결함 수정(3) + 장비 우선 비용 보호·마감 압박 선택(4). 이전 판 결과는 재사용하지 않는다
 SETTLE = "fixed_point"      # 같은 시각 고정점 정산(실행 식별에 넣는다)
 MODES = {"prob": "원본 확률", "fixed": "성공 고정(100%)"}
 EXAMPLES = [
@@ -129,12 +130,23 @@ def sample_record(sim, pack):
             if c not in first:
                 first[c] = t
     inv = {}
+    invo = []                                  # 40차 G: 소유자별 투자 [시각, 소유자, 투자] (같은 투자도 캐릭터마다 따로)
+    seen_acc = set()
     for a, tr in sim.track.items():
         for iid, d in tr.items():
             v = d.get("invested")
             v = v[0] if isinstance(v, tuple) else v
             if v is not None and (iid not in inv or v < inv[iid]):
                 inv[iid] = v
+            if v is not None:
+                if (pack["investments"].get(iid) or {}).get("scope") == "account":
+                    if iid in seen_acc:
+                        continue
+                    seen_acc.add(iid)
+                    invo.append([round(v, 2), "account", iid])
+                else:
+                    invo.append([round(v, 2), a, iid])
+    invo.sort(key=lambda x: (x[0], x[1], x[2]))
     earn, spend = Counter(), Counter()
     for (tt, _s, src, cur, q) in sim.ledger_in:
         earn[f"{cur}|{src}"] += q
@@ -143,6 +155,12 @@ def sample_record(sim, pack):
     unl = {c: (v[0] if isinstance(v, tuple) else v) for c, v in sim.unlocked.items()}
     return {"group": sim.group, "cycles": sim.cycle, "play": sim.play, "starts": {str(k): v for k, v in sim.cycle_starts.items()},
             "goals": goals, "att": dict(att), "suc": dict(suc), "first": first, "marks": marks, "inv": inv, "unl": unl,
+            "invo": invo,
+            # 변형 장착 이력 [시각, 액터, 묶음, 장착한 변형]: 같은 묶음의 다음 장착이 이전 변형의 해제다
+            "eq": [[round(t, 2), a, g, m] for (t, a, g, m) in getattr(sim, "mod_hist", [])],
+            # 40차 H: 회차별 장부(기초 + 유입 − 지출 ± 환전 = 기말)와 상한 때문에 받지 못한 양(지급 시도 − 실제 수령)
+            "cyl": sim.cycle_ledger() if hasattr(sim, "cycle_ledger") else None,
+            "ovf": [[round(t, 2), c, q] for (t, c, q) in getattr(sim, "overflow_log", [])],
             "earn": dict(earn), "spend": dict(spend),
             "lin": [[round(a, 2), c, q] for (a, _s, _src, c, q) in sim.ledger_in],
             "lout": [[round(a, 2), c, q] for (a, _s, _i, c, q) in sim.ledger_out],
@@ -415,6 +433,19 @@ def aggregate(pack, road, recs, filt=None):
                 if h:
                     e_by[h[1]] += 1
         earned, spent = sum(e_by.values()), sum(s_by.values())
+        recv = sum(1 for _k, r in sel if any(key.split("|", 1)[0] == cur for key in r["earn"]))
+        lost = sum(q for _k, r in sel for _t, c2, q in (r.get("ovf") or []) if c2 == cur)
+        cyc_rows = {}
+        if cur in pack["currencies"]:
+            for _k, r in sel:
+                for cy, L in (r.get("cyl") or {}).items():
+                    row = cyc_rows.setdefault(cy, Counter())
+                    row["n"] += 1
+                    for part in ("opening", "inflow", "spend", "exchange_in", "exchange_out", "end"):
+                        row[part] += (L.get(part) or {}).get(cur, 0)
+                    row["balanced"] += 1 if L.get("balanced") else 0
+            cyc_rows = {cy: {**{k: (v / row["n"] if k not in ("n", "balanced") else v) for k, v in row.items()}}
+                        for cy, row in sorted(cyc_rows.items(), key=lambda kv: int(kv[0]))}
         end = (sum(1 for _k, r in sel if cur in (r.get("hold") or {})) if cur in pack.get("items", {})
                else sum(r["bal"].get(cur, 0) for _k, r in sel))
         items.append({"id": cur, "name": names.get(cur, cur), "earned": earned / n if n else None,
@@ -423,8 +454,10 @@ def aggregate(pack, road, recs, filt=None):
                       "sources": [(s, v / n) for s, v in e_by.most_common()] if n else [],
                       "uses": [(s, v / n) for s, v in s_by.most_common()] if n else [],
                       "earned_total": earned, "spent_total": spent,
-                      "receivers": sum(1 for _k, r in sel if any(key.split("|", 1)[0] == cur for key in r["earn"]))
-                      if cur in pack["currencies"] else None,
+                      "receivers": recv if cur in pack["currencies"] else None,
+                      "per_receiver": (earned / recv) if (cur in pack["currencies"] and recv) else None,
+                      "lost_cap": (lost / n) if n else None, "attempted": ((earned + lost) / n) if n else None,
+                      "cycles": cyc_rows,
                       "ledger_ok": all(abs(sum(q for _t, c2, q in r["lin"] if c2 == cur) -
                                            sum(q for _t, c2, q in r["lout"] if c2 == cur) - r["bal"].get(cur, 0)) < 1e-6
                                        for _k, r in sel) if cur in pack["currencies"] else None})
@@ -442,29 +475,134 @@ def aggregate(pack, road, recs, filt=None):
         stages.append(row)
     return {"n": n, "goals": goals, "contents": contents, "items": items, "stages": stages,
             "groups": dict(Counter(r["group"] for _k, r in sel)),
-            "axis_series": axis_series(pack, sel)}
+            "growth_series": growth_series(pack, road, sel)}
 
 
-def axis_series(pack, sel, step=10, horizon=420):
-    """1회차 필수 목표(축별) 충족 조건 수의 평균(같은 모집단). 처음 달성 기준. 분모 = 그 목표 대상 표본."""
-    req = [(gid, g) for gid, g in pack.get("goals", {}).items()
-           if (g.get("cycle") or 1) == 1 and (g.get("need") or "required") == "required" and g.get("axis")]
-    axes = sorted({g["axis"] for _gid, g in req})
+def growth_axis(inv):
+    """투자 하나의 성장 축: 엑셀 성장 표의 축 → 없으면 효과로 판단(장비 제작·장비 효과 = 장비, 액션·변형 = 액션, 그 밖 = 스킬)."""
+    if inv.get("axis"):
+        return inv["axis"]
+    if inv.get("makes_gear") or any(e.get("gear") for e in inv.get("effects") or []):
+        return "equipment"
+    if inv.get("teaches") or inv.get("mod"):
+        return "action"
+    return "skill"
+
+
+def growth_events(pack, rec):
+    """표본 하나의 성장 사건(시간순): (시각, 소유자, 투자, 축, +1/−1, 종류). 같은 소유자의 같은 투자는 한 번만 센다.
+    변형(mod.kind=variant)의 현재 효과는 장착 이력으로 바뀐다: 같은 묶음에 다른 변형을 장착하면 이전 변형은 −1."""
+    ev = []
+    variants = set()
+    for t, owner, iid in rec.get("invo") or []:
+        inv = pack["investments"].get(iid) or {}
+        ax = growth_axis(inv)
+        if (inv.get("mod") or {}).get("kind") == "variant":
+            variants.add((owner, iid))
+            continue                               # 현재 효과는 장착 이력에서
+        ev.append((t, owner, iid, ax, 1, "invest"))
+    cur = {}
+    for t, a, grp, m in rec.get("eq") or []:
+        prev = cur.get((a, grp))
+        if prev == m:
+            continue
+        if prev is not None:
+            ev.append((t, a, prev, growth_axis(pack["investments"].get(prev) or {}), -1, "unequip"))
+        cur[(a, grp)] = m
+        ev.append((t, a, m, growth_axis(pack["investments"].get(m) or {}), 1, "equip"))
+    ev.sort(key=lambda e: (e[0], -e[4], e[1], e[2]))
+    return ev
+
+
+def _first_events(pack, rec):
+    """최초 획득 기준: 같은 소유자·투자의 첫 +1만(해제해도 내려가지 않는다)."""
+    out, seen = [], set()
+    for e in growth_events(pack, rec):
+        if e[4] > 0 and (e[1], e[2]) not in seen:
+            seen.add((e[1], e[2]))
+            out.append(e)
+    return out
+
+
+def _count_at(events, t, axes):
+    c = Counter()
+    for e in events:
+        if e[0] > t + 1e-9:
+            break
+        c[e[3]] += e[4]
+    return {ax: c.get(ax, 0) for ax in axes}
+
+
+def growth_series(pack, road, sel, mode="current", x="time", points=48):
+    """성장 축별 실제 달성 수(표본별로 먼저 센 뒤 평균). 목표 수가 아니라 소유자×투자 단위라 여러 목표가 같은 성장을
+    참조해도 한 번만 센다. 표본의 관측 끝(play)을 넘는 지점은 그 표본을 분모에서 뺀다(전부 빠지면 빈 구간).
+    x="time": 전역 분(가로축 끝 = 가장 긴 관측). x="stage": 로드맵 단계마다 표본별 (회차 시작 + 단계 목표 분)의 상태."""
+    evs = [(k, r, (growth_events(pack, r) if mode == "current" else _first_events(pack, r))) for k, r in sel]
+    axes = sorted({e[3] for _k, _r, ev in evs for e in ev} | {g.get("axis") for g in pack.get("goals", {}).values()
+                                                            if g.get("axis") in ("equipment", "action", "skill")})
+    axes = [a for a in axes if a]
     pts = []
-    for t in range(0, horizon + 1, step):
-        row = {"t": t}
-        for ax in axes:
-            tot = 0.0
-            for gid, g in req:
-                if g["axis"] != ax:
+    if x == "stage":
+        stages = sorted((s for s in (road or {}).get("stages") or [] if s.get("minutes") is not None),
+                        key=lambda s: ((s.get("cycle") or 1), s.get("order") or 0))
+        for s in stages:
+            vals, n = Counter(), 0
+            for _k, r, ev in evs:
+                st0 = (r.get("starts") or {}).get(str(s.get("cycle") or 1))
+                if st0 is None:
+                    continue                        # 그 회차에 들어가지 않음
+                t = st0 + s["minutes"]
+                if t > r.get("play", 0) + 1e-9:
+                    continue                        # 미관측
+                n += 1
+                vals.update(_count_at(ev, t, axes))
+            pts.append({"x": s["key"], "label": s.get("name"), "cycle": s.get("cycle") or 1, "n": n,
+                        **{ax: (round(vals[ax] / n, 3) if n else None) for ax in axes}})
+    else:
+        end = max((r.get("play", 0) for _k, r in sel), default=0)
+        step = max(1, int(math.ceil(end / max(1, points) / 5.0)) * 5) if end else 5
+        t = 0
+        while t <= end + 1e-9:
+            vals, n = Counter(), 0
+            for _k, r, ev in evs:
+                if t > r.get("play", 0) + 1e-9:
                     continue
-                xs = [r["goals"][gid] for _k, r in sel if r["goals"].get(gid, {}).get("asg", True)]
-                if xs:
-                    tot += sum(1 for x in xs if x["t"] is not None and x["t"] <= t) / len(xs)
-            row[ax] = round(tot, 3)
-        pts.append(row)
-    return {"axes": axes, "limits": {ax: sum(1 for _g, g in req if g["axis"] == ax) for ax in axes},
-            "goals": {ax: [gid for gid, g in req if g["axis"] == ax] for ax in axes}, "points": pts}
+                n += 1
+                vals.update(_count_at(ev, t, axes))
+            pts.append({"x": t, "n": n, **{ax: (round(vals[ax] / n, 3) if n else None) for ax in axes}})
+            t += step
+    lines = []
+    for gid, g in pack.get("goals", {}).items():
+        req = g.get("required_investments") or []
+        if not req:
+            continue
+        by = Counter(growth_axis(pack["investments"].get(i) or {}) for i in req)
+        dl = (g.get("deadline") or {})
+        lines.append({"goal": gid, "name": g.get("name"), "need": g.get("need") or "required", "cycle": g.get("cycle"),
+                      "deadline": dl.get("value"), "unit": dl.get("unit"), "by_axis": dict(by)})
+    return {"mode": mode, "x": x, "axes": axes, "points": pts, "goal_lines": lines,
+            "basis": "소유자×투자 단위로 표본마다 센 뒤 평균. 현재 효과는 변형 해제를 반영, 최초 획득은 첫 획득만"}
+
+
+def growth_point(pack, sel, t0, t1, axis=None, owner=None):
+    """(t0, t1] 사이에 성장 수를 바꾼 사건: 투자·소유자별 표본 수와 방향. 화면에서 원본 셀로 잇는 재료."""
+    c = Counter()
+    for _k, r in sel:
+        for e in growth_events(pack, r):
+            if t0 < e[0] <= t1 + 1e-9 and (axis is None or e[3] == axis) and (owner is None or e[1] == owner):
+                c[(e[2], e[1], e[3], e[4], e[5])] += 1
+    return [{"investment": i, "owner": o, "axis": ax, "delta": d, "kind": kd, "samples": n}
+            for (i, o, ax, d, kd), n in sorted(c.items(), key=lambda kv: (-kv[1], kv[0][0]))]
+
+
+def owner_times(sel, iid):
+    """투자 하나의 소유자별 최초 시각(표본마다). 예: 같은 제작을 린·리오가 각각 다른 시각에."""
+    out = []
+    for k, r in sel:
+        for t, o, i in r.get("invo") or []:
+            if i == iid:
+                out.append({"sample": list(k), "owner": o, "t": t})
+    return out
 
 
 def delay_pairs(recs, required="G0", choice="G80X"):
