@@ -1,0 +1,97 @@
+{
+  "id": "t3_cost_supply",
+  "label": "T3 숙련: 균열 파편 비용 × 설원 추격 성공당 지급량",
+  "note": "가상 신규 성장 검토. 모든 수치는 원작 수치가 아닙니다.",
+  "experiment_type": "exogenous_supply",
+  "base": {
+    "pack": "packs/frontier_v1.json",
+    "overlays": [
+      "packs/overlays/t3_mastery.json",
+      "packs/overlays/t3_shard_supply.json"
+    ],
+    "sets": []
+  },
+  "reference": {
+    "label": "T3 미도입(frontier_v1)",
+    "overlays": []
+  },
+  "baseline": "c3_s1",
+  "candidates": {
+    "c3_s1": {
+      "label": "파편 비용 3 · 성공당 1",
+      "sets": [
+        "investments.t3_mastery.cost.rift_shard=3",
+        "reward_rules.R/snow_chase/rift_shard.grant.rift_shard=1"
+      ]
+    },
+    "c3_s2": {
+      "label": "파편 비용 3 · 성공당 2",
+      "sets": [
+        "investments.t3_mastery.cost.rift_shard=3",
+        "reward_rules.R/snow_chase/rift_shard.grant.rift_shard=2"
+      ]
+    },
+    "c4_s1": {
+      "label": "파편 비용 4 · 성공당 1",
+      "sets": [
+        "investments.t3_mastery.cost.rift_shard=4",
+        "reward_rules.R/snow_chase/rift_shard.grant.rift_shard=1"
+      ]
+    },
+    "c4_s2": {
+      "label": "파편 비용 4 · 성공당 2",
+      "sets": [
+        "investments.t3_mastery.cost.rift_shard=4",
+        "reward_rules.R/snow_chase/rift_shard.grant.rift_shard=2"
+      ]
+    },
+    "c5_s1": {
+      "label": "파편 비용 5 · 성공당 1",
+      "sets": [
+        "investments.t3_mastery.cost.rift_shard=5",
+        "reward_rules.R/snow_chase/rift_shard.grant.rift_shard=1"
+      ]
+    },
+    "c5_s2": {
+      "label": "파편 비용 5 · 성공당 2",
+      "sets": [
+        "investments.t3_mastery.cost.rift_shard=5",
+        "reward_rules.R/snow_chase/rift_shard.grant.rift_shard=2"
+      ]
+    }
+  },
+  "settings": {
+    "plan": "A",
+    "priority": "weapon_first",
+    "timing": "immediate",
+    "claims": true
+  },
+  "cohorts": [
+    "novice_25",
+    "expert_25",
+    "novice_50",
+    "expert_50"
+  ],
+  "runs": 1000,
+  "seeds": [
+    20261208,
+    20261209,
+    20261210
+  ],
+  "modes": [
+    "fixed_activity",
+    "linked"
+  ],
+  "focus_currencies": [
+    "rift_shard",
+    "hanner",
+    "frostcore"
+  ],
+  "focus_contents": [
+    "snow_chase"
+  ],
+  "carryover": {
+    "default": {}
+  },
+  "acceptance": "acceptance_t3.json"
+}

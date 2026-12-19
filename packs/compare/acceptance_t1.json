@@ -1,0 +1,30 @@
+{
+  "id": "t1_acceptance_v1",
+  "note": "가상 허용 기준(검토용)",
+  "modes": [
+    "linked"
+  ],
+  "rules": [
+    {
+      "id": "G1_novice_floor",
+      "label": "초보 G1 달성률 ≥ 75%",
+      "metric": "achievement_rate",
+      "goal": "G1",
+      "cohorts": [
+        "novice_25",
+        "novice_50"
+      ],
+      "min": 0.75,
+      "why": "T1은 초보도 기한 안에 대부분 마쳐야 한다"
+    },
+    {
+      "id": "captain_share",
+      "label": "초소 대장 시간 비중 ≤ 30%",
+      "metric": "time_share",
+      "content": "outpost_captain",
+      "cohorts": "all",
+      "max": 0.3,
+      "why": "한 콘텐츠 반복 집중 방지"
+    }
+  ]
+}

@@ -1,0 +1,2474 @@
+{
+  "metadata": {
+    "result_schema_version": "growth/1",
+    "command": "growth replay",
+    "argv": [
+      "growth",
+      "replay",
+      "--workers",
+      "4",
+      "--json",
+      "results/growth_replay.json"
+    ],
+    "seeds": [
+      20261208,
+      20261209,
+      20261210
+    ],
+    "code": {
+      "package_version": "0.3.0",
+      "source_sha256": "83187645cc47af2792ccfb168673bf2b7b4d7a8dc1643847c3716c124ec8a2c6",
+      "commit": "b366fc38b1f3673c431ce2dc5efa08c69c40c5d4",
+      "dirty": false,
+      "python": "3.13.18"
+    },
+    "pack": {
+      "id": "frontier",
+      "version": "1.0.0",
+      "schema": "growth-pack/1",
+      "path": "packs/frontier_v1.json",
+      "overlays": [],
+      "user_overrides": [],
+      "sha256": "1e9a0d44473eca01d728535dcb083214a985c1100eb2f1f23ad97677342ad519",
+      "snapshot": {
+        "pack": {
+          "id": "frontier",
+          "version": "1.0.0",
+          "schema": "growth-pack/1",
+          "title": "가상 개척지 성장 팩",
+          "data_notice": "모든 콘텐츠·보상·비용·시간·성공률·목표는 실무 검토용 가상 기준입니다. 디파잉 페이트의 공식 수치가 아닙니다."
+        },
+        "currencies": {
+          "xp": {
+            "name": "XP",
+            "spendable": false
+          },
+          "ap": {
+            "name": "AP"
+          },
+          "ore": {
+            "name": "광석"
+          },
+          "hanner": {
+            "name": "Hanner"
+          },
+          "emblem": {
+            "name": "휘장"
+          },
+          "frostcore": {
+            "name": "서리핵"
+          },
+          "trust": {
+            "name": "신뢰",
+            "spendable": false
+          }
+        },
+        "items": {
+          "bp_t1": {
+            "name": "T1 설계도",
+            "scope": "account"
+          },
+          "bp_t2": {
+            "name": "T2 설계도",
+            "scope": "account"
+          }
+        },
+        "stats": {
+          "attack": {
+            "name": "공격",
+            "lines": {
+              "weapon": "무기 계통",
+              "exclusive_node": "전용 노드"
+            }
+          },
+          "survival": {
+            "name": "생존",
+            "lines": {
+              "common_node": "공용 노드",
+              "armor": "방호구"
+            }
+          }
+        },
+        "contents": {
+          "merc_training": {
+            "name": "용병 훈련",
+            "kind": "field",
+            "minutes": {
+              "success": 5,
+              "fail": 3
+            },
+            "unlock": []
+          },
+          "ruined_outpost": {
+            "name": "폐허 초소",
+            "kind": "field",
+            "minutes": {
+              "success": 8,
+              "fail": 5
+            },
+            "unlock": [
+              {
+                "type": "cleared",
+                "content": "merc_training"
+              }
+            ]
+          },
+          "ore_scout": {
+            "name": "광맥 정찰",
+            "kind": "field",
+            "minutes": {
+              "success": 7,
+              "fail": 4
+            },
+            "unlock": [
+              {
+                "type": "cleared",
+                "content": "ruined_outpost"
+              }
+            ]
+          },
+          "supply_escort": {
+            "name": "보급로 호위",
+            "kind": "field",
+            "minutes": {
+              "success": 8,
+              "fail": 5
+            },
+            "unlock": [
+              {
+                "type": "cleared",
+                "content": "ruined_outpost"
+              }
+            ]
+          },
+          "outpost_captain": {
+            "name": "초소 대장",
+            "kind": "boss",
+            "minutes": {
+              "success": 11,
+              "fail": 7
+            },
+            "unlock": [
+              {
+                "type": "cleared",
+                "content": "ruined_outpost"
+              }
+            ]
+          },
+          "snow_chase": {
+            "name": "설원 추격",
+            "kind": "field",
+            "minutes": {
+              "success": 13,
+              "fail": 8
+            },
+            "unlock": [
+              {
+                "type": "cleared",
+                "content": "outpost_captain"
+              }
+            ]
+          },
+          "snow_final": {
+            "name": "설원 결전",
+            "kind": "boss",
+            "minutes": {
+              "success": 16,
+              "fail": 10
+            },
+            "unlock": [
+              {
+                "type": "cleared",
+                "content": "snow_chase"
+              },
+              {
+                "type": "earned",
+                "currency": "xp",
+                "min": 100
+              }
+            ]
+          }
+        },
+        "reward_rules": {
+          "R/merc_training/repeat": {
+            "content": "merc_training",
+            "when": "success",
+            "grant": {
+              "xp": 12,
+              "ore": 1,
+              "hanner": 2
+            }
+          },
+          "R/merc_training/first": {
+            "content": "merc_training",
+            "when": "first_success",
+            "grant": {
+              "ap": 1
+            }
+          },
+          "R/ruined_outpost/repeat": {
+            "content": "ruined_outpost",
+            "when": "success",
+            "grant": {
+              "xp": 20,
+              "ore": 2,
+              "hanner": 3
+            }
+          },
+          "R/ruined_outpost/first": {
+            "content": "ruined_outpost",
+            "when": "first_success",
+            "grant": {
+              "ore": 2
+            }
+          },
+          "R/ore_scout/repeat": {
+            "content": "ore_scout",
+            "when": "success",
+            "grant": {
+              "xp": 14,
+              "ore": 4,
+              "hanner": 2
+            }
+          },
+          "R/supply_escort/repeat": {
+            "content": "supply_escort",
+            "when": "success",
+            "grant": {
+              "xp": 14,
+              "ore": 1,
+              "hanner": 5
+            }
+          },
+          "R/supply_escort/first": {
+            "content": "supply_escort",
+            "when": "first_success",
+            "grant": {
+              "trust": 1
+            }
+          },
+          "R/outpost_captain/repeat": {
+            "content": "outpost_captain",
+            "when": "success",
+            "grant": {
+              "xp": 25,
+              "ore": 1,
+              "hanner": 3
+            }
+          },
+          "R/outpost_captain/first": {
+            "content": "outpost_captain",
+            "when": "first_success",
+            "grant": {
+              "ap": 1
+            },
+            "items": [
+              "bp_t1"
+            ]
+          },
+          "R/outpost_captain/emblem_A": {
+            "content": "outpost_captain",
+            "when": "success",
+            "plans": [
+              "A",
+              "C"
+            ],
+            "grant": {
+              "emblem": 1
+            }
+          },
+          "R/outpost_captain/emblem_B": {
+            "content": "outpost_captain",
+            "when": "success",
+            "plans": [
+              "B"
+            ],
+            "sequence": [
+              {
+                "emblem": 2
+              },
+              {
+                "emblem": 1
+              },
+              {
+                "emblem": 0
+              }
+            ],
+            "then": {
+              "emblem": 1
+            }
+          },
+          "R/supply_escort/emblem_bonus_C": {
+            "content": "supply_escort",
+            "when": "success_count_after",
+            "plans": [
+              "C"
+            ],
+            "after": [
+              {
+                "type": "cleared",
+                "content": "outpost_captain"
+              }
+            ],
+            "at_count": 2,
+            "grant": {
+              "emblem": 1
+            }
+          },
+          "R/snow_chase/repeat": {
+            "content": "snow_chase",
+            "when": "success",
+            "grant": {
+              "xp": 30,
+              "ore": 1,
+              "frostcore": 1,
+              "hanner": 4
+            }
+          },
+          "R/snow_chase/first": {
+            "content": "snow_chase",
+            "when": "first_success",
+            "items": [
+              "bp_t2"
+            ]
+          },
+          "R/snow_final/repeat": {
+            "content": "snow_final",
+            "when": "success",
+            "grant": {
+              "xp": 35,
+              "frostcore": 1,
+              "hanner": 4
+            }
+          }
+        },
+        "claims": {
+          "C/escort_supply": {
+            "name": "호위 일회 보급",
+            "limit": "account_once",
+            "requires": [
+              {
+                "type": "cleared",
+                "content": "ruined_outpost"
+              },
+              {
+                "type": "balance",
+                "currency": "trust",
+                "min": 1
+              }
+            ],
+            "grant": {
+              "ore": 2,
+              "hanner": 2
+            }
+          }
+        },
+        "investments": {
+          "node_recovery": {
+            "name": "공용 회복 노드",
+            "scope": "account",
+            "requires": [],
+            "cost": {
+              "ap": 1
+            },
+            "effects": [
+              {
+                "stat": "survival",
+                "line": "common_node",
+                "value": 1
+              }
+            ]
+          },
+          "node_counter": {
+            "name": "전용 반격 노드",
+            "scope": "character",
+            "requires": [
+              {
+                "type": "invested",
+                "investment": "node_recovery"
+              }
+            ],
+            "cost": {
+              "ap": 1
+            },
+            "effects": [
+              {
+                "stat": "attack",
+                "line": "exclusive_node",
+                "value": 1
+              }
+            ]
+          },
+          "t1_craft": {
+            "name": "T1 제작",
+            "scope": "character",
+            "requires": [
+              {
+                "type": "item",
+                "item": "bp_t1"
+              }
+            ],
+            "cost": {
+              "ore": 7,
+              "hanner": 5
+            },
+            "effects": [
+              {
+                "stat": "attack",
+                "line": "weapon",
+                "value": 0
+              }
+            ],
+            "note": "캐릭터별 외형 해금"
+          },
+          "t1_mastery": {
+            "name": "T1 숙련",
+            "scope": "character",
+            "requires": [
+              {
+                "type": "invested",
+                "investment": "t1_craft"
+              }
+            ],
+            "cost": {
+              "emblem": 3,
+              "hanner": 2
+            },
+            "effects": [
+              {
+                "stat": "attack",
+                "line": "weapon",
+                "value": 2
+              }
+            ]
+          },
+          "t2_craft": {
+            "name": "T2 제작",
+            "scope": "character",
+            "requires": [
+              {
+                "type": "item",
+                "item": "bp_t2"
+              },
+              {
+                "type": "invested",
+                "investment": "t1_mastery"
+              }
+            ],
+            "cost": {
+              "ore": 5,
+              "hanner": 5
+            },
+            "effects": [
+              {
+                "stat": "attack",
+                "line": "weapon",
+                "value": 0
+              }
+            ]
+          },
+          "t2_mastery": {
+            "name": "T2 숙련",
+            "scope": "character",
+            "requires": [
+              {
+                "type": "invested",
+                "investment": "t2_craft"
+              }
+            ],
+            "cost": {
+              "frostcore": 3,
+              "hanner": 3
+            },
+            "effects": [
+              {
+                "stat": "attack",
+                "line": "weapon",
+                "value": 2
+              }
+            ]
+          },
+          "armor": {
+            "name": "방호구",
+            "scope": "character",
+            "requires": [],
+            "cost": {
+              "ore": 3,
+              "hanner": 6
+            },
+            "effects": [
+              {
+                "stat": "survival",
+                "line": "armor",
+                "value": 2
+              }
+            ]
+          }
+        },
+        "goals": {
+          "G0": {
+            "stage": "G0",
+            "name": "공용 회복 노드",
+            "population": "all",
+            "scope": "account",
+            "required_investments": [
+              "node_recovery"
+            ],
+            "target": {
+              "stat": "survival",
+              "lines": [
+                "common_node"
+              ],
+              "min": 1
+            },
+            "deadline": {
+              "unit": "play_minutes",
+              "value": 25
+            }
+          },
+          "G1": {
+            "stage": "G1",
+            "name": "T1 무기 공격 +2",
+            "population": "all",
+            "scope": "character",
+            "required_investments": [
+              "t1_craft",
+              "t1_mastery"
+            ],
+            "target": {
+              "stat": "attack",
+              "lines": [
+                "weapon"
+              ],
+              "min": 2
+            },
+            "deadline": {
+              "unit": "play_minutes",
+              "value": 100
+            }
+          },
+          "G2": {
+            "stage": "G2",
+            "name": "T2 무기 누적 공격 +4",
+            "population": "all",
+            "scope": "character",
+            "required_investments": [
+              "t2_craft",
+              "t2_mastery"
+            ],
+            "target": {
+              "stat": "attack",
+              "lines": [
+                "weapon"
+              ],
+              "min": 4
+            },
+            "deadline": {
+              "unit": "play_minutes",
+              "value": 200
+            }
+          }
+        },
+        "profiles": {
+          "novice": {
+            "name": "초보",
+            "success": {
+              "merc_training": 0.85,
+              "ruined_outpost": 0.75,
+              "ore_scout": 0.8,
+              "supply_escort": 0.75,
+              "outpost_captain": 0.55,
+              "snow_chase": 0.5,
+              "snow_final": 0.4
+            }
+          },
+          "expert": {
+            "name": "숙련",
+            "success": {
+              "merc_training": 0.97,
+              "ruined_outpost": 0.92,
+              "ore_scout": 0.95,
+              "supply_escort": 0.92,
+              "outpost_captain": 0.8,
+              "snow_chase": 0.75,
+              "snow_final": 0.65
+            }
+          }
+        },
+        "cohorts": {
+          "novice_25": {
+            "profile": "novice",
+            "session_minutes": 25,
+            "label": "초보·25분"
+          },
+          "expert_25": {
+            "profile": "expert",
+            "session_minutes": 25,
+            "label": "숙련·25분"
+          },
+          "novice_50": {
+            "profile": "novice",
+            "session_minutes": 50,
+            "label": "초보·50분"
+          },
+          "expert_50": {
+            "profile": "expert",
+            "session_minutes": 50,
+            "label": "숙련·50분"
+          }
+        },
+        "combat": {
+          "stat_bonus_per_point": 0.0,
+          "min_rate": 0.05,
+          "max_rate": 0.95,
+          "note": "기본값 0: 성공률은 프로필·콘텐츠별로 고정이고 투자로 바뀌지 않는다. 민감도 확인 때만 올린다."
+        },
+        "observation": {
+          "max_sessions": 30,
+          "note": "누적 플레이 시간이 가장 늦은 목표 기한에 닿을 때까지 관측한다. 보스 첫 성공으로 끝내지 않는다."
+        },
+        "policies": {
+          "choice": {
+            "type": "goal_directed",
+            "item_weight": 1000
+          },
+          "investment_priority": {
+            "weapon_first": [
+              "node_recovery",
+              "t1_craft",
+              "t1_mastery",
+              "t2_craft",
+              "t2_mastery",
+              "armor",
+              "node_counter"
+            ],
+            "armor_first": [
+              "node_recovery",
+              "armor",
+              "t1_craft",
+              "t1_mastery",
+              "t2_craft",
+              "t2_mastery",
+              "node_counter"
+            ]
+          },
+          "investment_timing": {
+            "immediate": "우선순위대로 투자 가능한 항목을 즉시 산다.",
+            "reserve": "아래 항목을 사면 더 높은 우선순위 항목(선행 조건이 충족됐거나 그 사슬에 있는 것)의 비용을 못 내게 될 때는 보류한다.",
+            "hold": "아무것도 사지 않는다(검증용)."
+          },
+          "defaults": {
+            "plan": "A",
+            "priority": "weapon_first",
+            "timing": "immediate",
+            "claims": true
+          }
+        },
+        "reward_plans": {
+          "A": {
+            "name": "대장 성공마다 휘장 1",
+            "note": "기준안"
+          },
+          "B": {
+            "name": "대장 성공 순서대로 휘장 2·1·0, 이후 1",
+            "note": "대장 3회 성공 시점에 A와 총량이 같다(3개)"
+          },
+          "C": {
+            "name": "A + 대장 첫 성공 이후 호위 2회 성공에 휘장 1(1회)",
+            "note": "수급처(호위)와 총량(+1)이 함께 바뀐다"
+          }
+        },
+        "experiments": {
+          "replay": {
+            "plans": [
+              "A",
+              "B",
+              "C"
+            ],
+            "source": {
+              "plan": "A",
+              "priority": "weapon_first",
+              "timing": "immediate",
+              "claims": true
+            },
+            "checkpoint": {
+              "content": "outpost_captain",
+              "currency": "emblem",
+              "counts": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "note": "대장 k번째 성공 직후 누적 휘장(수령·호위 보너스 포함)"
+            },
+            "reference_log": [
+              {
+                "content": "merc_training",
+                "success": true
+              },
+              {
+                "content": "ruined_outpost",
+                "success": true
+              },
+              {
+                "content": "supply_escort",
+                "success": true
+              },
+              {
+                "content": "outpost_captain",
+                "success": true
+              },
+              {
+                "content": "supply_escort",
+                "success": true
+              },
+              {
+                "content": "outpost_captain",
+                "success": false
+              },
+              {
+                "content": "outpost_captain",
+                "success": true
+              },
+              {
+                "content": "supply_escort",
+                "success": true
+              },
+              {
+                "content": "outpost_captain",
+                "success": true
+              },
+              {
+                "content": "outpost_captain",
+                "success": true
+              }
+            ]
+          },
+          "linked": {
+            "inflow": {
+              "A": {
+                "plan": "A",
+                "claims": true,
+                "label": "A 기준"
+              },
+              "B": {
+                "plan": "B",
+                "claims": true,
+                "label": "B 앞당김"
+              },
+              "C": {
+                "plan": "C",
+                "claims": true,
+                "label": "C 호위 추가"
+              },
+              "A_noclaim": {
+                "plan": "A",
+                "claims": false,
+                "label": "A 보급 미수령"
+              }
+            },
+            "priority": [
+              "weapon_first",
+              "armor_first"
+            ],
+            "timing": [
+              "immediate",
+              "reserve"
+            ],
+            "cohorts": [
+              "novice_25",
+              "expert_25",
+              "novice_50",
+              "expert_50"
+            ],
+            "runs": 1000,
+            "seeds": [
+              20261208,
+              20261209,
+              20261210
+            ]
+          }
+        }
+      }
+    },
+    "notice": "모든 콘텐츠·보상·비용·시간·성공률·목표는 실무 검토용 가상 기준입니다. 디파잉 페이트의 공식 수치가 아닙니다.",
+    "judgement_metric": "성장 달성률(기한 내 필수 투자 + 목표 수치 충족 / 배정 전체). 보스 클리어율은 보조 지표."
+  },
+  "mode": "replay",
+  "source": {
+    "plan": "A",
+    "priority": "weapon_first",
+    "timing": "immediate",
+    "claims": true
+  },
+  "runs_per_seed": 1000,
+  "seeds": [
+    20261208,
+    20261209,
+    20261210
+  ],
+  "plans": [
+    "A",
+    "B",
+    "C"
+  ],
+  "checkpoint": {
+    "content": "outpost_captain",
+    "currency": "emblem",
+    "counts": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "note": "대장 k번째 성공 직후 누적 휘장(수령·호위 보너스 포함)"
+  },
+  "reference": {
+    "currency": "emblem",
+    "rows": [
+      {
+        "n": 1,
+        "content": "merc_training",
+        "success": true,
+        "plans": {
+          "A": {
+            "gain": 0,
+            "total": 0,
+            "rules": []
+          },
+          "B": {
+            "gain": 0,
+            "total": 0,
+            "rules": []
+          },
+          "C": {
+            "gain": 0,
+            "total": 0,
+            "rules": []
+          }
+        }
+      },
+      {
+        "n": 2,
+        "content": "ruined_outpost",
+        "success": true,
+        "plans": {
+          "A": {
+            "gain": 0,
+            "total": 0,
+            "rules": []
+          },
+          "B": {
+            "gain": 0,
+            "total": 0,
+            "rules": []
+          },
+          "C": {
+            "gain": 0,
+            "total": 0,
+            "rules": []
+          }
+        }
+      },
+      {
+        "n": 3,
+        "content": "supply_escort",
+        "success": true,
+        "plans": {
+          "A": {
+            "gain": 0,
+            "total": 0,
+            "rules": []
+          },
+          "B": {
+            "gain": 0,
+            "total": 0,
+            "rules": []
+          },
+          "C": {
+            "gain": 0,
+            "total": 0,
+            "rules": []
+          }
+        }
+      },
+      {
+        "n": 4,
+        "content": "outpost_captain",
+        "success": true,
+        "plans": {
+          "A": {
+            "gain": 1,
+            "total": 1,
+            "rules": [
+              "R/outpost_captain/emblem_A"
+            ]
+          },
+          "B": {
+            "gain": 2,
+            "total": 2,
+            "rules": [
+              "R/outpost_captain/emblem_B"
+            ]
+          },
+          "C": {
+            "gain": 1,
+            "total": 1,
+            "rules": [
+              "R/outpost_captain/emblem_A"
+            ]
+          }
+        }
+      },
+      {
+        "n": 5,
+        "content": "supply_escort",
+        "success": true,
+        "plans": {
+          "A": {
+            "gain": 0,
+            "total": 1,
+            "rules": []
+          },
+          "B": {
+            "gain": 0,
+            "total": 2,
+            "rules": []
+          },
+          "C": {
+            "gain": 0,
+            "total": 1,
+            "rules": []
+          }
+        }
+      },
+      {
+        "n": 6,
+        "content": "outpost_captain",
+        "success": false,
+        "plans": {
+          "A": {
+            "gain": 0,
+            "total": 1,
+            "rules": []
+          },
+          "B": {
+            "gain": 0,
+            "total": 2,
+            "rules": []
+          },
+          "C": {
+            "gain": 0,
+            "total": 1,
+            "rules": []
+          }
+        }
+      },
+      {
+        "n": 7,
+        "content": "outpost_captain",
+        "success": true,
+        "plans": {
+          "A": {
+            "gain": 1,
+            "total": 2,
+            "rules": [
+              "R/outpost_captain/emblem_A"
+            ]
+          },
+          "B": {
+            "gain": 1,
+            "total": 3,
+            "rules": [
+              "R/outpost_captain/emblem_B"
+            ]
+          },
+          "C": {
+            "gain": 1,
+            "total": 2,
+            "rules": [
+              "R/outpost_captain/emblem_A"
+            ]
+          }
+        }
+      },
+      {
+        "n": 8,
+        "content": "supply_escort",
+        "success": true,
+        "plans": {
+          "A": {
+            "gain": 0,
+            "total": 2,
+            "rules": []
+          },
+          "B": {
+            "gain": 0,
+            "total": 3,
+            "rules": []
+          },
+          "C": {
+            "gain": 1,
+            "total": 3,
+            "rules": [
+              "R/supply_escort/emblem_bonus_C"
+            ]
+          }
+        }
+      },
+      {
+        "n": 9,
+        "content": "outpost_captain",
+        "success": true,
+        "plans": {
+          "A": {
+            "gain": 1,
+            "total": 3,
+            "rules": [
+              "R/outpost_captain/emblem_A"
+            ]
+          },
+          "B": {
+            "gain": 0,
+            "total": 3,
+            "rules": [
+              "R/outpost_captain/emblem_B"
+            ]
+          },
+          "C": {
+            "gain": 1,
+            "total": 4,
+            "rules": [
+              "R/outpost_captain/emblem_A"
+            ]
+          }
+        }
+      },
+      {
+        "n": 10,
+        "content": "outpost_captain",
+        "success": true,
+        "plans": {
+          "A": {
+            "gain": 1,
+            "total": 4,
+            "rules": [
+              "R/outpost_captain/emblem_A"
+            ]
+          },
+          "B": {
+            "gain": 1,
+            "total": 4,
+            "rules": [
+              "R/outpost_captain/emblem_B"
+            ]
+          },
+          "C": {
+            "gain": 1,
+            "total": 5,
+            "rules": [
+              "R/outpost_captain/emblem_A"
+            ]
+          }
+        }
+      }
+    ],
+    "by_source": {
+      "A": {
+        "R/merc_training/repeat:xp": 12,
+        "R/merc_training/repeat:ore": 1,
+        "R/merc_training/repeat:hanner": 2,
+        "R/merc_training/first:ap": 1,
+        "R/ruined_outpost/repeat:xp": 20,
+        "R/ruined_outpost/repeat:ore": 2,
+        "R/ruined_outpost/repeat:hanner": 3,
+        "R/ruined_outpost/first:ore": 2,
+        "R/supply_escort/repeat:xp": 42,
+        "R/supply_escort/repeat:ore": 3,
+        "R/supply_escort/repeat:hanner": 15,
+        "R/supply_escort/first:trust": 1,
+        "C/escort_supply:ore": 2,
+        "C/escort_supply:hanner": 2,
+        "R/outpost_captain/repeat:xp": 100,
+        "R/outpost_captain/repeat:ore": 4,
+        "R/outpost_captain/repeat:hanner": 12,
+        "R/outpost_captain/first:ap": 1,
+        "R/outpost_captain/emblem_A:emblem": 4
+      },
+      "B": {
+        "R/merc_training/repeat:xp": 12,
+        "R/merc_training/repeat:ore": 1,
+        "R/merc_training/repeat:hanner": 2,
+        "R/merc_training/first:ap": 1,
+        "R/ruined_outpost/repeat:xp": 20,
+        "R/ruined_outpost/repeat:ore": 2,
+        "R/ruined_outpost/repeat:hanner": 3,
+        "R/ruined_outpost/first:ore": 2,
+        "R/supply_escort/repeat:xp": 42,
+        "R/supply_escort/repeat:ore": 3,
+        "R/supply_escort/repeat:hanner": 15,
+        "R/supply_escort/first:trust": 1,
+        "C/escort_supply:ore": 2,
+        "C/escort_supply:hanner": 2,
+        "R/outpost_captain/repeat:xp": 100,
+        "R/outpost_captain/repeat:ore": 4,
+        "R/outpost_captain/repeat:hanner": 12,
+        "R/outpost_captain/first:ap": 1,
+        "R/outpost_captain/emblem_B:emblem": 4
+      },
+      "C": {
+        "R/merc_training/repeat:xp": 12,
+        "R/merc_training/repeat:ore": 1,
+        "R/merc_training/repeat:hanner": 2,
+        "R/merc_training/first:ap": 1,
+        "R/ruined_outpost/repeat:xp": 20,
+        "R/ruined_outpost/repeat:ore": 2,
+        "R/ruined_outpost/repeat:hanner": 3,
+        "R/ruined_outpost/first:ore": 2,
+        "R/supply_escort/repeat:xp": 42,
+        "R/supply_escort/repeat:ore": 3,
+        "R/supply_escort/repeat:hanner": 15,
+        "R/supply_escort/first:trust": 1,
+        "C/escort_supply:ore": 2,
+        "C/escort_supply:hanner": 2,
+        "R/outpost_captain/repeat:xp": 100,
+        "R/outpost_captain/repeat:ore": 4,
+        "R/outpost_captain/repeat:hanner": 12,
+        "R/outpost_captain/first:ap": 1,
+        "R/outpost_captain/emblem_A:emblem": 4,
+        "R/supply_escort/emblem_bonus_C:emblem": 1
+      }
+    }
+  },
+  "cohorts": {
+    "novice_25": {
+      "label": "초보·25분",
+      "logs": 3000,
+      "plans": {
+        "A": {
+          "totals_at_deadline": {
+            "G0": {
+              "ap": 1.3406666666666667,
+              "emblem": 0.3406666666666667,
+              "hanner": 6.98,
+              "ore": 5.761333333333333,
+              "xp": 46.218
+            },
+            "G1": {
+              "ap": 2.0,
+              "emblem": 2.748666666666667,
+              "frostcore": 0.3566666666666667,
+              "hanner": 25.178333333333335,
+              "ore": 15.723666666666666,
+              "trust": 0.585,
+              "xp": 159.84266666666667
+            },
+            "G2": {
+              "ap": 2.0,
+              "emblem": 3.0,
+              "frostcore": 3.1723333333333334,
+              "hanner": 50.84,
+              "ore": 25.381666666666668,
+              "trust": 0.992,
+              "xp": 323.14233333333334
+            }
+          },
+          "by_source_mean": {
+            "C/escort_supply:hanner": 1.9893333333333334,
+            "C/escort_supply:ore": 1.9893333333333334,
+            "R/merc_training/first:ap": 1.0,
+            "R/merc_training/repeat:hanner": 18.360666666666667,
+            "R/merc_training/repeat:ore": 9.180333333333333,
+            "R/merc_training/repeat:xp": 110.164,
+            "R/ore_scout/repeat:hanner": 2.0,
+            "R/ore_scout/repeat:ore": 4.0,
+            "R/ore_scout/repeat:xp": 14.0,
+            "R/outpost_captain/emblem_A:emblem": 3.0,
+            "R/outpost_captain/first:ap": 1.0,
+            "R/outpost_captain/repeat:hanner": 9.0,
+            "R/outpost_captain/repeat:ore": 3.0,
+            "R/outpost_captain/repeat:xp": 75.0,
+            "R/ruined_outpost/first:ore": 2.0,
+            "R/ruined_outpost/repeat:hanner": 3.0,
+            "R/ruined_outpost/repeat:ore": 2.0,
+            "R/ruined_outpost/repeat:xp": 20.0,
+            "R/snow_chase/repeat:frostcore": 2.868333333333333,
+            "R/snow_chase/repeat:hanner": 11.473333333333333,
+            "R/snow_chase/repeat:ore": 2.868333333333333,
+            "R/snow_chase/repeat:xp": 86.05,
+            "R/snow_final/repeat:frostcore": 0.445,
+            "R/snow_final/repeat:hanner": 1.78,
+            "R/snow_final/repeat:xp": 15.575,
+            "R/supply_escort/first:trust": 0.9946666666666667,
+            "R/supply_escort/repeat:hanner": 4.973333333333334,
+            "R/supply_escort/repeat:ore": 0.9946666666666667,
+            "R/supply_escort/repeat:xp": 13.925333333333333
+          },
+          "checkpoint_mean": {
+            "1": {
+              "n": 3000,
+              "p50": 1,
+              "p90": 1,
+              "mean": 1.0
+            },
+            "2": {
+              "n": 3000,
+              "p50": 2,
+              "p90": 2,
+              "mean": 2.0
+            },
+            "3": {
+              "n": 3000,
+              "p50": 3,
+              "p90": 3,
+              "mean": 3.0
+            },
+            "4": {
+              "n": 0,
+              "p50": null,
+              "p90": null,
+              "mean": null
+            }
+          }
+        },
+        "B": {
+          "totals_at_deadline": {
+            "G0": {
+              "ap": 1.3406666666666667,
+              "emblem": 0.6813333333333333,
+              "hanner": 6.98,
+              "ore": 5.761333333333333,
+              "xp": 46.218
+            },
+            "G1": {
+              "ap": 2.0,
+              "emblem": 2.964,
+              "frostcore": 0.3566666666666667,
+              "hanner": 25.178333333333335,
+              "ore": 15.723666666666666,
+              "trust": 0.585,
+              "xp": 159.84266666666667
+            },
+            "G2": {
+              "ap": 2.0,
+              "emblem": 3.0,
+              "frostcore": 3.1723333333333334,
+              "hanner": 50.84,
+              "ore": 25.381666666666668,
+              "trust": 0.992,
+              "xp": 323.14233333333334
+            }
+          },
+          "by_source_mean": {
+            "C/escort_supply:hanner": 1.9893333333333334,
+            "C/escort_supply:ore": 1.9893333333333334,
+            "R/merc_training/first:ap": 1.0,
+            "R/merc_training/repeat:hanner": 18.360666666666667,
+            "R/merc_training/repeat:ore": 9.180333333333333,
+            "R/merc_training/repeat:xp": 110.164,
+            "R/ore_scout/repeat:hanner": 2.0,
+            "R/ore_scout/repeat:ore": 4.0,
+            "R/ore_scout/repeat:xp": 14.0,
+            "R/outpost_captain/emblem_B:emblem": 3.0,
+            "R/outpost_captain/first:ap": 1.0,
+            "R/outpost_captain/repeat:hanner": 9.0,
+            "R/outpost_captain/repeat:ore": 3.0,
+            "R/outpost_captain/repeat:xp": 75.0,
+            "R/ruined_outpost/first:ore": 2.0,
+            "R/ruined_outpost/repeat:hanner": 3.0,
+            "R/ruined_outpost/repeat:ore": 2.0,
+            "R/ruined_outpost/repeat:xp": 20.0,
+            "R/snow_chase/repeat:frostcore": 2.868333333333333,
+            "R/snow_chase/repeat:hanner": 11.473333333333333,
+            "R/snow_chase/repeat:ore": 2.868333333333333,
+            "R/snow_chase/repeat:xp": 86.05,
+            "R/snow_final/repeat:frostcore": 0.445,
+            "R/snow_final/repeat:hanner": 1.78,
+            "R/snow_final/repeat:xp": 15.575,
+            "R/supply_escort/first:trust": 0.9946666666666667,
+            "R/supply_escort/repeat:hanner": 4.973333333333334,
+            "R/supply_escort/repeat:ore": 0.9946666666666667,
+            "R/supply_escort/repeat:xp": 13.925333333333333
+          },
+          "checkpoint_mean": {
+            "1": {
+              "n": 3000,
+              "p50": 2,
+              "p90": 2,
+              "mean": 2.0
+            },
+            "2": {
+              "n": 3000,
+              "p50": 3,
+              "p90": 3,
+              "mean": 3.0
+            },
+            "3": {
+              "n": 3000,
+              "p50": 3,
+              "p90": 3,
+              "mean": 3.0
+            },
+            "4": {
+              "n": 0,
+              "p50": null,
+              "p90": null,
+              "mean": null
+            }
+          }
+        },
+        "C": {
+          "totals_at_deadline": {
+            "G0": {
+              "ap": 1.3406666666666667,
+              "emblem": 0.3406666666666667,
+              "hanner": 6.98,
+              "ore": 5.761333333333333,
+              "xp": 46.218
+            },
+            "G1": {
+              "ap": 2.0,
+              "emblem": 2.748666666666667,
+              "frostcore": 0.3566666666666667,
+              "hanner": 25.178333333333335,
+              "ore": 15.723666666666666,
+              "trust": 0.585,
+              "xp": 159.84266666666667
+            },
+            "G2": {
+              "ap": 2.0,
+              "emblem": 3.0,
+              "frostcore": 3.1723333333333334,
+              "hanner": 50.84,
+              "ore": 25.381666666666668,
+              "trust": 0.992,
+              "xp": 323.14233333333334
+            }
+          },
+          "by_source_mean": {
+            "C/escort_supply:hanner": 1.9893333333333334,
+            "C/escort_supply:ore": 1.9893333333333334,
+            "R/merc_training/first:ap": 1.0,
+            "R/merc_training/repeat:hanner": 18.360666666666667,
+            "R/merc_training/repeat:ore": 9.180333333333333,
+            "R/merc_training/repeat:xp": 110.164,
+            "R/ore_scout/repeat:hanner": 2.0,
+            "R/ore_scout/repeat:ore": 4.0,
+            "R/ore_scout/repeat:xp": 14.0,
+            "R/outpost_captain/emblem_A:emblem": 3.0,
+            "R/outpost_captain/first:ap": 1.0,
+            "R/outpost_captain/repeat:hanner": 9.0,
+            "R/outpost_captain/repeat:ore": 3.0,
+            "R/outpost_captain/repeat:xp": 75.0,
+            "R/ruined_outpost/first:ore": 2.0,
+            "R/ruined_outpost/repeat:hanner": 3.0,
+            "R/ruined_outpost/repeat:ore": 2.0,
+            "R/ruined_outpost/repeat:xp": 20.0,
+            "R/snow_chase/repeat:frostcore": 2.868333333333333,
+            "R/snow_chase/repeat:hanner": 11.473333333333333,
+            "R/snow_chase/repeat:ore": 2.868333333333333,
+            "R/snow_chase/repeat:xp": 86.05,
+            "R/snow_final/repeat:frostcore": 0.445,
+            "R/snow_final/repeat:hanner": 1.78,
+            "R/snow_final/repeat:xp": 15.575,
+            "R/supply_escort/first:trust": 0.9946666666666667,
+            "R/supply_escort/repeat:hanner": 4.973333333333334,
+            "R/supply_escort/repeat:ore": 0.9946666666666667,
+            "R/supply_escort/repeat:xp": 13.925333333333333
+          },
+          "checkpoint_mean": {
+            "1": {
+              "n": 3000,
+              "p50": 1,
+              "p90": 1,
+              "mean": 1.0
+            },
+            "2": {
+              "n": 3000,
+              "p50": 2,
+              "p90": 2,
+              "mean": 2.0
+            },
+            "3": {
+              "n": 3000,
+              "p50": 3,
+              "p90": 3,
+              "mean": 3.0
+            },
+            "4": {
+              "n": 0,
+              "p50": null,
+              "p90": null,
+              "mean": null
+            }
+          }
+        }
+      },
+      "vs_base_at_checkpoint": {
+        "A": {
+          "1": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "2": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "3": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "4": {
+            "n": 0,
+            "equal_share": null,
+            "mean_diff": null
+          }
+        },
+        "B": {
+          "1": {
+            "n": 3000,
+            "equal_share": 0.0,
+            "mean_diff": 1.0
+          },
+          "2": {
+            "n": 3000,
+            "equal_share": 0.0,
+            "mean_diff": 1.0
+          },
+          "3": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "4": {
+            "n": 0,
+            "equal_share": null,
+            "mean_diff": null
+          }
+        },
+        "C": {
+          "1": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "2": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "3": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "4": {
+            "n": 0,
+            "equal_share": null,
+            "mean_diff": null
+          }
+        }
+      }
+    },
+    "expert_25": {
+      "label": "숙련·25분",
+      "logs": 3000,
+      "plans": {
+        "A": {
+          "totals_at_deadline": {
+            "G0": {
+              "ap": 1.7156666666666667,
+              "emblem": 0.7156666666666667,
+              "hanner": 7.685666666666667,
+              "ore": 5.985,
+              "xp": 53.123666666666665
+            },
+            "G1": {
+              "ap": 2.0,
+              "emblem": 2.9953333333333334,
+              "frostcore": 1.1023333333333334,
+              "hanner": 31.822,
+              "ore": 18.057666666666666,
+              "trust": 0.988,
+              "xp": 194.95533333333333
+            },
+            "G2": {
+              "ap": 2.0,
+              "emblem": 3.0,
+              "frostcore": 3.898,
+              "hanner": 61.364,
+              "ore": 32.278333333333336,
+              "trust": 1.0,
+              "xp": 404.6553333333333
+            }
+          },
+          "by_source_mean": {
+            "C/escort_supply:hanner": 2.0,
+            "C/escort_supply:ore": 2.0,
+            "R/merc_training/first:ap": 1.0,
+            "R/merc_training/repeat:hanner": 7.421333333333333,
+            "R/merc_training/repeat:ore": 3.7106666666666666,
+            "R/merc_training/repeat:xp": 44.528,
+            "R/ore_scout/repeat:hanner": 2.0,
+            "R/ore_scout/repeat:ore": 4.0,
+            "R/ore_scout/repeat:xp": 14.0,
+            "R/outpost_captain/emblem_A:emblem": 3.0,
+            "R/outpost_captain/first:ap": 1.0,
+            "R/outpost_captain/repeat:hanner": 9.0,
+            "R/outpost_captain/repeat:ore": 3.0,
+            "R/outpost_captain/repeat:xp": 75.0,
+            "R/ruined_outpost/first:ore": 2.0,
+            "R/ruined_outpost/repeat:hanner": 22.661,
+            "R/ruined_outpost/repeat:ore": 15.107333333333333,
+            "R/ruined_outpost/repeat:xp": 151.07333333333332,
+            "R/snow_chase/repeat:frostcore": 2.9996666666666667,
+            "R/snow_chase/repeat:hanner": 11.998666666666667,
+            "R/snow_chase/repeat:ore": 2.9996666666666667,
+            "R/snow_chase/repeat:xp": 89.99,
+            "R/snow_final/repeat:frostcore": 0.938,
+            "R/snow_final/repeat:hanner": 3.752,
+            "R/snow_final/repeat:xp": 32.83,
+            "R/supply_escort/first:trust": 1.0,
+            "R/supply_escort/repeat:hanner": 5.0,
+            "R/supply_escort/repeat:ore": 1.0,
+            "R/supply_escort/repeat:xp": 14.0
+          },
+          "checkpoint_mean": {
+            "1": {
+              "n": 3000,
+              "p50": 1,
+              "p90": 1,
+              "mean": 1.0
+            },
+            "2": {
+              "n": 3000,
+              "p50": 2,
+              "p90": 2,
+              "mean": 2.0
+            },
+            "3": {
+              "n": 3000,
+              "p50": 3,
+              "p90": 3,
+              "mean": 3.0
+            },
+            "4": {
+              "n": 0,
+              "p50": null,
+              "p90": null,
+              "mean": null
+            }
+          }
+        },
+        "B": {
+          "totals_at_deadline": {
+            "G0": {
+              "ap": 1.7156666666666667,
+              "emblem": 1.4313333333333333,
+              "hanner": 7.685666666666667,
+              "ore": 5.985,
+              "xp": 53.123666666666665
+            },
+            "G1": {
+              "ap": 2.0,
+              "emblem": 3.0,
+              "frostcore": 1.1023333333333334,
+              "hanner": 31.822,
+              "ore": 18.057666666666666,
+              "trust": 0.988,
+              "xp": 194.95533333333333
+            },
+            "G2": {
+              "ap": 2.0,
+              "emblem": 3.0,
+              "frostcore": 3.898,
+              "hanner": 61.364,
+              "ore": 32.278333333333336,
+              "trust": 1.0,
+              "xp": 404.6553333333333
+            }
+          },
+          "by_source_mean": {
+            "C/escort_supply:hanner": 2.0,
+            "C/escort_supply:ore": 2.0,
+            "R/merc_training/first:ap": 1.0,
+            "R/merc_training/repeat:hanner": 7.421333333333333,
+            "R/merc_training/repeat:ore": 3.7106666666666666,
+            "R/merc_training/repeat:xp": 44.528,
+            "R/ore_scout/repeat:hanner": 2.0,
+            "R/ore_scout/repeat:ore": 4.0,
+            "R/ore_scout/repeat:xp": 14.0,
+            "R/outpost_captain/emblem_B:emblem": 3.0,
+            "R/outpost_captain/first:ap": 1.0,
+            "R/outpost_captain/repeat:hanner": 9.0,
+            "R/outpost_captain/repeat:ore": 3.0,
+            "R/outpost_captain/repeat:xp": 75.0,
+            "R/ruined_outpost/first:ore": 2.0,
+            "R/ruined_outpost/repeat:hanner": 22.661,
+            "R/ruined_outpost/repeat:ore": 15.107333333333333,
+            "R/ruined_outpost/repeat:xp": 151.07333333333332,
+            "R/snow_chase/repeat:frostcore": 2.9996666666666667,
+            "R/snow_chase/repeat:hanner": 11.998666666666667,
+            "R/snow_chase/repeat:ore": 2.9996666666666667,
+            "R/snow_chase/repeat:xp": 89.99,
+            "R/snow_final/repeat:frostcore": 0.938,
+            "R/snow_final/repeat:hanner": 3.752,
+            "R/snow_final/repeat:xp": 32.83,
+            "R/supply_escort/first:trust": 1.0,
+            "R/supply_escort/repeat:hanner": 5.0,
+            "R/supply_escort/repeat:ore": 1.0,
+            "R/supply_escort/repeat:xp": 14.0
+          },
+          "checkpoint_mean": {
+            "1": {
+              "n": 3000,
+              "p50": 2,
+              "p90": 2,
+              "mean": 2.0
+            },
+            "2": {
+              "n": 3000,
+              "p50": 3,
+              "p90": 3,
+              "mean": 3.0
+            },
+            "3": {
+              "n": 3000,
+              "p50": 3,
+              "p90": 3,
+              "mean": 3.0
+            },
+            "4": {
+              "n": 0,
+              "p50": null,
+              "p90": null,
+              "mean": null
+            }
+          }
+        },
+        "C": {
+          "totals_at_deadline": {
+            "G0": {
+              "ap": 1.7156666666666667,
+              "emblem": 0.7156666666666667,
+              "hanner": 7.685666666666667,
+              "ore": 5.985,
+              "xp": 53.123666666666665
+            },
+            "G1": {
+              "ap": 2.0,
+              "emblem": 2.9953333333333334,
+              "frostcore": 1.1023333333333334,
+              "hanner": 31.822,
+              "ore": 18.057666666666666,
+              "trust": 0.988,
+              "xp": 194.95533333333333
+            },
+            "G2": {
+              "ap": 2.0,
+              "emblem": 3.0,
+              "frostcore": 3.898,
+              "hanner": 61.364,
+              "ore": 32.278333333333336,
+              "trust": 1.0,
+              "xp": 404.6553333333333
+            }
+          },
+          "by_source_mean": {
+            "C/escort_supply:hanner": 2.0,
+            "C/escort_supply:ore": 2.0,
+            "R/merc_training/first:ap": 1.0,
+            "R/merc_training/repeat:hanner": 7.421333333333333,
+            "R/merc_training/repeat:ore": 3.7106666666666666,
+            "R/merc_training/repeat:xp": 44.528,
+            "R/ore_scout/repeat:hanner": 2.0,
+            "R/ore_scout/repeat:ore": 4.0,
+            "R/ore_scout/repeat:xp": 14.0,
+            "R/outpost_captain/emblem_A:emblem": 3.0,
+            "R/outpost_captain/first:ap": 1.0,
+            "R/outpost_captain/repeat:hanner": 9.0,
+            "R/outpost_captain/repeat:ore": 3.0,
+            "R/outpost_captain/repeat:xp": 75.0,
+            "R/ruined_outpost/first:ore": 2.0,
+            "R/ruined_outpost/repeat:hanner": 22.661,
+            "R/ruined_outpost/repeat:ore": 15.107333333333333,
+            "R/ruined_outpost/repeat:xp": 151.07333333333332,
+            "R/snow_chase/repeat:frostcore": 2.9996666666666667,
+            "R/snow_chase/repeat:hanner": 11.998666666666667,
+            "R/snow_chase/repeat:ore": 2.9996666666666667,
+            "R/snow_chase/repeat:xp": 89.99,
+            "R/snow_final/repeat:frostcore": 0.938,
+            "R/snow_final/repeat:hanner": 3.752,
+            "R/snow_final/repeat:xp": 32.83,
+            "R/supply_escort/first:trust": 1.0,
+            "R/supply_escort/repeat:hanner": 5.0,
+            "R/supply_escort/repeat:ore": 1.0,
+            "R/supply_escort/repeat:xp": 14.0
+          },
+          "checkpoint_mean": {
+            "1": {
+              "n": 3000,
+              "p50": 1,
+              "p90": 1,
+              "mean": 1.0
+            },
+            "2": {
+              "n": 3000,
+              "p50": 2,
+              "p90": 2,
+              "mean": 2.0
+            },
+            "3": {
+              "n": 3000,
+              "p50": 3,
+              "p90": 3,
+              "mean": 3.0
+            },
+            "4": {
+              "n": 0,
+              "p50": null,
+              "p90": null,
+              "mean": null
+            }
+          }
+        }
+      },
+      "vs_base_at_checkpoint": {
+        "A": {
+          "1": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "2": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "3": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "4": {
+            "n": 0,
+            "equal_share": null,
+            "mean_diff": null
+          }
+        },
+        "B": {
+          "1": {
+            "n": 3000,
+            "equal_share": 0.0,
+            "mean_diff": 1.0
+          },
+          "2": {
+            "n": 3000,
+            "equal_share": 0.0,
+            "mean_diff": 1.0
+          },
+          "3": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "4": {
+            "n": 0,
+            "equal_share": null,
+            "mean_diff": null
+          }
+        },
+        "C": {
+          "1": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "2": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "3": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "4": {
+            "n": 0,
+            "equal_share": null,
+            "mean_diff": null
+          }
+        }
+      }
+    },
+    "novice_50": {
+      "label": "초보·50분",
+      "logs": 3000,
+      "plans": {
+        "A": {
+          "totals_at_deadline": {
+            "G0": {
+              "ap": 1.3406666666666667,
+              "emblem": 0.3406666666666667,
+              "hanner": 5.952,
+              "ore": 5.247333333333334,
+              "xp": 40.05
+            },
+            "G1": {
+              "ap": 1.9996666666666667,
+              "emblem": 2.837,
+              "frostcore": 0.5016666666666667,
+              "hanner": 26.757,
+              "ore": 15.374666666666666,
+              "trust": 0.9173333333333333,
+              "xp": 160.97566666666665
+            },
+            "G2": {
+              "ap": 2.0,
+              "emblem": 3.0,
+              "frostcore": 3.517333333333333,
+              "hanner": 48.93266666666667,
+              "ore": 23.803333333333335,
+              "trust": 0.9913333333333333,
+              "xp": 314.9943333333333
+            }
+          },
+          "by_source_mean": {
+            "C/escort_supply:hanner": 1.9893333333333334,
+            "C/escort_supply:ore": 1.9893333333333334,
+            "R/merc_training/first:ap": 1.0,
+            "R/merc_training/repeat:hanner": 14.856666666666667,
+            "R/merc_training/repeat:ore": 7.428333333333334,
+            "R/merc_training/repeat:xp": 89.14,
+            "R/ore_scout/repeat:hanner": 1.9846666666666666,
+            "R/ore_scout/repeat:ore": 3.969333333333333,
+            "R/ore_scout/repeat:xp": 13.892666666666667,
+            "R/outpost_captain/emblem_A:emblem": 3.0,
+            "R/outpost_captain/first:ap": 1.0,
+            "R/outpost_captain/repeat:hanner": 9.0,
+            "R/outpost_captain/repeat:ore": 3.0,
+            "R/outpost_captain/repeat:xp": 75.0,
+            "R/ruined_outpost/first:ore": 2.0,
+            "R/ruined_outpost/repeat:hanner": 3.0,
+            "R/ruined_outpost/repeat:ore": 2.0,
+            "R/ruined_outpost/repeat:xp": 20.0,
+            "R/snow_chase/repeat:frostcore": 2.949333333333333,
+            "R/snow_chase/repeat:hanner": 11.797333333333333,
+            "R/snow_chase/repeat:ore": 2.949333333333333,
+            "R/snow_chase/repeat:xp": 88.48,
+            "R/snow_final/repeat:frostcore": 0.7376666666666667,
+            "R/snow_final/repeat:hanner": 2.9506666666666668,
+            "R/snow_final/repeat:xp": 25.81833333333333,
+            "R/supply_escort/first:trust": 0.9946666666666667,
+            "R/supply_escort/repeat:hanner": 4.973333333333334,
+            "R/supply_escort/repeat:ore": 0.9946666666666667,
+            "R/supply_escort/repeat:xp": 13.925333333333333
+          },
+          "checkpoint_mean": {
+            "1": {
+              "n": 3000,
+              "p50": 1,
+              "p90": 1,
+              "mean": 1.0
+            },
+            "2": {
+              "n": 3000,
+              "p50": 2,
+              "p90": 2,
+              "mean": 2.0
+            },
+            "3": {
+              "n": 3000,
+              "p50": 3,
+              "p90": 3,
+              "mean": 3.0
+            },
+            "4": {
+              "n": 0,
+              "p50": null,
+              "p90": null,
+              "mean": null
+            }
+          }
+        },
+        "B": {
+          "totals_at_deadline": {
+            "G0": {
+              "ap": 1.3406666666666667,
+              "emblem": 0.6813333333333333,
+              "hanner": 5.952,
+              "ore": 5.247333333333334,
+              "xp": 40.05
+            },
+            "G1": {
+              "ap": 1.9996666666666667,
+              "emblem": 2.9736666666666665,
+              "frostcore": 0.5016666666666667,
+              "hanner": 26.757,
+              "ore": 15.374666666666666,
+              "trust": 0.9173333333333333,
+              "xp": 160.97566666666665
+            },
+            "G2": {
+              "ap": 2.0,
+              "emblem": 3.0,
+              "frostcore": 3.517333333333333,
+              "hanner": 48.93266666666667,
+              "ore": 23.803333333333335,
+              "trust": 0.9913333333333333,
+              "xp": 314.9943333333333
+            }
+          },
+          "by_source_mean": {
+            "C/escort_supply:hanner": 1.9893333333333334,
+            "C/escort_supply:ore": 1.9893333333333334,
+            "R/merc_training/first:ap": 1.0,
+            "R/merc_training/repeat:hanner": 14.856666666666667,
+            "R/merc_training/repeat:ore": 7.428333333333334,
+            "R/merc_training/repeat:xp": 89.14,
+            "R/ore_scout/repeat:hanner": 1.9846666666666666,
+            "R/ore_scout/repeat:ore": 3.969333333333333,
+            "R/ore_scout/repeat:xp": 13.892666666666667,
+            "R/outpost_captain/emblem_B:emblem": 3.0,
+            "R/outpost_captain/first:ap": 1.0,
+            "R/outpost_captain/repeat:hanner": 9.0,
+            "R/outpost_captain/repeat:ore": 3.0,
+            "R/outpost_captain/repeat:xp": 75.0,
+            "R/ruined_outpost/first:ore": 2.0,
+            "R/ruined_outpost/repeat:hanner": 3.0,
+            "R/ruined_outpost/repeat:ore": 2.0,
+            "R/ruined_outpost/repeat:xp": 20.0,
+            "R/snow_chase/repeat:frostcore": 2.949333333333333,
+            "R/snow_chase/repeat:hanner": 11.797333333333333,
+            "R/snow_chase/repeat:ore": 2.949333333333333,
+            "R/snow_chase/repeat:xp": 88.48,
+            "R/snow_final/repeat:frostcore": 0.7376666666666667,
+            "R/snow_final/repeat:hanner": 2.9506666666666668,
+            "R/snow_final/repeat:xp": 25.81833333333333,
+            "R/supply_escort/first:trust": 0.9946666666666667,
+            "R/supply_escort/repeat:hanner": 4.973333333333334,
+            "R/supply_escort/repeat:ore": 0.9946666666666667,
+            "R/supply_escort/repeat:xp": 13.925333333333333
+          },
+          "checkpoint_mean": {
+            "1": {
+              "n": 3000,
+              "p50": 2,
+              "p90": 2,
+              "mean": 2.0
+            },
+            "2": {
+              "n": 3000,
+              "p50": 3,
+              "p90": 3,
+              "mean": 3.0
+            },
+            "3": {
+              "n": 3000,
+              "p50": 3,
+              "p90": 3,
+              "mean": 3.0
+            },
+            "4": {
+              "n": 0,
+              "p50": null,
+              "p90": null,
+              "mean": null
+            }
+          }
+        },
+        "C": {
+          "totals_at_deadline": {
+            "G0": {
+              "ap": 1.3406666666666667,
+              "emblem": 0.3406666666666667,
+              "hanner": 5.952,
+              "ore": 5.247333333333334,
+              "xp": 40.05
+            },
+            "G1": {
+              "ap": 1.9996666666666667,
+              "emblem": 2.837,
+              "frostcore": 0.5016666666666667,
+              "hanner": 26.757,
+              "ore": 15.374666666666666,
+              "trust": 0.9173333333333333,
+              "xp": 160.97566666666665
+            },
+            "G2": {
+              "ap": 2.0,
+              "emblem": 3.0,
+              "frostcore": 3.517333333333333,
+              "hanner": 48.93266666666667,
+              "ore": 23.803333333333335,
+              "trust": 0.9913333333333333,
+              "xp": 314.9943333333333
+            }
+          },
+          "by_source_mean": {
+            "C/escort_supply:hanner": 1.9893333333333334,
+            "C/escort_supply:ore": 1.9893333333333334,
+            "R/merc_training/first:ap": 1.0,
+            "R/merc_training/repeat:hanner": 14.856666666666667,
+            "R/merc_training/repeat:ore": 7.428333333333334,
+            "R/merc_training/repeat:xp": 89.14,
+            "R/ore_scout/repeat:hanner": 1.9846666666666666,
+            "R/ore_scout/repeat:ore": 3.969333333333333,
+            "R/ore_scout/repeat:xp": 13.892666666666667,
+            "R/outpost_captain/emblem_A:emblem": 3.0,
+            "R/outpost_captain/first:ap": 1.0,
+            "R/outpost_captain/repeat:hanner": 9.0,
+            "R/outpost_captain/repeat:ore": 3.0,
+            "R/outpost_captain/repeat:xp": 75.0,
+            "R/ruined_outpost/first:ore": 2.0,
+            "R/ruined_outpost/repeat:hanner": 3.0,
+            "R/ruined_outpost/repeat:ore": 2.0,
+            "R/ruined_outpost/repeat:xp": 20.0,
+            "R/snow_chase/repeat:frostcore": 2.949333333333333,
+            "R/snow_chase/repeat:hanner": 11.797333333333333,
+            "R/snow_chase/repeat:ore": 2.949333333333333,
+            "R/snow_chase/repeat:xp": 88.48,
+            "R/snow_final/repeat:frostcore": 0.7376666666666667,
+            "R/snow_final/repeat:hanner": 2.9506666666666668,
+            "R/snow_final/repeat:xp": 25.81833333333333,
+            "R/supply_escort/first:trust": 0.9946666666666667,
+            "R/supply_escort/repeat:hanner": 4.973333333333334,
+            "R/supply_escort/repeat:ore": 0.9946666666666667,
+            "R/supply_escort/repeat:xp": 13.925333333333333
+          },
+          "checkpoint_mean": {
+            "1": {
+              "n": 3000,
+              "p50": 1,
+              "p90": 1,
+              "mean": 1.0
+            },
+            "2": {
+              "n": 3000,
+              "p50": 2,
+              "p90": 2,
+              "mean": 2.0
+            },
+            "3": {
+              "n": 3000,
+              "p50": 3,
+              "p90": 3,
+              "mean": 3.0
+            },
+            "4": {
+              "n": 0,
+              "p50": null,
+              "p90": null,
+              "mean": null
+            }
+          }
+        }
+      },
+      "vs_base_at_checkpoint": {
+        "A": {
+          "1": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "2": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "3": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "4": {
+            "n": 0,
+            "equal_share": null,
+            "mean_diff": null
+          }
+        },
+        "B": {
+          "1": {
+            "n": 3000,
+            "equal_share": 0.0,
+            "mean_diff": 1.0
+          },
+          "2": {
+            "n": 3000,
+            "equal_share": 0.0,
+            "mean_diff": 1.0
+          },
+          "3": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "4": {
+            "n": 0,
+            "equal_share": null,
+            "mean_diff": null
+          }
+        },
+        "C": {
+          "1": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "2": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "3": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "4": {
+            "n": 0,
+            "equal_share": null,
+            "mean_diff": null
+          }
+        }
+      }
+    },
+    "expert_50": {
+      "label": "숙련·50분",
+      "logs": 3000,
+      "plans": {
+        "A": {
+          "totals_at_deadline": {
+            "G0": {
+              "ap": 1.7156666666666667,
+              "emblem": 0.7156666666666667,
+              "hanner": 7.147,
+              "ore": 5.7156666666666665,
+              "xp": 49.891666666666666
+            },
+            "G1": {
+              "ap": 2.0,
+              "emblem": 2.997333333333333,
+              "frostcore": 1.219,
+              "hanner": 31.815,
+              "ore": 17.854666666666667,
+              "trust": 0.9966666666666667,
+              "xp": 195.48466666666667
+            },
+            "G2": {
+              "ap": 2.0,
+              "emblem": 3.0,
+              "frostcore": 3.9883333333333333,
+              "hanner": 60.806666666666665,
+              "ore": 31.75733333333333,
+              "trust": 1.0,
+              "xp": 402.03766666666667
+            }
+          },
+          "by_source_mean": {
+            "C/escort_supply:hanner": 2.0,
+            "C/escort_supply:ore": 2.0,
+            "R/merc_training/first:ap": 1.0,
+            "R/merc_training/repeat:hanner": 6.864,
+            "R/merc_training/repeat:ore": 3.432,
+            "R/merc_training/repeat:xp": 41.184,
+            "R/ore_scout/repeat:hanner": 2.0,
+            "R/ore_scout/repeat:ore": 4.0,
+            "R/ore_scout/repeat:xp": 14.0,
+            "R/outpost_captain/emblem_A:emblem": 3.0,
+            "R/outpost_captain/first:ap": 1.0,
+            "R/outpost_captain/repeat:hanner": 9.0,
+            "R/outpost_captain/repeat:ore": 3.0,
+            "R/outpost_captain/repeat:xp": 75.0,
+            "R/ruined_outpost/first:ore": 2.0,
+            "R/ruined_outpost/repeat:hanner": 22.507,
+            "R/ruined_outpost/repeat:ore": 15.004666666666667,
+            "R/ruined_outpost/repeat:xp": 150.04666666666665,
+            "R/snow_chase/repeat:frostcore": 3.0,
+            "R/snow_chase/repeat:hanner": 12.0,
+            "R/snow_chase/repeat:ore": 3.0,
+            "R/snow_chase/repeat:xp": 90.0,
+            "R/snow_final/repeat:frostcore": 0.996,
+            "R/snow_final/repeat:hanner": 3.984,
+            "R/snow_final/repeat:xp": 34.86,
+            "R/supply_escort/first:trust": 1.0,
+            "R/supply_escort/repeat:hanner": 5.0,
+            "R/supply_escort/repeat:ore": 1.0,
+            "R/supply_escort/repeat:xp": 14.0
+          },
+          "checkpoint_mean": {
+            "1": {
+              "n": 3000,
+              "p50": 1,
+              "p90": 1,
+              "mean": 1.0
+            },
+            "2": {
+              "n": 3000,
+              "p50": 2,
+              "p90": 2,
+              "mean": 2.0
+            },
+            "3": {
+              "n": 3000,
+              "p50": 3,
+              "p90": 3,
+              "mean": 3.0
+            },
+            "4": {
+              "n": 0,
+              "p50": null,
+              "p90": null,
+              "mean": null
+            }
+          }
+        },
+        "B": {
+          "totals_at_deadline": {
+            "G0": {
+              "ap": 1.7156666666666667,
+              "emblem": 1.4313333333333333,
+              "hanner": 7.147,
+              "ore": 5.7156666666666665,
+              "xp": 49.891666666666666
+            },
+            "G1": {
+              "ap": 2.0,
+              "emblem": 3.0,
+              "frostcore": 1.219,
+              "hanner": 31.815,
+              "ore": 17.854666666666667,
+              "trust": 0.9966666666666667,
+              "xp": 195.48466666666667
+            },
+            "G2": {
+              "ap": 2.0,
+              "emblem": 3.0,
+              "frostcore": 3.9883333333333333,
+              "hanner": 60.806666666666665,
+              "ore": 31.75733333333333,
+              "trust": 1.0,
+              "xp": 402.03766666666667
+            }
+          },
+          "by_source_mean": {
+            "C/escort_supply:hanner": 2.0,
+            "C/escort_supply:ore": 2.0,
+            "R/merc_training/first:ap": 1.0,
+            "R/merc_training/repeat:hanner": 6.864,
+            "R/merc_training/repeat:ore": 3.432,
+            "R/merc_training/repeat:xp": 41.184,
+            "R/ore_scout/repeat:hanner": 2.0,
+            "R/ore_scout/repeat:ore": 4.0,
+            "R/ore_scout/repeat:xp": 14.0,
+            "R/outpost_captain/emblem_B:emblem": 3.0,
+            "R/outpost_captain/first:ap": 1.0,
+            "R/outpost_captain/repeat:hanner": 9.0,
+            "R/outpost_captain/repeat:ore": 3.0,
+            "R/outpost_captain/repeat:xp": 75.0,
+            "R/ruined_outpost/first:ore": 2.0,
+            "R/ruined_outpost/repeat:hanner": 22.507,
+            "R/ruined_outpost/repeat:ore": 15.004666666666667,
+            "R/ruined_outpost/repeat:xp": 150.04666666666665,
+            "R/snow_chase/repeat:frostcore": 3.0,
+            "R/snow_chase/repeat:hanner": 12.0,
+            "R/snow_chase/repeat:ore": 3.0,
+            "R/snow_chase/repeat:xp": 90.0,
+            "R/snow_final/repeat:frostcore": 0.996,
+            "R/snow_final/repeat:hanner": 3.984,
+            "R/snow_final/repeat:xp": 34.86,
+            "R/supply_escort/first:trust": 1.0,
+            "R/supply_escort/repeat:hanner": 5.0,
+            "R/supply_escort/repeat:ore": 1.0,
+            "R/supply_escort/repeat:xp": 14.0
+          },
+          "checkpoint_mean": {
+            "1": {
+              "n": 3000,
+              "p50": 2,
+              "p90": 2,
+              "mean": 2.0
+            },
+            "2": {
+              "n": 3000,
+              "p50": 3,
+              "p90": 3,
+              "mean": 3.0
+            },
+            "3": {
+              "n": 3000,
+              "p50": 3,
+              "p90": 3,
+              "mean": 3.0
+            },
+            "4": {
+              "n": 0,
+              "p50": null,
+              "p90": null,
+              "mean": null
+            }
+          }
+        },
+        "C": {
+          "totals_at_deadline": {
+            "G0": {
+              "ap": 1.7156666666666667,
+              "emblem": 0.7156666666666667,
+              "hanner": 7.147,
+              "ore": 5.7156666666666665,
+              "xp": 49.891666666666666
+            },
+            "G1": {
+              "ap": 2.0,
+              "emblem": 2.997333333333333,
+              "frostcore": 1.219,
+              "hanner": 31.815,
+              "ore": 17.854666666666667,
+              "trust": 0.9966666666666667,
+              "xp": 195.48466666666667
+            },
+            "G2": {
+              "ap": 2.0,
+              "emblem": 3.0,
+              "frostcore": 3.9883333333333333,
+              "hanner": 60.806666666666665,
+              "ore": 31.75733333333333,
+              "trust": 1.0,
+              "xp": 402.03766666666667
+            }
+          },
+          "by_source_mean": {
+            "C/escort_supply:hanner": 2.0,
+            "C/escort_supply:ore": 2.0,
+            "R/merc_training/first:ap": 1.0,
+            "R/merc_training/repeat:hanner": 6.864,
+            "R/merc_training/repeat:ore": 3.432,
+            "R/merc_training/repeat:xp": 41.184,
+            "R/ore_scout/repeat:hanner": 2.0,
+            "R/ore_scout/repeat:ore": 4.0,
+            "R/ore_scout/repeat:xp": 14.0,
+            "R/outpost_captain/emblem_A:emblem": 3.0,
+            "R/outpost_captain/first:ap": 1.0,
+            "R/outpost_captain/repeat:hanner": 9.0,
+            "R/outpost_captain/repeat:ore": 3.0,
+            "R/outpost_captain/repeat:xp": 75.0,
+            "R/ruined_outpost/first:ore": 2.0,
+            "R/ruined_outpost/repeat:hanner": 22.507,
+            "R/ruined_outpost/repeat:ore": 15.004666666666667,
+            "R/ruined_outpost/repeat:xp": 150.04666666666665,
+            "R/snow_chase/repeat:frostcore": 3.0,
+            "R/snow_chase/repeat:hanner": 12.0,
+            "R/snow_chase/repeat:ore": 3.0,
+            "R/snow_chase/repeat:xp": 90.0,
+            "R/snow_final/repeat:frostcore": 0.996,
+            "R/snow_final/repeat:hanner": 3.984,
+            "R/snow_final/repeat:xp": 34.86,
+            "R/supply_escort/first:trust": 1.0,
+            "R/supply_escort/repeat:hanner": 5.0,
+            "R/supply_escort/repeat:ore": 1.0,
+            "R/supply_escort/repeat:xp": 14.0
+          },
+          "checkpoint_mean": {
+            "1": {
+              "n": 3000,
+              "p50": 1,
+              "p90": 1,
+              "mean": 1.0
+            },
+            "2": {
+              "n": 3000,
+              "p50": 2,
+              "p90": 2,
+              "mean": 2.0
+            },
+            "3": {
+              "n": 3000,
+              "p50": 3,
+              "p90": 3,
+              "mean": 3.0
+            },
+            "4": {
+              "n": 0,
+              "p50": null,
+              "p90": null,
+              "mean": null
+            }
+          }
+        }
+      },
+      "vs_base_at_checkpoint": {
+        "A": {
+          "1": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "2": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "3": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "4": {
+            "n": 0,
+            "equal_share": null,
+            "mean_diff": null
+          }
+        },
+        "B": {
+          "1": {
+            "n": 3000,
+            "equal_share": 0.0,
+            "mean_diff": 1.0
+          },
+          "2": {
+            "n": 3000,
+            "equal_share": 0.0,
+            "mean_diff": 1.0
+          },
+          "3": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "4": {
+            "n": 0,
+            "equal_share": null,
+            "mean_diff": null
+          }
+        },
+        "C": {
+          "1": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "2": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "3": {
+            "n": 3000,
+            "equal_share": 1.0,
+            "mean_diff": 0.0
+          },
+          "4": {
+            "n": 0,
+            "equal_share": null,
+            "mean_diff": null
+          }
+        }
+      }
+    }
+  }
+}

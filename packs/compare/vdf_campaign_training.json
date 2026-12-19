@@ -1,0 +1,3376 @@
+{
+ "id": "vdf_campaign_training",
+ "label": "가상 시나리오: 2회차 선택 훈련 → 훈련 인장 → 엄호검 훈련 타격 습득·장착(비용 6·9·12 × 성공당 1·2·3)",
+ "note": "가상 데이터(원작 사양·수치 아님). 2회차부터 열리는 선택 훈련(본편 경로와 무관)에서 성공할 때 훈련 인장을 주고, 2회차 동료 엄호검이 그 인장으로 가로 액션(훈련 타격)을 배운다. 배우고 장착하면 신규 목표 N1 달성. 콘텐츠·해금·목표가 바뀌는 연결 실험이므로 판정은 경로 선택 허용(linked)으로 하고, 동일 활동 재생(fixed_activity)은 불일치 확인용으로만 같이 돌린다. 미도입 참조 = 기준 팩(공통 목표만 비교).",
+ "experiment_type": "linked_unlock",
+ "base": {
+  "pack": "packs/vdf_campaign.json",
+  "overlays": [],
+  "sets": []
+ },
+ "baseline": "c9_s2",
+ "reference": {
+  "label": "미도입(기준 팩)"
+ },
+ "focus_currencies": [
+  "train_seal",
+  "hanner",
+  "char_mat"
+ ],
+ "focus_contents": [
+  "f_training",
+  "o_select",
+  "f_return"
+ ],
+ "settings": {
+  "plan": "A",
+  "priority": "balanced",
+  "timing": "immediate",
+  "claims": true
+ },
+ "cohorts": [
+  "novice_25",
+  "expert_25",
+  "novice_50",
+  "expert_50"
+ ],
+ "runs": 1000,
+ "seeds": [
+  20261209,
+  20261210,
+  20261211
+ ],
+ "modes": [
+  "linked",
+  "fixed_activity"
+ ],
+ "acceptance": {
+  "id": "training_n1",
+  "note": "기획 입력 허용 기준(가상 시나리오). 판정 모드는 연결만.",
+  "modes": [
+   "linked"
+  ],
+  "rules": [
+   {
+    "id": "N1_entrants",
+    "label": "N1 2회차 진입자 기한(회차 300분) 내 달성률 ≥ 60%",
+    "metric": "achievement_rate_entrants",
+    "goal": "N1",
+    "cohorts": "all",
+    "min": 0.6,
+    "why": "신규 성장은 그 회차에 들어온 사람 대부분이 기한 안에 마쳐야 한다"
+   },
+   {
+    "id": "common_drop",
+    "label": "기존 공통 목표(1~3회차) 달성률 하락 ≤ 5%p(미도입 대비, 전체 시작자)",
+    "metric": "achievement_delta_vs_reference",
+    "goals": [
+     "G0",
+     "C1A",
+     "C1B",
+     "C2",
+     "C3"
+    ],
+    "cohorts": "all",
+    "min": -0.05,
+    "why": "신규 성장이 기존 성장을 밀어내지 않아야 한다"
+   },
+   {
+    "id": "N1_all",
+    "label": "N1 전체 시작자 달성률(보고용, ≥ 0%)",
+    "metric": "achievement_rate",
+    "goal": "N1",
+    "cohorts": "all",
+    "min": 0,
+    "why": "진입자 기준과 함께 전체 시작자 기준도 본다(판정 영향 없음)"
+   }
+  ]
+ },
+ "candidates": {
+  "c6_s1": {
+   "label": "훈련 인장 비용 6 · 선택 훈련 성공당 1",
+   "patch": {
+    "currencies": {
+     "train_seal": {
+      "name": "훈련 인장",
+      "role": "동료 훈련 액션 습득(가상)"
+     }
+    },
+    "actions": {
+     "guard_sword.drill": {
+      "name": "훈련 타격",
+      "actor": "guard_sword",
+      "kind": "active",
+      "trigger": "opening",
+      "category": "combo",
+      "effect": "damage",
+      "cooldown": 1,
+      "cost": {},
+      "basis": "virtual"
+     }
+    },
+    "investments": {
+     "guard_sword.drill.learn": {
+      "name": "훈련 타격 습득(동료 훈련)",
+      "scope": "character",
+      "actor": "guard_sword",
+      "party": true,
+      "requires": [
+       {
+        "type": "cycle",
+        "min": 2
+       }
+      ],
+      "cost": {
+       "train_seal": 6
+      },
+      "effects": [],
+      "teaches": [
+       "guard_sword.drill"
+      ]
+     }
+    },
+    "builds": {
+     "guard_sword.b1": {
+      "actives": [
+       "guard_sword.drill",
+       "guard_sword.taunt",
+       "guard_sword.bash",
+       "guard_sword.rally",
+       "guard_sword.bulwark"
+      ]
+     }
+    },
+    "contents": {
+     "f_training": {
+      "name": "선택 훈련: 동료 대련",
+      "kind": "optional",
+      "region": "r1",
+      "minutes": {
+       "success": 8,
+       "fail": 5
+      },
+      "unlock": [
+       {
+        "type": "cycle",
+        "min": 2
+       }
+      ],
+      "opportunities": {
+       "incoming": 3,
+       "opening": 2,
+       "combo": 1,
+       "ally_incoming": 1,
+       "ally_opening": 1
+      },
+      "interrupt": 0.05,
+      "optional": true
+     }
+    },
+    "profiles": {
+     "novice": {
+      "success": {
+       "f_training": 0.75
+      }
+     },
+     "expert": {
+      "success": {
+       "f_training": 0.92
+      }
+     }
+    },
+    "reward_rules": {
+     "R/f_training/seal": {
+      "content": "f_training",
+      "when": "success",
+      "grant": {
+       "train_seal": 1
+      }
+     }
+    },
+    "goals": {
+     "N1": {
+      "stage": "C2",
+      "name": "2회차 동료 훈련: 엄호검 훈련 타격 습득·장착",
+      "population": "all",
+      "scope": "character",
+      "cycle": 2,
+      "actor": "guard_sword",
+      "required_investments": [
+       "guard_sword.drill.learn"
+      ],
+      "target": {
+       "type": "conditions",
+       "all": [
+        {
+         "type": "learned",
+         "action": "guard_sword.drill"
+        },
+        {
+         "type": "equipped_action",
+         "action": "guard_sword.drill"
+        }
+       ],
+       "min": 1
+      },
+      "deadline": {
+       "unit": "cycle_minutes",
+       "value": 300
+      },
+      "basis": "virtual",
+      "purpose": "2회차: 선택 훈련 신규 성장"
+     }
+    },
+    "policies": {
+     "investment_priority": {
+      "balanced": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "node_excl_2",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "t2_craft",
+       "t2_mastery",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ],
+      "weapon_first": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "t2_craft",
+       "t2_mastery",
+       "node_excl_2",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ],
+      "action_first": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "node_excl_2",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "t2_craft",
+       "t2_mastery",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ]
+     }
+    }
+   }
+  },
+  "c6_s2": {
+   "label": "훈련 인장 비용 6 · 선택 훈련 성공당 2",
+   "patch": {
+    "currencies": {
+     "train_seal": {
+      "name": "훈련 인장",
+      "role": "동료 훈련 액션 습득(가상)"
+     }
+    },
+    "actions": {
+     "guard_sword.drill": {
+      "name": "훈련 타격",
+      "actor": "guard_sword",
+      "kind": "active",
+      "trigger": "opening",
+      "category": "combo",
+      "effect": "damage",
+      "cooldown": 1,
+      "cost": {},
+      "basis": "virtual"
+     }
+    },
+    "investments": {
+     "guard_sword.drill.learn": {
+      "name": "훈련 타격 습득(동료 훈련)",
+      "scope": "character",
+      "actor": "guard_sword",
+      "party": true,
+      "requires": [
+       {
+        "type": "cycle",
+        "min": 2
+       }
+      ],
+      "cost": {
+       "train_seal": 6
+      },
+      "effects": [],
+      "teaches": [
+       "guard_sword.drill"
+      ]
+     }
+    },
+    "builds": {
+     "guard_sword.b1": {
+      "actives": [
+       "guard_sword.drill",
+       "guard_sword.taunt",
+       "guard_sword.bash",
+       "guard_sword.rally",
+       "guard_sword.bulwark"
+      ]
+     }
+    },
+    "contents": {
+     "f_training": {
+      "name": "선택 훈련: 동료 대련",
+      "kind": "optional",
+      "region": "r1",
+      "minutes": {
+       "success": 8,
+       "fail": 5
+      },
+      "unlock": [
+       {
+        "type": "cycle",
+        "min": 2
+       }
+      ],
+      "opportunities": {
+       "incoming": 3,
+       "opening": 2,
+       "combo": 1,
+       "ally_incoming": 1,
+       "ally_opening": 1
+      },
+      "interrupt": 0.05,
+      "optional": true
+     }
+    },
+    "profiles": {
+     "novice": {
+      "success": {
+       "f_training": 0.75
+      }
+     },
+     "expert": {
+      "success": {
+       "f_training": 0.92
+      }
+     }
+    },
+    "reward_rules": {
+     "R/f_training/seal": {
+      "content": "f_training",
+      "when": "success",
+      "grant": {
+       "train_seal": 2
+      }
+     }
+    },
+    "goals": {
+     "N1": {
+      "stage": "C2",
+      "name": "2회차 동료 훈련: 엄호검 훈련 타격 습득·장착",
+      "population": "all",
+      "scope": "character",
+      "cycle": 2,
+      "actor": "guard_sword",
+      "required_investments": [
+       "guard_sword.drill.learn"
+      ],
+      "target": {
+       "type": "conditions",
+       "all": [
+        {
+         "type": "learned",
+         "action": "guard_sword.drill"
+        },
+        {
+         "type": "equipped_action",
+         "action": "guard_sword.drill"
+        }
+       ],
+       "min": 1
+      },
+      "deadline": {
+       "unit": "cycle_minutes",
+       "value": 300
+      },
+      "basis": "virtual",
+      "purpose": "2회차: 선택 훈련 신규 성장"
+     }
+    },
+    "policies": {
+     "investment_priority": {
+      "balanced": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "node_excl_2",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "t2_craft",
+       "t2_mastery",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ],
+      "weapon_first": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "t2_craft",
+       "t2_mastery",
+       "node_excl_2",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ],
+      "action_first": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "node_excl_2",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "t2_craft",
+       "t2_mastery",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ]
+     }
+    }
+   }
+  },
+  "c6_s3": {
+   "label": "훈련 인장 비용 6 · 선택 훈련 성공당 3",
+   "patch": {
+    "currencies": {
+     "train_seal": {
+      "name": "훈련 인장",
+      "role": "동료 훈련 액션 습득(가상)"
+     }
+    },
+    "actions": {
+     "guard_sword.drill": {
+      "name": "훈련 타격",
+      "actor": "guard_sword",
+      "kind": "active",
+      "trigger": "opening",
+      "category": "combo",
+      "effect": "damage",
+      "cooldown": 1,
+      "cost": {},
+      "basis": "virtual"
+     }
+    },
+    "investments": {
+     "guard_sword.drill.learn": {
+      "name": "훈련 타격 습득(동료 훈련)",
+      "scope": "character",
+      "actor": "guard_sword",
+      "party": true,
+      "requires": [
+       {
+        "type": "cycle",
+        "min": 2
+       }
+      ],
+      "cost": {
+       "train_seal": 6
+      },
+      "effects": [],
+      "teaches": [
+       "guard_sword.drill"
+      ]
+     }
+    },
+    "builds": {
+     "guard_sword.b1": {
+      "actives": [
+       "guard_sword.drill",
+       "guard_sword.taunt",
+       "guard_sword.bash",
+       "guard_sword.rally",
+       "guard_sword.bulwark"
+      ]
+     }
+    },
+    "contents": {
+     "f_training": {
+      "name": "선택 훈련: 동료 대련",
+      "kind": "optional",
+      "region": "r1",
+      "minutes": {
+       "success": 8,
+       "fail": 5
+      },
+      "unlock": [
+       {
+        "type": "cycle",
+        "min": 2
+       }
+      ],
+      "opportunities": {
+       "incoming": 3,
+       "opening": 2,
+       "combo": 1,
+       "ally_incoming": 1,
+       "ally_opening": 1
+      },
+      "interrupt": 0.05,
+      "optional": true
+     }
+    },
+    "profiles": {
+     "novice": {
+      "success": {
+       "f_training": 0.75
+      }
+     },
+     "expert": {
+      "success": {
+       "f_training": 0.92
+      }
+     }
+    },
+    "reward_rules": {
+     "R/f_training/seal": {
+      "content": "f_training",
+      "when": "success",
+      "grant": {
+       "train_seal": 3
+      }
+     }
+    },
+    "goals": {
+     "N1": {
+      "stage": "C2",
+      "name": "2회차 동료 훈련: 엄호검 훈련 타격 습득·장착",
+      "population": "all",
+      "scope": "character",
+      "cycle": 2,
+      "actor": "guard_sword",
+      "required_investments": [
+       "guard_sword.drill.learn"
+      ],
+      "target": {
+       "type": "conditions",
+       "all": [
+        {
+         "type": "learned",
+         "action": "guard_sword.drill"
+        },
+        {
+         "type": "equipped_action",
+         "action": "guard_sword.drill"
+        }
+       ],
+       "min": 1
+      },
+      "deadline": {
+       "unit": "cycle_minutes",
+       "value": 300
+      },
+      "basis": "virtual",
+      "purpose": "2회차: 선택 훈련 신규 성장"
+     }
+    },
+    "policies": {
+     "investment_priority": {
+      "balanced": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "node_excl_2",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "t2_craft",
+       "t2_mastery",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ],
+      "weapon_first": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "t2_craft",
+       "t2_mastery",
+       "node_excl_2",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ],
+      "action_first": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "node_excl_2",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "t2_craft",
+       "t2_mastery",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ]
+     }
+    }
+   }
+  },
+  "c9_s1": {
+   "label": "훈련 인장 비용 9 · 선택 훈련 성공당 1",
+   "patch": {
+    "currencies": {
+     "train_seal": {
+      "name": "훈련 인장",
+      "role": "동료 훈련 액션 습득(가상)"
+     }
+    },
+    "actions": {
+     "guard_sword.drill": {
+      "name": "훈련 타격",
+      "actor": "guard_sword",
+      "kind": "active",
+      "trigger": "opening",
+      "category": "combo",
+      "effect": "damage",
+      "cooldown": 1,
+      "cost": {},
+      "basis": "virtual"
+     }
+    },
+    "investments": {
+     "guard_sword.drill.learn": {
+      "name": "훈련 타격 습득(동료 훈련)",
+      "scope": "character",
+      "actor": "guard_sword",
+      "party": true,
+      "requires": [
+       {
+        "type": "cycle",
+        "min": 2
+       }
+      ],
+      "cost": {
+       "train_seal": 9
+      },
+      "effects": [],
+      "teaches": [
+       "guard_sword.drill"
+      ]
+     }
+    },
+    "builds": {
+     "guard_sword.b1": {
+      "actives": [
+       "guard_sword.drill",
+       "guard_sword.taunt",
+       "guard_sword.bash",
+       "guard_sword.rally",
+       "guard_sword.bulwark"
+      ]
+     }
+    },
+    "contents": {
+     "f_training": {
+      "name": "선택 훈련: 동료 대련",
+      "kind": "optional",
+      "region": "r1",
+      "minutes": {
+       "success": 8,
+       "fail": 5
+      },
+      "unlock": [
+       {
+        "type": "cycle",
+        "min": 2
+       }
+      ],
+      "opportunities": {
+       "incoming": 3,
+       "opening": 2,
+       "combo": 1,
+       "ally_incoming": 1,
+       "ally_opening": 1
+      },
+      "interrupt": 0.05,
+      "optional": true
+     }
+    },
+    "profiles": {
+     "novice": {
+      "success": {
+       "f_training": 0.75
+      }
+     },
+     "expert": {
+      "success": {
+       "f_training": 0.92
+      }
+     }
+    },
+    "reward_rules": {
+     "R/f_training/seal": {
+      "content": "f_training",
+      "when": "success",
+      "grant": {
+       "train_seal": 1
+      }
+     }
+    },
+    "goals": {
+     "N1": {
+      "stage": "C2",
+      "name": "2회차 동료 훈련: 엄호검 훈련 타격 습득·장착",
+      "population": "all",
+      "scope": "character",
+      "cycle": 2,
+      "actor": "guard_sword",
+      "required_investments": [
+       "guard_sword.drill.learn"
+      ],
+      "target": {
+       "type": "conditions",
+       "all": [
+        {
+         "type": "learned",
+         "action": "guard_sword.drill"
+        },
+        {
+         "type": "equipped_action",
+         "action": "guard_sword.drill"
+        }
+       ],
+       "min": 1
+      },
+      "deadline": {
+       "unit": "cycle_minutes",
+       "value": 300
+      },
+      "basis": "virtual",
+      "purpose": "2회차: 선택 훈련 신규 성장"
+     }
+    },
+    "policies": {
+     "investment_priority": {
+      "balanced": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "node_excl_2",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "t2_craft",
+       "t2_mastery",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ],
+      "weapon_first": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "t2_craft",
+       "t2_mastery",
+       "node_excl_2",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ],
+      "action_first": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "node_excl_2",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "t2_craft",
+       "t2_mastery",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ]
+     }
+    }
+   }
+  },
+  "c9_s2": {
+   "label": "훈련 인장 비용 9 · 선택 훈련 성공당 2",
+   "patch": {
+    "currencies": {
+     "train_seal": {
+      "name": "훈련 인장",
+      "role": "동료 훈련 액션 습득(가상)"
+     }
+    },
+    "actions": {
+     "guard_sword.drill": {
+      "name": "훈련 타격",
+      "actor": "guard_sword",
+      "kind": "active",
+      "trigger": "opening",
+      "category": "combo",
+      "effect": "damage",
+      "cooldown": 1,
+      "cost": {},
+      "basis": "virtual"
+     }
+    },
+    "investments": {
+     "guard_sword.drill.learn": {
+      "name": "훈련 타격 습득(동료 훈련)",
+      "scope": "character",
+      "actor": "guard_sword",
+      "party": true,
+      "requires": [
+       {
+        "type": "cycle",
+        "min": 2
+       }
+      ],
+      "cost": {
+       "train_seal": 9
+      },
+      "effects": [],
+      "teaches": [
+       "guard_sword.drill"
+      ]
+     }
+    },
+    "builds": {
+     "guard_sword.b1": {
+      "actives": [
+       "guard_sword.drill",
+       "guard_sword.taunt",
+       "guard_sword.bash",
+       "guard_sword.rally",
+       "guard_sword.bulwark"
+      ]
+     }
+    },
+    "contents": {
+     "f_training": {
+      "name": "선택 훈련: 동료 대련",
+      "kind": "optional",
+      "region": "r1",
+      "minutes": {
+       "success": 8,
+       "fail": 5
+      },
+      "unlock": [
+       {
+        "type": "cycle",
+        "min": 2
+       }
+      ],
+      "opportunities": {
+       "incoming": 3,
+       "opening": 2,
+       "combo": 1,
+       "ally_incoming": 1,
+       "ally_opening": 1
+      },
+      "interrupt": 0.05,
+      "optional": true
+     }
+    },
+    "profiles": {
+     "novice": {
+      "success": {
+       "f_training": 0.75
+      }
+     },
+     "expert": {
+      "success": {
+       "f_training": 0.92
+      }
+     }
+    },
+    "reward_rules": {
+     "R/f_training/seal": {
+      "content": "f_training",
+      "when": "success",
+      "grant": {
+       "train_seal": 2
+      }
+     }
+    },
+    "goals": {
+     "N1": {
+      "stage": "C2",
+      "name": "2회차 동료 훈련: 엄호검 훈련 타격 습득·장착",
+      "population": "all",
+      "scope": "character",
+      "cycle": 2,
+      "actor": "guard_sword",
+      "required_investments": [
+       "guard_sword.drill.learn"
+      ],
+      "target": {
+       "type": "conditions",
+       "all": [
+        {
+         "type": "learned",
+         "action": "guard_sword.drill"
+        },
+        {
+         "type": "equipped_action",
+         "action": "guard_sword.drill"
+        }
+       ],
+       "min": 1
+      },
+      "deadline": {
+       "unit": "cycle_minutes",
+       "value": 300
+      },
+      "basis": "virtual",
+      "purpose": "2회차: 선택 훈련 신규 성장"
+     }
+    },
+    "policies": {
+     "investment_priority": {
+      "balanced": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "node_excl_2",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "t2_craft",
+       "t2_mastery",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ],
+      "weapon_first": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "t2_craft",
+       "t2_mastery",
+       "node_excl_2",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ],
+      "action_first": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "node_excl_2",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "t2_craft",
+       "t2_mastery",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ]
+     }
+    }
+   }
+  },
+  "c9_s3": {
+   "label": "훈련 인장 비용 9 · 선택 훈련 성공당 3",
+   "patch": {
+    "currencies": {
+     "train_seal": {
+      "name": "훈련 인장",
+      "role": "동료 훈련 액션 습득(가상)"
+     }
+    },
+    "actions": {
+     "guard_sword.drill": {
+      "name": "훈련 타격",
+      "actor": "guard_sword",
+      "kind": "active",
+      "trigger": "opening",
+      "category": "combo",
+      "effect": "damage",
+      "cooldown": 1,
+      "cost": {},
+      "basis": "virtual"
+     }
+    },
+    "investments": {
+     "guard_sword.drill.learn": {
+      "name": "훈련 타격 습득(동료 훈련)",
+      "scope": "character",
+      "actor": "guard_sword",
+      "party": true,
+      "requires": [
+       {
+        "type": "cycle",
+        "min": 2
+       }
+      ],
+      "cost": {
+       "train_seal": 9
+      },
+      "effects": [],
+      "teaches": [
+       "guard_sword.drill"
+      ]
+     }
+    },
+    "builds": {
+     "guard_sword.b1": {
+      "actives": [
+       "guard_sword.drill",
+       "guard_sword.taunt",
+       "guard_sword.bash",
+       "guard_sword.rally",
+       "guard_sword.bulwark"
+      ]
+     }
+    },
+    "contents": {
+     "f_training": {
+      "name": "선택 훈련: 동료 대련",
+      "kind": "optional",
+      "region": "r1",
+      "minutes": {
+       "success": 8,
+       "fail": 5
+      },
+      "unlock": [
+       {
+        "type": "cycle",
+        "min": 2
+       }
+      ],
+      "opportunities": {
+       "incoming": 3,
+       "opening": 2,
+       "combo": 1,
+       "ally_incoming": 1,
+       "ally_opening": 1
+      },
+      "interrupt": 0.05,
+      "optional": true
+     }
+    },
+    "profiles": {
+     "novice": {
+      "success": {
+       "f_training": 0.75
+      }
+     },
+     "expert": {
+      "success": {
+       "f_training": 0.92
+      }
+     }
+    },
+    "reward_rules": {
+     "R/f_training/seal": {
+      "content": "f_training",
+      "when": "success",
+      "grant": {
+       "train_seal": 3
+      }
+     }
+    },
+    "goals": {
+     "N1": {
+      "stage": "C2",
+      "name": "2회차 동료 훈련: 엄호검 훈련 타격 습득·장착",
+      "population": "all",
+      "scope": "character",
+      "cycle": 2,
+      "actor": "guard_sword",
+      "required_investments": [
+       "guard_sword.drill.learn"
+      ],
+      "target": {
+       "type": "conditions",
+       "all": [
+        {
+         "type": "learned",
+         "action": "guard_sword.drill"
+        },
+        {
+         "type": "equipped_action",
+         "action": "guard_sword.drill"
+        }
+       ],
+       "min": 1
+      },
+      "deadline": {
+       "unit": "cycle_minutes",
+       "value": 300
+      },
+      "basis": "virtual",
+      "purpose": "2회차: 선택 훈련 신규 성장"
+     }
+    },
+    "policies": {
+     "investment_priority": {
+      "balanced": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "node_excl_2",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "t2_craft",
+       "t2_mastery",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ],
+      "weapon_first": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "t2_craft",
+       "t2_mastery",
+       "node_excl_2",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ],
+      "action_first": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "node_excl_2",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "t2_craft",
+       "t2_mastery",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ]
+     }
+    }
+   }
+  },
+  "c12_s1": {
+   "label": "훈련 인장 비용 12 · 선택 훈련 성공당 1",
+   "patch": {
+    "currencies": {
+     "train_seal": {
+      "name": "훈련 인장",
+      "role": "동료 훈련 액션 습득(가상)"
+     }
+    },
+    "actions": {
+     "guard_sword.drill": {
+      "name": "훈련 타격",
+      "actor": "guard_sword",
+      "kind": "active",
+      "trigger": "opening",
+      "category": "combo",
+      "effect": "damage",
+      "cooldown": 1,
+      "cost": {},
+      "basis": "virtual"
+     }
+    },
+    "investments": {
+     "guard_sword.drill.learn": {
+      "name": "훈련 타격 습득(동료 훈련)",
+      "scope": "character",
+      "actor": "guard_sword",
+      "party": true,
+      "requires": [
+       {
+        "type": "cycle",
+        "min": 2
+       }
+      ],
+      "cost": {
+       "train_seal": 12
+      },
+      "effects": [],
+      "teaches": [
+       "guard_sword.drill"
+      ]
+     }
+    },
+    "builds": {
+     "guard_sword.b1": {
+      "actives": [
+       "guard_sword.drill",
+       "guard_sword.taunt",
+       "guard_sword.bash",
+       "guard_sword.rally",
+       "guard_sword.bulwark"
+      ]
+     }
+    },
+    "contents": {
+     "f_training": {
+      "name": "선택 훈련: 동료 대련",
+      "kind": "optional",
+      "region": "r1",
+      "minutes": {
+       "success": 8,
+       "fail": 5
+      },
+      "unlock": [
+       {
+        "type": "cycle",
+        "min": 2
+       }
+      ],
+      "opportunities": {
+       "incoming": 3,
+       "opening": 2,
+       "combo": 1,
+       "ally_incoming": 1,
+       "ally_opening": 1
+      },
+      "interrupt": 0.05,
+      "optional": true
+     }
+    },
+    "profiles": {
+     "novice": {
+      "success": {
+       "f_training": 0.75
+      }
+     },
+     "expert": {
+      "success": {
+       "f_training": 0.92
+      }
+     }
+    },
+    "reward_rules": {
+     "R/f_training/seal": {
+      "content": "f_training",
+      "when": "success",
+      "grant": {
+       "train_seal": 1
+      }
+     }
+    },
+    "goals": {
+     "N1": {
+      "stage": "C2",
+      "name": "2회차 동료 훈련: 엄호검 훈련 타격 습득·장착",
+      "population": "all",
+      "scope": "character",
+      "cycle": 2,
+      "actor": "guard_sword",
+      "required_investments": [
+       "guard_sword.drill.learn"
+      ],
+      "target": {
+       "type": "conditions",
+       "all": [
+        {
+         "type": "learned",
+         "action": "guard_sword.drill"
+        },
+        {
+         "type": "equipped_action",
+         "action": "guard_sword.drill"
+        }
+       ],
+       "min": 1
+      },
+      "deadline": {
+       "unit": "cycle_minutes",
+       "value": 300
+      },
+      "basis": "virtual",
+      "purpose": "2회차: 선택 훈련 신규 성장"
+     }
+    },
+    "policies": {
+     "investment_priority": {
+      "balanced": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "node_excl_2",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "t2_craft",
+       "t2_mastery",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ],
+      "weapon_first": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "t2_craft",
+       "t2_mastery",
+       "node_excl_2",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ],
+      "action_first": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "node_excl_2",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "t2_craft",
+       "t2_mastery",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ]
+     }
+    }
+   }
+  },
+  "c12_s2": {
+   "label": "훈련 인장 비용 12 · 선택 훈련 성공당 2",
+   "patch": {
+    "currencies": {
+     "train_seal": {
+      "name": "훈련 인장",
+      "role": "동료 훈련 액션 습득(가상)"
+     }
+    },
+    "actions": {
+     "guard_sword.drill": {
+      "name": "훈련 타격",
+      "actor": "guard_sword",
+      "kind": "active",
+      "trigger": "opening",
+      "category": "combo",
+      "effect": "damage",
+      "cooldown": 1,
+      "cost": {},
+      "basis": "virtual"
+     }
+    },
+    "investments": {
+     "guard_sword.drill.learn": {
+      "name": "훈련 타격 습득(동료 훈련)",
+      "scope": "character",
+      "actor": "guard_sword",
+      "party": true,
+      "requires": [
+       {
+        "type": "cycle",
+        "min": 2
+       }
+      ],
+      "cost": {
+       "train_seal": 12
+      },
+      "effects": [],
+      "teaches": [
+       "guard_sword.drill"
+      ]
+     }
+    },
+    "builds": {
+     "guard_sword.b1": {
+      "actives": [
+       "guard_sword.drill",
+       "guard_sword.taunt",
+       "guard_sword.bash",
+       "guard_sword.rally",
+       "guard_sword.bulwark"
+      ]
+     }
+    },
+    "contents": {
+     "f_training": {
+      "name": "선택 훈련: 동료 대련",
+      "kind": "optional",
+      "region": "r1",
+      "minutes": {
+       "success": 8,
+       "fail": 5
+      },
+      "unlock": [
+       {
+        "type": "cycle",
+        "min": 2
+       }
+      ],
+      "opportunities": {
+       "incoming": 3,
+       "opening": 2,
+       "combo": 1,
+       "ally_incoming": 1,
+       "ally_opening": 1
+      },
+      "interrupt": 0.05,
+      "optional": true
+     }
+    },
+    "profiles": {
+     "novice": {
+      "success": {
+       "f_training": 0.75
+      }
+     },
+     "expert": {
+      "success": {
+       "f_training": 0.92
+      }
+     }
+    },
+    "reward_rules": {
+     "R/f_training/seal": {
+      "content": "f_training",
+      "when": "success",
+      "grant": {
+       "train_seal": 2
+      }
+     }
+    },
+    "goals": {
+     "N1": {
+      "stage": "C2",
+      "name": "2회차 동료 훈련: 엄호검 훈련 타격 습득·장착",
+      "population": "all",
+      "scope": "character",
+      "cycle": 2,
+      "actor": "guard_sword",
+      "required_investments": [
+       "guard_sword.drill.learn"
+      ],
+      "target": {
+       "type": "conditions",
+       "all": [
+        {
+         "type": "learned",
+         "action": "guard_sword.drill"
+        },
+        {
+         "type": "equipped_action",
+         "action": "guard_sword.drill"
+        }
+       ],
+       "min": 1
+      },
+      "deadline": {
+       "unit": "cycle_minutes",
+       "value": 300
+      },
+      "basis": "virtual",
+      "purpose": "2회차: 선택 훈련 신규 성장"
+     }
+    },
+    "policies": {
+     "investment_priority": {
+      "balanced": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "node_excl_2",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "t2_craft",
+       "t2_mastery",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ],
+      "weapon_first": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "t2_craft",
+       "t2_mastery",
+       "node_excl_2",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ],
+      "action_first": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "node_excl_2",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "t2_craft",
+       "t2_mastery",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ]
+     }
+    }
+   }
+  },
+  "c12_s3": {
+   "label": "훈련 인장 비용 12 · 선택 훈련 성공당 3",
+   "patch": {
+    "currencies": {
+     "train_seal": {
+      "name": "훈련 인장",
+      "role": "동료 훈련 액션 습득(가상)"
+     }
+    },
+    "actions": {
+     "guard_sword.drill": {
+      "name": "훈련 타격",
+      "actor": "guard_sword",
+      "kind": "active",
+      "trigger": "opening",
+      "category": "combo",
+      "effect": "damage",
+      "cooldown": 1,
+      "cost": {},
+      "basis": "virtual"
+     }
+    },
+    "investments": {
+     "guard_sword.drill.learn": {
+      "name": "훈련 타격 습득(동료 훈련)",
+      "scope": "character",
+      "actor": "guard_sword",
+      "party": true,
+      "requires": [
+       {
+        "type": "cycle",
+        "min": 2
+       }
+      ],
+      "cost": {
+       "train_seal": 12
+      },
+      "effects": [],
+      "teaches": [
+       "guard_sword.drill"
+      ]
+     }
+    },
+    "builds": {
+     "guard_sword.b1": {
+      "actives": [
+       "guard_sword.drill",
+       "guard_sword.taunt",
+       "guard_sword.bash",
+       "guard_sword.rally",
+       "guard_sword.bulwark"
+      ]
+     }
+    },
+    "contents": {
+     "f_training": {
+      "name": "선택 훈련: 동료 대련",
+      "kind": "optional",
+      "region": "r1",
+      "minutes": {
+       "success": 8,
+       "fail": 5
+      },
+      "unlock": [
+       {
+        "type": "cycle",
+        "min": 2
+       }
+      ],
+      "opportunities": {
+       "incoming": 3,
+       "opening": 2,
+       "combo": 1,
+       "ally_incoming": 1,
+       "ally_opening": 1
+      },
+      "interrupt": 0.05,
+      "optional": true
+     }
+    },
+    "profiles": {
+     "novice": {
+      "success": {
+       "f_training": 0.75
+      }
+     },
+     "expert": {
+      "success": {
+       "f_training": 0.92
+      }
+     }
+    },
+    "reward_rules": {
+     "R/f_training/seal": {
+      "content": "f_training",
+      "when": "success",
+      "grant": {
+       "train_seal": 3
+      }
+     }
+    },
+    "goals": {
+     "N1": {
+      "stage": "C2",
+      "name": "2회차 동료 훈련: 엄호검 훈련 타격 습득·장착",
+      "population": "all",
+      "scope": "character",
+      "cycle": 2,
+      "actor": "guard_sword",
+      "required_investments": [
+       "guard_sword.drill.learn"
+      ],
+      "target": {
+       "type": "conditions",
+       "all": [
+        {
+         "type": "learned",
+         "action": "guard_sword.drill"
+        },
+        {
+         "type": "equipped_action",
+         "action": "guard_sword.drill"
+        }
+       ],
+       "min": 1
+      },
+      "deadline": {
+       "unit": "cycle_minutes",
+       "value": 300
+      },
+      "basis": "virtual",
+      "purpose": "2회차: 선택 훈련 신규 성장"
+     }
+    },
+    "policies": {
+     "investment_priority": {
+      "balanced": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "node_excl_2",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "t2_craft",
+       "t2_mastery",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ],
+      "weapon_first": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "t2_craft",
+       "t2_mastery",
+       "node_excl_2",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ],
+      "action_first": [
+       "node_common_1",
+       "t1_craft",
+       "t1_mastery",
+       "node_excl_1",
+       "node_excl_2",
+       "guard_sword.taunt.learn",
+       "flash_sword.afterimage.learn",
+       "heavy.slam.learn",
+       "lancer.vault.learn",
+       "twin.cross_guard.learn",
+       "warder.barrier.learn",
+       "marksman.retreat.learn",
+       "suppressor.brace.learn",
+       "pulse.phase.learn",
+       "tempo.syncopate.learn",
+       "bastion.wall.learn",
+       "echo.fade.learn",
+       "guard_sword.rally.learn",
+       "flash_sword.dash_cut.learn",
+       "heavy.war_cry.learn",
+       "lancer.pin.learn",
+       "twin.rend.learn",
+       "warder.pulse_ward.learn",
+       "marksman.pin_shot.learn",
+       "guard_sword.drill.learn",
+       "suppressor.grapple.learn",
+       "pulse.surge.learn",
+       "tempo.accent.learn",
+       "bastion.mine.learn",
+       "echo.resound.learn",
+       "guard_sword.bulwark.learn",
+       "flash_sword.blink.learn",
+       "heavy.iron_skin.learn",
+       "lancer.whirl.learn",
+       "twin.shadow.learn",
+       "warder.sanctuary.learn",
+       "marksman.volley.learn",
+       "suppressor.quake.learn",
+       "pulse.field.learn",
+       "tempo.rest.learn",
+       "bastion.signal.learn",
+       "echo.hush.learn",
+       "guard_sword.counter.learn",
+       "flash_sword.pursue.learn",
+       "heavy.shockwave.learn",
+       "lancer.lunge.learn",
+       "twin.flurry.learn",
+       "warder.recall_burst.learn",
+       "marksman.transfer.learn",
+       "suppressor.crush.learn",
+       "pulse.echo_pulse.learn",
+       "tempo.finisher.learn",
+       "bastion.relocate.learn",
+       "echo.replay.learn",
+       "guard_sword.protect.learn",
+       "flash_sword.reposition.learn",
+       "heavy.armor_break.learn",
+       "lancer.sweep.learn",
+       "twin.parry_stance.learn",
+       "warder.ward_chain.learn",
+       "marksman.focus_shot.learn",
+       "suppressor.hold.learn",
+       "pulse.shield_pulse.learn",
+       "tempo.tempo_guard.learn",
+       "bastion.fortify.learn",
+       "echo.swap_combo.learn",
+       "t2_craft",
+       "t2_mastery",
+       "node_common_2",
+       "statgear_1",
+       "statgear_2",
+       "t2_refine",
+       "node_common_3"
+      ]
+     }
+    }
+   }
+  }
+ }
+}

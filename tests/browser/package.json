@@ -1,0 +1,7 @@
+{
+  "name": "growthsim-browser-tests",
+  "private": true,
+  "description": "브라우저 시험(ui_regression·review_scenario·policy_scenario·policy_integrity) 전용. 파이썬 앱의 실행 의존성이 아니다.",
+  "engines": { "node": ">=18" },
+  "dependencies": { "playwright": "1.63.0" }
+}

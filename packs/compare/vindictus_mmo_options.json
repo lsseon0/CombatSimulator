@@ -1,0 +1,114 @@
+{
+ "id": "vindictus_mmo_options",
+ "label": "마영전 비교 팩: 확정 · 주간 상한 · 확률 강화 옵션 · 주간 선택",
+ "note": "가상 수치. 옵션은 팩 policies.defaults.options를 후보 패치로 켠다",
+ "experiment_type": "exogenous_supply",
+ "base": {
+  "pack": "packs/vindictus_mmo.json",
+  "overlays": [],
+  "sets": []
+ },
+ "baseline": "base",
+ "candidates": {
+  "base": {
+   "label": "기본(확정·상한 없음)"
+  },
+  "weekly_cap": {
+   "label": "주간 상한(공유 그룹)",
+   "patch": {
+    "policies": {
+     "defaults": {
+      "options": {
+       "limits": true
+      }
+     }
+    }
+   }
+  },
+  "chance": {
+   "label": "확률 강화",
+   "patch": {
+    "policies": {
+     "defaults": {
+      "options": {
+       "chance": true
+      }
+     }
+    }
+   }
+  },
+  "chance_pity": {
+   "label": "확률 강화 + 실패 보정",
+   "patch": {
+    "policies": {
+     "defaults": {
+      "options": {
+       "chance": true,
+       "pity": true
+      }
+     }
+    }
+   }
+  },
+  "chance_pity_core": {
+   "label": "확률 + 실패 보정 + 코어 부스트",
+   "patch": {
+    "policies": {
+     "defaults": {
+      "options": {
+       "chance": true,
+       "pity": true,
+       "core_boost": true
+      }
+     }
+    }
+   }
+  },
+  "cap_choice": {
+   "label": "주간 상한 + 주간 선택 수령",
+   "patch": {
+    "policies": {
+     "defaults": {
+      "options": {
+       "limits": true,
+       "weekly_choice": true
+      }
+     }
+    }
+   }
+  }
+ },
+ "focus_currencies": [
+  "gold",
+  "mat_rare",
+  "polish_stone",
+  "acc_stone",
+  "core"
+ ],
+ "focus_contents": [
+  "raid_1",
+  "raid_2"
+ ],
+ "settings": {
+  "plan": "A",
+  "priority": "weapon_first",
+  "timing": "immediate",
+  "claims": true
+ },
+ "cohorts": [
+  "novice_25",
+  "expert_25",
+  "novice_50",
+  "expert_50"
+ ],
+ "runs": 1000,
+ "seeds": [
+  20261208,
+  20261209,
+  20261210
+ ],
+ "modes": [
+  "fixed_activity",
+  "linked"
+ ]
+}

@@ -1,0 +1,8 @@
+﻿resource_id,name,resource_type,scope_or_origin,activity_repeat_sources,activity_first_sources,growth_sinks,purpose
+ap,AP,currency,global,0,1,10,액션 습득과 개조 투자
+hanner,Hanner,currency,global,11,2,12,제작과 공용·액터별 투자
+training_point,수련점,currency,global,11,2,17,지역 간 공통 수련 투자
+tech_token,기술 교습권,currency,global,5,1,4,기술의 습득과 후발 액터 투자
+emblem,숙련 휘장,currency,global,2,2,8,숙련과 분기 개조의 경쟁
+trial_mark,도전 증표,currency,global,3,1,3,선택 도전과 심화 협력
+cycle_seal,회차 인장,currency,global,0,2,3,회차 진척 보상

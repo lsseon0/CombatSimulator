@@ -1,0 +1,4090 @@
+{
+  "metadata": {
+    "result_schema_version": "growth/1",
+    "command": "growth batch",
+    "argv": [
+      "growth",
+      "batch",
+      "--overlay",
+      "packs/overlays/eighth_content_frost_cave.json",
+      "--inflow",
+      "A",
+      "--priority",
+      "weapon_first",
+      "--timing",
+      "immediate",
+      "--workers",
+      "4",
+      "--json",
+      "results/growth_batch_frost_cave.json"
+    ],
+    "seeds": [
+      20261208,
+      20261209,
+      20261210
+    ],
+    "code": {
+      "package_version": "0.3.0",
+      "source_sha256": "83187645cc47af2792ccfb168673bf2b7b4d7a8dc1643847c3716c124ec8a2c6",
+      "commit": "b366fc38b1f3673c431ce2dc5efa08c69c40c5d4",
+      "dirty": false,
+      "python": "3.13.18"
+    },
+    "pack": {
+      "id": "frontier",
+      "version": "1.0.0+frost_cave",
+      "schema": "growth-pack/1",
+      "path": "packs/frontier_v1.json",
+      "overlays": [
+        "packs/overlays/eighth_content_frost_cave.json"
+      ],
+      "user_overrides": [],
+      "sha256": "b99c4c1391e49bd65f400ee4af8474993bb0bbad3d412b3cd53fbbde96a13022",
+      "snapshot": {
+        "pack": {
+          "id": "frontier",
+          "version": "1.0.0+frost_cave",
+          "schema": "growth-pack/1",
+          "title": "가상 개척지 성장 팩",
+          "data_notice": "모든 콘텐츠·보상·비용·시간·성공률·목표는 실무 검토용 가상 기준입니다. 디파잉 페이트의 공식 수치가 아닙니다."
+        },
+        "currencies": {
+          "xp": {
+            "name": "XP",
+            "spendable": false
+          },
+          "ap": {
+            "name": "AP"
+          },
+          "ore": {
+            "name": "광석"
+          },
+          "hanner": {
+            "name": "Hanner"
+          },
+          "emblem": {
+            "name": "휘장"
+          },
+          "frostcore": {
+            "name": "서리핵"
+          },
+          "trust": {
+            "name": "신뢰",
+            "spendable": false
+          }
+        },
+        "items": {
+          "bp_t1": {
+            "name": "T1 설계도",
+            "scope": "account"
+          },
+          "bp_t2": {
+            "name": "T2 설계도",
+            "scope": "account"
+          }
+        },
+        "stats": {
+          "attack": {
+            "name": "공격",
+            "lines": {
+              "weapon": "무기 계통",
+              "exclusive_node": "전용 노드"
+            }
+          },
+          "survival": {
+            "name": "생존",
+            "lines": {
+              "common_node": "공용 노드",
+              "armor": "방호구"
+            }
+          }
+        },
+        "contents": {
+          "merc_training": {
+            "name": "용병 훈련",
+            "kind": "field",
+            "minutes": {
+              "success": 5,
+              "fail": 3
+            },
+            "unlock": []
+          },
+          "ruined_outpost": {
+            "name": "폐허 초소",
+            "kind": "field",
+            "minutes": {
+              "success": 8,
+              "fail": 5
+            },
+            "unlock": [
+              {
+                "type": "cleared",
+                "content": "merc_training"
+              }
+            ]
+          },
+          "ore_scout": {
+            "name": "광맥 정찰",
+            "kind": "field",
+            "minutes": {
+              "success": 7,
+              "fail": 4
+            },
+            "unlock": [
+              {
+                "type": "cleared",
+                "content": "ruined_outpost"
+              }
+            ]
+          },
+          "supply_escort": {
+            "name": "보급로 호위",
+            "kind": "field",
+            "minutes": {
+              "success": 8,
+              "fail": 5
+            },
+            "unlock": [
+              {
+                "type": "cleared",
+                "content": "ruined_outpost"
+              }
+            ]
+          },
+          "outpost_captain": {
+            "name": "초소 대장",
+            "kind": "boss",
+            "minutes": {
+              "success": 11,
+              "fail": 7
+            },
+            "unlock": [
+              {
+                "type": "cleared",
+                "content": "ruined_outpost"
+              }
+            ]
+          },
+          "snow_chase": {
+            "name": "설원 추격",
+            "kind": "field",
+            "minutes": {
+              "success": 13,
+              "fail": 8
+            },
+            "unlock": [
+              {
+                "type": "cleared",
+                "content": "outpost_captain"
+              }
+            ]
+          },
+          "snow_final": {
+            "name": "설원 결전",
+            "kind": "boss",
+            "minutes": {
+              "success": 16,
+              "fail": 10
+            },
+            "unlock": [
+              {
+                "type": "cleared",
+                "content": "snow_chase"
+              },
+              {
+                "type": "earned",
+                "currency": "xp",
+                "min": 100
+              }
+            ]
+          },
+          "frost_cave": {
+            "name": "얼음 동굴",
+            "kind": "field",
+            "minutes": {
+              "success": 9,
+              "fail": 6
+            },
+            "unlock": [
+              {
+                "type": "cleared",
+                "content": "snow_chase"
+              }
+            ],
+            "note": "여덟 번째 콘텐츠: 엔진 수정 없이 데이터만으로 추가한 예시"
+          }
+        },
+        "reward_rules": {
+          "R/merc_training/repeat": {
+            "content": "merc_training",
+            "when": "success",
+            "grant": {
+              "xp": 12,
+              "ore": 1,
+              "hanner": 2
+            }
+          },
+          "R/merc_training/first": {
+            "content": "merc_training",
+            "when": "first_success",
+            "grant": {
+              "ap": 1
+            }
+          },
+          "R/ruined_outpost/repeat": {
+            "content": "ruined_outpost",
+            "when": "success",
+            "grant": {
+              "xp": 20,
+              "ore": 2,
+              "hanner": 3
+            }
+          },
+          "R/ruined_outpost/first": {
+            "content": "ruined_outpost",
+            "when": "first_success",
+            "grant": {
+              "ore": 2
+            }
+          },
+          "R/ore_scout/repeat": {
+            "content": "ore_scout",
+            "when": "success",
+            "grant": {
+              "xp": 14,
+              "ore": 4,
+              "hanner": 2
+            }
+          },
+          "R/supply_escort/repeat": {
+            "content": "supply_escort",
+            "when": "success",
+            "grant": {
+              "xp": 14,
+              "ore": 1,
+              "hanner": 5
+            }
+          },
+          "R/supply_escort/first": {
+            "content": "supply_escort",
+            "when": "first_success",
+            "grant": {
+              "trust": 1
+            }
+          },
+          "R/outpost_captain/repeat": {
+            "content": "outpost_captain",
+            "when": "success",
+            "grant": {
+              "xp": 25,
+              "ore": 1,
+              "hanner": 3
+            }
+          },
+          "R/outpost_captain/first": {
+            "content": "outpost_captain",
+            "when": "first_success",
+            "grant": {
+              "ap": 1
+            },
+            "items": [
+              "bp_t1"
+            ]
+          },
+          "R/outpost_captain/emblem_A": {
+            "content": "outpost_captain",
+            "when": "success",
+            "plans": [
+              "A",
+              "C"
+            ],
+            "grant": {
+              "emblem": 1
+            }
+          },
+          "R/outpost_captain/emblem_B": {
+            "content": "outpost_captain",
+            "when": "success",
+            "plans": [
+              "B"
+            ],
+            "sequence": [
+              {
+                "emblem": 2
+              },
+              {
+                "emblem": 1
+              },
+              {
+                "emblem": 0
+              }
+            ],
+            "then": {
+              "emblem": 1
+            }
+          },
+          "R/supply_escort/emblem_bonus_C": {
+            "content": "supply_escort",
+            "when": "success_count_after",
+            "plans": [
+              "C"
+            ],
+            "after": [
+              {
+                "type": "cleared",
+                "content": "outpost_captain"
+              }
+            ],
+            "at_count": 2,
+            "grant": {
+              "emblem": 1
+            }
+          },
+          "R/snow_chase/repeat": {
+            "content": "snow_chase",
+            "when": "success",
+            "grant": {
+              "xp": 30,
+              "ore": 1,
+              "frostcore": 1,
+              "hanner": 4
+            }
+          },
+          "R/snow_chase/first": {
+            "content": "snow_chase",
+            "when": "first_success",
+            "items": [
+              "bp_t2"
+            ]
+          },
+          "R/snow_final/repeat": {
+            "content": "snow_final",
+            "when": "success",
+            "grant": {
+              "xp": 35,
+              "frostcore": 1,
+              "hanner": 4
+            }
+          },
+          "R/frost_cave/repeat": {
+            "content": "frost_cave",
+            "when": "success",
+            "grant": {
+              "xp": 18,
+              "frostcore": 2,
+              "hanner": 1
+            }
+          },
+          "R/frost_cave/first": {
+            "content": "frost_cave",
+            "when": "first_success",
+            "grant": {
+              "ore": 3
+            }
+          }
+        },
+        "claims": {
+          "C/escort_supply": {
+            "name": "호위 일회 보급",
+            "limit": "account_once",
+            "requires": [
+              {
+                "type": "cleared",
+                "content": "ruined_outpost"
+              },
+              {
+                "type": "balance",
+                "currency": "trust",
+                "min": 1
+              }
+            ],
+            "grant": {
+              "ore": 2,
+              "hanner": 2
+            }
+          }
+        },
+        "investments": {
+          "node_recovery": {
+            "name": "공용 회복 노드",
+            "scope": "account",
+            "requires": [],
+            "cost": {
+              "ap": 1
+            },
+            "effects": [
+              {
+                "stat": "survival",
+                "line": "common_node",
+                "value": 1
+              }
+            ]
+          },
+          "node_counter": {
+            "name": "전용 반격 노드",
+            "scope": "character",
+            "requires": [
+              {
+                "type": "invested",
+                "investment": "node_recovery"
+              }
+            ],
+            "cost": {
+              "ap": 1
+            },
+            "effects": [
+              {
+                "stat": "attack",
+                "line": "exclusive_node",
+                "value": 1
+              }
+            ]
+          },
+          "t1_craft": {
+            "name": "T1 제작",
+            "scope": "character",
+            "requires": [
+              {
+                "type": "item",
+                "item": "bp_t1"
+              }
+            ],
+            "cost": {
+              "ore": 7,
+              "hanner": 5
+            },
+            "effects": [
+              {
+                "stat": "attack",
+                "line": "weapon",
+                "value": 0
+              }
+            ],
+            "note": "캐릭터별 외형 해금"
+          },
+          "t1_mastery": {
+            "name": "T1 숙련",
+            "scope": "character",
+            "requires": [
+              {
+                "type": "invested",
+                "investment": "t1_craft"
+              }
+            ],
+            "cost": {
+              "emblem": 3,
+              "hanner": 2
+            },
+            "effects": [
+              {
+                "stat": "attack",
+                "line": "weapon",
+                "value": 2
+              }
+            ]
+          },
+          "t2_craft": {
+            "name": "T2 제작",
+            "scope": "character",
+            "requires": [
+              {
+                "type": "item",
+                "item": "bp_t2"
+              },
+              {
+                "type": "invested",
+                "investment": "t1_mastery"
+              }
+            ],
+            "cost": {
+              "ore": 5,
+              "hanner": 5
+            },
+            "effects": [
+              {
+                "stat": "attack",
+                "line": "weapon",
+                "value": 0
+              }
+            ]
+          },
+          "t2_mastery": {
+            "name": "T2 숙련",
+            "scope": "character",
+            "requires": [
+              {
+                "type": "invested",
+                "investment": "t2_craft"
+              }
+            ],
+            "cost": {
+              "frostcore": 3,
+              "hanner": 3
+            },
+            "effects": [
+              {
+                "stat": "attack",
+                "line": "weapon",
+                "value": 2
+              }
+            ]
+          },
+          "armor": {
+            "name": "방호구",
+            "scope": "character",
+            "requires": [],
+            "cost": {
+              "ore": 3,
+              "hanner": 6
+            },
+            "effects": [
+              {
+                "stat": "survival",
+                "line": "armor",
+                "value": 2
+              }
+            ]
+          }
+        },
+        "goals": {
+          "G0": {
+            "stage": "G0",
+            "name": "공용 회복 노드",
+            "population": "all",
+            "scope": "account",
+            "required_investments": [
+              "node_recovery"
+            ],
+            "target": {
+              "stat": "survival",
+              "lines": [
+                "common_node"
+              ],
+              "min": 1
+            },
+            "deadline": {
+              "unit": "play_minutes",
+              "value": 25
+            }
+          },
+          "G1": {
+            "stage": "G1",
+            "name": "T1 무기 공격 +2",
+            "population": "all",
+            "scope": "character",
+            "required_investments": [
+              "t1_craft",
+              "t1_mastery"
+            ],
+            "target": {
+              "stat": "attack",
+              "lines": [
+                "weapon"
+              ],
+              "min": 2
+            },
+            "deadline": {
+              "unit": "play_minutes",
+              "value": 100
+            }
+          },
+          "G2": {
+            "stage": "G2",
+            "name": "T2 무기 누적 공격 +4",
+            "population": "all",
+            "scope": "character",
+            "required_investments": [
+              "t2_craft",
+              "t2_mastery"
+            ],
+            "target": {
+              "stat": "attack",
+              "lines": [
+                "weapon"
+              ],
+              "min": 4
+            },
+            "deadline": {
+              "unit": "play_minutes",
+              "value": 200
+            }
+          }
+        },
+        "profiles": {
+          "novice": {
+            "name": "초보",
+            "success": {
+              "merc_training": 0.85,
+              "ruined_outpost": 0.75,
+              "ore_scout": 0.8,
+              "supply_escort": 0.75,
+              "outpost_captain": 0.55,
+              "snow_chase": 0.5,
+              "snow_final": 0.4,
+              "frost_cave": 0.6
+            }
+          },
+          "expert": {
+            "name": "숙련",
+            "success": {
+              "merc_training": 0.97,
+              "ruined_outpost": 0.92,
+              "ore_scout": 0.95,
+              "supply_escort": 0.92,
+              "outpost_captain": 0.8,
+              "snow_chase": 0.75,
+              "snow_final": 0.65,
+              "frost_cave": 0.85
+            }
+          }
+        },
+        "cohorts": {
+          "novice_25": {
+            "profile": "novice",
+            "session_minutes": 25,
+            "label": "초보·25분"
+          },
+          "expert_25": {
+            "profile": "expert",
+            "session_minutes": 25,
+            "label": "숙련·25분"
+          },
+          "novice_50": {
+            "profile": "novice",
+            "session_minutes": 50,
+            "label": "초보·50분"
+          },
+          "expert_50": {
+            "profile": "expert",
+            "session_minutes": 50,
+            "label": "숙련·50분"
+          }
+        },
+        "combat": {
+          "stat_bonus_per_point": 0.0,
+          "min_rate": 0.05,
+          "max_rate": 0.95,
+          "note": "기본값 0: 성공률은 프로필·콘텐츠별로 고정이고 투자로 바뀌지 않는다. 민감도 확인 때만 올린다."
+        },
+        "observation": {
+          "max_sessions": 30,
+          "note": "누적 플레이 시간이 가장 늦은 목표 기한에 닿을 때까지 관측한다. 보스 첫 성공으로 끝내지 않는다."
+        },
+        "policies": {
+          "choice": {
+            "type": "goal_directed",
+            "item_weight": 1000
+          },
+          "investment_priority": {
+            "weapon_first": [
+              "node_recovery",
+              "t1_craft",
+              "t1_mastery",
+              "t2_craft",
+              "t2_mastery",
+              "armor",
+              "node_counter"
+            ],
+            "armor_first": [
+              "node_recovery",
+              "armor",
+              "t1_craft",
+              "t1_mastery",
+              "t2_craft",
+              "t2_mastery",
+              "node_counter"
+            ]
+          },
+          "investment_timing": {
+            "immediate": "우선순위대로 투자 가능한 항목을 즉시 산다.",
+            "reserve": "아래 항목을 사면 더 높은 우선순위 항목(선행 조건이 충족됐거나 그 사슬에 있는 것)의 비용을 못 내게 될 때는 보류한다.",
+            "hold": "아무것도 사지 않는다(검증용)."
+          },
+          "defaults": {
+            "plan": "A",
+            "priority": "weapon_first",
+            "timing": "immediate",
+            "claims": true
+          }
+        },
+        "reward_plans": {
+          "A": {
+            "name": "대장 성공마다 휘장 1",
+            "note": "기준안"
+          },
+          "B": {
+            "name": "대장 성공 순서대로 휘장 2·1·0, 이후 1",
+            "note": "대장 3회 성공 시점에 A와 총량이 같다(3개)"
+          },
+          "C": {
+            "name": "A + 대장 첫 성공 이후 호위 2회 성공에 휘장 1(1회)",
+            "note": "수급처(호위)와 총량(+1)이 함께 바뀐다"
+          }
+        },
+        "experiments": {
+          "replay": {
+            "plans": [
+              "A",
+              "B",
+              "C"
+            ],
+            "source": {
+              "plan": "A",
+              "priority": "weapon_first",
+              "timing": "immediate",
+              "claims": true
+            },
+            "checkpoint": {
+              "content": "outpost_captain",
+              "currency": "emblem",
+              "counts": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "note": "대장 k번째 성공 직후 누적 휘장(수령·호위 보너스 포함)"
+            },
+            "reference_log": [
+              {
+                "content": "merc_training",
+                "success": true
+              },
+              {
+                "content": "ruined_outpost",
+                "success": true
+              },
+              {
+                "content": "supply_escort",
+                "success": true
+              },
+              {
+                "content": "outpost_captain",
+                "success": true
+              },
+              {
+                "content": "supply_escort",
+                "success": true
+              },
+              {
+                "content": "outpost_captain",
+                "success": false
+              },
+              {
+                "content": "outpost_captain",
+                "success": true
+              },
+              {
+                "content": "supply_escort",
+                "success": true
+              },
+              {
+                "content": "outpost_captain",
+                "success": true
+              },
+              {
+                "content": "outpost_captain",
+                "success": true
+              }
+            ]
+          },
+          "linked": {
+            "inflow": {
+              "A": {
+                "plan": "A",
+                "claims": true,
+                "label": "A 기준"
+              },
+              "B": {
+                "plan": "B",
+                "claims": true,
+                "label": "B 앞당김"
+              },
+              "C": {
+                "plan": "C",
+                "claims": true,
+                "label": "C 호위 추가"
+              },
+              "A_noclaim": {
+                "plan": "A",
+                "claims": false,
+                "label": "A 보급 미수령"
+              }
+            },
+            "priority": [
+              "weapon_first",
+              "armor_first"
+            ],
+            "timing": [
+              "immediate",
+              "reserve"
+            ],
+            "cohorts": [
+              "novice_25",
+              "expert_25",
+              "novice_50",
+              "expert_50"
+            ],
+            "runs": 1000,
+            "seeds": [
+              20261208,
+              20261209,
+              20261210
+            ]
+          }
+        }
+      }
+    },
+    "notice": "모든 콘텐츠·보상·비용·시간·성공률·목표는 실무 검토용 가상 기준입니다. 디파잉 페이트의 공식 수치가 아닙니다.",
+    "judgement_metric": "성장 달성률(기한 내 필수 투자 + 목표 수치 충족 / 배정 전체). 보스 클리어율은 보조 지표."
+  },
+  "mode": "linked",
+  "runs_per_seed": 1000,
+  "seeds": [
+    20261208,
+    20261209,
+    20261210
+  ],
+  "cohorts": [
+    "novice_25",
+    "expert_25",
+    "novice_50",
+    "expert_50"
+  ],
+  "variants": [
+    "A|weapon_first|immediate"
+  ],
+  "rows": [
+    {
+      "variant": "A|weapon_first|immediate",
+      "inflow": "A",
+      "inflow_label": "A 기준",
+      "priority": "weapon_first",
+      "timing": "immediate",
+      "settings": {
+        "plan": "A",
+        "priority": "weapon_first",
+        "timing": "immediate",
+        "claims": true
+      },
+      "cohort": "novice_25",
+      "cohort_label": "초보·25분",
+      "population": 3000,
+      "goals": {
+        "G0": {
+          "goal": "G0",
+          "stage": "G0",
+          "name": "공용 회복 노드",
+          "scope": "account",
+          "required_investments": [
+            "node_recovery"
+          ],
+          "target": {
+            "stat": "survival",
+            "lines": [
+              "common_node"
+            ],
+            "min": 1
+          },
+          "deadline": {
+            "unit": "play_minutes",
+            "value": 25
+          },
+          "population": 3000,
+          "investable": 3000,
+          "investable_rate": 1.0,
+          "completed": 3000,
+          "invest_rate_among_investable": 1.0,
+          "achieved": 3000,
+          "achievement_rate": 1.0,
+          "target_met_rate": 1.0,
+          "status": {
+            "achieved": 3000,
+            "prereq_locked": 0,
+            "material_short": 0,
+            "withheld": 0,
+            "stat_short": 0,
+            "censored": 0
+          },
+          "censored_by_reason": {},
+          "prereq_blocked_by": {},
+          "first_incomplete": {},
+          "times": {
+            "unlock": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 0.0,
+              "p90": 0.0,
+              "mean": 0.0
+            },
+            "investable": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 5.0,
+              "p90": 8.0,
+              "mean": 5.498
+            },
+            "invested": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 5.0,
+              "p90": 8.0,
+              "mean": 5.498
+            },
+            "target_met": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 5.0,
+              "p90": 8.0,
+              "mean": 5.498
+            },
+            "achieved": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 5.0,
+              "p90": 8.0,
+              "mean": 5.498
+            }
+          }
+        },
+        "G1": {
+          "goal": "G1",
+          "stage": "G1",
+          "name": "T1 무기 공격 +2",
+          "scope": "character",
+          "required_investments": [
+            "t1_craft",
+            "t1_mastery"
+          ],
+          "target": {
+            "stat": "attack",
+            "lines": [
+              "weapon"
+            ],
+            "min": 2
+          },
+          "deadline": {
+            "unit": "play_minutes",
+            "value": 100
+          },
+          "population": 3000,
+          "investable": 2354,
+          "investable_rate": 0.7846666666666666,
+          "completed": 2354,
+          "invest_rate_among_investable": 1.0,
+          "achieved": 2354,
+          "achievement_rate": 0.7846666666666666,
+          "target_met_rate": 0.7846666666666666,
+          "status": {
+            "achieved": 2354,
+            "prereq_locked": 0,
+            "material_short": 646,
+            "withheld": 0,
+            "stat_short": 0,
+            "censored": 0
+          },
+          "censored_by_reason": {},
+          "prereq_blocked_by": {},
+          "first_incomplete": {
+            "t1_mastery": 646
+          },
+          "times": {
+            "unlock": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 34.0,
+              "p90": 48.0,
+              "mean": 34.889
+            },
+            "investable": {
+              "rate": 0.7846666666666666,
+              "n": 2354,
+              "p50": 82.0,
+              "p90": 93.0,
+              "mean": 79.99192863211555
+            },
+            "invested": {
+              "rate": 0.7846666666666666,
+              "n": 2354,
+              "p50": 82.0,
+              "p90": 93.0,
+              "mean": 79.99192863211555
+            },
+            "target_met": {
+              "rate": 0.7846666666666666,
+              "n": 2354,
+              "p50": 82.0,
+              "p90": 93.0,
+              "mean": 79.99192863211555
+            },
+            "achieved": {
+              "rate": 0.7846666666666666,
+              "n": 2354,
+              "p50": 82.0,
+              "p90": 93.0,
+              "mean": 79.99192863211555
+            }
+          }
+        },
+        "G2": {
+          "goal": "G2",
+          "stage": "G2",
+          "name": "T2 무기 누적 공격 +4",
+          "scope": "character",
+          "required_investments": [
+            "t2_craft",
+            "t2_mastery"
+          ],
+          "target": {
+            "stat": "attack",
+            "lines": [
+              "weapon"
+            ],
+            "min": 4
+          },
+          "deadline": {
+            "unit": "play_minutes",
+            "value": 200
+          },
+          "population": 3000,
+          "investable": 2969,
+          "investable_rate": 0.9896666666666667,
+          "completed": 2969,
+          "invest_rate_among_investable": 1.0,
+          "achieved": 2969,
+          "achievement_rate": 0.9896666666666667,
+          "target_met_rate": 0.9896666666666667,
+          "status": {
+            "achieved": 2969,
+            "prereq_locked": 10,
+            "material_short": 21,
+            "withheld": 0,
+            "stat_short": 0,
+            "censored": 0
+          },
+          "censored_by_reason": {},
+          "prereq_blocked_by": {
+            "T2 설계도": 10
+          },
+          "first_incomplete": {
+            "t2_mastery": 21,
+            "t2_craft": 10
+          },
+          "times": {
+            "unlock": {
+              "rate": 0.9966666666666667,
+              "n": 2990,
+              "p50": 108.0,
+              "p90": 142.0,
+              "mean": 112.10401337792642
+            },
+            "investable": {
+              "rate": 0.9896666666666667,
+              "n": 2969,
+              "p50": 124.0,
+              "p90": 159.0,
+              "mean": 125.75378915459751
+            },
+            "invested": {
+              "rate": 0.9896666666666667,
+              "n": 2969,
+              "p50": 124.0,
+              "p90": 159.0,
+              "mean": 125.75378915459751
+            },
+            "target_met": {
+              "rate": 0.9896666666666667,
+              "n": 2969,
+              "p50": 124.0,
+              "p90": 159.0,
+              "mean": 125.75378915459751
+            },
+            "achieved": {
+              "rate": 0.9896666666666667,
+              "n": 2969,
+              "p50": 124.0,
+              "p90": 159.0,
+              "mean": 125.75378915459751
+            }
+          }
+        }
+      },
+      "stages": [
+        {
+          "goal": "G0",
+          "window": [
+            0,
+            25
+          ],
+          "inflow": {
+            "ap": 1.3406666666666667,
+            "emblem": 0.3406666666666667,
+            "hanner": 6.98,
+            "ore": 5.761333333333333,
+            "xp": 46.218
+          },
+          "inflow_by_source": {
+            "R/merc_training/first:ap": 1.0,
+            "R/merc_training/repeat:hanner": 3.028,
+            "R/merc_training/repeat:ore": 1.514,
+            "R/merc_training/repeat:xp": 18.168,
+            "R/outpost_captain/emblem_A:emblem": 0.3406666666666667,
+            "R/outpost_captain/first:ap": 0.3406666666666667,
+            "R/outpost_captain/repeat:hanner": 1.022,
+            "R/outpost_captain/repeat:ore": 0.3406666666666667,
+            "R/outpost_captain/repeat:xp": 8.516666666666667,
+            "R/ruined_outpost/first:ore": 1.9533333333333334,
+            "R/ruined_outpost/repeat:hanner": 2.93,
+            "R/ruined_outpost/repeat:ore": 1.9533333333333334,
+            "R/ruined_outpost/repeat:xp": 19.533333333333335
+          },
+          "spend": {
+            "ap": 1.3406666666666667,
+            "hanner": 5.012,
+            "ore": 2.506
+          },
+          "spend_by_investment": {
+            "armor:hanner": 5.012,
+            "armor:ore": 2.506,
+            "node_counter:ap": 0.3406666666666667,
+            "node_recovery:ap": 1.0
+          },
+          "balance_at_deadline": {
+            "ap": 0.0,
+            "emblem": 0.3406666666666667,
+            "hanner": 1.968,
+            "ore": 3.255333333333333,
+            "xp": 46.218
+          }
+        },
+        {
+          "goal": "G1",
+          "window": [
+            25,
+            100
+          ],
+          "inflow": {
+            "ap": 0.6593333333333333,
+            "emblem": 2.408,
+            "frostcore": 0.579,
+            "hanner": 17.907666666666668,
+            "ore": 10.013,
+            "trust": 0.5753333333333334,
+            "xp": 113.396
+          },
+          "inflow_by_source": {
+            "C/escort_supply:hanner": 1.1506666666666667,
+            "C/escort_supply:ore": 1.1506666666666667,
+            "R/frost_cave/first:ore": 0.365,
+            "R/frost_cave/repeat:frostcore": 0.24333333333333335,
+            "R/frost_cave/repeat:hanner": 0.12166666666666667,
+            "R/frost_cave/repeat:xp": 2.19,
+            "R/merc_training/repeat:hanner": 3.4393333333333334,
+            "R/merc_training/repeat:ore": 1.7196666666666667,
+            "R/merc_training/repeat:xp": 20.636,
+            "R/ore_scout/repeat:hanner": 1.6826666666666668,
+            "R/ore_scout/repeat:ore": 3.3653333333333335,
+            "R/ore_scout/repeat:xp": 11.778666666666666,
+            "R/outpost_captain/emblem_A:emblem": 2.408,
+            "R/outpost_captain/first:ap": 0.6593333333333333,
+            "R/outpost_captain/repeat:hanner": 7.224,
+            "R/outpost_captain/repeat:ore": 2.408,
+            "R/outpost_captain/repeat:xp": 60.2,
+            "R/ruined_outpost/first:ore": 0.04666666666666667,
+            "R/ruined_outpost/repeat:hanner": 0.07,
+            "R/ruined_outpost/repeat:ore": 0.04666666666666667,
+            "R/ruined_outpost/repeat:xp": 0.4666666666666667,
+            "R/snow_chase/repeat:frostcore": 0.33566666666666667,
+            "R/snow_chase/repeat:hanner": 1.3426666666666667,
+            "R/snow_chase/repeat:ore": 0.33566666666666667,
+            "R/snow_chase/repeat:xp": 10.07,
+            "R/supply_escort/first:trust": 0.5753333333333334,
+            "R/supply_escort/repeat:hanner": 2.8766666666666665,
+            "R/supply_escort/repeat:ore": 0.5753333333333334,
+            "R/supply_escort/repeat:xp": 8.054666666666666
+          },
+          "spend": {
+            "ap": 0.6593333333333333,
+            "emblem": 2.354,
+            "frostcore": 0.365,
+            "hanner": 9.354,
+            "ore": 8.925666666666666
+          },
+          "spend_by_investment": {
+            "armor:hanner": 0.988,
+            "armor:ore": 0.494,
+            "node_counter:ap": 0.6593333333333333,
+            "t1_craft:hanner": 5.0,
+            "t1_craft:ore": 7.0,
+            "t1_mastery:emblem": 2.354,
+            "t1_mastery:hanner": 1.5693333333333332,
+            "t2_craft:hanner": 1.4316666666666666,
+            "t2_craft:ore": 1.4316666666666666,
+            "t2_mastery:frostcore": 0.365,
+            "t2_mastery:hanner": 0.365
+          },
+          "balance_at_deadline": {
+            "ap": 0.0,
+            "emblem": 0.39466666666666667,
+            "frostcore": 0.214,
+            "hanner": 10.521666666666667,
+            "ore": 4.342666666666666,
+            "trust": 0.5753333333333334,
+            "xp": 159.614
+          }
+        },
+        {
+          "goal": "G2",
+          "window": [
+            100,
+            200
+          ],
+          "inflow": {
+            "emblem": 0.25133333333333335,
+            "frostcore": 3.078,
+            "hanner": 26.602,
+            "ore": 13.586333333333334,
+            "trust": 0.422,
+            "xp": 171.745
+          },
+          "inflow_by_source": {
+            "C/escort_supply:hanner": 0.844,
+            "C/escort_supply:ore": 0.844,
+            "R/frost_cave/first:ore": 2.604,
+            "R/frost_cave/repeat:frostcore": 1.736,
+            "R/frost_cave/repeat:hanner": 0.868,
+            "R/frost_cave/repeat:xp": 15.624,
+            "R/merc_training/repeat:hanner": 16.341333333333335,
+            "R/merc_training/repeat:ore": 8.170666666666667,
+            "R/merc_training/repeat:xp": 98.048,
+            "R/ore_scout/repeat:hanner": 0.31666666666666665,
+            "R/ore_scout/repeat:ore": 0.6333333333333333,
+            "R/ore_scout/repeat:xp": 2.216666666666667,
+            "R/outpost_captain/emblem_A:emblem": 0.25133333333333335,
+            "R/outpost_captain/repeat:hanner": 0.754,
+            "R/outpost_captain/repeat:ore": 0.25133333333333335,
+            "R/outpost_captain/repeat:xp": 6.283333333333333,
+            "R/snow_chase/repeat:frostcore": 0.661,
+            "R/snow_chase/repeat:hanner": 2.644,
+            "R/snow_chase/repeat:ore": 0.661,
+            "R/snow_chase/repeat:xp": 19.83,
+            "R/snow_final/repeat:frostcore": 0.681,
+            "R/snow_final/repeat:hanner": 2.724,
+            "R/snow_final/repeat:xp": 23.835,
+            "R/supply_escort/first:trust": 0.422,
+            "R/supply_escort/repeat:hanner": 2.11,
+            "R/supply_escort/repeat:ore": 0.422,
+            "R/supply_escort/repeat:xp": 5.908
+          },
+          "spend": {
+            "emblem": 0.646,
+            "frostcore": 2.604,
+            "hanner": 6.586333333333333,
+            "ore": 3.5516666666666667
+          },
+          "spend_by_investment": {
+            "t1_mastery:emblem": 0.646,
+            "t1_mastery:hanner": 0.43066666666666664,
+            "t2_craft:hanner": 3.5516666666666667,
+            "t2_craft:ore": 3.5516666666666667,
+            "t2_mastery:frostcore": 2.604,
+            "t2_mastery:hanner": 2.604
+          },
+          "balance_at_deadline": {
+            "ap": 0.0,
+            "emblem": 0.0,
+            "frostcore": 0.688,
+            "hanner": 30.537333333333333,
+            "ore": 14.377333333333333,
+            "trust": 0.9973333333333333,
+            "xp": 331.359
+          }
+        }
+      ],
+      "by_seed": {
+        "20261208": {
+          "G0": 1.0,
+          "G1": 0.792,
+          "G2": 0.986
+        },
+        "20261209": {
+          "G0": 1.0,
+          "G1": 0.791,
+          "G2": 0.992
+        },
+        "20261210": {
+          "G0": 1.0,
+          "G1": 0.771,
+          "G2": 0.991
+        }
+      },
+      "auxiliary_first_clear": {
+        "merc_training": {
+          "kind": "field",
+          "name": "용병 훈련",
+          "by_G0": 1.0,
+          "by_G1": 1.0,
+          "by_G2": 1.0,
+          "first_clear": {
+            "n": 3000,
+            "p50": 5.0,
+            "p90": 8.0,
+            "mean": 5.498
+          }
+        },
+        "ruined_outpost": {
+          "kind": "field",
+          "name": "폐허 초소",
+          "by_G0": 0.9766666666666667,
+          "by_G1": 1.0,
+          "by_G2": 1.0,
+          "first_clear": {
+            "n": 3000,
+            "p50": 13.0,
+            "p90": 19.0,
+            "mean": 15.328666666666667
+          }
+        },
+        "ore_scout": {
+          "kind": "field",
+          "name": "광맥 정찰",
+          "by_G0": 0.0,
+          "by_G1": 0.8413333333333334,
+          "by_G2": 0.9996666666666667,
+          "first_clear": {
+            "n": 3000,
+            "p50": 55.0,
+            "p90": 113.0,
+            "mean": 67.99466666666666
+          }
+        },
+        "supply_escort": {
+          "kind": "field",
+          "name": "보급로 호위",
+          "by_G0": 0.0,
+          "by_G1": 0.5753333333333334,
+          "by_G2": 0.9973333333333333,
+          "first_clear": {
+            "n": 2995,
+            "p50": 71.0,
+            "p90": 150.0,
+            "mean": 83.59666110183639
+          }
+        },
+        "outpost_captain": {
+          "kind": "boss",
+          "name": "초소 대장",
+          "by_G0": 0.3406666666666667,
+          "by_G1": 1.0,
+          "by_G2": 1.0,
+          "first_clear": {
+            "n": 3000,
+            "p50": 34.0,
+            "p90": 48.0,
+            "mean": 34.889
+          }
+        },
+        "snow_chase": {
+          "kind": "field",
+          "name": "설원 추격",
+          "by_G0": 0.0,
+          "by_G1": 0.33566666666666667,
+          "by_G2": 0.9966666666666667,
+          "first_clear": {
+            "n": 2995,
+            "p50": 108.0,
+            "p90": 142.0,
+            "mean": 112.25809682804675
+          }
+        },
+        "snow_final": {
+          "kind": "boss",
+          "name": "설원 결전",
+          "by_G0": 0.0,
+          "by_G1": 0.0,
+          "by_G2": 0.681,
+          "first_clear": {
+            "n": 2316,
+            "p50": 158.0,
+            "p90": 202.0,
+            "mean": 161.98359240069084
+          }
+        },
+        "frost_cave": {
+          "kind": "field",
+          "name": "얼음 동굴",
+          "by_G0": 0.0,
+          "by_G1": 0.12166666666666667,
+          "by_G2": 0.9896666666666667,
+          "first_clear": {
+            "n": 2983,
+            "p50": 124.0,
+            "p90": 159.0,
+            "mean": 126.11431444854173
+          }
+        }
+      },
+      "contents": {
+        "merc_training": {
+          "attempts_mean": 14.111666666666666,
+          "success_mean": 12.019,
+          "time_share": 0.32830561990420526
+        },
+        "ruined_outpost": {
+          "attempts_mean": 1.345,
+          "success_mean": 1.0,
+          "time_share": 0.04810347812466509
+        },
+        "ore_scout": {
+          "attempts_mean": 1.2433333333333334,
+          "success_mean": 1.0,
+          "time_share": 0.03943908129364144
+        },
+        "supply_escort": {
+          "attempts_mean": 1.3203333333333334,
+          "success_mean": 0.9983333333333333,
+          "time_share": 0.047468693580432146
+        },
+        "outpost_captain": {
+          "attempts_mean": 5.448333333333333,
+          "success_mean": 3.0,
+          "time_share": 0.2480029018722022
+        },
+        "snow_chase": {
+          "attempts_mean": 2.032,
+          "success_mean": 0.9983333333333333,
+          "time_share": 0.1050988862416633
+        },
+        "snow_final": {
+          "attempts_mean": 1.9533333333333334,
+          "success_mean": 0.772,
+          "time_share": 0.11953075407457482
+        },
+        "frost_cave": {
+          "attempts_mean": 1.661,
+          "success_mean": 0.9943333333333333,
+          "time_share": 0.06405058490861576
+        }
+      },
+      "claims": {
+        "C/escort_supply": {
+          "rate": 0.9983333333333333,
+          "minutes": {
+            "n": 2995,
+            "p50": 71.0,
+            "p90": 150.0,
+            "mean": 83.59666110183639
+          }
+        }
+      },
+      "investments": {
+        "node_recovery": {
+          "prereq_met": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 0.0,
+            "p90": 0.0,
+            "mean": 0.0
+          },
+          "investable": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 5.0,
+            "p90": 8.0,
+            "mean": 5.498
+          },
+          "invested": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 5.0,
+            "p90": 8.0,
+            "mean": 5.498
+          }
+        },
+        "node_counter": {
+          "prereq_met": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 5.0,
+            "p90": 8.0,
+            "mean": 5.498
+          },
+          "investable": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 34.0,
+            "p90": 48.0,
+            "mean": 34.889
+          },
+          "invested": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 34.0,
+            "p90": 48.0,
+            "mean": 34.889
+          }
+        },
+        "t1_craft": {
+          "prereq_met": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 34.0,
+            "p90": 48.0,
+            "mean": 34.889
+          },
+          "investable": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 43.0,
+            "p90": 59.0,
+            "mean": 46.29933333333334
+          },
+          "invested": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 43.0,
+            "p90": 59.0,
+            "mean": 46.29933333333334
+          }
+        },
+        "t1_mastery": {
+          "prereq_met": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 43.0,
+            "p90": 59.0,
+            "mean": 46.29933333333334
+          },
+          "investable": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 85.0,
+            "p90": 111.0,
+            "mean": 87.26566666666666
+          },
+          "invested": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 85.0,
+            "p90": 111.0,
+            "mean": 87.26566666666666
+          }
+        },
+        "t2_craft": {
+          "prereq_met": {
+            "rate_ever": 0.9983333333333333,
+            "n": 2995,
+            "p50": 108.0,
+            "p90": 142.0,
+            "mean": 112.25809682804675
+          },
+          "investable": {
+            "rate_ever": 0.9983333333333333,
+            "n": 2995,
+            "p50": 110.0,
+            "p90": 144.0,
+            "mean": 114.51352253756261
+          },
+          "invested": {
+            "rate_ever": 0.9983333333333333,
+            "n": 2995,
+            "p50": 110.0,
+            "p90": 144.0,
+            "mean": 114.51352253756261
+          }
+        },
+        "t2_mastery": {
+          "prereq_met": {
+            "rate_ever": 0.9983333333333333,
+            "n": 2995,
+            "p50": 110.0,
+            "p90": 144.0,
+            "mean": 114.51352253756261
+          },
+          "investable": {
+            "rate_ever": 0.9943333333333333,
+            "n": 2983,
+            "p50": 124.0,
+            "p90": 159.0,
+            "mean": 126.11431444854173
+          },
+          "invested": {
+            "rate_ever": 0.9943333333333333,
+            "n": 2983,
+            "p50": 124.0,
+            "p90": 159.0,
+            "mean": 126.11431444854173
+          }
+        },
+        "armor": {
+          "prereq_met": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 0.0,
+            "p90": 0.0,
+            "mean": 0.0
+          },
+          "investable": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 24.0,
+            "p90": 34.0,
+            "mean": 26.172
+          },
+          "invested": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 24.0,
+            "p90": 34.0,
+            "mean": 26.172
+          }
+        }
+      },
+      "choice_reasons_mean": {
+        "explore:first_uncleared": 3.127666666666667,
+        "idle:xp_per_minute": 10.903333333333334,
+        "need:best": 13.739,
+        "unlock_path": 1.345
+      },
+      "observation": {
+        "play": {
+          "n": 3000,
+          "p50": 202.0,
+          "p90": 204.0,
+          "mean": 202.16833333333332
+        },
+        "sessions": {
+          "n": 3000,
+          "p50": 9,
+          "p90": 9,
+          "mean": 9.015666666666666
+        },
+        "unfinished": 0
+      }
+    },
+    {
+      "variant": "A|weapon_first|immediate",
+      "inflow": "A",
+      "inflow_label": "A 기준",
+      "priority": "weapon_first",
+      "timing": "immediate",
+      "settings": {
+        "plan": "A",
+        "priority": "weapon_first",
+        "timing": "immediate",
+        "claims": true
+      },
+      "cohort": "expert_25",
+      "cohort_label": "숙련·25분",
+      "population": 3000,
+      "goals": {
+        "G0": {
+          "goal": "G0",
+          "stage": "G0",
+          "name": "공용 회복 노드",
+          "scope": "account",
+          "required_investments": [
+            "node_recovery"
+          ],
+          "target": {
+            "stat": "survival",
+            "lines": [
+              "common_node"
+            ],
+            "min": 1
+          },
+          "deadline": {
+            "unit": "play_minutes",
+            "value": 25
+          },
+          "population": 3000,
+          "investable": 3000,
+          "investable_rate": 1.0,
+          "completed": 3000,
+          "invest_rate_among_investable": 1.0,
+          "achieved": 3000,
+          "achievement_rate": 1.0,
+          "target_met_rate": 1.0,
+          "status": {
+            "achieved": 3000,
+            "prereq_locked": 0,
+            "material_short": 0,
+            "withheld": 0,
+            "stat_short": 0,
+            "censored": 0
+          },
+          "censored_by_reason": {},
+          "prereq_blocked_by": {},
+          "first_incomplete": {},
+          "times": {
+            "unlock": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 0.0,
+              "p90": 0.0,
+              "mean": 0.0
+            },
+            "investable": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 5.0,
+              "p90": 5.0,
+              "mean": 5.076
+            },
+            "invested": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 5.0,
+              "p90": 5.0,
+              "mean": 5.076
+            },
+            "target_met": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 5.0,
+              "p90": 5.0,
+              "mean": 5.076
+            },
+            "achieved": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 5.0,
+              "p90": 5.0,
+              "mean": 5.076
+            }
+          }
+        },
+        "G1": {
+          "goal": "G1",
+          "stage": "G1",
+          "name": "T1 무기 공격 +2",
+          "scope": "character",
+          "required_investments": [
+            "t1_craft",
+            "t1_mastery"
+          ],
+          "target": {
+            "stat": "attack",
+            "lines": [
+              "weapon"
+            ],
+            "min": 2
+          },
+          "deadline": {
+            "unit": "play_minutes",
+            "value": 100
+          },
+          "population": 3000,
+          "investable": 2986,
+          "investable_rate": 0.9953333333333333,
+          "completed": 2986,
+          "invest_rate_among_investable": 1.0,
+          "achieved": 2986,
+          "achievement_rate": 0.9953333333333333,
+          "target_met_rate": 0.9953333333333333,
+          "status": {
+            "achieved": 2986,
+            "prereq_locked": 0,
+            "material_short": 14,
+            "withheld": 0,
+            "stat_short": 0,
+            "censored": 0
+          },
+          "censored_by_reason": {},
+          "prereq_blocked_by": {},
+          "first_incomplete": {
+            "t1_mastery": 14
+          },
+          "times": {
+            "unlock": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 24.0,
+              "p90": 36.0,
+              "mean": 27.577666666666666
+            },
+            "investable": {
+              "rate": 0.9953333333333333,
+              "n": 2986,
+              "p50": 67.0,
+              "p90": 85.0,
+              "mean": 68.54956463496316
+            },
+            "invested": {
+              "rate": 0.9953333333333333,
+              "n": 2986,
+              "p50": 67.0,
+              "p90": 85.0,
+              "mean": 68.54956463496316
+            },
+            "target_met": {
+              "rate": 0.9953333333333333,
+              "n": 2986,
+              "p50": 67.0,
+              "p90": 85.0,
+              "mean": 68.54956463496316
+            },
+            "achieved": {
+              "rate": 0.9953333333333333,
+              "n": 2986,
+              "p50": 67.0,
+              "p90": 85.0,
+              "mean": 68.54956463496316
+            }
+          }
+        },
+        "G2": {
+          "goal": "G2",
+          "stage": "G2",
+          "name": "T2 무기 누적 공격 +4",
+          "scope": "character",
+          "required_investments": [
+            "t2_craft",
+            "t2_mastery"
+          ],
+          "target": {
+            "stat": "attack",
+            "lines": [
+              "weapon"
+            ],
+            "min": 4
+          },
+          "deadline": {
+            "unit": "play_minutes",
+            "value": 200
+          },
+          "population": 3000,
+          "investable": 3000,
+          "investable_rate": 1.0,
+          "completed": 3000,
+          "invest_rate_among_investable": 1.0,
+          "achieved": 3000,
+          "achievement_rate": 1.0,
+          "target_met_rate": 1.0,
+          "status": {
+            "achieved": 3000,
+            "prereq_locked": 0,
+            "material_short": 0,
+            "withheld": 0,
+            "stat_short": 0,
+            "censored": 0
+          },
+          "censored_by_reason": {},
+          "prereq_blocked_by": {},
+          "first_incomplete": {},
+          "times": {
+            "unlock": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 84.0,
+              "p90": 107.0,
+              "mean": 86.30933333333333
+            },
+            "investable": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 94.0,
+              "p90": 117.0,
+              "mean": 96.73666666666666
+            },
+            "invested": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 94.0,
+              "p90": 117.0,
+              "mean": 96.73666666666666
+            },
+            "target_met": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 94.0,
+              "p90": 117.0,
+              "mean": 96.73666666666666
+            },
+            "achieved": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 94.0,
+              "p90": 117.0,
+              "mean": 96.73666666666666
+            }
+          }
+        }
+      },
+      "stages": [
+        {
+          "goal": "G0",
+          "window": [
+            0,
+            25
+          ],
+          "inflow": {
+            "ap": 1.7156666666666667,
+            "emblem": 0.7156666666666667,
+            "hanner": 7.685666666666667,
+            "ore": 5.985,
+            "xp": 53.123666666666665
+          },
+          "inflow_by_source": {
+            "R/merc_training/first:ap": 1.0,
+            "R/merc_training/repeat:hanner": 2.538666666666667,
+            "R/merc_training/repeat:ore": 1.2693333333333334,
+            "R/merc_training/repeat:xp": 15.232,
+            "R/outpost_captain/emblem_A:emblem": 0.7156666666666667,
+            "R/outpost_captain/first:ap": 0.7156666666666667,
+            "R/outpost_captain/repeat:hanner": 2.147,
+            "R/outpost_captain/repeat:ore": 0.7156666666666667,
+            "R/outpost_captain/repeat:xp": 17.891666666666666,
+            "R/ruined_outpost/first:ore": 2.0,
+            "R/ruined_outpost/repeat:hanner": 3.0,
+            "R/ruined_outpost/repeat:ore": 2.0,
+            "R/ruined_outpost/repeat:xp": 20.0
+          },
+          "spend": {
+            "ap": 1.7156666666666667,
+            "hanner": 5.91,
+            "ore": 2.955
+          },
+          "spend_by_investment": {
+            "armor:hanner": 5.91,
+            "armor:ore": 2.955,
+            "node_counter:ap": 0.7156666666666667,
+            "node_recovery:ap": 1.0
+          },
+          "balance_at_deadline": {
+            "ap": 0.0,
+            "emblem": 0.7156666666666667,
+            "hanner": 1.7756666666666667,
+            "ore": 3.03,
+            "xp": 53.123666666666665
+          }
+        },
+        {
+          "goal": "G1",
+          "window": [
+            25,
+            100
+          ],
+          "inflow": {
+            "ap": 0.2843333333333333,
+            "emblem": 2.2796666666666665,
+            "frostcore": 2.131666666666667,
+            "hanner": 22.865666666666666,
+            "ore": 12.899,
+            "trust": 0.988,
+            "xp": 140.27033333333333
+          },
+          "inflow_by_source": {
+            "C/escort_supply:hanner": 1.976,
+            "C/escort_supply:ore": 1.976,
+            "R/frost_cave/first:ore": 1.874,
+            "R/frost_cave/repeat:frostcore": 1.2493333333333334,
+            "R/frost_cave/repeat:hanner": 0.6246666666666667,
+            "R/frost_cave/repeat:xp": 11.244,
+            "R/merc_training/repeat:hanner": 2.736666666666667,
+            "R/merc_training/repeat:ore": 1.3683333333333334,
+            "R/merc_training/repeat:xp": 16.42,
+            "R/ore_scout/repeat:hanner": 1.538,
+            "R/ore_scout/repeat:ore": 3.076,
+            "R/ore_scout/repeat:xp": 10.766,
+            "R/outpost_captain/emblem_A:emblem": 2.2796666666666665,
+            "R/outpost_captain/first:ap": 0.2843333333333333,
+            "R/outpost_captain/repeat:hanner": 6.839,
+            "R/outpost_captain/repeat:ore": 2.2796666666666665,
+            "R/outpost_captain/repeat:xp": 56.99166666666667,
+            "R/ruined_outpost/repeat:hanner": 0.682,
+            "R/ruined_outpost/repeat:ore": 0.45466666666666666,
+            "R/ruined_outpost/repeat:xp": 4.546666666666667,
+            "R/snow_chase/repeat:frostcore": 0.8823333333333333,
+            "R/snow_chase/repeat:hanner": 3.529333333333333,
+            "R/snow_chase/repeat:ore": 0.8823333333333333,
+            "R/snow_chase/repeat:xp": 26.47,
+            "R/supply_escort/first:trust": 0.988,
+            "R/supply_escort/repeat:hanner": 4.94,
+            "R/supply_escort/repeat:ore": 0.988,
+            "R/supply_escort/repeat:xp": 13.832
+          },
+          "spend": {
+            "ap": 0.2843333333333333,
+            "emblem": 2.986,
+            "frostcore": 1.874,
+            "hanner": 12.934666666666667,
+            "ore": 11.025
+          },
+          "spend_by_investment": {
+            "armor:hanner": 0.09,
+            "armor:ore": 0.045,
+            "node_counter:ap": 0.2843333333333333,
+            "t1_craft:hanner": 5.0,
+            "t1_craft:ore": 7.0,
+            "t1_mastery:emblem": 2.986,
+            "t1_mastery:hanner": 1.9906666666666666,
+            "t2_craft:hanner": 3.98,
+            "t2_craft:ore": 3.98,
+            "t2_mastery:frostcore": 1.874,
+            "t2_mastery:hanner": 1.874
+          },
+          "balance_at_deadline": {
+            "ap": 0.0,
+            "emblem": 0.009333333333333334,
+            "frostcore": 0.25766666666666665,
+            "hanner": 11.706666666666667,
+            "ore": 4.904,
+            "trust": 0.988,
+            "xp": 193.394
+          }
+        },
+        {
+          "goal": "G2",
+          "window": [
+            100,
+            200
+          ],
+          "inflow": {
+            "emblem": 0.004666666666666667,
+            "frostcore": 1.8433333333333333,
+            "hanner": 31.058333333333334,
+            "ore": 19.211333333333332,
+            "trust": 0.012,
+            "xp": 218.951
+          },
+          "inflow_by_source": {
+            "C/escort_supply:hanner": 0.024,
+            "C/escort_supply:ore": 0.024,
+            "R/frost_cave/first:ore": 1.126,
+            "R/frost_cave/repeat:frostcore": 0.7506666666666667,
+            "R/frost_cave/repeat:hanner": 0.37533333333333335,
+            "R/frost_cave/repeat:xp": 6.756,
+            "R/merc_training/repeat:hanner": 0.9913333333333333,
+            "R/merc_training/repeat:ore": 0.49566666666666664,
+            "R/merc_training/repeat:xp": 5.948,
+            "R/ore_scout/repeat:hanner": 0.462,
+            "R/ore_scout/repeat:ore": 0.924,
+            "R/ore_scout/repeat:xp": 3.234,
+            "R/outpost_captain/emblem_A:emblem": 0.004666666666666667,
+            "R/outpost_captain/repeat:hanner": 0.014,
+            "R/outpost_captain/repeat:ore": 0.004666666666666667,
+            "R/outpost_captain/repeat:xp": 0.11666666666666667,
+            "R/ruined_outpost/repeat:hanner": 24.761,
+            "R/ruined_outpost/repeat:ore": 16.50733333333333,
+            "R/ruined_outpost/repeat:xp": 165.07333333333332,
+            "R/snow_chase/repeat:frostcore": 0.11766666666666667,
+            "R/snow_chase/repeat:hanner": 0.4706666666666667,
+            "R/snow_chase/repeat:ore": 0.11766666666666667,
+            "R/snow_chase/repeat:xp": 3.53,
+            "R/snow_final/repeat:frostcore": 0.975,
+            "R/snow_final/repeat:hanner": 3.9,
+            "R/snow_final/repeat:xp": 34.125,
+            "R/supply_escort/first:trust": 0.012,
+            "R/supply_escort/repeat:hanner": 0.06,
+            "R/supply_escort/repeat:ore": 0.012,
+            "R/supply_escort/repeat:xp": 0.168
+          },
+          "spend": {
+            "emblem": 0.014,
+            "frostcore": 1.126,
+            "hanner": 2.1553333333333335,
+            "ore": 1.02
+          },
+          "spend_by_investment": {
+            "t1_mastery:emblem": 0.014,
+            "t1_mastery:hanner": 0.009333333333333334,
+            "t2_craft:hanner": 1.02,
+            "t2_craft:ore": 1.02,
+            "t2_mastery:frostcore": 1.126,
+            "t2_mastery:hanner": 1.126
+          },
+          "balance_at_deadline": {
+            "ap": 0.0,
+            "emblem": 0.0,
+            "frostcore": 0.975,
+            "hanner": 40.60966666666667,
+            "ore": 23.095333333333333,
+            "trust": 1.0,
+            "xp": 412.345
+          }
+        }
+      ],
+      "by_seed": {
+        "20261208": {
+          "G0": 1.0,
+          "G1": 0.999,
+          "G2": 1.0
+        },
+        "20261209": {
+          "G0": 1.0,
+          "G1": 0.991,
+          "G2": 1.0
+        },
+        "20261210": {
+          "G0": 1.0,
+          "G1": 0.996,
+          "G2": 1.0
+        }
+      },
+      "auxiliary_first_clear": {
+        "merc_training": {
+          "kind": "field",
+          "name": "용병 훈련",
+          "by_G0": 1.0,
+          "by_G1": 1.0,
+          "by_G2": 1.0,
+          "first_clear": {
+            "n": 3000,
+            "p50": 5.0,
+            "p90": 5.0,
+            "mean": 5.076
+          }
+        },
+        "ruined_outpost": {
+          "kind": "field",
+          "name": "폐허 초소",
+          "by_G0": 1.0,
+          "by_G1": 1.0,
+          "by_G2": 1.0,
+          "first_clear": {
+            "n": 3000,
+            "p50": 13.0,
+            "p90": 16.0,
+            "mean": 13.517666666666667
+          }
+        },
+        "ore_scout": {
+          "kind": "field",
+          "name": "광맥 정찰",
+          "by_G0": 0.0,
+          "by_G1": 0.769,
+          "by_G2": 1.0,
+          "first_clear": {
+            "n": 3000,
+            "p50": 88.0,
+            "p90": 109.0,
+            "mean": 87.391
+          }
+        },
+        "supply_escort": {
+          "kind": "field",
+          "name": "보급로 호위",
+          "by_G0": 0.0,
+          "by_G1": 0.988,
+          "by_G2": 1.0,
+          "first_clear": {
+            "n": 3000,
+            "p50": 32.0,
+            "p90": 44.0,
+            "mean": 37.486
+          }
+        },
+        "outpost_captain": {
+          "kind": "boss",
+          "name": "초소 대장",
+          "by_G0": 0.7156666666666667,
+          "by_G1": 1.0,
+          "by_G2": 1.0,
+          "first_clear": {
+            "n": 3000,
+            "p50": 24.0,
+            "p90": 36.0,
+            "mean": 27.577666666666666
+          }
+        },
+        "snow_chase": {
+          "kind": "field",
+          "name": "설원 추격",
+          "by_G0": 0.0,
+          "by_G1": 0.8823333333333333,
+          "by_G2": 1.0,
+          "first_clear": {
+            "n": 3000,
+            "p50": 84.0,
+            "p90": 107.0,
+            "mean": 86.30933333333333
+          }
+        },
+        "snow_final": {
+          "kind": "boss",
+          "name": "설원 결전",
+          "by_G0": 0.0,
+          "by_G1": 0.0,
+          "by_G2": 0.975,
+          "first_clear": {
+            "n": 2971,
+            "p50": 132.0,
+            "p90": 158.0,
+            "mean": 131.45439246045103
+          }
+        },
+        "frost_cave": {
+          "kind": "field",
+          "name": "얼음 동굴",
+          "by_G0": 0.0,
+          "by_G1": 0.6246666666666667,
+          "by_G2": 1.0,
+          "first_clear": {
+            "n": 3000,
+            "p50": 94.0,
+            "p90": 117.0,
+            "mean": 96.73666666666666
+          }
+        }
+      },
+      "contents": {
+        "merc_training": {
+          "attempts_mean": 3.2243333333333335,
+          "success_mean": 3.1336666666666666,
+          "time_share": 0.07831881741386257
+        },
+        "ruined_outpost": {
+          "attempts_mean": 11.186,
+          "success_mean": 10.282333333333334,
+          "time_share": 0.4263569573235243
+        },
+        "ore_scout": {
+          "attempts_mean": 1.0453333333333332,
+          "success_mean": 1.0,
+          "time_share": 0.03528367458573127
+        },
+        "supply_escort": {
+          "attempts_mean": 1.095,
+          "success_mean": 1.0,
+          "time_share": 0.04163978027953108
+        },
+        "outpost_captain": {
+          "attempts_mean": 3.7283333333333335,
+          "success_mean": 3.0,
+          "time_share": 0.18718657569514277
+        },
+        "snow_chase": {
+          "attempts_mean": 1.3496666666666666,
+          "success_mean": 1.0,
+          "time_share": 0.0776162228911519
+        },
+        "snow_final": {
+          "attempts_mean": 1.526,
+          "success_mean": 0.9903333333333333,
+          "time_share": 0.10417069280078088
+        },
+        "frost_cave": {
+          "attempts_mean": 1.1766666666666667,
+          "success_mean": 1.0,
+          "time_share": 0.049427279010275244
+        }
+      },
+      "claims": {
+        "C/escort_supply": {
+          "rate": 1.0,
+          "minutes": {
+            "n": 3000,
+            "p50": 32.0,
+            "p90": 44.0,
+            "mean": 37.486
+          }
+        }
+      },
+      "investments": {
+        "node_recovery": {
+          "prereq_met": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 0.0,
+            "p90": 0.0,
+            "mean": 0.0
+          },
+          "investable": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 5.0,
+            "p90": 5.0,
+            "mean": 5.076
+          },
+          "invested": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 5.0,
+            "p90": 5.0,
+            "mean": 5.076
+          }
+        },
+        "node_counter": {
+          "prereq_met": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 5.0,
+            "p90": 5.0,
+            "mean": 5.076
+          },
+          "investable": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 24.0,
+            "p90": 36.0,
+            "mean": 27.577666666666666
+          },
+          "invested": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 24.0,
+            "p90": 36.0,
+            "mean": 27.577666666666666
+          }
+        },
+        "t1_craft": {
+          "prereq_met": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 24.0,
+            "p90": 36.0,
+            "mean": 27.577666666666666
+          },
+          "investable": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 37.0,
+            "p90": 44.0,
+            "mean": 39.72833333333333
+          },
+          "invested": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 37.0,
+            "p90": 44.0,
+            "mean": 39.72833333333333
+          }
+        },
+        "t1_mastery": {
+          "prereq_met": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 37.0,
+            "p90": 44.0,
+            "mean": 39.72833333333333
+          },
+          "investable": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 67.0,
+            "p90": 85.0,
+            "mean": 68.72633333333333
+          },
+          "invested": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 67.0,
+            "p90": 85.0,
+            "mean": 68.72633333333333
+          }
+        },
+        "t2_craft": {
+          "prereq_met": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 84.0,
+            "p90": 107.0,
+            "mean": 86.30933333333333
+          },
+          "investable": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 93.0,
+            "p90": 108.0,
+            "mean": 92.82
+          },
+          "invested": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 93.0,
+            "p90": 108.0,
+            "mean": 92.82
+          }
+        },
+        "t2_mastery": {
+          "prereq_met": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 93.0,
+            "p90": 108.0,
+            "mean": 92.82
+          },
+          "investable": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 94.0,
+            "p90": 117.0,
+            "mean": 96.73666666666666
+          },
+          "invested": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 94.0,
+            "p90": 117.0,
+            "mean": 96.73666666666666
+          }
+        },
+        "armor": {
+          "prereq_met": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 0.0,
+            "p90": 0.0,
+            "mean": 0.0
+          },
+          "investable": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 24.0,
+            "p90": 25.0,
+            "mean": 24.209
+          },
+          "invested": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 24.0,
+            "p90": 25.0,
+            "mean": 24.209
+          }
+        }
+      },
+      "choice_reasons_mean": {
+        "explore:first_uncleared": 2.461333333333333,
+        "idle:xp_per_minute": 11.063333333333333,
+        "need:best": 9.718333333333334,
+        "unlock_path": 1.0883333333333334
+      },
+      "observation": {
+        "play": {
+          "n": 3000,
+          "p50": 204.0,
+          "p90": 207.0,
+          "mean": 203.53133333333332
+        },
+        "sessions": {
+          "n": 3000,
+          "p50": 9,
+          "p90": 9,
+          "mean": 9.0
+        },
+        "unfinished": 0
+      }
+    },
+    {
+      "variant": "A|weapon_first|immediate",
+      "inflow": "A",
+      "inflow_label": "A 기준",
+      "priority": "weapon_first",
+      "timing": "immediate",
+      "settings": {
+        "plan": "A",
+        "priority": "weapon_first",
+        "timing": "immediate",
+        "claims": true
+      },
+      "cohort": "novice_50",
+      "cohort_label": "초보·50분",
+      "population": 3000,
+      "goals": {
+        "G0": {
+          "goal": "G0",
+          "stage": "G0",
+          "name": "공용 회복 노드",
+          "scope": "account",
+          "required_investments": [
+            "node_recovery"
+          ],
+          "target": {
+            "stat": "survival",
+            "lines": [
+              "common_node"
+            ],
+            "min": 1
+          },
+          "deadline": {
+            "unit": "play_minutes",
+            "value": 25
+          },
+          "population": 3000,
+          "investable": 3000,
+          "investable_rate": 1.0,
+          "completed": 3000,
+          "invest_rate_among_investable": 1.0,
+          "achieved": 3000,
+          "achievement_rate": 1.0,
+          "target_met_rate": 1.0,
+          "status": {
+            "achieved": 3000,
+            "prereq_locked": 0,
+            "material_short": 0,
+            "withheld": 0,
+            "stat_short": 0,
+            "censored": 0
+          },
+          "censored_by_reason": {},
+          "prereq_blocked_by": {},
+          "first_incomplete": {},
+          "times": {
+            "unlock": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 0.0,
+              "p90": 0.0,
+              "mean": 0.0
+            },
+            "investable": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 5.0,
+              "p90": 8.0,
+              "mean": 5.498
+            },
+            "invested": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 5.0,
+              "p90": 8.0,
+              "mean": 5.498
+            },
+            "target_met": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 5.0,
+              "p90": 8.0,
+              "mean": 5.498
+            },
+            "achieved": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 5.0,
+              "p90": 8.0,
+              "mean": 5.498
+            }
+          }
+        },
+        "G1": {
+          "goal": "G1",
+          "stage": "G1",
+          "name": "T1 무기 공격 +2",
+          "scope": "character",
+          "required_investments": [
+            "t1_craft",
+            "t1_mastery"
+          ],
+          "target": {
+            "stat": "attack",
+            "lines": [
+              "weapon"
+            ],
+            "min": 2
+          },
+          "deadline": {
+            "unit": "play_minutes",
+            "value": 100
+          },
+          "population": 3000,
+          "investable": 2589,
+          "investable_rate": 0.863,
+          "completed": 2589,
+          "invest_rate_among_investable": 1.0,
+          "achieved": 2589,
+          "achievement_rate": 0.863,
+          "target_met_rate": 0.863,
+          "status": {
+            "achieved": 2589,
+            "prereq_locked": 1,
+            "material_short": 410,
+            "withheld": 0,
+            "stat_short": 0,
+            "censored": 0
+          },
+          "censored_by_reason": {},
+          "prereq_blocked_by": {
+            "T1 설계도": 1
+          },
+          "first_incomplete": {
+            "t1_mastery": 408,
+            "t1_craft": 3
+          },
+          "times": {
+            "unlock": {
+              "rate": 0.9996666666666667,
+              "n": 2999,
+              "p50": 31.0,
+              "p90": 45.0,
+              "mean": 32.2000666888963
+            },
+            "investable": {
+              "rate": 0.863,
+              "n": 2589,
+              "p50": 78.0,
+              "p90": 92.0,
+              "mean": 78.6461954422557
+            },
+            "invested": {
+              "rate": 0.863,
+              "n": 2589,
+              "p50": 78.0,
+              "p90": 92.0,
+              "mean": 78.6461954422557
+            },
+            "target_met": {
+              "rate": 0.863,
+              "n": 2589,
+              "p50": 78.0,
+              "p90": 92.0,
+              "mean": 78.6461954422557
+            },
+            "achieved": {
+              "rate": 0.863,
+              "n": 2589,
+              "p50": 78.0,
+              "p90": 92.0,
+              "mean": 78.6461954422557
+            }
+          }
+        },
+        "G2": {
+          "goal": "G2",
+          "stage": "G2",
+          "name": "T2 무기 누적 공격 +4",
+          "scope": "character",
+          "required_investments": [
+            "t2_craft",
+            "t2_mastery"
+          ],
+          "target": {
+            "stat": "attack",
+            "lines": [
+              "weapon"
+            ],
+            "min": 4
+          },
+          "deadline": {
+            "unit": "play_minutes",
+            "value": 200
+          },
+          "population": 3000,
+          "investable": 2986,
+          "investable_rate": 0.9953333333333333,
+          "completed": 2986,
+          "invest_rate_among_investable": 1.0,
+          "achieved": 2986,
+          "achievement_rate": 0.9953333333333333,
+          "target_met_rate": 0.9953333333333333,
+          "status": {
+            "achieved": 2986,
+            "prereq_locked": 6,
+            "material_short": 8,
+            "withheld": 0,
+            "stat_short": 0,
+            "censored": 0
+          },
+          "censored_by_reason": {},
+          "prereq_blocked_by": {
+            "T2 설계도": 6
+          },
+          "first_incomplete": {
+            "t2_mastery": 8,
+            "t2_craft": 6
+          },
+          "times": {
+            "unlock": {
+              "rate": 0.998,
+              "n": 2994,
+              "p50": 108.0,
+              "p90": 135.0,
+              "mean": 106.98196392785572
+            },
+            "investable": {
+              "rate": 0.9953333333333333,
+              "n": 2986,
+              "p50": 119.0,
+              "p90": 152.0,
+              "mean": 120.80207635632954
+            },
+            "invested": {
+              "rate": 0.9953333333333333,
+              "n": 2986,
+              "p50": 119.0,
+              "p90": 152.0,
+              "mean": 120.80207635632954
+            },
+            "target_met": {
+              "rate": 0.9953333333333333,
+              "n": 2986,
+              "p50": 119.0,
+              "p90": 152.0,
+              "mean": 120.80207635632954
+            },
+            "achieved": {
+              "rate": 0.9953333333333333,
+              "n": 2986,
+              "p50": 119.0,
+              "p90": 152.0,
+              "mean": 120.80207635632954
+            }
+          }
+        }
+      },
+      "stages": [
+        {
+          "goal": "G0",
+          "window": [
+            0,
+            25
+          ],
+          "inflow": {
+            "ap": 1.3406666666666667,
+            "emblem": 0.3406666666666667,
+            "hanner": 5.952,
+            "ore": 5.247333333333334,
+            "xp": 40.05
+          },
+          "inflow_by_source": {
+            "R/merc_training/first:ap": 1.0,
+            "R/merc_training/repeat:hanner": 2.0,
+            "R/merc_training/repeat:ore": 1.0,
+            "R/merc_training/repeat:xp": 12.0,
+            "R/outpost_captain/emblem_A:emblem": 0.3406666666666667,
+            "R/outpost_captain/first:ap": 0.3406666666666667,
+            "R/outpost_captain/repeat:hanner": 1.022,
+            "R/outpost_captain/repeat:ore": 0.3406666666666667,
+            "R/outpost_captain/repeat:xp": 8.516666666666667,
+            "R/ruined_outpost/first:ore": 1.9533333333333334,
+            "R/ruined_outpost/repeat:hanner": 2.93,
+            "R/ruined_outpost/repeat:ore": 1.9533333333333334,
+            "R/ruined_outpost/repeat:xp": 19.533333333333335
+          },
+          "spend": {
+            "ap": 1.3406666666666667,
+            "hanner": 2.044,
+            "ore": 1.022
+          },
+          "spend_by_investment": {
+            "armor:hanner": 2.044,
+            "armor:ore": 1.022,
+            "node_counter:ap": 0.3406666666666667,
+            "node_recovery:ap": 1.0
+          },
+          "balance_at_deadline": {
+            "ap": 0.0,
+            "emblem": 0.3406666666666667,
+            "hanner": 3.908,
+            "ore": 4.225333333333333,
+            "xp": 40.05
+          }
+        },
+        {
+          "goal": "G1",
+          "window": [
+            25,
+            100
+          ],
+          "inflow": {
+            "ap": 0.659,
+            "emblem": 2.4963333333333333,
+            "frostcore": 0.7983333333333333,
+            "hanner": 20.42866666666667,
+            "ore": 10.019,
+            "trust": 0.9173333333333333,
+            "xp": 120.20766666666667
+          },
+          "inflow_by_source": {
+            "C/escort_supply:hanner": 1.8346666666666667,
+            "C/escort_supply:ore": 1.8346666666666667,
+            "R/frost_cave/first:ore": 0.491,
+            "R/frost_cave/repeat:frostcore": 0.3273333333333333,
+            "R/frost_cave/repeat:hanner": 0.16366666666666665,
+            "R/frost_cave/repeat:xp": 2.946,
+            "R/merc_training/repeat:hanner": 3.3906666666666667,
+            "R/merc_training/repeat:ore": 1.6953333333333334,
+            "R/merc_training/repeat:xp": 20.344,
+            "R/ore_scout/repeat:hanner": 1.01,
+            "R/ore_scout/repeat:ore": 2.02,
+            "R/ore_scout/repeat:xp": 7.07,
+            "R/outpost_captain/emblem_A:emblem": 2.4963333333333333,
+            "R/outpost_captain/first:ap": 0.659,
+            "R/outpost_captain/repeat:hanner": 7.489,
+            "R/outpost_captain/repeat:ore": 2.4963333333333333,
+            "R/outpost_captain/repeat:xp": 62.40833333333333,
+            "R/ruined_outpost/first:ore": 0.04666666666666667,
+            "R/ruined_outpost/repeat:hanner": 0.07,
+            "R/ruined_outpost/repeat:ore": 0.04666666666666667,
+            "R/ruined_outpost/repeat:xp": 0.4666666666666667,
+            "R/snow_chase/repeat:frostcore": 0.471,
+            "R/snow_chase/repeat:hanner": 1.884,
+            "R/snow_chase/repeat:ore": 0.471,
+            "R/snow_chase/repeat:xp": 14.13,
+            "R/supply_escort/first:trust": 0.9173333333333333,
+            "R/supply_escort/repeat:hanner": 4.586666666666667,
+            "R/supply_escort/repeat:ore": 0.9173333333333333,
+            "R/supply_escort/repeat:xp": 12.842666666666666
+          },
+          "spend": {
+            "ap": 0.659,
+            "emblem": 2.589,
+            "frostcore": 0.491,
+            "hanner": 12.778,
+            "ore": 10.581
+          },
+          "spend_by_investment": {
+            "armor:hanner": 3.956,
+            "armor:ore": 1.978,
+            "node_counter:ap": 0.659,
+            "t1_craft:hanner": 4.995,
+            "t1_craft:ore": 6.993,
+            "t1_mastery:emblem": 2.589,
+            "t1_mastery:hanner": 1.726,
+            "t2_craft:hanner": 1.61,
+            "t2_craft:ore": 1.61,
+            "t2_mastery:frostcore": 0.491,
+            "t2_mastery:hanner": 0.491
+          },
+          "balance_at_deadline": {
+            "ap": 0.0,
+            "emblem": 0.248,
+            "frostcore": 0.30733333333333335,
+            "hanner": 11.558666666666667,
+            "ore": 3.6633333333333336,
+            "trust": 0.9173333333333333,
+            "xp": 160.25766666666667
+          }
+        },
+        {
+          "goal": "G2",
+          "window": [
+            100,
+            200
+          ],
+          "inflow": {
+            "ap": 0.0003333333333333333,
+            "emblem": 0.163,
+            "frostcore": 3.0563333333333333,
+            "hanner": 24.398666666666667,
+            "ore": 13.380333333333333,
+            "trust": 0.08133333333333333,
+            "xp": 168.91233333333332
+          },
+          "inflow_by_source": {
+            "C/escort_supply:hanner": 0.16266666666666665,
+            "C/escort_supply:ore": 0.16266666666666665,
+            "R/frost_cave/first:ore": 2.495,
+            "R/frost_cave/repeat:frostcore": 1.6633333333333333,
+            "R/frost_cave/repeat:hanner": 0.8316666666666667,
+            "R/frost_cave/repeat:xp": 14.97,
+            "R/merc_training/repeat:hanner": 15.948,
+            "R/merc_training/repeat:ore": 7.974,
+            "R/merc_training/repeat:xp": 95.688,
+            "R/ore_scout/repeat:hanner": 0.9886666666666667,
+            "R/ore_scout/repeat:ore": 1.9773333333333334,
+            "R/ore_scout/repeat:xp": 6.9206666666666665,
+            "R/outpost_captain/emblem_A:emblem": 0.163,
+            "R/outpost_captain/first:ap": 0.0003333333333333333,
+            "R/outpost_captain/repeat:hanner": 0.489,
+            "R/outpost_captain/repeat:ore": 0.163,
+            "R/outpost_captain/repeat:xp": 4.075,
+            "R/snow_chase/repeat:frostcore": 0.527,
+            "R/snow_chase/repeat:hanner": 2.108,
+            "R/snow_chase/repeat:ore": 0.527,
+            "R/snow_chase/repeat:xp": 15.81,
+            "R/snow_final/repeat:frostcore": 0.866,
+            "R/snow_final/repeat:hanner": 3.464,
+            "R/snow_final/repeat:xp": 30.31,
+            "R/supply_escort/first:trust": 0.08133333333333333,
+            "R/supply_escort/repeat:hanner": 0.4066666666666667,
+            "R/supply_escort/repeat:ore": 0.08133333333333333,
+            "R/supply_escort/repeat:xp": 1.1386666666666667
+          },
+          "spend": {
+            "ap": 0.0003333333333333333,
+            "emblem": 0.411,
+            "frostcore": 2.495,
+            "hanner": 6.154,
+            "ore": 3.387
+          },
+          "spend_by_investment": {
+            "node_counter:ap": 0.0003333333333333333,
+            "t1_craft:hanner": 0.005,
+            "t1_craft:ore": 0.007,
+            "t1_mastery:emblem": 0.411,
+            "t1_mastery:hanner": 0.274,
+            "t2_craft:hanner": 3.38,
+            "t2_craft:ore": 3.38,
+            "t2_mastery:frostcore": 2.495,
+            "t2_mastery:hanner": 2.495
+          },
+          "balance_at_deadline": {
+            "ap": 0.0,
+            "emblem": 0.0,
+            "frostcore": 0.8686666666666667,
+            "hanner": 29.803333333333335,
+            "ore": 13.656666666666666,
+            "trust": 0.9986666666666667,
+            "xp": 329.17
+          }
+        }
+      ],
+      "by_seed": {
+        "20261208": {
+          "G0": 1.0,
+          "G1": 0.86,
+          "G2": 0.998
+        },
+        "20261209": {
+          "G0": 1.0,
+          "G1": 0.864,
+          "G2": 0.993
+        },
+        "20261210": {
+          "G0": 1.0,
+          "G1": 0.865,
+          "G2": 0.995
+        }
+      },
+      "auxiliary_first_clear": {
+        "merc_training": {
+          "kind": "field",
+          "name": "용병 훈련",
+          "by_G0": 1.0,
+          "by_G1": 1.0,
+          "by_G2": 1.0,
+          "first_clear": {
+            "n": 3000,
+            "p50": 5.0,
+            "p90": 8.0,
+            "mean": 5.498
+          }
+        },
+        "ruined_outpost": {
+          "kind": "field",
+          "name": "폐허 초소",
+          "by_G0": 0.9766666666666667,
+          "by_G1": 1.0,
+          "by_G2": 1.0,
+          "first_clear": {
+            "n": 3000,
+            "p50": 13.0,
+            "p90": 19.0,
+            "mean": 15.214666666666666
+          }
+        },
+        "ore_scout": {
+          "kind": "field",
+          "name": "광맥 정찰",
+          "by_G0": 0.0,
+          "by_G1": 0.505,
+          "by_G2": 0.9993333333333333,
+          "first_clear": {
+            "n": 2999,
+            "p50": 100.0,
+            "p90": 141.0,
+            "mean": 99.2647549183061
+          }
+        },
+        "supply_escort": {
+          "kind": "field",
+          "name": "보급로 호위",
+          "by_G0": 0.0,
+          "by_G1": 0.9173333333333333,
+          "by_G2": 0.9986666666666667,
+          "first_clear": {
+            "n": 2998,
+            "p50": 39.0,
+            "p90": 94.0,
+            "mean": 49.534356237491664
+          }
+        },
+        "outpost_captain": {
+          "kind": "boss",
+          "name": "초소 대장",
+          "by_G0": 0.3406666666666667,
+          "by_G1": 0.9996666666666667,
+          "by_G2": 1.0,
+          "first_clear": {
+            "n": 3000,
+            "p50": 31.0,
+            "p90": 45.0,
+            "mean": 32.22966666666667
+          }
+        },
+        "snow_chase": {
+          "kind": "field",
+          "name": "설원 추격",
+          "by_G0": 0.0,
+          "by_G1": 0.471,
+          "by_G2": 0.998,
+          "first_clear": {
+            "n": 2999,
+            "p50": 108.0,
+            "p90": 135.0,
+            "mean": 107.14771590530177
+          }
+        },
+        "snow_final": {
+          "kind": "boss",
+          "name": "설원 결전",
+          "by_G0": 0.0,
+          "by_G1": 0.0,
+          "by_G2": 0.866,
+          "first_clear": {
+            "n": 2742,
+            "p50": 159.0,
+            "p90": 189.0,
+            "mean": 155.9161196207148
+          }
+        },
+        "frost_cave": {
+          "kind": "field",
+          "name": "얼음 동굴",
+          "by_G0": 0.0,
+          "by_G1": 0.16366666666666665,
+          "by_G2": 0.9953333333333333,
+          "first_clear": {
+            "n": 2992,
+            "p50": 119.0,
+            "p90": 152.0,
+            "mean": 120.96991978609626
+          }
+        }
+      },
+      "contents": {
+        "merc_training": {
+          "attempts_mean": 13.258666666666667,
+          "success_mean": 11.298,
+          "time_share": 0.3080534857609472
+        },
+        "ruined_outpost": {
+          "attempts_mean": 1.3433333333333333,
+          "success_mean": 1.0,
+          "time_share": 0.04799033278785145
+        },
+        "ore_scout": {
+          "attempts_mean": 1.2466666666666666,
+          "success_mean": 0.9996666666666667,
+          "time_share": 0.03944097436015633
+        },
+        "supply_escort": {
+          "attempts_mean": 1.3206666666666667,
+          "success_mean": 0.9993333333333333,
+          "time_share": 0.0474207048240574
+        },
+        "outpost_captain": {
+          "attempts_mean": 5.450666666666667,
+          "success_mean": 3.0,
+          "time_share": 0.2477124333650525
+        },
+        "snow_chase": {
+          "attempts_mean": 1.99,
+          "success_mean": 0.9996666666666667,
+          "time_share": 0.10331503719045
+        },
+        "snow_final": {
+          "attempts_mean": 2.3306666666666667,
+          "success_mean": 0.914,
+          "time_share": 0.14219626152838097
+        },
+        "frost_cave": {
+          "attempts_mean": 1.6566666666666667,
+          "success_mean": 0.9973333333333333,
+          "time_share": 0.06387077018310411
+        }
+      },
+      "claims": {
+        "C/escort_supply": {
+          "rate": 0.9993333333333333,
+          "minutes": {
+            "n": 2998,
+            "p50": 39.0,
+            "p90": 94.0,
+            "mean": 49.534356237491664
+          }
+        }
+      },
+      "investments": {
+        "node_recovery": {
+          "prereq_met": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 0.0,
+            "p90": 0.0,
+            "mean": 0.0
+          },
+          "investable": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 5.0,
+            "p90": 8.0,
+            "mean": 5.498
+          },
+          "invested": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 5.0,
+            "p90": 8.0,
+            "mean": 5.498
+          }
+        },
+        "node_counter": {
+          "prereq_met": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 5.0,
+            "p90": 8.0,
+            "mean": 5.498
+          },
+          "investable": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 31.0,
+            "p90": 45.0,
+            "mean": 32.22966666666667
+          },
+          "invested": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 31.0,
+            "p90": 45.0,
+            "mean": 32.22966666666667
+          }
+        },
+        "t1_craft": {
+          "prereq_met": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 31.0,
+            "p90": 45.0,
+            "mean": 32.22966666666667
+          },
+          "investable": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 44.0,
+            "p90": 60.0,
+            "mean": 46.95433333333333
+          },
+          "invested": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 44.0,
+            "p90": 60.0,
+            "mean": 46.95433333333333
+          }
+        },
+        "t1_mastery": {
+          "prereq_met": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 44.0,
+            "p90": 60.0,
+            "mean": 46.95433333333333
+          },
+          "investable": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 80.0,
+            "p90": 107.0,
+            "mean": 83.797
+          },
+          "invested": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 80.0,
+            "p90": 107.0,
+            "mean": 83.797
+          }
+        },
+        "t2_craft": {
+          "prereq_met": {
+            "rate_ever": 0.9996666666666667,
+            "n": 2999,
+            "p50": 108.0,
+            "p90": 135.0,
+            "mean": 107.14771590530177
+          },
+          "investable": {
+            "rate_ever": 0.9996666666666667,
+            "n": 2999,
+            "p50": 111.0,
+            "p90": 141.0,
+            "mean": 113.72024008002667
+          },
+          "invested": {
+            "rate_ever": 0.9996666666666667,
+            "n": 2999,
+            "p50": 111.0,
+            "p90": 141.0,
+            "mean": 113.72024008002667
+          }
+        },
+        "t2_mastery": {
+          "prereq_met": {
+            "rate_ever": 0.9996666666666667,
+            "n": 2999,
+            "p50": 111.0,
+            "p90": 141.0,
+            "mean": 113.72024008002667
+          },
+          "investable": {
+            "rate_ever": 0.9973333333333333,
+            "n": 2992,
+            "p50": 119.0,
+            "p90": 152.0,
+            "mean": 120.96991978609626
+          },
+          "invested": {
+            "rate_ever": 0.9973333333333333,
+            "n": 2992,
+            "p50": 119.0,
+            "p90": 152.0,
+            "mean": 120.96991978609626
+          }
+        },
+        "armor": {
+          "prereq_met": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 0.0,
+            "p90": 0.0,
+            "mean": 0.0
+          },
+          "investable": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 31.0,
+            "p90": 45.0,
+            "mean": 31.575666666666667
+          },
+          "invested": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 31.0,
+            "p90": 45.0,
+            "mean": 31.575666666666667
+          }
+        }
+      },
+      "choice_reasons_mean": {
+        "explore:first_uncleared": 3.337,
+        "idle:xp_per_minute": 10.612666666666666,
+        "need:best": 13.304333333333334,
+        "unlock_path": 1.3433333333333333
+      },
+      "observation": {
+        "play": {
+          "n": 3000,
+          "p50": 202.0,
+          "p90": 204.0,
+          "mean": 202.47133333333332
+        },
+        "sessions": {
+          "n": 3000,
+          "p50": 5,
+          "p90": 5,
+          "mean": 4.998666666666667
+        },
+        "unfinished": 0
+      }
+    },
+    {
+      "variant": "A|weapon_first|immediate",
+      "inflow": "A",
+      "inflow_label": "A 기준",
+      "priority": "weapon_first",
+      "timing": "immediate",
+      "settings": {
+        "plan": "A",
+        "priority": "weapon_first",
+        "timing": "immediate",
+        "claims": true
+      },
+      "cohort": "expert_50",
+      "cohort_label": "숙련·50분",
+      "population": 3000,
+      "goals": {
+        "G0": {
+          "goal": "G0",
+          "stage": "G0",
+          "name": "공용 회복 노드",
+          "scope": "account",
+          "required_investments": [
+            "node_recovery"
+          ],
+          "target": {
+            "stat": "survival",
+            "lines": [
+              "common_node"
+            ],
+            "min": 1
+          },
+          "deadline": {
+            "unit": "play_minutes",
+            "value": 25
+          },
+          "population": 3000,
+          "investable": 3000,
+          "investable_rate": 1.0,
+          "completed": 3000,
+          "invest_rate_among_investable": 1.0,
+          "achieved": 3000,
+          "achievement_rate": 1.0,
+          "target_met_rate": 1.0,
+          "status": {
+            "achieved": 3000,
+            "prereq_locked": 0,
+            "material_short": 0,
+            "withheld": 0,
+            "stat_short": 0,
+            "censored": 0
+          },
+          "censored_by_reason": {},
+          "prereq_blocked_by": {},
+          "first_incomplete": {},
+          "times": {
+            "unlock": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 0.0,
+              "p90": 0.0,
+              "mean": 0.0
+            },
+            "investable": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 5.0,
+              "p90": 5.0,
+              "mean": 5.076
+            },
+            "invested": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 5.0,
+              "p90": 5.0,
+              "mean": 5.076
+            },
+            "target_met": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 5.0,
+              "p90": 5.0,
+              "mean": 5.076
+            },
+            "achieved": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 5.0,
+              "p90": 5.0,
+              "mean": 5.076
+            }
+          }
+        },
+        "G1": {
+          "goal": "G1",
+          "stage": "G1",
+          "name": "T1 무기 공격 +2",
+          "scope": "character",
+          "required_investments": [
+            "t1_craft",
+            "t1_mastery"
+          ],
+          "target": {
+            "stat": "attack",
+            "lines": [
+              "weapon"
+            ],
+            "min": 2
+          },
+          "deadline": {
+            "unit": "play_minutes",
+            "value": 100
+          },
+          "population": 3000,
+          "investable": 2992,
+          "investable_rate": 0.9973333333333333,
+          "completed": 2992,
+          "invest_rate_among_investable": 1.0,
+          "achieved": 2992,
+          "achievement_rate": 0.9973333333333333,
+          "target_met_rate": 0.9973333333333333,
+          "status": {
+            "achieved": 2992,
+            "prereq_locked": 0,
+            "material_short": 8,
+            "withheld": 0,
+            "stat_short": 0,
+            "censored": 0
+          },
+          "censored_by_reason": {},
+          "prereq_blocked_by": {},
+          "first_incomplete": {
+            "t1_mastery": 8
+          },
+          "times": {
+            "unlock": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 24.0,
+              "p90": 31.0,
+              "mean": 26.299
+            },
+            "investable": {
+              "rate": 0.9973333333333333,
+              "n": 2992,
+              "p50": 69.0,
+              "p90": 78.0,
+              "mean": 67.50300802139037
+            },
+            "invested": {
+              "rate": 0.9973333333333333,
+              "n": 2992,
+              "p50": 69.0,
+              "p90": 78.0,
+              "mean": 67.50300802139037
+            },
+            "target_met": {
+              "rate": 0.9973333333333333,
+              "n": 2992,
+              "p50": 69.0,
+              "p90": 78.0,
+              "mean": 67.50300802139037
+            },
+            "achieved": {
+              "rate": 0.9973333333333333,
+              "n": 2992,
+              "p50": 69.0,
+              "p90": 78.0,
+              "mean": 67.50300802139037
+            }
+          }
+        },
+        "G2": {
+          "goal": "G2",
+          "stage": "G2",
+          "name": "T2 무기 누적 공격 +4",
+          "scope": "character",
+          "required_investments": [
+            "t2_craft",
+            "t2_mastery"
+          ],
+          "target": {
+            "stat": "attack",
+            "lines": [
+              "weapon"
+            ],
+            "min": 4
+          },
+          "deadline": {
+            "unit": "play_minutes",
+            "value": 200
+          },
+          "population": 3000,
+          "investable": 3000,
+          "investable_rate": 1.0,
+          "completed": 3000,
+          "invest_rate_among_investable": 1.0,
+          "achieved": 3000,
+          "achievement_rate": 1.0,
+          "target_met_rate": 1.0,
+          "status": {
+            "achieved": 3000,
+            "prereq_locked": 0,
+            "material_short": 0,
+            "withheld": 0,
+            "stat_short": 0,
+            "censored": 0
+          },
+          "censored_by_reason": {},
+          "prereq_blocked_by": {},
+          "first_incomplete": {},
+          "times": {
+            "unlock": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 84.0,
+              "p90": 97.0,
+              "mean": 83.66933333333333
+            },
+            "investable": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 93.0,
+              "p90": 108.0,
+              "mean": 94.66566666666667
+            },
+            "invested": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 93.0,
+              "p90": 108.0,
+              "mean": 94.66566666666667
+            },
+            "target_met": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 93.0,
+              "p90": 108.0,
+              "mean": 94.66566666666667
+            },
+            "achieved": {
+              "rate": 1.0,
+              "n": 3000,
+              "p50": 93.0,
+              "p90": 108.0,
+              "mean": 94.66566666666667
+            }
+          }
+        }
+      },
+      "stages": [
+        {
+          "goal": "G0",
+          "window": [
+            0,
+            25
+          ],
+          "inflow": {
+            "ap": 1.7156666666666667,
+            "emblem": 0.7156666666666667,
+            "hanner": 7.147,
+            "ore": 5.7156666666666665,
+            "xp": 49.891666666666666
+          },
+          "inflow_by_source": {
+            "R/merc_training/first:ap": 1.0,
+            "R/merc_training/repeat:hanner": 2.0,
+            "R/merc_training/repeat:ore": 1.0,
+            "R/merc_training/repeat:xp": 12.0,
+            "R/outpost_captain/emblem_A:emblem": 0.7156666666666667,
+            "R/outpost_captain/first:ap": 0.7156666666666667,
+            "R/outpost_captain/repeat:hanner": 2.147,
+            "R/outpost_captain/repeat:ore": 0.7156666666666667,
+            "R/outpost_captain/repeat:xp": 17.891666666666666,
+            "R/ruined_outpost/first:ore": 2.0,
+            "R/ruined_outpost/repeat:hanner": 3.0,
+            "R/ruined_outpost/repeat:ore": 2.0,
+            "R/ruined_outpost/repeat:xp": 20.0
+          },
+          "spend": {
+            "ap": 1.7156666666666667,
+            "hanner": 4.294,
+            "ore": 2.147
+          },
+          "spend_by_investment": {
+            "armor:hanner": 4.294,
+            "armor:ore": 2.147,
+            "node_counter:ap": 0.7156666666666667,
+            "node_recovery:ap": 1.0
+          },
+          "balance_at_deadline": {
+            "ap": 0.0,
+            "emblem": 0.7156666666666667,
+            "hanner": 2.853,
+            "ore": 3.5686666666666667,
+            "xp": 49.891666666666666
+          }
+        },
+        {
+          "goal": "G1",
+          "window": [
+            25,
+            100
+          ],
+          "inflow": {
+            "ap": 0.2843333333333333,
+            "emblem": 2.2816666666666667,
+            "frostcore": 2.3426666666666667,
+            "hanner": 23.485666666666667,
+            "ore": 12.876666666666667,
+            "trust": 0.9966666666666667,
+            "xp": 144.76966666666667
+          },
+          "inflow_by_source": {
+            "C/escort_supply:hanner": 1.9933333333333334,
+            "C/escort_supply:ore": 1.9933333333333334,
+            "R/frost_cave/first:ore": 2.098,
+            "R/frost_cave/repeat:frostcore": 1.3986666666666667,
+            "R/frost_cave/repeat:hanner": 0.6993333333333334,
+            "R/frost_cave/repeat:xp": 12.588,
+            "R/merc_training/repeat:hanner": 3.2006666666666668,
+            "R/merc_training/repeat:ore": 1.6003333333333334,
+            "R/merc_training/repeat:xp": 19.204,
+            "R/ore_scout/repeat:hanner": 1.228,
+            "R/ore_scout/repeat:ore": 2.456,
+            "R/ore_scout/repeat:xp": 8.596,
+            "R/outpost_captain/emblem_A:emblem": 2.2816666666666667,
+            "R/outpost_captain/first:ap": 0.2843333333333333,
+            "R/outpost_captain/repeat:hanner": 6.845,
+            "R/outpost_captain/repeat:ore": 2.2816666666666667,
+            "R/outpost_captain/repeat:xp": 57.041666666666664,
+            "R/ruined_outpost/repeat:hanner": 0.76,
+            "R/ruined_outpost/repeat:ore": 0.5066666666666667,
+            "R/ruined_outpost/repeat:xp": 5.066666666666666,
+            "R/snow_chase/repeat:frostcore": 0.944,
+            "R/snow_chase/repeat:hanner": 3.776,
+            "R/snow_chase/repeat:ore": 0.944,
+            "R/snow_chase/repeat:xp": 28.32,
+            "R/supply_escort/first:trust": 0.9966666666666667,
+            "R/supply_escort/repeat:hanner": 4.983333333333333,
+            "R/supply_escort/repeat:ore": 0.9966666666666667,
+            "R/supply_escort/repeat:xp": 13.953333333333333
+          },
+          "spend": {
+            "ap": 0.2843333333333333,
+            "emblem": 2.992,
+            "frostcore": 2.098,
+            "hanner": 15.138666666666667,
+            "ore": 12.193
+          },
+          "spend_by_investment": {
+            "armor:hanner": 1.706,
+            "armor:ore": 0.853,
+            "node_counter:ap": 0.2843333333333333,
+            "t1_craft:hanner": 5.0,
+            "t1_craft:ore": 7.0,
+            "t1_mastery:emblem": 2.992,
+            "t1_mastery:hanner": 1.9946666666666666,
+            "t2_craft:hanner": 4.34,
+            "t2_craft:ore": 4.34,
+            "t2_mastery:frostcore": 2.098,
+            "t2_mastery:hanner": 2.098
+          },
+          "balance_at_deadline": {
+            "ap": 0.0,
+            "emblem": 0.005333333333333333,
+            "frostcore": 0.24466666666666667,
+            "hanner": 11.2,
+            "ore": 4.2523333333333335,
+            "trust": 0.9966666666666667,
+            "xp": 194.66133333333335
+          }
+        },
+        {
+          "goal": "G2",
+          "window": [
+            100,
+            200
+          ],
+          "inflow": {
+            "emblem": 0.0026666666666666666,
+            "frostcore": 1.6556666666666666,
+            "hanner": 30.735,
+            "ore": 19.275333333333332,
+            "trust": 0.0033333333333333335,
+            "xp": 216.24833333333333
+          },
+          "inflow_by_source": {
+            "C/escort_supply:hanner": 0.006666666666666667,
+            "C/escort_supply:ore": 0.006666666666666667,
+            "R/frost_cave/first:ore": 0.902,
+            "R/frost_cave/repeat:frostcore": 0.6013333333333334,
+            "R/frost_cave/repeat:hanner": 0.3006666666666667,
+            "R/frost_cave/repeat:xp": 5.412,
+            "R/merc_training/repeat:hanner": 1.0906666666666667,
+            "R/merc_training/repeat:ore": 0.5453333333333333,
+            "R/merc_training/repeat:xp": 6.544,
+            "R/ore_scout/repeat:hanner": 0.772,
+            "R/ore_scout/repeat:ore": 1.544,
+            "R/ore_scout/repeat:xp": 5.404,
+            "R/outpost_captain/emblem_A:emblem": 0.0026666666666666666,
+            "R/outpost_captain/repeat:hanner": 0.008,
+            "R/outpost_captain/repeat:ore": 0.0026666666666666666,
+            "R/outpost_captain/repeat:xp": 0.06666666666666667,
+            "R/ruined_outpost/repeat:hanner": 24.323,
+            "R/ruined_outpost/repeat:ore": 16.215333333333334,
+            "R/ruined_outpost/repeat:xp": 162.15333333333334,
+            "R/snow_chase/repeat:frostcore": 0.056,
+            "R/snow_chase/repeat:hanner": 0.224,
+            "R/snow_chase/repeat:ore": 0.056,
+            "R/snow_chase/repeat:xp": 1.68,
+            "R/snow_final/repeat:frostcore": 0.9983333333333333,
+            "R/snow_final/repeat:hanner": 3.993333333333333,
+            "R/snow_final/repeat:xp": 34.94166666666667,
+            "R/supply_escort/first:trust": 0.0033333333333333335,
+            "R/supply_escort/repeat:hanner": 0.016666666666666666,
+            "R/supply_escort/repeat:ore": 0.0033333333333333335,
+            "R/supply_escort/repeat:xp": 0.04666666666666667
+          },
+          "spend": {
+            "emblem": 0.008,
+            "frostcore": 0.902,
+            "hanner": 1.5673333333333332,
+            "ore": 0.66
+          },
+          "spend_by_investment": {
+            "t1_mastery:emblem": 0.008,
+            "t1_mastery:hanner": 0.005333333333333333,
+            "t2_craft:hanner": 0.66,
+            "t2_craft:ore": 0.66,
+            "t2_mastery:frostcore": 0.902,
+            "t2_mastery:hanner": 0.902
+          },
+          "balance_at_deadline": {
+            "ap": 0.0,
+            "emblem": 0.0,
+            "frostcore": 0.9983333333333333,
+            "hanner": 40.367666666666665,
+            "ore": 22.86766666666667,
+            "trust": 1.0,
+            "xp": 410.9096666666667
+          }
+        }
+      ],
+      "by_seed": {
+        "20261208": {
+          "G0": 1.0,
+          "G1": 0.999,
+          "G2": 1.0
+        },
+        "20261209": {
+          "G0": 1.0,
+          "G1": 0.995,
+          "G2": 1.0
+        },
+        "20261210": {
+          "G0": 1.0,
+          "G1": 0.998,
+          "G2": 1.0
+        }
+      },
+      "auxiliary_first_clear": {
+        "merc_training": {
+          "kind": "field",
+          "name": "용병 훈련",
+          "by_G0": 1.0,
+          "by_G1": 1.0,
+          "by_G2": 1.0,
+          "first_clear": {
+            "n": 3000,
+            "p50": 5.0,
+            "p90": 5.0,
+            "mean": 5.076
+          }
+        },
+        "ruined_outpost": {
+          "kind": "field",
+          "name": "폐허 초소",
+          "by_G0": 1.0,
+          "by_G1": 1.0,
+          "by_G2": 1.0,
+          "first_clear": {
+            "n": 3000,
+            "p50": 13.0,
+            "p90": 16.0,
+            "mean": 13.517666666666667
+          }
+        },
+        "ore_scout": {
+          "kind": "field",
+          "name": "광맥 정찰",
+          "by_G0": 0.0,
+          "by_G1": 0.614,
+          "by_G2": 1.0,
+          "first_clear": {
+            "n": 3000,
+            "p50": 95.0,
+            "p90": 113.0,
+            "mean": 91.999
+          }
+        },
+        "supply_escort": {
+          "kind": "field",
+          "name": "보급로 호위",
+          "by_G0": 0.0,
+          "by_G1": 0.9966666666666667,
+          "by_G2": 1.0,
+          "first_clear": {
+            "n": 3000,
+            "p50": 32.0,
+            "p90": 39.0,
+            "mean": 35.028
+          }
+        },
+        "outpost_captain": {
+          "kind": "boss",
+          "name": "초소 대장",
+          "by_G0": 0.7156666666666667,
+          "by_G1": 1.0,
+          "by_G2": 1.0,
+          "first_clear": {
+            "n": 3000,
+            "p50": 24.0,
+            "p90": 31.0,
+            "mean": 26.299
+          }
+        },
+        "snow_chase": {
+          "kind": "field",
+          "name": "설원 추격",
+          "by_G0": 0.0,
+          "by_G1": 0.944,
+          "by_G2": 1.0,
+          "first_clear": {
+            "n": 3000,
+            "p50": 84.0,
+            "p90": 97.0,
+            "mean": 83.66933333333333
+          }
+        },
+        "snow_final": {
+          "kind": "boss",
+          "name": "설원 결전",
+          "by_G0": 0.0,
+          "by_G1": 0.0,
+          "by_G2": 0.9983333333333333,
+          "first_clear": {
+            "n": 3000,
+            "p50": 122.0,
+            "p90": 142.0,
+            "mean": 125.452
+          }
+        },
+        "frost_cave": {
+          "kind": "field",
+          "name": "얼음 동굴",
+          "by_G0": 0.0,
+          "by_G1": 0.6993333333333334,
+          "by_G2": 1.0,
+          "first_clear": {
+            "n": 3000,
+            "p50": 93.0,
+            "p90": 108.0,
+            "mean": 94.66566666666667
+          }
+        }
+      },
+      "contents": {
+        "merc_training": {
+          "attempts_mean": 3.2416666666666667,
+          "success_mean": 3.1456666666666666,
+          "time_share": 0.07900807855917837
+        },
+        "ruined_outpost": {
+          "attempts_mean": 11.045666666666667,
+          "success_mean": 10.156666666666666,
+          "time_share": 0.42274723630402217
+        },
+        "ore_scout": {
+          "attempts_mean": 1.0486666666666666,
+          "success_mean": 1.0,
+          "time_share": 0.03549106885931665
+        },
+        "supply_escort": {
+          "attempts_mean": 1.0916666666666666,
+          "success_mean": 1.0,
+          "time_share": 0.04172469756788177
+        },
+        "outpost_captain": {
+          "attempts_mean": 3.7413333333333334,
+          "success_mean": 3.0,
+          "time_share": 0.18838680397860408
+        },
+        "snow_chase": {
+          "attempts_mean": 1.337,
+          "success_mean": 1.0,
+          "time_share": 0.07742788410153366
+        },
+        "snow_final": {
+          "attempts_mean": 1.5406666666666666,
+          "success_mean": 1.0,
+          "time_share": 0.1055984267116992
+        },
+        "frost_cave": {
+          "attempts_mean": 1.1763333333333332,
+          "success_mean": 1.0,
+          "time_share": 0.049615803917764115
+        }
+      },
+      "claims": {
+        "C/escort_supply": {
+          "rate": 1.0,
+          "minutes": {
+            "n": 3000,
+            "p50": 32.0,
+            "p90": 39.0,
+            "mean": 35.028
+          }
+        }
+      },
+      "investments": {
+        "node_recovery": {
+          "prereq_met": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 0.0,
+            "p90": 0.0,
+            "mean": 0.0
+          },
+          "investable": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 5.0,
+            "p90": 5.0,
+            "mean": 5.076
+          },
+          "invested": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 5.0,
+            "p90": 5.0,
+            "mean": 5.076
+          }
+        },
+        "node_counter": {
+          "prereq_met": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 5.0,
+            "p90": 5.0,
+            "mean": 5.076
+          },
+          "investable": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 24.0,
+            "p90": 31.0,
+            "mean": 26.299
+          },
+          "invested": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 24.0,
+            "p90": 31.0,
+            "mean": 26.299
+          }
+        },
+        "t1_craft": {
+          "prereq_met": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 24.0,
+            "p90": 31.0,
+            "mean": 26.299
+          },
+          "investable": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 37.0,
+            "p90": 44.0,
+            "mean": 39.83533333333333
+          },
+          "invested": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 37.0,
+            "p90": 44.0,
+            "mean": 39.83533333333333
+          }
+        },
+        "t1_mastery": {
+          "prereq_met": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 37.0,
+            "p90": 44.0,
+            "mean": 39.83533333333333
+          },
+          "investable": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 69.0,
+            "p90": 78.0,
+            "mean": 67.60466666666666
+          },
+          "invested": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 69.0,
+            "p90": 78.0,
+            "mean": 67.60466666666666
+          }
+        },
+        "t2_craft": {
+          "prereq_met": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 84.0,
+            "p90": 97.0,
+            "mean": 83.66933333333333
+          },
+          "investable": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 90.0,
+            "p90": 106.0,
+            "mean": 91.45433333333334
+          },
+          "invested": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 90.0,
+            "p90": 106.0,
+            "mean": 91.45433333333334
+          }
+        },
+        "t2_mastery": {
+          "prereq_met": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 90.0,
+            "p90": 106.0,
+            "mean": 91.45433333333334
+          },
+          "investable": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 93.0,
+            "p90": 108.0,
+            "mean": 94.66566666666667
+          },
+          "invested": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 93.0,
+            "p90": 108.0,
+            "mean": 94.66566666666667
+          }
+        },
+        "armor": {
+          "prereq_met": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 0.0,
+            "p90": 0.0,
+            "mean": 0.0
+          },
+          "investable": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 24.0,
+            "p90": 31.0,
+            "mean": 26.261333333333333
+          },
+          "invested": {
+            "rate_ever": 1.0,
+            "n": 3000,
+            "p50": 24.0,
+            "p90": 31.0,
+            "mean": 26.261333333333333
+          }
+        }
+      },
+      "choice_reasons_mean": {
+        "explore:first_uncleared": 2.54,
+        "idle:xp_per_minute": 11.035,
+        "need:best": 9.559666666666667,
+        "unlock_path": 1.0883333333333334
+      },
+      "observation": {
+        "play": {
+          "n": 3000,
+          "p50": 202.0,
+          "p90": 206.0,
+          "mean": 202.71766666666667
+        },
+        "sessions": {
+          "n": 3000,
+          "p50": 5,
+          "p90": 5,
+          "mean": 4.999666666666666
+        },
+        "unfinished": 0
+      }
+    }
+  ]
+}

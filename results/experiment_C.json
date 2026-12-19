@@ -1,0 +1,5431 @@
+{
+  "metadata": {
+    "result_schema_version": "3.0",
+    "command": "experiment",
+    "argv": [
+      "experiment",
+      "C",
+      "--workers",
+      "4",
+      "--json",
+      "results/experiment_C.json"
+    ],
+    "seed": 20261208,
+    "code": {
+      "package_version": "0.3.0",
+      "source_sha256": "9b985872b022db624d4576b507ef48f3131b5cf533736bf8f8ed189b5625d9d9",
+      "commit": "afc93118d03052301c2002157d9eca6b3e791148",
+      "dirty": false,
+      "python": "3.13.18"
+    },
+    "config": {
+      "path": "config/default.json",
+      "raw_sha256": "1245a26eaba2e1b80f7d332c59dca88eb12faef643b3f23f22ebf557df81f531",
+      "user_overrides": [],
+      "raw_snapshot": {
+        "meta": {
+          "title": "성장·보상 밸런스 시뮬레이터 기본 설정",
+          "data_notice": "모든 비용·확률·시간·성공률은 docs/03-balance-baseline.md의 포트폴리오용 가설값이다. 빈딕투스: 디파잉 페이트의 공식 수치가 아니다.",
+          "source_docs": [
+            "docs/02-growth-loop-spec.md",
+            "docs/03-balance-baseline.md"
+          ]
+        },
+        "currencies": [
+          "common",
+          "hanner",
+          "boss"
+        ],
+        "currency_labels": {
+          "common": "공용 재료",
+          "hanner": "Hanner",
+          "boss": "보스 재료"
+        },
+        "contents": {
+          "training": {
+            "label": "훈련전",
+            "requires": null,
+            "minutes": {
+              "success": 4,
+              "fail": 3
+            },
+            "success_reward": {
+              "xp": 10,
+              "common": 2,
+              "hanner": 2
+            },
+            "first_reward": {
+              "xp": 10,
+              "ability_points": 1
+            },
+            "first_unlocks": [],
+            "cooldown_after_success": 0
+          },
+          "zone_boss": {
+            "label": "구간 보스",
+            "requires": "training",
+            "minutes": {
+              "success": 8,
+              "fail": 5
+            },
+            "success_reward": {
+              "xp": 16,
+              "common": 1,
+              "hanner": 3,
+              "boss": 2
+            },
+            "first_reward": {
+              "common": 2,
+              "ability_points": 1
+            },
+            "first_unlocks": [
+              "blueprint"
+            ],
+            "cooldown_after_success": 0
+          },
+          "final_boss": {
+            "label": "최종 보스",
+            "requires": "zone_boss",
+            "minutes": {
+              "success": 12,
+              "fail": 7
+            },
+            "success_reward": {},
+            "first_reward": {},
+            "first_unlocks": [],
+            "cooldown_after_success": 0,
+            "is_goal": true
+          }
+        },
+        "supply": {
+          "enabled": false,
+          "on_first_clear": {
+            "training": {
+              "hanner": 3,
+              "common": 2
+            },
+            "zone_boss": {
+              "hanner": 3,
+              "common": 2
+            }
+          }
+        },
+        "journey": {
+          "xp_thresholds": [
+            20,
+            60,
+            120
+          ],
+          "points_per_threshold": 1,
+          "grant_points_from_xp": false
+        },
+        "abilities": {
+          "nodes": {
+            "shared_survival": {
+              "label": "공용 생존",
+              "scope": "account",
+              "stat": "survival",
+              "value": 1,
+              "repeatable": false
+            },
+            "exclusive_attack": {
+              "label": "전용 공격",
+              "scope": "character",
+              "stat": "attack",
+              "value": 1,
+              "repeatable": false
+            },
+            "stat_survival": {
+              "label": "생존 +1",
+              "scope": "account",
+              "stat": "survival",
+              "value": 1,
+              "repeatable": true
+            },
+            "stat_attack": {
+              "label": "공격 +1",
+              "scope": "account",
+              "stat": "attack",
+              "value": 1,
+              "repeatable": true
+            }
+          },
+          "allocation_order": [
+            "shared_survival",
+            "exclusive_attack"
+          ]
+        },
+        "weapon": {
+          "mode": "blueprint",
+          "blueprint": {
+            "craft_cost": {
+              "common": 4,
+              "hanner": 4
+            },
+            "craft_attack": 0,
+            "mastery_cost": {
+              "boss": 4,
+              "hanner": 2
+            },
+            "mastery_attack": 3
+          },
+          "direct": {
+            "acquisition": "craft",
+            "drop_source": "zone_boss",
+            "drop_chance": 0.0,
+            "craft_cost": {
+              "boss": 6
+            },
+            "attack": 3,
+            "duplicate_policy": "none"
+          }
+        },
+        "stat_gear": {
+          "label": "스탯 장비",
+          "cost": {
+            "common": 8
+          },
+          "survival": 2
+        },
+        "investment": {
+          "priority": [
+            "weapon_craft",
+            "mastery",
+            "stat_gear"
+          ],
+          "reserve_for_higher_priority": true
+        },
+        "growth": {
+          "frozen": false,
+          "initial_loadout": {
+            "weapon": false,
+            "mastery": 0,
+            "stat_gear": false
+          }
+        },
+        "combat": {
+          "per_stat_pp": 0.04,
+          "min_rate": 0.05,
+          "max_rate": 0.95,
+          "forced_rate": null
+        },
+        "skills": {
+          "novice": {
+            "label": "초보",
+            "base_rates": {
+              "training": 0.8,
+              "zone_boss": 0.5,
+              "final_boss": 0.25
+            }
+          },
+          "expert": {
+            "label": "숙련",
+            "base_rates": {
+              "training": 0.95,
+              "zone_boss": 0.75,
+              "final_boss": 0.5
+            }
+          }
+        },
+        "profiles": {
+          "novice_25": {
+            "label": "초보·25분",
+            "skill": "novice",
+            "session_minutes": 25
+          },
+          "expert_25": {
+            "label": "숙련·25분",
+            "skill": "expert",
+            "session_minutes": 25
+          },
+          "novice_50": {
+            "label": "초보·50분",
+            "skill": "novice",
+            "session_minutes": 50
+          },
+          "expert_50": {
+            "label": "숙련·50분",
+            "skill": "expert",
+            "session_minutes": 50
+          }
+        },
+        "policy": {
+          "try_final_on_unlock": true,
+          "final_retry_every_zone_attempts": 3,
+          "fallback_after_consecutive_fails": null,
+          "farming": "rule"
+        },
+        "batch": {
+          "runs": 5000,
+          "max_sessions": 10,
+          "seed": 20261208,
+          "minute_checkpoints": [
+            50,
+            100,
+            150,
+            200,
+            250,
+            300,
+            400,
+            500
+          ],
+          "horizons": {
+            "sessions": [
+              2
+            ],
+            "minutes": [
+              50
+            ]
+          }
+        },
+        "default_scenario": "origin",
+        "scenarios": {
+          "origin": {
+            "label": "원작 구조 반영(설계도→제작→숙련)",
+            "description": "docs/03 「원작 구조 반영 시나리오」 기본 실행",
+            "overrides": {}
+          },
+          "origin_supply": {
+            "label": "원작 구조 + 최초 보급 보상",
+            "description": "훈련전·구간 보스 최초 성공 시 Hanner 3, 공용 재료 2 추가",
+            "overrides": {
+              "supply": {
+                "enabled": true
+              }
+            }
+          },
+          "origin_alpha_cooldown": {
+            "label": "원작 구조 + 알파 재도전 대기 5분",
+            "description": "구간 보스 성공 뒤 5분 재입장 대기, 대기 중 다른 전투 허용",
+            "overrides": {
+              "contents": {
+                "zone_boss": {
+                  "cooldown_after_success": 5
+                }
+              }
+            }
+          },
+          "control_craft": {
+            "label": "대조군 A: 확정 제작",
+            "description": "보스 재료 2/성공, 6개로 무기 제작",
+            "overrides": {
+              "contents": {
+                "training": {
+                  "success_reward": {
+                    "hanner": 0
+                  },
+                  "first_reward": {
+                    "ability_points": 0
+                  }
+                },
+                "zone_boss": {
+                  "success_reward": {
+                    "hanner": 0,
+                    "boss": 2
+                  },
+                  "first_reward": {
+                    "ability_points": 0
+                  },
+                  "first_unlocks": []
+                }
+              },
+              "journey": {
+                "grant_points_from_xp": true
+              },
+              "abilities": {
+                "allocation_order": [
+                  "stat_survival",
+                  "stat_attack",
+                  "stat_attack"
+                ]
+              },
+              "weapon": {
+                "mode": "direct",
+                "direct": {
+                  "acquisition": "craft",
+                  "drop_chance": 0.0,
+                  "craft_cost": {
+                    "boss": 6
+                  }
+                }
+              },
+              "investment": {
+                "priority": [
+                  "weapon_craft",
+                  "stat_gear"
+                ]
+              }
+            }
+          },
+          "control_drop": {
+            "label": "대조군 A: 희귀 드롭",
+            "description": "무기 확률 1/3, 보스 재료 없음, 제작 경로 없음(acquisition=drop)",
+            "overrides": {
+              "contents": {
+                "training": {
+                  "success_reward": {
+                    "hanner": 0
+                  },
+                  "first_reward": {
+                    "ability_points": 0
+                  }
+                },
+                "zone_boss": {
+                  "success_reward": {
+                    "hanner": 0,
+                    "boss": 0
+                  },
+                  "first_reward": {
+                    "ability_points": 0
+                  },
+                  "first_unlocks": []
+                }
+              },
+              "journey": {
+                "grant_points_from_xp": true
+              },
+              "abilities": {
+                "allocation_order": [
+                  "stat_survival",
+                  "stat_attack",
+                  "stat_attack"
+                ]
+              },
+              "weapon": {
+                "mode": "direct",
+                "direct": {
+                  "acquisition": "drop",
+                  "drop_chance": 0.3333333333333333
+                }
+              },
+              "investment": {
+                "priority": [
+                  "weapon_craft",
+                  "stat_gear"
+                ]
+              }
+            }
+          },
+          "control_hybrid": {
+            "label": "대조군 A: 제작·드롭 병행",
+            "description": "보스 재료 2/성공 + 무기 확률 20%, 재료 8개로 제작",
+            "overrides": {
+              "contents": {
+                "training": {
+                  "success_reward": {
+                    "hanner": 0
+                  },
+                  "first_reward": {
+                    "ability_points": 0
+                  }
+                },
+                "zone_boss": {
+                  "success_reward": {
+                    "hanner": 0,
+                    "boss": 2
+                  },
+                  "first_reward": {
+                    "ability_points": 0
+                  },
+                  "first_unlocks": []
+                }
+              },
+              "journey": {
+                "grant_points_from_xp": true
+              },
+              "abilities": {
+                "allocation_order": [
+                  "stat_survival",
+                  "stat_attack",
+                  "stat_attack"
+                ]
+              },
+              "weapon": {
+                "mode": "direct",
+                "direct": {
+                  "acquisition": "hybrid",
+                  "drop_chance": 0.2,
+                  "craft_cost": {
+                    "boss": 8
+                  }
+                }
+              },
+              "investment": {
+                "priority": [
+                  "weapon_craft",
+                  "stat_gear"
+                ]
+              }
+            }
+          }
+        },
+        "acquisition_experiment": {
+          "description": "docs/03 무기 획득 방식 세 가지: 구간 보스 성공만 반복할 때 무기 획득까지의 성공 횟수",
+          "tail_after_successes": 5,
+          "max_successes": 100000,
+          "policies": {
+            "craft": {
+              "label": "확정 제작",
+              "scenario": "control_craft"
+            },
+            "drop": {
+              "label": "희귀 드롭",
+              "scenario": "control_drop"
+            },
+            "hybrid": {
+              "label": "제작·드롭 병행",
+              "scenario": "control_hybrid"
+            }
+          },
+          "reference": {
+            "craft": {
+              "mean": 3.0,
+              "p50": 3,
+              "p90": 3,
+              "tail": 0.0
+            },
+            "drop": {
+              "mean": 3.0,
+              "p50": 2,
+              "p90": 6,
+              "tail": 0.1317
+            },
+            "hybrid": {
+              "mean": 2.952,
+              "p50": 4,
+              "p90": 4,
+              "tail": 0.0
+            }
+          }
+        },
+        "experiments": {
+          "B": {
+            "label": "B. 재료 병목",
+            "focus": "bottleneck",
+            "description": "제작 목표(무기 공용4·Hanner4, 숙련 보스4·Hanner2)와 난도를 고정하고, 훈련전·구간 보스 반복 보상의 공용/보스 재료 구성을 바꾼다. 최초 보상은 고정.",
+            "variants": [
+              {
+                "key": "B0",
+                "label": "기준(구간 공용1·보스2)",
+                "scenario": "origin"
+              },
+              {
+                "key": "B1",
+                "label": "보스 재료 중심(구간 공용0·보스3)",
+                "scenario": "origin",
+                "overrides": {
+                  "contents": {
+                    "zone_boss": {
+                      "success_reward": {
+                        "common": 0,
+                        "boss": 3
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "key": "B2",
+                "label": "공용 중심(구간 공용2·보스1)",
+                "scenario": "origin",
+                "overrides": {
+                  "contents": {
+                    "zone_boss": {
+                      "success_reward": {
+                        "common": 2,
+                        "boss": 1
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "key": "B3",
+                "label": "공용 희소(훈련 공용1, 구간 공용0·보스3)",
+                "scenario": "origin",
+                "overrides": {
+                  "contents": {
+                    "training": {
+                      "success_reward": {
+                        "common": 1
+                      }
+                    },
+                    "zone_boss": {
+                      "success_reward": {
+                        "common": 0,
+                        "boss": 3
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "C": {
+            "label": "C. 장비와 숙련",
+            "focus": "gear_skill",
+            "description": "성장을 고정(growth.frozen)하고 시작 장비만 다르게 둔다. 같은 장비에서 숙련(초보/숙련)만 바꾸고, 같은 숙련에서 장비만 바꾼다. 어빌리티·제작·숙련·스탯 장비·드롭은 실험 중 생기지 않는다.",
+            "profiles": [
+              "novice_25",
+              "expert_25"
+            ],
+            "variants": [
+              {
+                "key": "C0",
+                "label": "장비 없음(공0/생0)",
+                "scenario": "origin",
+                "overrides": {
+                  "growth": {
+                    "frozen": true
+                  }
+                }
+              },
+              {
+                "key": "C1",
+                "label": "무기+숙련1(공3/생0)",
+                "scenario": "origin",
+                "overrides": {
+                  "growth": {
+                    "frozen": true,
+                    "initial_loadout": {
+                      "weapon": true,
+                      "mastery": 1
+                    }
+                  }
+                }
+              },
+              {
+                "key": "C2",
+                "label": "무기+숙련1+스탯 장비(공3/생2)",
+                "scenario": "origin",
+                "overrides": {
+                  "growth": {
+                    "frozen": true,
+                    "initial_loadout": {
+                      "weapon": true,
+                      "mastery": 1,
+                      "stat_gear": true
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "D": {
+            "label": "D. 최초 보상 역할",
+            "focus": "first_reward",
+            "description": "구간 보스의 최초·반복 보상 배분만 바꾼다. 구간 보스 2회 클리어 시점의 총 지급량(XP·공용·Hanner·보스 재료·포인트)을 모든 변형에서 같게 맞춘다.",
+            "match_first_reward": {
+              "role": "farm",
+              "clears": 2
+            },
+            "variants": [
+              {
+                "key": "D0",
+                "label": "기준(최초 공용2)",
+                "scenario": "origin"
+              },
+              {
+                "key": "D1",
+                "label": "최초 집중(최초 공용4·Hanner4·보스4, 반복 Hanner1)",
+                "scenario": "origin",
+                "overrides": {
+                  "contents": {
+                    "zone_boss": {
+                      "first_reward": {
+                        "common": 4,
+                        "hanner": 4,
+                        "boss": 4
+                      },
+                      "success_reward": {
+                        "common": 0,
+                        "hanner": 1,
+                        "boss": 0
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "key": "D2",
+                "label": "반복으로 이전(최초 공용0)",
+                "scenario": "origin",
+                "overrides": {
+                  "contents": {
+                    "zone_boss": {
+                      "first_reward": {
+                        "common": 0
+                      },
+                      "success_reward": {
+                        "common": 2
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "P": {
+            "label": "P. 파밍 정책 쌍(규칙 vs 기대효율)",
+            "focus": "policy",
+            "description": "같은 프로필·시드·초기 조건에서 파밍 선택 정책만 바꾼다.",
+            "variants": [
+              {
+                "key": "origin_rule",
+                "label": "원작 구조·규칙",
+                "scenario": "origin"
+              },
+              {
+                "key": "origin_eff",
+                "label": "원작 구조·기대효율",
+                "scenario": "origin",
+                "overrides": {
+                  "policy": {
+                    "farming": "expected_efficiency"
+                  }
+                }
+              },
+              {
+                "key": "alpha_rule",
+                "label": "알파 대기·규칙",
+                "scenario": "origin_alpha_cooldown"
+              },
+              {
+                "key": "alpha_eff",
+                "label": "알파 대기·기대효율",
+                "scenario": "origin_alpha_cooldown",
+                "overrides": {
+                  "policy": {
+                    "farming": "expected_efficiency"
+                  }
+                }
+              },
+              {
+                "key": "b3_rule",
+                "label": "B3 공용 희소·규칙",
+                "scenario": "origin",
+                "overrides": {
+                  "contents": {
+                    "training": {
+                      "success_reward": {
+                        "common": 1
+                      }
+                    },
+                    "zone_boss": {
+                      "success_reward": {
+                        "common": 0,
+                        "boss": 3
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "key": "b3_eff",
+                "label": "B3 공용 희소·기대효율",
+                "scenario": "origin",
+                "overrides": {
+                  "policy": {
+                    "farming": "expected_efficiency"
+                  },
+                  "contents": {
+                    "training": {
+                      "success_reward": {
+                        "common": 1
+                      }
+                    },
+                    "zone_boss": {
+                      "success_reward": {
+                        "common": 0,
+                        "boss": 3
+                      }
+                    }
+                  }
+                }
+              }
+            ],
+            "pairs": [
+              [
+                "origin_rule",
+                "origin_eff"
+              ],
+              [
+                "alpha_rule",
+                "alpha_eff"
+              ],
+              [
+                "b3_rule",
+                "b3_eff"
+              ]
+            ]
+          }
+        }
+      }
+    },
+    "notice": "모든 비용·확률·시간·성공률은 docs/03-balance-baseline.md의 포트폴리오용 가설값이다. 빈딕투스: 디파잉 페이트의 공식 수치가 아니다."
+  },
+  "experiment": "C",
+  "label": "C. 장비와 숙련",
+  "focus": "gear_skill",
+  "description": "성장을 고정(growth.frozen)하고 시작 장비만 다르게 둔다. 같은 장비에서 숙련(초보/숙련)만 바꾸고, 같은 숙련에서 장비만 바꾼다. 어빌리티·제작·숙련·스탯 장비·드롭은 실험 중 생기지 않는다.",
+  "match_first_reward": null,
+  "variants": [
+    {
+      "key": "C0",
+      "label": "장비 없음(공0/생0)",
+      "scenario": "origin",
+      "runs": 5000,
+      "seed": 20261208,
+      "max_sessions": 10,
+      "effective_config": {
+        "meta": {
+          "title": "성장·보상 밸런스 시뮬레이터 기본 설정",
+          "data_notice": "모든 비용·확률·시간·성공률은 docs/03-balance-baseline.md의 포트폴리오용 가설값이다. 빈딕투스: 디파잉 페이트의 공식 수치가 아니다.",
+          "source_docs": [
+            "docs/02-growth-loop-spec.md",
+            "docs/03-balance-baseline.md"
+          ]
+        },
+        "currencies": [
+          "common",
+          "hanner",
+          "boss"
+        ],
+        "currency_labels": {
+          "common": "공용 재료",
+          "hanner": "Hanner",
+          "boss": "보스 재료"
+        },
+        "contents": {
+          "training": {
+            "label": "훈련전",
+            "requires": null,
+            "minutes": {
+              "success": 4,
+              "fail": 3
+            },
+            "success_reward": {
+              "xp": 10,
+              "common": 2,
+              "hanner": 2
+            },
+            "first_reward": {
+              "xp": 10,
+              "ability_points": 1
+            },
+            "first_unlocks": [],
+            "cooldown_after_success": 0
+          },
+          "zone_boss": {
+            "label": "구간 보스",
+            "requires": "training",
+            "minutes": {
+              "success": 8,
+              "fail": 5
+            },
+            "success_reward": {
+              "xp": 16,
+              "common": 1,
+              "hanner": 3,
+              "boss": 2
+            },
+            "first_reward": {
+              "common": 2,
+              "ability_points": 1
+            },
+            "first_unlocks": [
+              "blueprint"
+            ],
+            "cooldown_after_success": 0
+          },
+          "final_boss": {
+            "label": "최종 보스",
+            "requires": "zone_boss",
+            "minutes": {
+              "success": 12,
+              "fail": 7
+            },
+            "success_reward": {},
+            "first_reward": {},
+            "first_unlocks": [],
+            "cooldown_after_success": 0,
+            "is_goal": true
+          }
+        },
+        "supply": {
+          "enabled": false,
+          "on_first_clear": {
+            "training": {
+              "hanner": 3,
+              "common": 2
+            },
+            "zone_boss": {
+              "hanner": 3,
+              "common": 2
+            }
+          }
+        },
+        "journey": {
+          "xp_thresholds": [
+            20,
+            60,
+            120
+          ],
+          "points_per_threshold": 1,
+          "grant_points_from_xp": false
+        },
+        "abilities": {
+          "nodes": {
+            "shared_survival": {
+              "label": "공용 생존",
+              "scope": "account",
+              "stat": "survival",
+              "value": 1,
+              "repeatable": false
+            },
+            "exclusive_attack": {
+              "label": "전용 공격",
+              "scope": "character",
+              "stat": "attack",
+              "value": 1,
+              "repeatable": false
+            },
+            "stat_survival": {
+              "label": "생존 +1",
+              "scope": "account",
+              "stat": "survival",
+              "value": 1,
+              "repeatable": true
+            },
+            "stat_attack": {
+              "label": "공격 +1",
+              "scope": "account",
+              "stat": "attack",
+              "value": 1,
+              "repeatable": true
+            }
+          },
+          "allocation_order": [
+            "shared_survival",
+            "exclusive_attack"
+          ]
+        },
+        "weapon": {
+          "mode": "blueprint",
+          "blueprint": {
+            "craft_cost": {
+              "common": 4,
+              "hanner": 4
+            },
+            "craft_attack": 0,
+            "mastery_cost": {
+              "boss": 4,
+              "hanner": 2
+            },
+            "mastery_attack": 3
+          },
+          "direct": {
+            "acquisition": "craft",
+            "drop_source": "zone_boss",
+            "drop_chance": 0.0,
+            "craft_cost": {
+              "boss": 6
+            },
+            "attack": 3,
+            "duplicate_policy": "none"
+          }
+        },
+        "stat_gear": {
+          "label": "스탯 장비",
+          "cost": {
+            "common": 8
+          },
+          "survival": 2
+        },
+        "investment": {
+          "priority": [
+            "weapon_craft",
+            "mastery",
+            "stat_gear"
+          ],
+          "reserve_for_higher_priority": true
+        },
+        "growth": {
+          "frozen": true,
+          "initial_loadout": {
+            "weapon": false,
+            "mastery": 0,
+            "stat_gear": false
+          }
+        },
+        "combat": {
+          "per_stat_pp": 0.04,
+          "min_rate": 0.05,
+          "max_rate": 0.95,
+          "forced_rate": null
+        },
+        "skills": {
+          "novice": {
+            "label": "초보",
+            "base_rates": {
+              "training": 0.8,
+              "zone_boss": 0.5,
+              "final_boss": 0.25
+            }
+          },
+          "expert": {
+            "label": "숙련",
+            "base_rates": {
+              "training": 0.95,
+              "zone_boss": 0.75,
+              "final_boss": 0.5
+            }
+          }
+        },
+        "profiles": {
+          "novice_25": {
+            "label": "초보·25분",
+            "skill": "novice",
+            "session_minutes": 25
+          },
+          "expert_25": {
+            "label": "숙련·25분",
+            "skill": "expert",
+            "session_minutes": 25
+          },
+          "novice_50": {
+            "label": "초보·50분",
+            "skill": "novice",
+            "session_minutes": 50
+          },
+          "expert_50": {
+            "label": "숙련·50분",
+            "skill": "expert",
+            "session_minutes": 50
+          }
+        },
+        "policy": {
+          "try_final_on_unlock": true,
+          "final_retry_every_zone_attempts": 3,
+          "fallback_after_consecutive_fails": null,
+          "farming": "rule"
+        },
+        "batch": {
+          "runs": 5000,
+          "max_sessions": 10,
+          "seed": 20261208,
+          "minute_checkpoints": [
+            50,
+            100,
+            150,
+            200,
+            250,
+            300,
+            400,
+            500
+          ],
+          "horizons": {
+            "sessions": [
+              2
+            ],
+            "minutes": [
+              50
+            ]
+          }
+        },
+        "scenario": {
+          "key": "origin",
+          "label": "원작 구조 반영(설계도→제작→숙련)",
+          "description": "docs/03 「원작 구조 반영 시나리오」 기본 실행"
+        },
+        "variant": {
+          "key": "C0",
+          "label": "장비 없음(공0/생0)"
+        }
+      },
+      "profiles": [
+        {
+          "profile": "novice_25",
+          "label": "초보·25분",
+          "runs": 5000,
+          "observation": {
+            "max_sessions": 10,
+            "session_minutes": 25
+          },
+          "farming_policy": "rule",
+          "milestones": {
+            "blueprint": {
+              "label": "설계도 획득",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 18.3036,
+                "p50": 17,
+                "p90": 31
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.146,
+                "p50": 1,
+                "p90": 2
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 3.389,
+                "p50": 3,
+                "p90": 6
+              }
+            },
+            "weapon": {
+              "label": "무기 제작·획득",
+              "applicable": false
+            },
+            "mastery_1": {
+              "label": "숙련 1단계",
+              "applicable": false
+            },
+            "final_clear": {
+              "label": "최종 보스 첫 성공",
+              "applicable": true,
+              "population": 5000,
+              "reached": 4968,
+              "not_reached": 32,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 32,
+              "rate": 0.9936,
+              "minutes": {
+                "n": 4968,
+                "mean": 63.7926731078905,
+                "p50": 57,
+                "p90": 111
+              },
+              "sessions": {
+                "n": 4968,
+                "mean": 3.0990338164251208,
+                "p50": 3,
+                "p90": 5
+              },
+              "attempts": {
+                "n": 4968,
+                "mean": 9.739935587761675,
+                "p50": 8,
+                "p90": 18
+              }
+            },
+            "first_upgrade": {
+              "label": "첫 업그레이드",
+              "applicable": false
+            },
+            "intro_first_clear": {
+              "label": "훈련전 첫 성공",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 4.7242,
+                "p50": 4,
+                "p90": 7
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 1.2414,
+                "p50": 1,
+                "p90": 2
+              }
+            },
+            "farm_unlock": {
+              "label": "구간 보스 해금",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 4.7242,
+                "p50": 4,
+                "p90": 7
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 1.2414,
+                "p50": 1,
+                "p90": 2
+              }
+            },
+            "farm_first_clear": {
+              "label": "구간 보스 첫 성공",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 18.3036,
+                "p50": 17,
+                "p90": 31
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.146,
+                "p50": 1,
+                "p90": 2
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 3.389,
+                "p50": 3,
+                "p90": 6
+              }
+            },
+            "goal_unlock": {
+              "label": "최종 보스 해금",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 18.3036,
+                "p50": 17,
+                "p90": 31
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.146,
+                "p50": 1,
+                "p90": 2
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 3.389,
+                "p50": 3,
+                "p90": 6
+              }
+            },
+            "stat_gear": {
+              "label": "스탯 장비",
+              "applicable": false
+            }
+          },
+          "curves": {
+            "farm_first_clear": {
+              "sessions": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10
+              ],
+              "by_session": [
+                0.8646,
+                0.9896,
+                0.9998,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "by_session_goal_first": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "by_session_open": [
+                0.1354,
+                0.0104,
+                0.0002,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "by_minutes": {
+                "50": 0.9896,
+                "100": 1.0,
+                "150": 1.0,
+                "200": 1.0,
+                "250": 1.0,
+                "300": 1.0,
+                "400": 1.0,
+                "500": 1.0
+              }
+            },
+            "final_clear": {
+              "sessions": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10
+              ],
+              "by_session": [
+                0.1014,
+                0.4564,
+                0.6866,
+                0.8258,
+                0.9,
+                0.9456,
+                0.9698,
+                0.9818,
+                0.9894,
+                0.9936
+              ],
+              "by_session_goal_first": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "by_session_open": [
+                0.8986,
+                0.5436,
+                0.3134,
+                0.1742,
+                0.1,
+                0.0544,
+                0.0302,
+                0.0182,
+                0.0106,
+                0.0064
+              ],
+              "by_minutes": {
+                "50": 0.4564,
+                "100": 0.8286,
+                "150": 0.9586,
+                "200": 0.9886,
+                "250": 0.9936,
+                "300": 0.9936,
+                "400": 0.9936,
+                "500": 0.9936
+              }
+            }
+          },
+          "horizons": {
+            "full": {
+              "kind": "sessions",
+              "limit": 10,
+              "label": "10회차(관측 종료)",
+              "milestones": {
+                "farm_first_clear": {
+                  "population": 5000,
+                  "reached": 5000,
+                  "not_reached": 0,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 0,
+                  "rate": 1.0,
+                  "minutes": {
+                    "n": 5000,
+                    "mean": 18.3036,
+                    "p50": 17,
+                    "p90": 31
+                  },
+                  "sessions": {
+                    "n": 5000,
+                    "mean": 1.146,
+                    "p50": 1,
+                    "p90": 2
+                  },
+                  "attempts": {
+                    "n": 5000,
+                    "mean": 3.389,
+                    "p50": 3,
+                    "p90": 6
+                  }
+                },
+                "final_clear": {
+                  "population": 5000,
+                  "reached": 4968,
+                  "not_reached": 32,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 32,
+                  "rate": 0.9936,
+                  "minutes": {
+                    "n": 4968,
+                    "mean": 63.7926731078905,
+                    "p50": 57,
+                    "p90": 111
+                  },
+                  "sessions": {
+                    "n": 4968,
+                    "mean": 3.0990338164251208,
+                    "p50": 3,
+                    "p90": 5
+                  },
+                  "attempts": {
+                    "n": 4968,
+                    "mean": 9.739935587761675,
+                    "p50": 8,
+                    "p90": 18
+                  }
+                }
+              }
+            },
+            "s2": {
+              "kind": "sessions",
+              "limit": 2,
+              "label": "2회차",
+              "milestones": {
+                "farm_first_clear": {
+                  "population": 5000,
+                  "reached": 4948,
+                  "not_reached": 52,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 52,
+                  "rate": 0.9896,
+                  "minutes": {
+                    "n": 4948,
+                    "mean": 17.876111560226356,
+                    "p50": 17,
+                    "p90": 31
+                  },
+                  "sessions": {
+                    "n": 4948,
+                    "mean": 1.1263136620856913,
+                    "p50": 1,
+                    "p90": 2
+                  },
+                  "attempts": {
+                    "n": 4948,
+                    "mean": 3.298302344381568,
+                    "p50": 3,
+                    "p90": 6
+                  }
+                },
+                "final_clear": {
+                  "population": 5000,
+                  "reached": 2282,
+                  "not_reached": 2718,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 2718,
+                  "rate": 0.4564,
+                  "minutes": {
+                    "n": 2282,
+                    "mean": 35.27695004382121,
+                    "p50": 35,
+                    "p90": 43
+                  },
+                  "sessions": {
+                    "n": 2282,
+                    "mean": 1.7778264680105171,
+                    "p50": 2,
+                    "p90": 2
+                  },
+                  "attempts": {
+                    "n": 2282,
+                    "mean": 5.117440841367221,
+                    "p50": 5,
+                    "p90": 7
+                  }
+                }
+              }
+            },
+            "m50": {
+              "kind": "minutes",
+              "limit": 50,
+              "label": "누적 50분",
+              "milestones": {
+                "farm_first_clear": {
+                  "population": 5000,
+                  "reached": 4948,
+                  "not_reached": 52,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 52,
+                  "rate": 0.9896,
+                  "minutes": {
+                    "n": 4948,
+                    "mean": 17.876111560226356,
+                    "p50": 17,
+                    "p90": 31
+                  },
+                  "sessions": {
+                    "n": 4948,
+                    "mean": 1.1263136620856913,
+                    "p50": 1,
+                    "p90": 2
+                  },
+                  "attempts": {
+                    "n": 4948,
+                    "mean": 3.298302344381568,
+                    "p50": 3,
+                    "p90": 6
+                  },
+                  "observable": 5000
+                },
+                "final_clear": {
+                  "population": 5000,
+                  "reached": 2282,
+                  "not_reached": 2718,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 2718,
+                  "rate": 0.4564,
+                  "minutes": {
+                    "n": 2282,
+                    "mean": 35.27695004382121,
+                    "p50": 35,
+                    "p90": 43
+                  },
+                  "sessions": {
+                    "n": 2282,
+                    "mean": 1.7778264680105171,
+                    "p50": 2,
+                    "p90": 2
+                  },
+                  "attempts": {
+                    "n": 2282,
+                    "mean": 5.117440841367221,
+                    "p50": 5,
+                    "p90": 7
+                  },
+                  "observable": 5000
+                }
+              }
+            }
+          },
+          "intervals": {
+            "farm_unlock->farm_first_clear": {
+              "label": "구간 보스 해금→첫 성공",
+              "minutes": {
+                "n": 5000,
+                "mean": 13.5794,
+                "p50": 8,
+                "p90": 27
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 2.1476,
+                "p50": 1,
+                "p90": 5
+              }
+            },
+            "goal_unlock->final_clear": {
+              "label": "최종 보스 해금→첫 성공",
+              "minutes": {
+                "n": 4968,
+                "mean": 45.50483091787439,
+                "p50": 34,
+                "p90": 95
+              },
+              "attempts": {
+                "n": 4968,
+                "mean": 6.354066022544283,
+                "p50": 4,
+                "p90": 14
+              }
+            }
+          },
+          "first_attempt": {
+            "intro": {
+              "label": "훈련전",
+              "n": 5000,
+              "model_rate_mean": 0.8,
+              "success_rate": 0.8028
+            },
+            "farm": {
+              "label": "구간 보스",
+              "n": 5000,
+              "model_rate_mean": 0.5,
+              "success_rate": 0.5002
+            },
+            "goal": {
+              "label": "최종 보스",
+              "n": 5000,
+              "model_rate_mean": 0.25,
+              "success_rate": 0.242
+            }
+          },
+          "shortage": {
+            "target": "mastery_1",
+            "attempt_share": {
+              "common": 0.0,
+              "hanner": 0.0,
+              "boss": 0.0
+            },
+            "bottleneck_at_target": {},
+            "end_shortfall_mean_not_reached": {
+              "common": 0.0,
+              "hanner": 0.0,
+              "boss": 0.0
+            },
+            "not_reached": 5000
+          },
+          "choice_reasons_mean": {
+            "rule:entry_first_clear": 1.2414,
+            "rule:farm_first_clear": 2.1476,
+            "rule:final_on_unlock": 1.4148,
+            "rule:goal_reached": 5.1062
+          },
+          "play_minutes": {
+            "n": 5000,
+            "mean": 64.8284,
+            "p50": 57,
+            "p90": 113
+          },
+          "sessions": {
+            "n": 5000,
+            "mean": 3.1432,
+            "p50": 3,
+            "p90": 5
+          },
+          "fail_minutes": {
+            "n": 5000,
+            "mean": 31.2788,
+            "p50": 24,
+            "p90": 71
+          },
+          "attempts_mean": {
+            "training": 2.4182,
+            "zone_boss": 3.487,
+            "final_boss": 4.0048
+          },
+          "fails_mean": {
+            "training": 0.4728,
+            "zone_boss": 1.7564,
+            "final_boss": 3.0112
+          },
+          "fail_minutes_mean": {
+            "training": 1.4184,
+            "zone_boss": 8.782,
+            "final_boss": 21.0784
+          },
+          "time_share": {
+            "training": 0.14191311215454955,
+            "zone_boss": 0.349026044141148,
+            "final_boss": 0.5090608437043025
+          },
+          "max_no_progress_streak": {
+            "n": 5000,
+            "mean": 5.8672,
+            "p50": 4,
+            "p90": 14
+          },
+          "ledger_mean": {
+            "common": {
+              "gained": 7.6214,
+              "spent": 0.0,
+              "balance": 7.6214
+            },
+            "hanner": {
+              "gained": 9.0826,
+              "spent": 0.0,
+              "balance": 9.0826
+            },
+            "boss": {
+              "gained": 3.4612,
+              "spent": 0.0,
+              "balance": 3.4612
+            }
+          },
+          "ledger_errors": 0,
+          "budget_violations": 0,
+          "sessions_checked": 15716,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
+        },
+        {
+          "profile": "expert_25",
+          "label": "숙련·25분",
+          "runs": 5000,
+          "observation": {
+            "max_sessions": 10,
+            "session_minutes": 25
+          },
+          "farming_policy": "rule",
+          "milestones": {
+            "blueprint": {
+              "label": "설계도 획득",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 13.9074,
+                "p50": 12,
+                "p90": 17
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0152,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 2.4072,
+                "p50": 2,
+                "p90": 3
+              }
+            },
+            "weapon": {
+              "label": "무기 제작·획득",
+              "applicable": false
+            },
+            "mastery_1": {
+              "label": "숙련 1단계",
+              "applicable": false
+            },
+            "final_clear": {
+              "label": "최종 보스 첫 성공",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 37.864,
+                "p50": 35,
+                "p90": 59
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.8706,
+                "p50": 2,
+                "p90": 3
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 5.284,
+                "p50": 5,
+                "p90": 9
+              }
+            },
+            "first_upgrade": {
+              "label": "첫 업그레이드",
+              "applicable": false
+            },
+            "intro_first_clear": {
+              "label": "훈련전 첫 성공",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 4.1692,
+                "p50": 4,
+                "p90": 4
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 1.0564,
+                "p50": 1,
+                "p90": 1
+              }
+            },
+            "farm_unlock": {
+              "label": "구간 보스 해금",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 4.1692,
+                "p50": 4,
+                "p90": 4
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 1.0564,
+                "p50": 1,
+                "p90": 1
+              }
+            },
+            "farm_first_clear": {
+              "label": "구간 보스 첫 성공",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 13.9074,
+                "p50": 12,
+                "p90": 17
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0152,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 2.4072,
+                "p50": 2,
+                "p90": 3
+              }
+            },
+            "goal_unlock": {
+              "label": "최종 보스 해금",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 13.9074,
+                "p50": 12,
+                "p90": 17
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0152,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 2.4072,
+                "p50": 2,
+                "p90": 3
+              }
+            },
+            "stat_gear": {
+              "label": "스탯 장비",
+              "applicable": false
+            }
+          },
+          "curves": {
+            "farm_first_clear": {
+              "sessions": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10
+              ],
+              "by_session": [
+                0.9848,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "by_session_goal_first": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "by_session_open": [
+                0.0152,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "by_minutes": {
+                "50": 1.0,
+                "100": 1.0,
+                "150": 1.0,
+                "200": 1.0,
+                "250": 1.0,
+                "300": 1.0,
+                "400": 1.0,
+                "500": 1.0
+              }
+            },
+            "final_clear": {
+              "sessions": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10
+              ],
+              "by_session": [
+                0.3546,
+                0.8302,
+                0.9586,
+                0.9894,
+                0.9974,
+                0.9994,
+                0.9998,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "by_session_goal_first": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "by_session_open": [
+                0.6454,
+                0.1698,
+                0.0414,
+                0.0106,
+                0.0026,
+                0.0006,
+                0.0002,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "by_minutes": {
+                "50": 0.8302,
+                "100": 0.9898,
+                "150": 0.9996,
+                "200": 1.0,
+                "250": 1.0,
+                "300": 1.0,
+                "400": 1.0,
+                "500": 1.0
+              }
+            }
+          },
+          "horizons": {
+            "full": {
+              "kind": "sessions",
+              "limit": 10,
+              "label": "10회차(관측 종료)",
+              "milestones": {
+                "farm_first_clear": {
+                  "population": 5000,
+                  "reached": 5000,
+                  "not_reached": 0,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 0,
+                  "rate": 1.0,
+                  "minutes": {
+                    "n": 5000,
+                    "mean": 13.9074,
+                    "p50": 12,
+                    "p90": 17
+                  },
+                  "sessions": {
+                    "n": 5000,
+                    "mean": 1.0152,
+                    "p50": 1,
+                    "p90": 1
+                  },
+                  "attempts": {
+                    "n": 5000,
+                    "mean": 2.4072,
+                    "p50": 2,
+                    "p90": 3
+                  }
+                },
+                "final_clear": {
+                  "population": 5000,
+                  "reached": 5000,
+                  "not_reached": 0,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 0,
+                  "rate": 1.0,
+                  "minutes": {
+                    "n": 5000,
+                    "mean": 37.864,
+                    "p50": 35,
+                    "p90": 59
+                  },
+                  "sessions": {
+                    "n": 5000,
+                    "mean": 1.8706,
+                    "p50": 2,
+                    "p90": 3
+                  },
+                  "attempts": {
+                    "n": 5000,
+                    "mean": 5.284,
+                    "p50": 5,
+                    "p90": 9
+                  }
+                }
+              }
+            },
+            "s2": {
+              "kind": "sessions",
+              "limit": 2,
+              "label": "2회차",
+              "milestones": {
+                "farm_first_clear": {
+                  "population": 5000,
+                  "reached": 5000,
+                  "not_reached": 0,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 0,
+                  "rate": 1.0,
+                  "minutes": {
+                    "n": 5000,
+                    "mean": 13.9074,
+                    "p50": 12,
+                    "p90": 17
+                  },
+                  "sessions": {
+                    "n": 5000,
+                    "mean": 1.0152,
+                    "p50": 1,
+                    "p90": 1
+                  },
+                  "attempts": {
+                    "n": 5000,
+                    "mean": 2.4072,
+                    "p50": 2,
+                    "p90": 3
+                  }
+                },
+                "final_clear": {
+                  "population": 5000,
+                  "reached": 4151,
+                  "not_reached": 849,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 849,
+                  "rate": 0.8302,
+                  "minutes": {
+                    "n": 4151,
+                    "mean": 31.851361117802938,
+                    "p50": 35,
+                    "p90": 42
+                  },
+                  "sessions": {
+                    "n": 4151,
+                    "mean": 1.572874006263551,
+                    "p50": 2,
+                    "p90": 2
+                  },
+                  "attempts": {
+                    "n": 4151,
+                    "mean": 4.370994940978077,
+                    "p50": 5,
+                    "p90": 6
+                  }
+                }
+              }
+            },
+            "m50": {
+              "kind": "minutes",
+              "limit": 50,
+              "label": "누적 50분",
+              "milestones": {
+                "farm_first_clear": {
+                  "population": 5000,
+                  "reached": 5000,
+                  "not_reached": 0,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 0,
+                  "rate": 1.0,
+                  "minutes": {
+                    "n": 5000,
+                    "mean": 13.9074,
+                    "p50": 12,
+                    "p90": 17
+                  },
+                  "sessions": {
+                    "n": 5000,
+                    "mean": 1.0152,
+                    "p50": 1,
+                    "p90": 1
+                  },
+                  "attempts": {
+                    "n": 5000,
+                    "mean": 2.4072,
+                    "p50": 2,
+                    "p90": 3
+                  },
+                  "observable": 5000
+                },
+                "final_clear": {
+                  "population": 5000,
+                  "reached": 4151,
+                  "not_reached": 849,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 849,
+                  "rate": 0.8302,
+                  "minutes": {
+                    "n": 4151,
+                    "mean": 31.851361117802938,
+                    "p50": 35,
+                    "p90": 42
+                  },
+                  "sessions": {
+                    "n": 4151,
+                    "mean": 1.572874006263551,
+                    "p50": 2,
+                    "p90": 2
+                  },
+                  "attempts": {
+                    "n": 4151,
+                    "mean": 4.370994940978077,
+                    "p50": 5,
+                    "p90": 6
+                  },
+                  "observable": 5000
+                }
+              }
+            }
+          },
+          "intervals": {
+            "farm_unlock->farm_first_clear": {
+              "label": "구간 보스 해금→첫 성공",
+              "minutes": {
+                "n": 5000,
+                "mean": 9.7382,
+                "p50": 8,
+                "p90": 13
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 1.3508,
+                "p50": 1,
+                "p90": 2
+              }
+            },
+            "goal_unlock->final_clear": {
+              "label": "최종 보스 해금→첫 성공",
+              "minutes": {
+                "n": 5000,
+                "mean": 23.9566,
+                "p50": 20,
+                "p90": 45
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 2.8768,
+                "p50": 2,
+                "p90": 6
+              }
+            }
+          },
+          "first_attempt": {
+            "intro": {
+              "label": "훈련전",
+              "n": 5000,
+              "model_rate_mean": 0.95,
+              "success_rate": 0.947
+            },
+            "farm": {
+              "label": "구간 보스",
+              "n": 5000,
+              "model_rate_mean": 0.75,
+              "success_rate": 0.7492
+            },
+            "goal": {
+              "label": "최종 보스",
+              "n": 5000,
+              "model_rate_mean": 0.5,
+              "success_rate": 0.4996
+            }
+          },
+          "shortage": {
+            "target": "mastery_1",
+            "attempt_share": {
+              "common": 0.0,
+              "hanner": 0.0,
+              "boss": 0.0
+            },
+            "bottleneck_at_target": {},
+            "end_shortfall_mean_not_reached": {
+              "common": 0.0,
+              "hanner": 0.0,
+              "boss": 0.0
+            },
+            "not_reached": 5000
+          },
+          "choice_reasons_mean": {
+            "rule:entry_first_clear": 1.0564,
+            "rule:farm_first_clear": 1.3508,
+            "rule:final_on_unlock": 1.2398,
+            "rule:goal_reached": 1.637
+          },
+          "play_minutes": {
+            "n": 5000,
+            "mean": 37.864,
+            "p50": 35,
+            "p90": 59
+          },
+          "sessions": {
+            "n": 5000,
+            "mean": 1.8706,
+            "p50": 2,
+            "p90": 3
+          },
+          "fail_minutes": {
+            "n": 5000,
+            "mean": 9.512,
+            "p50": 7,
+            "p90": 26
+          },
+          "attempts_mean": {
+            "training": 1.4972,
+            "zone_boss": 1.778,
+            "final_boss": 2.0088
+          },
+          "fails_mean": {
+            "training": 0.0748,
+            "zone_boss": 0.4452,
+            "final_boss": 1.0088
+          },
+          "fail_minutes_mean": {
+            "training": 0.2244,
+            "zone_boss": 2.226,
+            "final_boss": 7.0616
+          },
+          "time_share": {
+            "training": 0.15619057680118317,
+            "zone_boss": 0.3403866469469681,
+            "final_boss": 0.5034227762518487
+          },
+          "max_no_progress_streak": {
+            "n": 5000,
+            "mean": 1.9818,
+            "p50": 2,
+            "p90": 5
+          },
+          "ledger_mean": {
+            "common": {
+              "gained": 6.1776,
+              "spent": 0.0,
+              "balance": 6.1776
+            },
+            "hanner": {
+              "gained": 6.8432,
+              "spent": 0.0,
+              "balance": 6.8432
+            },
+            "boss": {
+              "gained": 2.6656,
+              "spent": 0.0,
+              "balance": 2.6656
+            }
+          },
+          "ledger_errors": 0,
+          "budget_violations": 0,
+          "sessions_checked": 9353,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
+        }
+      ]
+    },
+    {
+      "key": "C1",
+      "label": "무기+숙련1(공3/생0)",
+      "scenario": "origin",
+      "runs": 5000,
+      "seed": 20261208,
+      "max_sessions": 10,
+      "effective_config": {
+        "meta": {
+          "title": "성장·보상 밸런스 시뮬레이터 기본 설정",
+          "data_notice": "모든 비용·확률·시간·성공률은 docs/03-balance-baseline.md의 포트폴리오용 가설값이다. 빈딕투스: 디파잉 페이트의 공식 수치가 아니다.",
+          "source_docs": [
+            "docs/02-growth-loop-spec.md",
+            "docs/03-balance-baseline.md"
+          ]
+        },
+        "currencies": [
+          "common",
+          "hanner",
+          "boss"
+        ],
+        "currency_labels": {
+          "common": "공용 재료",
+          "hanner": "Hanner",
+          "boss": "보스 재료"
+        },
+        "contents": {
+          "training": {
+            "label": "훈련전",
+            "requires": null,
+            "minutes": {
+              "success": 4,
+              "fail": 3
+            },
+            "success_reward": {
+              "xp": 10,
+              "common": 2,
+              "hanner": 2
+            },
+            "first_reward": {
+              "xp": 10,
+              "ability_points": 1
+            },
+            "first_unlocks": [],
+            "cooldown_after_success": 0
+          },
+          "zone_boss": {
+            "label": "구간 보스",
+            "requires": "training",
+            "minutes": {
+              "success": 8,
+              "fail": 5
+            },
+            "success_reward": {
+              "xp": 16,
+              "common": 1,
+              "hanner": 3,
+              "boss": 2
+            },
+            "first_reward": {
+              "common": 2,
+              "ability_points": 1
+            },
+            "first_unlocks": [
+              "blueprint"
+            ],
+            "cooldown_after_success": 0
+          },
+          "final_boss": {
+            "label": "최종 보스",
+            "requires": "zone_boss",
+            "minutes": {
+              "success": 12,
+              "fail": 7
+            },
+            "success_reward": {},
+            "first_reward": {},
+            "first_unlocks": [],
+            "cooldown_after_success": 0,
+            "is_goal": true
+          }
+        },
+        "supply": {
+          "enabled": false,
+          "on_first_clear": {
+            "training": {
+              "hanner": 3,
+              "common": 2
+            },
+            "zone_boss": {
+              "hanner": 3,
+              "common": 2
+            }
+          }
+        },
+        "journey": {
+          "xp_thresholds": [
+            20,
+            60,
+            120
+          ],
+          "points_per_threshold": 1,
+          "grant_points_from_xp": false
+        },
+        "abilities": {
+          "nodes": {
+            "shared_survival": {
+              "label": "공용 생존",
+              "scope": "account",
+              "stat": "survival",
+              "value": 1,
+              "repeatable": false
+            },
+            "exclusive_attack": {
+              "label": "전용 공격",
+              "scope": "character",
+              "stat": "attack",
+              "value": 1,
+              "repeatable": false
+            },
+            "stat_survival": {
+              "label": "생존 +1",
+              "scope": "account",
+              "stat": "survival",
+              "value": 1,
+              "repeatable": true
+            },
+            "stat_attack": {
+              "label": "공격 +1",
+              "scope": "account",
+              "stat": "attack",
+              "value": 1,
+              "repeatable": true
+            }
+          },
+          "allocation_order": [
+            "shared_survival",
+            "exclusive_attack"
+          ]
+        },
+        "weapon": {
+          "mode": "blueprint",
+          "blueprint": {
+            "craft_cost": {
+              "common": 4,
+              "hanner": 4
+            },
+            "craft_attack": 0,
+            "mastery_cost": {
+              "boss": 4,
+              "hanner": 2
+            },
+            "mastery_attack": 3
+          },
+          "direct": {
+            "acquisition": "craft",
+            "drop_source": "zone_boss",
+            "drop_chance": 0.0,
+            "craft_cost": {
+              "boss": 6
+            },
+            "attack": 3,
+            "duplicate_policy": "none"
+          }
+        },
+        "stat_gear": {
+          "label": "스탯 장비",
+          "cost": {
+            "common": 8
+          },
+          "survival": 2
+        },
+        "investment": {
+          "priority": [
+            "weapon_craft",
+            "mastery",
+            "stat_gear"
+          ],
+          "reserve_for_higher_priority": true
+        },
+        "growth": {
+          "frozen": true,
+          "initial_loadout": {
+            "weapon": true,
+            "mastery": 1,
+            "stat_gear": false
+          }
+        },
+        "combat": {
+          "per_stat_pp": 0.04,
+          "min_rate": 0.05,
+          "max_rate": 0.95,
+          "forced_rate": null
+        },
+        "skills": {
+          "novice": {
+            "label": "초보",
+            "base_rates": {
+              "training": 0.8,
+              "zone_boss": 0.5,
+              "final_boss": 0.25
+            }
+          },
+          "expert": {
+            "label": "숙련",
+            "base_rates": {
+              "training": 0.95,
+              "zone_boss": 0.75,
+              "final_boss": 0.5
+            }
+          }
+        },
+        "profiles": {
+          "novice_25": {
+            "label": "초보·25분",
+            "skill": "novice",
+            "session_minutes": 25
+          },
+          "expert_25": {
+            "label": "숙련·25분",
+            "skill": "expert",
+            "session_minutes": 25
+          },
+          "novice_50": {
+            "label": "초보·50분",
+            "skill": "novice",
+            "session_minutes": 50
+          },
+          "expert_50": {
+            "label": "숙련·50분",
+            "skill": "expert",
+            "session_minutes": 50
+          }
+        },
+        "policy": {
+          "try_final_on_unlock": true,
+          "final_retry_every_zone_attempts": 3,
+          "fallback_after_consecutive_fails": null,
+          "farming": "rule"
+        },
+        "batch": {
+          "runs": 5000,
+          "max_sessions": 10,
+          "seed": 20261208,
+          "minute_checkpoints": [
+            50,
+            100,
+            150,
+            200,
+            250,
+            300,
+            400,
+            500
+          ],
+          "horizons": {
+            "sessions": [
+              2
+            ],
+            "minutes": [
+              50
+            ]
+          }
+        },
+        "scenario": {
+          "key": "origin",
+          "label": "원작 구조 반영(설계도→제작→숙련)",
+          "description": "docs/03 「원작 구조 반영 시나리오」 기본 실행"
+        },
+        "variant": {
+          "key": "C1",
+          "label": "무기+숙련1(공3/생0)"
+        }
+      },
+      "profiles": [
+        {
+          "profile": "novice_25",
+          "label": "초보·25분",
+          "runs": 5000,
+          "observation": {
+            "max_sessions": 10,
+            "session_minutes": 25
+          },
+          "farming_policy": "rule",
+          "milestones": {
+            "blueprint": {
+              "label": "설계도 획득",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 15.5054,
+                "p50": 12,
+                "p90": 22
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0548,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 2.7476,
+                "p50": 2,
+                "p90": 4
+              }
+            },
+            "weapon": {
+              "label": "무기 제작·획득",
+              "applicable": false
+            },
+            "mastery_1": {
+              "label": "숙련 1단계",
+              "applicable": false
+            },
+            "final_clear": {
+              "label": "최종 보스 첫 성공",
+              "applicable": true,
+              "population": 5000,
+              "reached": 4999,
+              "not_reached": 1,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 1,
+              "rate": 0.9998,
+              "minutes": {
+                "n": 4999,
+                "mean": 47.28105621124225,
+                "p50": 41,
+                "p90": 80
+              },
+              "sessions": {
+                "n": 4999,
+                "mean": 2.3360672134426888,
+                "p50": 2,
+                "p90": 4
+              },
+              "attempts": {
+                "n": 4999,
+                "mean": 6.852370474094819,
+                "p50": 6,
+                "p90": 12
+              }
+            },
+            "first_upgrade": {
+              "label": "첫 업그레이드",
+              "applicable": false
+            },
+            "intro_first_clear": {
+              "label": "훈련전 첫 성공",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 4.2646,
+                "p50": 4,
+                "p90": 4
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 1.0882,
+                "p50": 1,
+                "p90": 1
+              }
+            },
+            "farm_unlock": {
+              "label": "구간 보스 해금",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 4.2646,
+                "p50": 4,
+                "p90": 4
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 1.0882,
+                "p50": 1,
+                "p90": 1
+              }
+            },
+            "farm_first_clear": {
+              "label": "구간 보스 첫 성공",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 15.5054,
+                "p50": 12,
+                "p90": 22
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0548,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 2.7476,
+                "p50": 2,
+                "p90": 4
+              }
+            },
+            "goal_unlock": {
+              "label": "최종 보스 해금",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 15.5054,
+                "p50": 12,
+                "p90": 22
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0548,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 2.7476,
+                "p50": 2,
+                "p90": 4
+              }
+            },
+            "stat_gear": {
+              "label": "스탯 장비",
+              "applicable": false
+            }
+          },
+          "curves": {
+            "farm_first_clear": {
+              "sessions": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10
+              ],
+              "by_session": [
+                0.9458,
+                0.9994,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "by_session_goal_first": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "by_session_open": [
+                0.0542,
+                0.0006,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "by_minutes": {
+                "50": 0.9994,
+                "100": 1.0,
+                "150": 1.0,
+                "200": 1.0,
+                "250": 1.0,
+                "300": 1.0,
+                "400": 1.0,
+                "500": 1.0
+              }
+            },
+            "final_clear": {
+              "sessions": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10
+              ],
+              "by_session": [
+                0.2074,
+                0.6714,
+                0.8712,
+                0.9486,
+                0.979,
+                0.9922,
+                0.9952,
+                0.9984,
+                0.999,
+                0.9998
+              ],
+              "by_session_goal_first": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "by_session_open": [
+                0.7926,
+                0.3286,
+                0.1288,
+                0.0514,
+                0.021,
+                0.0078,
+                0.0048,
+                0.0016,
+                0.001,
+                0.0002
+              ],
+              "by_minutes": {
+                "50": 0.6714,
+                "100": 0.95,
+                "150": 0.9938,
+                "200": 0.999,
+                "250": 0.9998,
+                "300": 0.9998,
+                "400": 0.9998,
+                "500": 0.9998
+              }
+            }
+          },
+          "horizons": {
+            "full": {
+              "kind": "sessions",
+              "limit": 10,
+              "label": "10회차(관측 종료)",
+              "milestones": {
+                "farm_first_clear": {
+                  "population": 5000,
+                  "reached": 5000,
+                  "not_reached": 0,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 0,
+                  "rate": 1.0,
+                  "minutes": {
+                    "n": 5000,
+                    "mean": 15.5054,
+                    "p50": 12,
+                    "p90": 22
+                  },
+                  "sessions": {
+                    "n": 5000,
+                    "mean": 1.0548,
+                    "p50": 1,
+                    "p90": 1
+                  },
+                  "attempts": {
+                    "n": 5000,
+                    "mean": 2.7476,
+                    "p50": 2,
+                    "p90": 4
+                  }
+                },
+                "final_clear": {
+                  "population": 5000,
+                  "reached": 4999,
+                  "not_reached": 1,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 1,
+                  "rate": 0.9998,
+                  "minutes": {
+                    "n": 4999,
+                    "mean": 47.28105621124225,
+                    "p50": 41,
+                    "p90": 80
+                  },
+                  "sessions": {
+                    "n": 4999,
+                    "mean": 2.3360672134426888,
+                    "p50": 2,
+                    "p90": 4
+                  },
+                  "attempts": {
+                    "n": 4999,
+                    "mean": 6.852370474094819,
+                    "p50": 6,
+                    "p90": 12
+                  }
+                }
+              }
+            },
+            "s2": {
+              "kind": "sessions",
+              "limit": 2,
+              "label": "2회차",
+              "milestones": {
+                "farm_first_clear": {
+                  "population": 5000,
+                  "reached": 4997,
+                  "not_reached": 3,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 3,
+                  "rate": 0.9994,
+                  "minutes": {
+                    "n": 4997,
+                    "mean": 15.479687812687613,
+                    "p50": 12,
+                    "p90": 22
+                  },
+                  "sessions": {
+                    "n": 4997,
+                    "mean": 1.0536321793075845,
+                    "p50": 1,
+                    "p90": 1
+                  },
+                  "attempts": {
+                    "n": 4997,
+                    "mean": 2.742245347208325,
+                    "p50": 2,
+                    "p90": 4
+                  }
+                },
+                "final_clear": {
+                  "population": 5000,
+                  "reached": 3357,
+                  "not_reached": 1643,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 1643,
+                  "rate": 0.6714,
+                  "minutes": {
+                    "n": 3357,
+                    "mean": 33.79475722371165,
+                    "p50": 35,
+                    "p90": 42
+                  },
+                  "sessions": {
+                    "n": 3357,
+                    "mean": 1.691093238010128,
+                    "p50": 2,
+                    "p90": 2
+                  },
+                  "attempts": {
+                    "n": 3357,
+                    "mean": 4.7462019660411086,
+                    "p50": 5,
+                    "p90": 6
+                  }
+                }
+              }
+            },
+            "m50": {
+              "kind": "minutes",
+              "limit": 50,
+              "label": "누적 50분",
+              "milestones": {
+                "farm_first_clear": {
+                  "population": 5000,
+                  "reached": 4997,
+                  "not_reached": 3,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 3,
+                  "rate": 0.9994,
+                  "minutes": {
+                    "n": 4997,
+                    "mean": 15.479687812687613,
+                    "p50": 12,
+                    "p90": 22
+                  },
+                  "sessions": {
+                    "n": 4997,
+                    "mean": 1.0536321793075845,
+                    "p50": 1,
+                    "p90": 1
+                  },
+                  "attempts": {
+                    "n": 4997,
+                    "mean": 2.742245347208325,
+                    "p50": 2,
+                    "p90": 4
+                  },
+                  "observable": 5000
+                },
+                "final_clear": {
+                  "population": 5000,
+                  "reached": 3357,
+                  "not_reached": 1643,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 1643,
+                  "rate": 0.6714,
+                  "minutes": {
+                    "n": 3357,
+                    "mean": 33.79475722371165,
+                    "p50": 35,
+                    "p90": 42
+                  },
+                  "sessions": {
+                    "n": 3357,
+                    "mean": 1.691093238010128,
+                    "p50": 2,
+                    "p90": 2
+                  },
+                  "attempts": {
+                    "n": 3357,
+                    "mean": 4.7462019660411086,
+                    "p50": 5,
+                    "p90": 6
+                  },
+                  "observable": 5000
+                }
+              }
+            }
+          },
+          "intervals": {
+            "farm_unlock->farm_first_clear": {
+              "label": "구간 보스 해금→첫 성공",
+              "minutes": {
+                "n": 5000,
+                "mean": 11.2408,
+                "p50": 8,
+                "p90": 18
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 1.6594,
+                "p50": 1,
+                "p90": 3
+              }
+            },
+            "goal_unlock->final_clear": {
+              "label": "최종 보스 해금→첫 성공",
+              "minutes": {
+                "n": 4999,
+                "mean": 31.781756351270253,
+                "p50": 23,
+                "p90": 65
+              },
+              "attempts": {
+                "n": 4999,
+                "mean": 4.106021204240848,
+                "p50": 3,
+                "p90": 9
+              }
+            }
+          },
+          "first_attempt": {
+            "intro": {
+              "label": "훈련전",
+              "n": 5000,
+              "model_rate_mean": 0.92,
+              "success_rate": 0.9188
+            },
+            "farm": {
+              "label": "구간 보스",
+              "n": 5000,
+              "model_rate_mean": 0.62,
+              "success_rate": 0.619
+            },
+            "goal": {
+              "label": "최종 보스",
+              "n": 5000,
+              "model_rate_mean": 0.37,
+              "success_rate": 0.3686
+            }
+          },
+          "shortage": {
+            "target": "mastery_1",
+            "attempt_share": {
+              "common": 0.0,
+              "hanner": 0.0,
+              "boss": 0.0
+            },
+            "bottleneck_at_target": {},
+            "end_shortfall_mean_not_reached": {
+              "common": 0.0,
+              "hanner": 0.0,
+              "boss": 0.0
+            },
+            "not_reached": 5000
+          },
+          "choice_reasons_mean": {
+            "rule:entry_first_clear": 1.0882,
+            "rule:farm_first_clear": 1.6594,
+            "rule:final_on_unlock": 1.3178,
+            "rule:goal_reached": 2.7926
+          },
+          "play_minutes": {
+            "n": 5000,
+            "mean": 47.3164,
+            "p50": 41,
+            "p90": 80
+          },
+          "sessions": {
+            "n": 5000,
+            "mean": 2.3376,
+            "p50": 2,
+            "p90": 4
+          },
+          "fail_minutes": {
+            "n": 5000,
+            "mean": 16.8996,
+            "p50": 12,
+            "p90": 40
+          },
+          "attempts_mean": {
+            "training": 1.7426,
+            "zone_boss": 2.4122,
+            "final_boss": 2.7032
+          },
+          "fails_mean": {
+            "training": 0.1406,
+            "zone_boss": 0.9108,
+            "final_boss": 1.7034
+          },
+          "fail_minutes_mean": {
+            "training": 0.4218,
+            "zone_boss": 4.554,
+            "final_boss": 11.9238
+          },
+          "time_share": {
+            "training": 0.14434318756287462,
+            "zone_boss": 0.35009425907296415,
+            "final_boss": 0.5055625533641612
+          },
+          "max_no_progress_streak": {
+            "n": 5000,
+            "mean": 3.3358,
+            "p50": 2,
+            "p90": 8
+          },
+          "ledger_mean": {
+            "common": {
+              "gained": 6.7054,
+              "spent": 0.0,
+              "balance": 6.7054
+            },
+            "hanner": {
+              "gained": 7.7082,
+              "spent": 0.0,
+              "balance": 7.7082
+            },
+            "boss": {
+              "gained": 3.0028,
+              "spent": 0.0,
+              "balance": 3.0028
+            }
+          },
+          "ledger_errors": 0,
+          "budget_violations": 0,
+          "sessions_checked": 11688,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
+        },
+        {
+          "profile": "expert_25",
+          "label": "숙련·25분",
+          "runs": 5000,
+          "observation": {
+            "max_sessions": 10,
+            "session_minutes": 25
+          },
+          "farming_policy": "rule",
+          "milestones": {
+            "blueprint": {
+              "label": "설계도 획득",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 12.8758,
+                "p50": 12,
+                "p90": 17
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0016,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 2.198,
+                "p50": 2,
+                "p90": 3
+              }
+            },
+            "weapon": {
+              "label": "무기 제작·획득",
+              "applicable": false
+            },
+            "mastery_1": {
+              "label": "숙련 1단계",
+              "applicable": false
+            },
+            "final_clear": {
+              "label": "최종 보스 첫 성공",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 32.0838,
+                "p50": 24,
+                "p90": 42
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.5554,
+                "p50": 1,
+                "p90": 2
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 4.3484,
+                "p50": 3,
+                "p90": 6
+              }
+            },
+            "first_upgrade": {
+              "label": "첫 업그레이드",
+              "applicable": false
+            },
+            "intro_first_clear": {
+              "label": "훈련전 첫 성공",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 4.1692,
+                "p50": 4,
+                "p90": 4
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 1.0564,
+                "p50": 1,
+                "p90": 1
+              }
+            },
+            "farm_unlock": {
+              "label": "구간 보스 해금",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 4.1692,
+                "p50": 4,
+                "p90": 4
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 1.0564,
+                "p50": 1,
+                "p90": 1
+              }
+            },
+            "farm_first_clear": {
+              "label": "구간 보스 첫 성공",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 12.8758,
+                "p50": 12,
+                "p90": 17
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0016,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 2.198,
+                "p50": 2,
+                "p90": 3
+              }
+            },
+            "goal_unlock": {
+              "label": "최종 보스 해금",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 12.8758,
+                "p50": 12,
+                "p90": 17
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0016,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 2.198,
+                "p50": 2,
+                "p90": 3
+              }
+            },
+            "stat_gear": {
+              "label": "스탯 장비",
+              "applicable": false
+            }
+          },
+          "curves": {
+            "farm_first_clear": {
+              "sessions": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10
+              ],
+              "by_session": [
+                0.9984,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "by_session_goal_first": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "by_session_open": [
+                0.0016,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "by_minutes": {
+                "50": 1.0,
+                "100": 1.0,
+                "150": 1.0,
+                "200": 1.0,
+                "250": 1.0,
+                "300": 1.0,
+                "400": 1.0,
+                "500": 1.0
+              }
+            },
+            "final_clear": {
+              "sessions": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10
+              ],
+              "by_session": [
+                0.5242,
+                0.932,
+                0.9904,
+                0.998,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "by_session_goal_first": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "by_session_open": [
+                0.4758,
+                0.068,
+                0.0096,
+                0.002,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "by_minutes": {
+                "50": 0.932,
+                "100": 0.998,
+                "150": 1.0,
+                "200": 1.0,
+                "250": 1.0,
+                "300": 1.0,
+                "400": 1.0,
+                "500": 1.0
+              }
+            }
+          },
+          "horizons": {
+            "full": {
+              "kind": "sessions",
+              "limit": 10,
+              "label": "10회차(관측 종료)",
+              "milestones": {
+                "farm_first_clear": {
+                  "population": 5000,
+                  "reached": 5000,
+                  "not_reached": 0,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 0,
+                  "rate": 1.0,
+                  "minutes": {
+                    "n": 5000,
+                    "mean": 12.8758,
+                    "p50": 12,
+                    "p90": 17
+                  },
+                  "sessions": {
+                    "n": 5000,
+                    "mean": 1.0016,
+                    "p50": 1,
+                    "p90": 1
+                  },
+                  "attempts": {
+                    "n": 5000,
+                    "mean": 2.198,
+                    "p50": 2,
+                    "p90": 3
+                  }
+                },
+                "final_clear": {
+                  "population": 5000,
+                  "reached": 5000,
+                  "not_reached": 0,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 0,
+                  "rate": 1.0,
+                  "minutes": {
+                    "n": 5000,
+                    "mean": 32.0838,
+                    "p50": 24,
+                    "p90": 42
+                  },
+                  "sessions": {
+                    "n": 5000,
+                    "mean": 1.5554,
+                    "p50": 1,
+                    "p90": 2
+                  },
+                  "attempts": {
+                    "n": 5000,
+                    "mean": 4.3484,
+                    "p50": 3,
+                    "p90": 6
+                  }
+                }
+              }
+            },
+            "s2": {
+              "kind": "sessions",
+              "limit": 2,
+              "label": "2회차",
+              "milestones": {
+                "farm_first_clear": {
+                  "population": 5000,
+                  "reached": 5000,
+                  "not_reached": 0,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 0,
+                  "rate": 1.0,
+                  "minutes": {
+                    "n": 5000,
+                    "mean": 12.8758,
+                    "p50": 12,
+                    "p90": 17
+                  },
+                  "sessions": {
+                    "n": 5000,
+                    "mean": 1.0016,
+                    "p50": 1,
+                    "p90": 1
+                  },
+                  "attempts": {
+                    "n": 5000,
+                    "mean": 2.198,
+                    "p50": 2,
+                    "p90": 3
+                  }
+                },
+                "final_clear": {
+                  "population": 5000,
+                  "reached": 4660,
+                  "not_reached": 340,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 340,
+                  "rate": 0.932,
+                  "minutes": {
+                    "n": 4660,
+                    "mean": 29.825751072961374,
+                    "p50": 24,
+                    "p90": 42
+                  },
+                  "sessions": {
+                    "n": 4660,
+                    "mean": 1.4375536480686695,
+                    "p50": 1,
+                    "p90": 2
+                  },
+                  "attempts": {
+                    "n": 4660,
+                    "mean": 4.013519313304721,
+                    "p50": 3,
+                    "p90": 6
+                  }
+                }
+              }
+            },
+            "m50": {
+              "kind": "minutes",
+              "limit": 50,
+              "label": "누적 50분",
+              "milestones": {
+                "farm_first_clear": {
+                  "population": 5000,
+                  "reached": 5000,
+                  "not_reached": 0,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 0,
+                  "rate": 1.0,
+                  "minutes": {
+                    "n": 5000,
+                    "mean": 12.8758,
+                    "p50": 12,
+                    "p90": 17
+                  },
+                  "sessions": {
+                    "n": 5000,
+                    "mean": 1.0016,
+                    "p50": 1,
+                    "p90": 1
+                  },
+                  "attempts": {
+                    "n": 5000,
+                    "mean": 2.198,
+                    "p50": 2,
+                    "p90": 3
+                  },
+                  "observable": 5000
+                },
+                "final_clear": {
+                  "population": 5000,
+                  "reached": 4660,
+                  "not_reached": 340,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 340,
+                  "rate": 0.932,
+                  "minutes": {
+                    "n": 4660,
+                    "mean": 29.825751072961374,
+                    "p50": 24,
+                    "p90": 42
+                  },
+                  "sessions": {
+                    "n": 4660,
+                    "mean": 1.4375536480686695,
+                    "p50": 1,
+                    "p90": 2
+                  },
+                  "attempts": {
+                    "n": 4660,
+                    "mean": 4.013519313304721,
+                    "p50": 3,
+                    "p90": 6
+                  },
+                  "observable": 5000
+                }
+              }
+            }
+          },
+          "intervals": {
+            "farm_unlock->farm_first_clear": {
+              "label": "구간 보스 해금→첫 성공",
+              "minutes": {
+                "n": 5000,
+                "mean": 8.7066,
+                "p50": 8,
+                "p90": 13
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 1.1416,
+                "p50": 1,
+                "p90": 2
+              }
+            },
+            "goal_unlock->final_clear": {
+              "label": "최종 보스 해금→첫 성공",
+              "minutes": {
+                "n": 5000,
+                "mean": 19.208,
+                "p50": 12,
+                "p90": 30
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 2.1504,
+                "p50": 1,
+                "p90": 4
+              }
+            }
+          },
+          "first_attempt": {
+            "intro": {
+              "label": "훈련전",
+              "n": 5000,
+              "model_rate_mean": 0.95,
+              "success_rate": 0.947
+            },
+            "farm": {
+              "label": "구간 보스",
+              "n": 5000,
+              "model_rate_mean": 0.87,
+              "success_rate": 0.8764
+            },
+            "goal": {
+              "label": "최종 보스",
+              "n": 5000,
+              "model_rate_mean": 0.62,
+              "success_rate": 0.6268
+            }
+          },
+          "shortage": {
+            "target": "mastery_1",
+            "attempt_share": {
+              "common": 0.0,
+              "hanner": 0.0,
+              "boss": 0.0
+            },
+            "bottleneck_at_target": {},
+            "end_shortfall_mean_not_reached": {
+              "common": 0.0,
+              "hanner": 0.0,
+              "boss": 0.0
+            },
+            "not_reached": 5000
+          },
+          "choice_reasons_mean": {
+            "rule:entry_first_clear": 1.0564,
+            "rule:farm_first_clear": 1.1416,
+            "rule:final_on_unlock": 1.1622,
+            "rule:goal_reached": 0.9882
+          },
+          "play_minutes": {
+            "n": 5000,
+            "mean": 32.0838,
+            "p50": 24,
+            "p90": 42
+          },
+          "sessions": {
+            "n": 5000,
+            "mean": 1.5554,
+            "p50": 1,
+            "p90": 2
+          },
+          "fail_minutes": {
+            "n": 5000,
+            "mean": 5.2062,
+            "p50": 0,
+            "p90": 14
+          },
+          "attempts_mean": {
+            "training": 1.3844,
+            "zone_boss": 1.3692,
+            "final_boss": 1.5948
+          },
+          "fails_mean": {
+            "training": 0.0682,
+            "zone_boss": 0.1676,
+            "final_boss": 0.5948
+          },
+          "fail_minutes_mean": {
+            "training": 0.2046,
+            "zone_boss": 0.838,
+            "final_boss": 4.1636
+          },
+          "time_share": {
+            "training": 0.17047232559734196,
+            "zone_boss": 0.32573448282310696,
+            "final_boss": 0.503793191579551
+          },
+          "max_no_progress_streak": {
+            "n": 5000,
+            "mean": 1.1774,
+            "p50": 0,
+            "p90": 3
+          },
+          "ledger_mean": {
+            "common": {
+              "gained": 5.834,
+              "spent": 0.0,
+              "balance": 5.834
+            },
+            "hanner": {
+              "gained": 6.2372,
+              "spent": 0.0,
+              "balance": 6.2372
+            },
+            "boss": {
+              "gained": 2.4032,
+              "spent": 0.0,
+              "balance": 2.4032
+            }
+          },
+          "ledger_errors": 0,
+          "budget_violations": 0,
+          "sessions_checked": 7777,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
+        }
+      ]
+    },
+    {
+      "key": "C2",
+      "label": "무기+숙련1+스탯 장비(공3/생2)",
+      "scenario": "origin",
+      "runs": 5000,
+      "seed": 20261208,
+      "max_sessions": 10,
+      "effective_config": {
+        "meta": {
+          "title": "성장·보상 밸런스 시뮬레이터 기본 설정",
+          "data_notice": "모든 비용·확률·시간·성공률은 docs/03-balance-baseline.md의 포트폴리오용 가설값이다. 빈딕투스: 디파잉 페이트의 공식 수치가 아니다.",
+          "source_docs": [
+            "docs/02-growth-loop-spec.md",
+            "docs/03-balance-baseline.md"
+          ]
+        },
+        "currencies": [
+          "common",
+          "hanner",
+          "boss"
+        ],
+        "currency_labels": {
+          "common": "공용 재료",
+          "hanner": "Hanner",
+          "boss": "보스 재료"
+        },
+        "contents": {
+          "training": {
+            "label": "훈련전",
+            "requires": null,
+            "minutes": {
+              "success": 4,
+              "fail": 3
+            },
+            "success_reward": {
+              "xp": 10,
+              "common": 2,
+              "hanner": 2
+            },
+            "first_reward": {
+              "xp": 10,
+              "ability_points": 1
+            },
+            "first_unlocks": [],
+            "cooldown_after_success": 0
+          },
+          "zone_boss": {
+            "label": "구간 보스",
+            "requires": "training",
+            "minutes": {
+              "success": 8,
+              "fail": 5
+            },
+            "success_reward": {
+              "xp": 16,
+              "common": 1,
+              "hanner": 3,
+              "boss": 2
+            },
+            "first_reward": {
+              "common": 2,
+              "ability_points": 1
+            },
+            "first_unlocks": [
+              "blueprint"
+            ],
+            "cooldown_after_success": 0
+          },
+          "final_boss": {
+            "label": "최종 보스",
+            "requires": "zone_boss",
+            "minutes": {
+              "success": 12,
+              "fail": 7
+            },
+            "success_reward": {},
+            "first_reward": {},
+            "first_unlocks": [],
+            "cooldown_after_success": 0,
+            "is_goal": true
+          }
+        },
+        "supply": {
+          "enabled": false,
+          "on_first_clear": {
+            "training": {
+              "hanner": 3,
+              "common": 2
+            },
+            "zone_boss": {
+              "hanner": 3,
+              "common": 2
+            }
+          }
+        },
+        "journey": {
+          "xp_thresholds": [
+            20,
+            60,
+            120
+          ],
+          "points_per_threshold": 1,
+          "grant_points_from_xp": false
+        },
+        "abilities": {
+          "nodes": {
+            "shared_survival": {
+              "label": "공용 생존",
+              "scope": "account",
+              "stat": "survival",
+              "value": 1,
+              "repeatable": false
+            },
+            "exclusive_attack": {
+              "label": "전용 공격",
+              "scope": "character",
+              "stat": "attack",
+              "value": 1,
+              "repeatable": false
+            },
+            "stat_survival": {
+              "label": "생존 +1",
+              "scope": "account",
+              "stat": "survival",
+              "value": 1,
+              "repeatable": true
+            },
+            "stat_attack": {
+              "label": "공격 +1",
+              "scope": "account",
+              "stat": "attack",
+              "value": 1,
+              "repeatable": true
+            }
+          },
+          "allocation_order": [
+            "shared_survival",
+            "exclusive_attack"
+          ]
+        },
+        "weapon": {
+          "mode": "blueprint",
+          "blueprint": {
+            "craft_cost": {
+              "common": 4,
+              "hanner": 4
+            },
+            "craft_attack": 0,
+            "mastery_cost": {
+              "boss": 4,
+              "hanner": 2
+            },
+            "mastery_attack": 3
+          },
+          "direct": {
+            "acquisition": "craft",
+            "drop_source": "zone_boss",
+            "drop_chance": 0.0,
+            "craft_cost": {
+              "boss": 6
+            },
+            "attack": 3,
+            "duplicate_policy": "none"
+          }
+        },
+        "stat_gear": {
+          "label": "스탯 장비",
+          "cost": {
+            "common": 8
+          },
+          "survival": 2
+        },
+        "investment": {
+          "priority": [
+            "weapon_craft",
+            "mastery",
+            "stat_gear"
+          ],
+          "reserve_for_higher_priority": true
+        },
+        "growth": {
+          "frozen": true,
+          "initial_loadout": {
+            "weapon": true,
+            "mastery": 1,
+            "stat_gear": true
+          }
+        },
+        "combat": {
+          "per_stat_pp": 0.04,
+          "min_rate": 0.05,
+          "max_rate": 0.95,
+          "forced_rate": null
+        },
+        "skills": {
+          "novice": {
+            "label": "초보",
+            "base_rates": {
+              "training": 0.8,
+              "zone_boss": 0.5,
+              "final_boss": 0.25
+            }
+          },
+          "expert": {
+            "label": "숙련",
+            "base_rates": {
+              "training": 0.95,
+              "zone_boss": 0.75,
+              "final_boss": 0.5
+            }
+          }
+        },
+        "profiles": {
+          "novice_25": {
+            "label": "초보·25분",
+            "skill": "novice",
+            "session_minutes": 25
+          },
+          "expert_25": {
+            "label": "숙련·25분",
+            "skill": "expert",
+            "session_minutes": 25
+          },
+          "novice_50": {
+            "label": "초보·50분",
+            "skill": "novice",
+            "session_minutes": 50
+          },
+          "expert_50": {
+            "label": "숙련·50분",
+            "skill": "expert",
+            "session_minutes": 50
+          }
+        },
+        "policy": {
+          "try_final_on_unlock": true,
+          "final_retry_every_zone_attempts": 3,
+          "fallback_after_consecutive_fails": null,
+          "farming": "rule"
+        },
+        "batch": {
+          "runs": 5000,
+          "max_sessions": 10,
+          "seed": 20261208,
+          "minute_checkpoints": [
+            50,
+            100,
+            150,
+            200,
+            250,
+            300,
+            400,
+            500
+          ],
+          "horizons": {
+            "sessions": [
+              2
+            ],
+            "minutes": [
+              50
+            ]
+          }
+        },
+        "scenario": {
+          "key": "origin",
+          "label": "원작 구조 반영(설계도→제작→숙련)",
+          "description": "docs/03 「원작 구조 반영 시나리오」 기본 실행"
+        },
+        "variant": {
+          "key": "C2",
+          "label": "무기+숙련1+스탯 장비(공3/생2)"
+        }
+      },
+      "profiles": [
+        {
+          "profile": "novice_25",
+          "label": "초보·25분",
+          "runs": 5000,
+          "observation": {
+            "max_sessions": 10,
+            "session_minutes": 25
+          },
+          "farming_policy": "rule",
+          "milestones": {
+            "blueprint": {
+              "label": "설계도 획득",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 14.4288,
+                "p50": 12,
+                "p90": 18
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0274,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 2.514,
+                "p50": 2,
+                "p90": 4
+              }
+            },
+            "weapon": {
+              "label": "무기 제작·획득",
+              "applicable": false
+            },
+            "mastery_1": {
+              "label": "숙련 1단계",
+              "applicable": false
+            },
+            "final_clear": {
+              "label": "최종 보스 첫 성공",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 40.7768,
+                "p50": 35,
+                "p90": 64
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 2.0192,
+                "p50": 2,
+                "p90": 3
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 5.7648,
+                "p50": 5,
+                "p90": 9
+              }
+            },
+            "first_upgrade": {
+              "label": "첫 업그레이드",
+              "applicable": false
+            },
+            "intro_first_clear": {
+              "label": "훈련전 첫 성공",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 4.1692,
+                "p50": 4,
+                "p90": 4
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 1.0564,
+                "p50": 1,
+                "p90": 1
+              }
+            },
+            "farm_unlock": {
+              "label": "구간 보스 해금",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 4.1692,
+                "p50": 4,
+                "p90": 4
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 1.0564,
+                "p50": 1,
+                "p90": 1
+              }
+            },
+            "farm_first_clear": {
+              "label": "구간 보스 첫 성공",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 14.4288,
+                "p50": 12,
+                "p90": 18
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0274,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 2.514,
+                "p50": 2,
+                "p90": 4
+              }
+            },
+            "goal_unlock": {
+              "label": "최종 보스 해금",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 14.4288,
+                "p50": 12,
+                "p90": 18
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0274,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 2.514,
+                "p50": 2,
+                "p90": 4
+              }
+            },
+            "stat_gear": {
+              "label": "스탯 장비",
+              "applicable": false
+            }
+          },
+          "curves": {
+            "farm_first_clear": {
+              "sessions": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10
+              ],
+              "by_session": [
+                0.9728,
+                0.9998,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "by_session_goal_first": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "by_session_open": [
+                0.0272,
+                0.0002,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "by_minutes": {
+                "50": 0.9998,
+                "100": 1.0,
+                "150": 1.0,
+                "200": 1.0,
+                "250": 1.0,
+                "300": 1.0,
+                "400": 1.0,
+                "500": 1.0
+              }
+            },
+            "final_clear": {
+              "sessions": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10
+              ],
+              "by_session": [
+                0.2982,
+                0.7796,
+                0.9378,
+                0.978,
+                0.9916,
+                0.997,
+                0.999,
+                0.9998,
+                0.9998,
+                1.0
+              ],
+              "by_session_goal_first": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "by_session_open": [
+                0.7018,
+                0.2204,
+                0.0622,
+                0.022,
+                0.0084,
+                0.003,
+                0.001,
+                0.0002,
+                0.0002,
+                0.0
+              ],
+              "by_minutes": {
+                "50": 0.7796,
+                "100": 0.9788,
+                "150": 0.9978,
+                "200": 0.9998,
+                "250": 1.0,
+                "300": 1.0,
+                "400": 1.0,
+                "500": 1.0
+              }
+            }
+          },
+          "horizons": {
+            "full": {
+              "kind": "sessions",
+              "limit": 10,
+              "label": "10회차(관측 종료)",
+              "milestones": {
+                "farm_first_clear": {
+                  "population": 5000,
+                  "reached": 5000,
+                  "not_reached": 0,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 0,
+                  "rate": 1.0,
+                  "minutes": {
+                    "n": 5000,
+                    "mean": 14.4288,
+                    "p50": 12,
+                    "p90": 18
+                  },
+                  "sessions": {
+                    "n": 5000,
+                    "mean": 1.0274,
+                    "p50": 1,
+                    "p90": 1
+                  },
+                  "attempts": {
+                    "n": 5000,
+                    "mean": 2.514,
+                    "p50": 2,
+                    "p90": 4
+                  }
+                },
+                "final_clear": {
+                  "population": 5000,
+                  "reached": 5000,
+                  "not_reached": 0,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 0,
+                  "rate": 1.0,
+                  "minutes": {
+                    "n": 5000,
+                    "mean": 40.7768,
+                    "p50": 35,
+                    "p90": 64
+                  },
+                  "sessions": {
+                    "n": 5000,
+                    "mean": 2.0192,
+                    "p50": 2,
+                    "p90": 3
+                  },
+                  "attempts": {
+                    "n": 5000,
+                    "mean": 5.7648,
+                    "p50": 5,
+                    "p90": 9
+                  }
+                }
+              }
+            },
+            "s2": {
+              "kind": "sessions",
+              "limit": 2,
+              "label": "2회차",
+              "milestones": {
+                "farm_first_clear": {
+                  "population": 5000,
+                  "reached": 4999,
+                  "not_reached": 1,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 1,
+                  "rate": 0.9998,
+                  "minutes": {
+                    "n": 4999,
+                    "mean": 14.420684136827365,
+                    "p50": 12,
+                    "p90": 18
+                  },
+                  "sessions": {
+                    "n": 4999,
+                    "mean": 1.027005401080216,
+                    "p50": 1,
+                    "p90": 1
+                  },
+                  "attempts": {
+                    "n": 4999,
+                    "mean": 2.5123024604920983,
+                    "p50": 2,
+                    "p90": 4
+                  }
+                },
+                "final_clear": {
+                  "population": 5000,
+                  "reached": 3898,
+                  "not_reached": 1102,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 1102,
+                  "rate": 0.7796,
+                  "minutes": {
+                    "n": 3898,
+                    "mean": 32.56208311954849,
+                    "p50": 35,
+                    "p90": 42
+                  },
+                  "sessions": {
+                    "n": 3898,
+                    "mean": 1.6174961518727553,
+                    "p50": 2,
+                    "p90": 2
+                  },
+                  "attempts": {
+                    "n": 3898,
+                    "mean": 4.5020523345305286,
+                    "p50": 5,
+                    "p90": 6
+                  }
+                }
+              }
+            },
+            "m50": {
+              "kind": "minutes",
+              "limit": 50,
+              "label": "누적 50분",
+              "milestones": {
+                "farm_first_clear": {
+                  "population": 5000,
+                  "reached": 4999,
+                  "not_reached": 1,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 1,
+                  "rate": 0.9998,
+                  "minutes": {
+                    "n": 4999,
+                    "mean": 14.420684136827365,
+                    "p50": 12,
+                    "p90": 18
+                  },
+                  "sessions": {
+                    "n": 4999,
+                    "mean": 1.027005401080216,
+                    "p50": 1,
+                    "p90": 1
+                  },
+                  "attempts": {
+                    "n": 4999,
+                    "mean": 2.5123024604920983,
+                    "p50": 2,
+                    "p90": 4
+                  },
+                  "observable": 5000
+                },
+                "final_clear": {
+                  "population": 5000,
+                  "reached": 3898,
+                  "not_reached": 1102,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 1102,
+                  "rate": 0.7796,
+                  "minutes": {
+                    "n": 3898,
+                    "mean": 32.56208311954849,
+                    "p50": 35,
+                    "p90": 42
+                  },
+                  "sessions": {
+                    "n": 3898,
+                    "mean": 1.6174961518727553,
+                    "p50": 2,
+                    "p90": 2
+                  },
+                  "attempts": {
+                    "n": 3898,
+                    "mean": 4.5020523345305286,
+                    "p50": 5,
+                    "p90": 6
+                  },
+                  "observable": 5000
+                }
+              }
+            }
+          },
+          "intervals": {
+            "farm_unlock->farm_first_clear": {
+              "label": "구간 보스 해금→첫 성공",
+              "minutes": {
+                "n": 5000,
+                "mean": 10.2596,
+                "p50": 8,
+                "p90": 13
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 1.4576,
+                "p50": 1,
+                "p90": 2
+              }
+            },
+            "goal_unlock->final_clear": {
+              "label": "최종 보스 해금→첫 성공",
+              "minutes": {
+                "n": 5000,
+                "mean": 26.348,
+                "p50": 23,
+                "p90": 49
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 3.2508,
+                "p50": 3,
+                "p90": 7
+              }
+            }
+          },
+          "first_attempt": {
+            "intro": {
+              "label": "훈련전",
+              "n": 5000,
+              "model_rate_mean": 0.95,
+              "success_rate": 0.947
+            },
+            "farm": {
+              "label": "구간 보스",
+              "n": 5000,
+              "model_rate_mean": 0.7,
+              "success_rate": 0.6986
+            },
+            "goal": {
+              "label": "최종 보스",
+              "n": 5000,
+              "model_rate_mean": 0.45,
+              "success_rate": 0.4542
+            }
+          },
+          "shortage": {
+            "target": "mastery_1",
+            "attempt_share": {
+              "common": 0.0,
+              "hanner": 0.0,
+              "boss": 0.0
+            },
+            "bottleneck_at_target": {},
+            "end_shortfall_mean_not_reached": {
+              "common": 0.0,
+              "hanner": 0.0,
+              "boss": 0.0
+            },
+            "not_reached": 5000
+          },
+          "choice_reasons_mean": {
+            "rule:entry_first_clear": 1.0564,
+            "rule:farm_first_clear": 1.4576,
+            "rule:final_on_unlock": 1.2614,
+            "rule:goal_reached": 1.9894
+          },
+          "play_minutes": {
+            "n": 5000,
+            "mean": 40.7768,
+            "p50": 35,
+            "p90": 64
+          },
+          "sessions": {
+            "n": 5000,
+            "mean": 2.0192,
+            "p50": 2,
+            "p90": 3
+          },
+          "fail_minutes": {
+            "n": 5000,
+            "mean": 11.7688,
+            "p50": 7,
+            "p90": 28
+          },
+          "attempts_mean": {
+            "training": 1.563,
+            "zone_boss": 1.9806,
+            "final_boss": 2.2212
+          },
+          "fails_mean": {
+            "training": 0.0798,
+            "zone_boss": 0.5962,
+            "final_boss": 1.2212
+          },
+          "fail_minutes_mean": {
+            "training": 0.2394,
+            "zone_boss": 2.981,
+            "final_boss": 8.5484
+          },
+          "time_share": {
+            "training": 0.15136548233309136,
+            "zone_boss": 0.34471071785917484,
+            "final_boss": 0.5039237998077338
+          },
+          "max_no_progress_streak": {
+            "n": 5000,
+            "mean": 2.402,
+            "p50": 2,
+            "p90": 6
+          },
+          "ledger_mean": {
+            "common": {
+              "gained": 6.3508,
+              "spent": 0.0,
+              "balance": 6.3508
+            },
+            "hanner": {
+              "gained": 7.1196,
+              "spent": 0.0,
+              "balance": 7.1196
+            },
+            "boss": {
+              "gained": 2.7688,
+              "spent": 0.0,
+              "balance": 2.7688
+            }
+          },
+          "ledger_errors": 0,
+          "budget_violations": 0,
+          "sessions_checked": 10096,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
+        },
+        {
+          "profile": "expert_25",
+          "label": "숙련·25분",
+          "runs": 5000,
+          "observation": {
+            "max_sessions": 10,
+            "session_minutes": 25
+          },
+          "farming_policy": "rule",
+          "milestones": {
+            "blueprint": {
+              "label": "설계도 획득",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 12.4292,
+                "p50": 12,
+                "p90": 12
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 2.1084,
+                "p50": 2,
+                "p90": 2
+              }
+            },
+            "weapon": {
+              "label": "무기 제작·획득",
+              "applicable": false
+            },
+            "mastery_1": {
+              "label": "숙련 1단계",
+              "applicable": false
+            },
+            "final_clear": {
+              "label": "최종 보스 첫 성공",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 29.4672,
+                "p50": 24,
+                "p90": 42
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.401,
+                "p50": 1,
+                "p90": 2
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 3.9322,
+                "p50": 3,
+                "p90": 6
+              }
+            },
+            "first_upgrade": {
+              "label": "첫 업그레이드",
+              "applicable": false
+            },
+            "intro_first_clear": {
+              "label": "훈련전 첫 성공",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 4.1692,
+                "p50": 4,
+                "p90": 4
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 1.0564,
+                "p50": 1,
+                "p90": 1
+              }
+            },
+            "farm_unlock": {
+              "label": "구간 보스 해금",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 4.1692,
+                "p50": 4,
+                "p90": 4
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 1.0564,
+                "p50": 1,
+                "p90": 1
+              }
+            },
+            "farm_first_clear": {
+              "label": "구간 보스 첫 성공",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 12.4292,
+                "p50": 12,
+                "p90": 12
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 2.1084,
+                "p50": 2,
+                "p90": 2
+              }
+            },
+            "goal_unlock": {
+              "label": "최종 보스 해금",
+              "applicable": true,
+              "population": 5000,
+              "reached": 5000,
+              "not_reached": 0,
+              "not_reached_goal_first": 0,
+              "not_reached_timeout": 0,
+              "rate": 1.0,
+              "minutes": {
+                "n": 5000,
+                "mean": 12.4292,
+                "p50": 12,
+                "p90": 12
+              },
+              "sessions": {
+                "n": 5000,
+                "mean": 1.0,
+                "p50": 1,
+                "p90": 1
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 2.1084,
+                "p50": 2,
+                "p90": 2
+              }
+            },
+            "stat_gear": {
+              "label": "스탯 장비",
+              "applicable": false
+            }
+          },
+          "curves": {
+            "farm_first_clear": {
+              "sessions": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10
+              ],
+              "by_session": [
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "by_session_goal_first": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "by_session_open": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "by_minutes": {
+                "50": 1.0,
+                "100": 1.0,
+                "150": 1.0,
+                "200": 1.0,
+                "250": 1.0,
+                "300": 1.0,
+                "400": 1.0,
+                "500": 1.0
+              }
+            },
+            "final_clear": {
+              "sessions": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10
+              ],
+              "by_session": [
+                0.636,
+                0.9666,
+                0.9974,
+                0.999,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "by_session_goal_first": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "by_session_open": [
+                0.364,
+                0.0334,
+                0.0026,
+                0.001,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ],
+              "by_minutes": {
+                "50": 0.9666,
+                "100": 0.999,
+                "150": 1.0,
+                "200": 1.0,
+                "250": 1.0,
+                "300": 1.0,
+                "400": 1.0,
+                "500": 1.0
+              }
+            }
+          },
+          "horizons": {
+            "full": {
+              "kind": "sessions",
+              "limit": 10,
+              "label": "10회차(관측 종료)",
+              "milestones": {
+                "farm_first_clear": {
+                  "population": 5000,
+                  "reached": 5000,
+                  "not_reached": 0,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 0,
+                  "rate": 1.0,
+                  "minutes": {
+                    "n": 5000,
+                    "mean": 12.4292,
+                    "p50": 12,
+                    "p90": 12
+                  },
+                  "sessions": {
+                    "n": 5000,
+                    "mean": 1.0,
+                    "p50": 1,
+                    "p90": 1
+                  },
+                  "attempts": {
+                    "n": 5000,
+                    "mean": 2.1084,
+                    "p50": 2,
+                    "p90": 2
+                  }
+                },
+                "final_clear": {
+                  "population": 5000,
+                  "reached": 5000,
+                  "not_reached": 0,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 0,
+                  "rate": 1.0,
+                  "minutes": {
+                    "n": 5000,
+                    "mean": 29.4672,
+                    "p50": 24,
+                    "p90": 42
+                  },
+                  "sessions": {
+                    "n": 5000,
+                    "mean": 1.401,
+                    "p50": 1,
+                    "p90": 2
+                  },
+                  "attempts": {
+                    "n": 5000,
+                    "mean": 3.9322,
+                    "p50": 3,
+                    "p90": 6
+                  }
+                }
+              }
+            },
+            "s2": {
+              "kind": "sessions",
+              "limit": 2,
+              "label": "2회차",
+              "milestones": {
+                "farm_first_clear": {
+                  "population": 5000,
+                  "reached": 5000,
+                  "not_reached": 0,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 0,
+                  "rate": 1.0,
+                  "minutes": {
+                    "n": 5000,
+                    "mean": 12.4292,
+                    "p50": 12,
+                    "p90": 12
+                  },
+                  "sessions": {
+                    "n": 5000,
+                    "mean": 1.0,
+                    "p50": 1,
+                    "p90": 1
+                  },
+                  "attempts": {
+                    "n": 5000,
+                    "mean": 2.1084,
+                    "p50": 2,
+                    "p90": 2
+                  }
+                },
+                "final_clear": {
+                  "population": 5000,
+                  "reached": 4833,
+                  "not_reached": 167,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 167,
+                  "rate": 0.9666,
+                  "minutes": {
+                    "n": 4833,
+                    "mean": 28.37492240844196,
+                    "p50": 24,
+                    "p90": 37
+                  },
+                  "sessions": {
+                    "n": 4833,
+                    "mean": 1.3420235878336437,
+                    "p50": 1,
+                    "p90": 2
+                  },
+                  "attempts": {
+                    "n": 4833,
+                    "mean": 3.7703289882060833,
+                    "p50": 3,
+                    "p90": 5
+                  }
+                }
+              }
+            },
+            "m50": {
+              "kind": "minutes",
+              "limit": 50,
+              "label": "누적 50분",
+              "milestones": {
+                "farm_first_clear": {
+                  "population": 5000,
+                  "reached": 5000,
+                  "not_reached": 0,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 0,
+                  "rate": 1.0,
+                  "minutes": {
+                    "n": 5000,
+                    "mean": 12.4292,
+                    "p50": 12,
+                    "p90": 12
+                  },
+                  "sessions": {
+                    "n": 5000,
+                    "mean": 1.0,
+                    "p50": 1,
+                    "p90": 1
+                  },
+                  "attempts": {
+                    "n": 5000,
+                    "mean": 2.1084,
+                    "p50": 2,
+                    "p90": 2
+                  },
+                  "observable": 5000
+                },
+                "final_clear": {
+                  "population": 5000,
+                  "reached": 4833,
+                  "not_reached": 167,
+                  "not_reached_goal_first": 0,
+                  "not_reached_timeout": 167,
+                  "rate": 0.9666,
+                  "minutes": {
+                    "n": 4833,
+                    "mean": 28.37492240844196,
+                    "p50": 24,
+                    "p90": 37
+                  },
+                  "sessions": {
+                    "n": 4833,
+                    "mean": 1.3420235878336437,
+                    "p50": 1,
+                    "p90": 2
+                  },
+                  "attempts": {
+                    "n": 4833,
+                    "mean": 3.7703289882060833,
+                    "p50": 3,
+                    "p90": 5
+                  },
+                  "observable": 5000
+                }
+              }
+            }
+          },
+          "intervals": {
+            "farm_unlock->farm_first_clear": {
+              "label": "구간 보스 해금→첫 성공",
+              "minutes": {
+                "n": 5000,
+                "mean": 8.26,
+                "p50": 8,
+                "p90": 8
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 1.052,
+                "p50": 1,
+                "p90": 1
+              }
+            },
+            "goal_unlock->final_clear": {
+              "label": "최종 보스 해금→첫 성공",
+              "minutes": {
+                "n": 5000,
+                "mean": 17.038,
+                "p50": 12,
+                "p90": 27
+              },
+              "attempts": {
+                "n": 5000,
+                "mean": 1.8238,
+                "p50": 1,
+                "p90": 3
+              }
+            }
+          },
+          "first_attempt": {
+            "intro": {
+              "label": "훈련전",
+              "n": 5000,
+              "model_rate_mean": 0.95,
+              "success_rate": 0.947
+            },
+            "farm": {
+              "label": "구간 보스",
+              "n": 5000,
+              "model_rate_mean": 0.95,
+              "success_rate": 0.9514
+            },
+            "goal": {
+              "label": "최종 보스",
+              "n": 5000,
+              "model_rate_mean": 0.7,
+              "success_rate": 0.7046
+            }
+          },
+          "shortage": {
+            "target": "mastery_1",
+            "attempt_share": {
+              "common": 0.0,
+              "hanner": 0.0,
+              "boss": 0.0
+            },
+            "bottleneck_at_target": {},
+            "end_shortfall_mean_not_reached": {
+              "common": 0.0,
+              "hanner": 0.0,
+              "boss": 0.0
+            },
+            "not_reached": 5000
+          },
+          "choice_reasons_mean": {
+            "rule:entry_first_clear": 1.0564,
+            "rule:farm_first_clear": 1.052,
+            "rule:final_on_unlock": 1.0992,
+            "rule:goal_reached": 0.7246
+          },
+          "play_minutes": {
+            "n": 5000,
+            "mean": 29.4672,
+            "p50": 24,
+            "p90": 42
+          },
+          "sessions": {
+            "n": 5000,
+            "mean": 1.401,
+            "p50": 1,
+            "p90": 2
+          },
+          "fail_minutes": {
+            "n": 5000,
+            "mean": 3.4416,
+            "p50": 0,
+            "p90": 10
+          },
+          "attempts_mean": {
+            "training": 1.3312,
+            "zone_boss": 1.1804,
+            "final_boss": 1.4206
+          },
+          "fails_mean": {
+            "training": 0.0668,
+            "zone_boss": 0.0594,
+            "final_boss": 0.4206
+          },
+          "fail_minutes_mean": {
+            "training": 0.2004,
+            "zone_boss": 0.297,
+            "final_boss": 2.9442
+          },
+          "time_share": {
+            "training": 0.17843568442200142,
+            "zone_boss": 0.3144173861106586,
+            "final_boss": 0.50714692946734
+          },
+          "max_no_progress_streak": {
+            "n": 5000,
+            "mean": 0.8322,
+            "p50": 0,
+            "p90": 2
+          },
+          "ledger_mean": {
+            "common": {
+              "gained": 5.6498,
+              "spent": 0.0,
+              "balance": 5.6498
+            },
+            "hanner": {
+              "gained": 5.8918,
+              "spent": 0.0,
+              "balance": 5.8918
+            },
+            "boss": {
+              "gained": 2.242,
+              "spent": 0.0,
+              "balance": 2.242
+            }
+          },
+          "ledger_errors": 0,
+          "budget_violations": 0,
+          "sessions_checked": 7005,
+          "session_overruns": 0,
+          "choice_shortfall_redirects": 0.0
+        }
+      ]
+    }
+  ],
+  "pairs": []
+}

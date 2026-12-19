@@ -1,0 +1,130 @@
+{
+ "format": "review-criteria/1",
+ "criteria": [
+  {
+   "id": "ex_first_gear",
+   "revision": 1,
+   "label": "첫 장비 제작과 숙련 간격(예시 기획값)",
+   "note": "예시 기획값입니다. 150분은 게임 목표 G0의 기한, 비율·간격은 제안값이라 자유롭게 바꿀 수 있어요. 게임 진행 조건과 별개로 저장된 기록만 다시 판정합니다.",
+   "population": {
+    "cohorts": [
+     "novice_25"
+    ],
+    "subject": "first_character"
+   },
+   "events": {
+    "crafted": {
+     "label": "첫 장비 제작",
+     "event": "first_invested",
+     "investment": "t1_craft"
+    },
+    "mastered": {
+     "label": "첫 장비 숙련(주 장비 공격 +2)",
+     "event": "first_all_true",
+     "all": [
+      {
+       "type": "invested",
+       "investment": "t1_craft"
+      },
+      {
+       "type": "invested",
+       "investment": "t1_mastery"
+      },
+      {
+       "type": "stat",
+       "stat": "attack",
+       "lines": [
+        "weapon"
+       ],
+       "min": 2
+      }
+     ]
+    }
+   },
+   "metrics": [
+    {
+     "key": "craft",
+     "label": "첫 장비 제작",
+     "kind": "rate_by_deadline",
+     "event": "crafted",
+     "clock": "play_minutes",
+     "deadline_inclusive": 150,
+     "unit": "ratio",
+     "min": 0.8,
+     "required": true
+    },
+    {
+     "key": "mastery",
+     "label": "첫 장비 숙련",
+     "kind": "rate_by_deadline",
+     "event": "mastered",
+     "clock": "play_minutes",
+     "deadline_inclusive": 150,
+     "unit": "ratio",
+     "min": 0.8,
+     "max": 0.9,
+     "required": true
+    },
+    {
+     "key": "pace",
+     "label": "제작 후 숙련까지",
+     "kind": "median_delay",
+     "start": "crafted",
+     "end": "mastered",
+     "window": "entire_run",
+     "unit": "minutes",
+     "min": 10,
+     "max": 25,
+     "required": true
+    },
+    {
+     "key": "same",
+     "label": "제작과 동시 숙련",
+     "kind": "same_timestamp_rate",
+     "start": "crafted",
+     "end": "mastered",
+     "window": "entire_run",
+     "unit": "ratio",
+     "max": 0.2,
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "ex_cycle2_marks",
+   "revision": 1,
+   "label": "2회차 도전 증표 누적 100(관측용)",
+   "note": "게임 목표에 넣으면 3회차 진입 시각까지 바뀌던 기준을 검토 기준으로만 둔 예시입니다. 자동 플레이는 바뀌지 않습니다.",
+   "population": {
+    "subject": "first_character"
+   },
+   "events": {
+    "marks": {
+     "label": "2회차 도전 증표 100",
+     "event": "first_all_true",
+     "all": [
+      {
+       "type": "earned",
+       "currency": "trial_mark",
+       "min": 100,
+       "cycle": 2
+      }
+     ]
+    }
+   },
+   "metrics": [
+    {
+     "key": "marks",
+     "label": "2회차 진입 후 300분 안에 도전 증표 100",
+     "kind": "rate_by_deadline",
+     "event": "marks",
+     "clock": "cycle_minutes",
+     "cycle": 2,
+     "deadline_inclusive": 300,
+     "unit": "ratio",
+     "required": false
+    }
+   ]
+  }
+ ]
+}

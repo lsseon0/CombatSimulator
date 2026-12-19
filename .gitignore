@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+webdata/
+# 저장된 JSON에서 다시 만드는 산출물(tools/compare_report.py, tools/make_summary_chart.py)
+results/campaign_training_nopass.txt
+results/summary.svg
+tests/browser/node_modules/

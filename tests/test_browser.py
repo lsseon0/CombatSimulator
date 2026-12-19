@@ -1,0 +1,159 @@
+"""웹 화면 회귀: 사용자가 여는 index.html에서 스크립트를 전부 로드한 상태를 검사한다.
+
+- 정적 검사: index.html이 읽는 스크립트들의 최상위 함수·변수 이름이 서로 겹치지 않는다(겹치면 나중 파일이 덮어씀).
+- 브라우저 검사(tests/browser/ui_regression.js): 임시 데이터 폴더로 서버를 띄우고 Chromium으로
+  흐름 편집 시연(18/0/18 → 18/12/6 → 18/16/2·10분 2개 부족 → 해제·실행 취소 → 저장·다시 열기),
+  게임 지도 ↔ 흐름 편집 왕복 실행 취소, 지도 빠른 비교·코호트 변경, 지급 정책 결과 → 후보 지도, 장부 열기를 확인한다.
+  node·playwright가 없거나 GROWTHSIM_SKIP_BROWSER=1이면 건너뛴다.
+"""
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+import urllib.request
+from pathlib import Path
+
+from growthsim.growth_compare import acceptance_modes
+
+ROOT = Path(__file__).resolve().parent.parent
+STATIC = ROOT / "growthsim" / "web" / "static"
+DECL = re.compile(r"^(?:async\s+)?function\s+([A-Za-z_$][\w$]*)|^(?:const|let|var)\s+([A-Za-z_$][\w$]*)", re.M)
+
+
+def scripts():
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    return re.findall(r'<script src="/static/([\w.]+)"', html)
+
+
+class ScriptGlobals(unittest.TestCase):
+    def test_index_loads_all_screens(self):
+        self.assertEqual(scripts(), ["app.js", "map.js", "atlas.js", "payout.js", "flow.js", "players.js", "review.js", "policy.js", "roadmap.js", "econ.js"])
+
+    def test_no_top_level_name_collisions(self):
+        seen = {}
+        dup = []
+        for f in scripts():
+            for m in DECL.finditer((STATIC / f).read_text(encoding="utf-8")):
+                name = m.group(1) or m.group(2)
+                if name in seen and seen[name] != f:
+                    dup.append(f"{name}: {seen[name]} · {f}")
+                seen.setdefault(name, f)
+        self.assertEqual(dup, [], "다른 화면 스크립트와 같은 최상위 이름(나중 파일이 덮어씀)")
+
+    def test_flow_editor_is_isolated(self):
+        src = (STATIC / "flow.js").read_text(encoding="utf-8")
+        self.assertIn("(() => {", src)
+        self.assertTrue(src.rstrip().endswith("})();"))
+        self.assertIn("window.viewFlow = viewFlow;", src)
+
+
+class AcceptanceModes(unittest.TestCase):
+    def test_three_forms(self):
+        self.assertEqual(acceptance_modes({"mode": "fixed_activity"}), ["fixed_activity"])        # 과거 mode
+        self.assertEqual(acceptance_modes({"modes": ["linked", "fixed_activity"]}), ["linked", "fixed_activity"])
+        self.assertEqual(acceptance_modes({}), ["linked"])                                       # 값 생략
+
+    def test_web_uses_shared_helper(self):
+        src = (ROOT / "growthsim" / "web" / "app.py").read_text(encoding="utf-8")
+        self.assertNotIn("def acceptance_modes_of", src)
+        self.assertIn("acceptance_modes(acc)", src)
+
+
+def _free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def _have_browser():
+    if os.environ.get("GROWTHSIM_SKIP_BROWSER") == "1" or not shutil.which("node"):
+        return False
+    r = subprocess.run(["node", "-e", "require('playwright')"], capture_output=True, cwd=ROOT / "tests" / "browser")
+    return r.returncode == 0
+
+
+@unittest.skipUnless(_have_browser(), "node·playwright 없음(또는 GROWTHSIM_SKIP_BROWSER=1)")
+class BrowserRegression(unittest.TestCase):
+    def test_full_page_flows(self):
+        self._run("ui_regression.js", '"failed":0')
+
+    def test_review_scenario(self):
+        """성장·재화 검토(무터미널): 게임 목표 가져오기(조건 보존·판정 일치) → 후보 변경 → 비용 이력 → 연결된 변경안 수정·재실행 → 가격 깔때기 → 검토 후보 위 새 성장 적용·재실행 → 실제 구매율 → 캐릭터 → 새로 고침(1366×768)."""
+        self._run("review_scenario.js", "ALL OK")
+
+    def test_policy_scenario(self):
+        """보상 정책(37차): 지도 선택 → 목적·권장량 가이드 → 계획 수량(빈칸·0·잘못된 값) → 기준 밖 사유 → 새로 고침 복구 →
+        초소장 1·0 비교 → 지급 기준·성장 결과·공급 → 내보내기·가져오기 → 다시 들어오기 → 지난 실행 읽기 전용 → 표의 같은 가이드(1366×768)."""
+        self._run("policy_scenario.js", "ALL OK")
+
+    def test_policy_integrity(self):
+        """38차 화면 사례(B01–B06 · E01–E03 · F01): 두 브라우저 세션, 다른 데이터 폴더의 「다른 앱」으로 가져오기까지(1366×768)."""
+        out = self._run("policy_integrity.js", "ALL OK", servers=2)
+        cases = next((ln.split(" ", 1)[1] for ln in out.splitlines() if ln.startswith("CASES ")), "")
+        self.assertEqual(cases.split(","), ["B01", "B02", "B03", "B04", "B05", "B06", "E01", "E02", "E03", "F01"])
+
+    def test_roadmap39(self):
+        """39차 엑셀 원본 실사용(1366×768): 첫 화면 → 오류 사본 → 기획자 수정 엑셀 올리기 → 실행 → 검토선·그래프 → 73분 역산 →
+        신규 품목·콘텐츠 상세(엑셀 칸) → 확장판과 비교 → 검토 묶음 → 다른 탭에서 다시 열기 → 잘못된 파일 거부."""
+        out = self._run("roadmap39.js", "ALL OK")
+        for tag in ("[R-FIRST]", "[R-VALIDATE]", "[R-ERRORS]", "[R-RESULT]", "[R-CHECK]", "[R-ITEM]", "[R-CONTENT]", "[R-COMPARE]", "[R-BUNDLE]",
+                    "[R-POLICY]", "[R-PLAN]", "[R-GROWTH]"):                   # 40차: 정책 판정·역산 배분·실제 성장 그래프
+            self.assertIn(tag, out)
+
+    def test_econ41(self):
+        """41차 경제 실험 화면(1366×768 · 1920×1080): 첫 화면 구조 → 1~3 단계 → 실험 2조건 실행(미실행→실행 중→완료) →
+        비교표 = 서버 = 원장, 시간 흐름 2조건, 소비처 → 단계 → 원장 항등식, 성장 누적, 시간 로드맵, 잘못된 변수 → 오류."""
+        out = self._run("econ41.js", "ALL OK")
+        for tag in ("[E-FIRST]", "[E-RUN]", "[E-STATE]", "[E-TABLE]", "[E-FLOW]", "[E-SINK]", "[E-GROWTH]", "[E-ROAD]", "[E-LEDGER]"):
+            self.assertIn(tag, out)
+
+    def _run(self, script, ok_mark, servers=1):
+        env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost"}
+        dirs, procs, bases = [], [], []
+        try:
+            for _ in range(servers):                     # 서버마다 따로 만든 임시 데이터 폴더(사용자 webdata는 쓰지 않는다)
+                d = tempfile.TemporaryDirectory(prefix="growthsim-ui-")
+                dirs.append(d)
+                port = _free_port()
+                procs.append(subprocess.Popen([sys.executable, "-m", "growthsim", "serve", "--host", "127.0.0.1", "--port", str(port),
+                                               "--data-dir", d.name, "--workers", "2"], cwd=ROOT, env=env,
+                                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+                bases.append(f"http://127.0.0.1:{port}")
+            op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            for base in bases:
+                for _ in range(100):
+                    try:
+                        op.open(f"{base}/api/health", timeout=1).read()
+                        break
+                    except OSError:
+                        time.sleep(0.2)
+            benv = {**env, "BASE": bases[0], "PYTHON": sys.executable}
+            if len(bases) > 1:
+                benv["BASE2"] = bases[1]
+            r = subprocess.run(["node", script], cwd=ROOT / "tests" / "browser", capture_output=True,
+                               text=True, encoding="utf-8", timeout=2400, env=benv)
+            ev = os.environ.get("POLICY_EVIDENCE_DIR")             # tools/verify_policy.py: 화면 시험 출력도 증거로 남긴다
+            if ev:
+                Path(ev, f"browser_{Path(script).stem}.log").write_text(r.stdout + ("\n[stderr]\n" + r.stderr if r.stderr else ""),
+                                                                       encoding="utf-8")
+            self.assertEqual(r.returncode, 0, r.stdout[-6000:] + r.stderr[-3000:])
+            self.assertIn(ok_mark, r.stdout)
+            return r.stdout
+        finally:
+            for srv in procs:
+                srv.terminate()
+                try:
+                    srv.wait(10)
+                except subprocess.TimeoutExpired:
+                    srv.kill()
+            for d in dirs:
+                d.cleanup()
+
+
+if __name__ == "__main__":
+    unittest.main()
