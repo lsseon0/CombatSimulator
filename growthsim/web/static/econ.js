@@ -4,7 +4,7 @@
 
 const EC = { src: null, sources: null, ov: null, job: null, jobState: 'idle', tab: 'table', item: 'hanner', t: null,
   sel: null, res: null, growth: null, road: null, ledger: null, cycle: 'all', mode: 'list', keys: null, axes: null,
-  run: null, plan: null, poll: null, ledCond: null, ledSample: 0, ledItem: '', sinkOpen: null };
+  run: null, plan: null, poll: null, ledCond: null, ledSample: 0, ledItem: '', sinkOpen: null, tok: 0 };
 const EC_STEPS = [['contents', '1 콘텐츠'], ['items', '2 재화·재료'], ['growth', '3 성장'], ['exp', '4 실험'], ['result', '5 결과 비교']];
 const EC_GUIDE = {
   home: '불러온 엑셀 원본의 경제 구조를 보고, 바꿀 것을 정해 실험을 돌린 뒤 결과를 비교해요. 목표가 없어도 생산·소비·재고가 나와요.',
@@ -22,14 +22,20 @@ const ecLS = (k) => `econ41:${k}:${EC.src}`;
 
 async function viewEcon(a, b) {
   const step = a || 'home';
+  // 응답이 늦게 와도 그 사이 다른 화면·단계로 옮겼으면 그리지 않는다(늦은 응답이 새 화면을 덮어쓰지 않게)
+  const tok = ++EC.tok;
+  const gone = () => tok !== EC.tok || currentPage() !== 'econ';
   const gl = $('#guide'); if (gl) gl.textContent = EC_GUIDE[step] || EC_GUIDE.home;
   $$('nav.stepnav a').forEach((x) => x.classList.toggle('on', x.dataset.step === step));
-  if (!EC.sources) EC.sources = (await api('GET', '/api/roadmap/sources')).sources;
+  if (!EC.sources) { const s = (await api('GET', '/api/roadmap/sources')).sources; if (gone()) return; EC.sources = s; }
   if (!EC.src) EC.src = localStorage.getItem('econ41:src') || (EC.sources.find((s) => s.id === 'ex-economy') || EC.sources[0]).id;
   if (!EC.ov || EC.ov.source.id !== EC.src) {
     app().innerHTML = '<p class="muted">원본을 읽는 중…</p>';
-    try { EC.ov = await api('GET', `/api/econ/overview?source=${encodeURIComponent(EC.src)}`); }
-    catch (e) { EC.ov = null; app().innerHTML = ecHead() + `<div class="errbox" id="ec-err"><b>${esc(e.message)}</b><div class="small">다른 원본을 고르거나 「엑셀 원본·성장 로드맵 → 파일 검증」에서 오류 칸을 확인하세요.</div></div>`; ecBindHead(); return; }
+    let ov;
+    try { ov = await api('GET', `/api/econ/overview?source=${encodeURIComponent(EC.src)}`); }
+    catch (e) { if (gone()) return; EC.ov = null; app().innerHTML = ecHead() + `<div class="errbox" id="ec-err"><b>${esc(e.message)}</b><div class="small">다른 원본을 고르거나 「엑셀 원본·성장 로드맵 → 파일 검증」에서 오류 칸을 확인하세요.</div></div>`; ecBindHead(); return; }
+    if (gone()) return;
+    EC.ov = ov;
     EC.keys = null; EC.run = null; EC.plan = null;
   }
   if (step === 'result') {
@@ -37,7 +43,9 @@ async function viewEcon(a, b) {
     if (j && j !== EC.job) { EC.job = j; EC.res = null; EC.growth = null; EC.road = null; EC.ledger = null; }
   }
   const body = { home: ecHome, contents: ecContents, items: ecItems, growth: ecGrowth, exp: ecExp, result: ecResult }[step] || ecHome;
-  app().innerHTML = ecHead() + `<div id="ec-body">${await body()}</div>`;
+  const html = await body();
+  if (gone()) return;
+  app().innerHTML = ecHead() + `<div id="ec-body">${html}</div>`;
   ecBindHead();
   ecBind(step);
 }
@@ -217,7 +225,12 @@ async function ecPoll(jid) {
   try {
     const s = await api('GET', `/api/econ/job?id=${jid}`);
     if (s.state === 'running') { ecSetState('running', `${s.done}/${s.total}`); EC.poll = setTimeout(() => ecPoll(jid), 700); return; }
-    if (s.state === 'done') { ecSetState('done', '결과를 열어요'); localStorage.setItem(ecLS('job'), jid); EC.job = jid; EC.res = null; EC.growth = null; EC.road = null; EC.ledger = null; location.hash = `#/econ/result/${jid}`; return; }
+    if (s.state === 'done') {
+      ecSetState('done', '결과를 열어요'); localStorage.setItem(ecLS('job'), jid); EC.job = jid; EC.res = null; EC.growth = null; EC.road = null; EC.ledger = null;
+      // 실행 화면에 남아 있을 때만 결과로 옮긴다(다른 화면으로 갔으면 결과는 「5 결과 비교」에서 연다)
+      if (currentPage() === 'econ' && (location.hash.split('/')[2] || 'home') === 'exp') location.hash = `#/econ/result/${jid}`;
+      return;
+    }
     ecSetState(s.state === 'cancelled' ? 'cancelled' : 'error', s.error || '');
   } catch (e) { ecSetState('error', e.message); }
 }
@@ -338,7 +351,7 @@ async function ecRoadTab() {
   const cyOpts = ['all'].concat(Array.from({ length: D.cycles }, (_, i) => String(i + 1)));
   return `<div class="row"><label class="f">조건<select id="ec-road-cond">${EC.res.rows.map((r) => `<option value="${esc(r.key)}" ${r.key === cond ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>
     <label class="f">회차<select id="ec-road-cycle">${cyOpts.map((c) => `<option value="${c}" ${String(EC.cycle) === c ? 'selected' : ''}>${c === 'all' ? '누적(전체)' : `${c}회차`}</option>`).join('')}</select></label>
-    <span class="small muted">회차 진입 때 유지: ${esc(D.carry.keep_items.join(', ') || '-')} · 초기화: ${esc(D.carry.reset_items.join(', ') || '없음')}${D.carry.reset_growth.length ? ` · 성장 초기화: ${esc(D.carry.reset_growth.join(', '))}` : ''}</span></div>
+    <span class="small muted">회차 진입 때 유지: ${esc(D.carry.keep_names.join(', ') || '-')} · 초기화: ${esc(D.carry.reset_names.join(', ') || '없음')}${D.carry.reset_growth_names.length ? ` · 성장 초기화: ${esc(D.carry.reset_growth_names.join(', '))}` : ''}</span></div>
   ${sysNames.length ? '' : '<div class="small muted" id="ec-road-nosys">이 조건에서 켠 신규 성장 시스템이 없어요(소비 0). 다른 조건을 고르면 성장 열이 보여요.</div>'}
   ${tw(`<table id="ec-road"><thead><tr><th>구간(분)</th><th class="num">콘텐츠 진행(첫 성공 수)</th><th class="num">장비 제작</th>
     ${sysNames.map((s) => `<th>${esc(s)}<div class="small muted">허용 최대 · 평균 실제</div></th>`).join('')}

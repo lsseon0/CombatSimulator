@@ -38,7 +38,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const point = async (t) => { await p.click(`.fl-pt[data-t="${t}"] .fl-ptHit`); await p.waitForTimeout(150); return (await p.textContent('#f-detail')).replace(/\s+/g, ' '); };
 
   // ---------------------------------------------------------------- 0. 전역 함수: 화면별 이름이 살아 있다
-  await p.goto(BASE + '/');
+  await p.goto(BASE + '/#/flow');            // 41차: 첫 화면은 경제 실험(tests/browser/econ41.js). 흐름 편집은 「기존 도구」 메뉴
   await p.waitForSelector('#f-start');
   const globals = await p.evaluate(() => ({
     undo: typeof undo === 'function' && /M\.undo/.test(undo.toString()),
@@ -52,7 +52,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   for (const [k, v] of Object.entries(globals)) check(v, `전역 함수가 자기 화면 것: ${k}`);
 
   // ---------------------------------------------------------------- 1. 첫 화면·메뉴
-  check(await p.isVisible('nav a.navtop.on[data-nav=flow]'), '기본 진입 = 흐름 편집');
+  check(await p.isVisible('nav a.navtop.on[data-nav=flow]'), '흐름 편집 진입 = 흐름 편집 메뉴 켜짐');
   const groups = await p.$$eval('nav > a.navtop, nav > details > summary', (els) => els.map((e) => e.textContent.trim()));
   check(JSON.stringify(groups) === JSON.stringify(['엑셀 원본·성장 로드맵', '흐름 편집', '보상·성장 지도', '보상 정책', '플레이 실험', '게임 설정과 분석']), '상단 메뉴', groups.join(' / '));
   const play = await p.$$eval('details[data-group=play] a', (els) => els.map((e) => e.textContent.trim()));
@@ -187,7 +187,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const q = await ctx.newPage();
   q.on('pageerror', (e) => errors.push('pageerror(지도) ' + e.message));
   q.on('dialog', (d) => d.accept());
-  await q.goto(BASE + '/');
+  await q.goto(BASE + '/#/flow');
   await q.waitForSelector('#f-start');
   if (OUT) await q.screenshot({ path: `${OUT}/01_first_launch.png` });
   await q.goto(BASE + '/#/map'); await q.waitForSelector('#atlas', { timeout: 120000 });

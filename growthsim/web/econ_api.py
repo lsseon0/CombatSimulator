@@ -456,8 +456,16 @@ class EconAPI:
                 raise ReviewError(400, "회차는 정수") from None
         rm = E.roadmap(res, packs, its, edges, cyc)
         names = {c["key"]: c["name"] for c in doc["conds"]}
+        carry = E.carry_info(p0)
+        nm = self._names(p0)
+        sysn = {k: (v.get("name") or k) for k, v in ((p0.get("economy") or {}).get("systems") or {}).items()}
+        sysn.update({inv["growth_system"]: inv.get("category") or inv["growth_system"]
+                     for inv in p0["investments"].values() if inv.get("growth_system")})
+        carry.update(keep_names=[nm.get(k, k) for k in carry["keep_items"]],
+                     reset_names=[nm.get(k, k) for k in carry["reset_items"]],
+                     reset_growth_names=[sysn.get(k, k) for k in carry["reset_growth"]])
         return {"job": jid, "rows": rm, "items": [{"key": k, "name": p0["currencies"][k].get("name", k)} for k in its],
-                "names": names, "cycle": cyc, "carry": E.carry_info(p0),
+                "names": names, "cycle": cyc, "carry": carry,
                 "cycles": max((r.get("cycles") or 1) for rs in res.values() for r in rs)}
 
     @staticmethod

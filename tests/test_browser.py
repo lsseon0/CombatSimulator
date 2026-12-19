@@ -32,7 +32,7 @@ def scripts():
 
 class ScriptGlobals(unittest.TestCase):
     def test_index_loads_all_screens(self):
-        self.assertEqual(scripts(), ["app.js", "map.js", "atlas.js", "payout.js", "flow.js", "players.js", "review.js", "policy.js", "roadmap.js"])
+        self.assertEqual(scripts(), ["app.js", "map.js", "atlas.js", "payout.js", "flow.js", "players.js", "review.js", "policy.js", "roadmap.js", "econ.js"])
 
     def test_no_top_level_name_collisions(self):
         seen = {}
@@ -103,6 +103,13 @@ class BrowserRegression(unittest.TestCase):
         out = self._run("roadmap39.js", "ALL OK")
         for tag in ("[R-FIRST]", "[R-VALIDATE]", "[R-ERRORS]", "[R-RESULT]", "[R-CHECK]", "[R-ITEM]", "[R-CONTENT]", "[R-COMPARE]", "[R-BUNDLE]",
                     "[R-POLICY]", "[R-PLAN]", "[R-GROWTH]"):                   # 40차: 정책 판정·역산 배분·실제 성장 그래프
+            self.assertIn(tag, out)
+
+    def test_econ41(self):
+        """41차 경제 실험 화면(1366×768 · 1920×1080): 첫 화면 구조 → 1~3 단계 → 실험 2조건 실행(미실행→실행 중→완료) →
+        비교표 = 서버 = 원장, 시간 흐름 2조건, 소비처 → 단계 → 원장 항등식, 성장 누적, 시간 로드맵, 잘못된 변수 → 오류."""
+        out = self._run("econ41.js", "ALL OK")
+        for tag in ("[E-FIRST]", "[E-RUN]", "[E-STATE]", "[E-TABLE]", "[E-FLOW]", "[E-SINK]", "[E-GROWTH]", "[E-ROAD]", "[E-LEDGER]"):
             self.assertIn(tag, out)
 
     def _run(self, script, ok_mark, servers=1):
