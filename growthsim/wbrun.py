@@ -173,7 +173,27 @@ def sample_record(sim, pack):
             # 41차: 거래 원장 — 엔진이 처리한 순서 그대로 [분, 0 지급·1 소비, 출처 콘텐츠·규칙 또는 성장 항목, 품목, 수량, 캐릭터, 회차]
             "tx": tx,
             # 41차: 회차 진입 때 초기화한 신규 성장 [분, 회차, 항목 수]
-            "gres": [[round(a, 2), c, n] for (a, c, n) in getattr(sim, "growth_resets", [])]}
+            "gres": [[round(a, 2), c, n] for (a, c, n) in getattr(sim, "growth_resets", [])],
+            # 41차: 신규 성장 단계의 [캐릭터, 항목, 조건 충족(열림) 분, 비용 충족 분, 투자 분]
+            "gtr": _growth_track(sim, pack)}
+
+
+def _growth_track(sim, pack):
+    out = []
+    invs = pack["investments"]
+    for a, tr in sim.track.items():
+        for iid, d in tr.items():
+            if not (invs.get(iid) or {}).get("growth_system"):
+                continue
+            ts = []
+            for k in ("prereq_met", "investable", "invested"):
+                v = d.get(k)
+                v = v[0] if isinstance(v, tuple) else v
+                ts.append(None if v is None else round(v, 4))
+            if any(x is not None for x in ts):
+                out.append([a] + [iid] + ts)
+    out.sort(key=lambda x: (str(x[0]), x[1]))
+    return out
 
 
 def transactions(sim):

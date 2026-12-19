@@ -924,6 +924,26 @@ def compile_book(data: bytes, combat: dict, strict=True):
     return out
 
 
+def compile_rows(tables, combat):
+    """표별 입력 행(source_tables 형식) → compile_book과 같은 결과. 실험 조건은 원본 행 사본을 고쳐 이 함수로 컴파일한다
+    (원본 파일은 건드리지 않는다). 셀 위치는 없으므로 오류는 표·키로만 가리킨다."""
+    errs = _Errs()
+    T = {}
+    for tid, rows in tables.items():
+        if tid not in TABLES or rows is None:
+            continue
+        T[tid] = [{"v": {k: v for k, v in r.items() if v is not None}, "ref": {}, "row": i + 5,
+                   "sheet": TABLES[tid]["sheet"]} for i, r in enumerate(rows)]
+    for tid in REQUIRED_TABLES:
+        if T.get(tid) is None:
+            errs.add(f"필수 표가 없습니다: {TABLES[tid]['sheet']}({TABLES[tid]['name']})", tid)
+    if errs.errors():
+        return {"pack": None, "errors": errs.errors(), "warnings": []}
+    out = _compile(T, combat, errs)
+    _fill_goals(T, errs.items)
+    return out
+
+
 def _fill_goals(T, items):
     """오류·경고마다 영향 목표(goals)를 붙인다. 컴파일 실패여도 엑셀 행에서 직접 따라간다.
     목표의 필요 성장 → 선행(조건 표 invested) 닫힘 → 그 성장들의 비용 품목. 오류 행이 그 품목을 주거나(지급 행·콘텐츠),
@@ -1135,7 +1155,7 @@ def _gen_growth(gsys, gtgt, srows, gen, conds, costs, effects, ipol, errs):
     return out
 
 
-def _economy_meta(T, gsys, gtgt, srows, ipol, ipols):
+def _economy_meta(T, gsys, gtgt, srows, ipol, ipols, settings=None):
     """웹·실험 엔진이 쓰는 경제 구조(실행 팩 밖). 엑셀 원본이 유일한 입력."""
     def rows(tid):
         return [dict(r["v"]) for r in (T.get(tid) or [])]
@@ -1152,7 +1172,7 @@ def _economy_meta(T, gsys, gtgt, srows, ipol, ipols):
             "targets": OrderedDict((k, dict(r["v"])) for k, r in gtgt.items()),
             "stages": {k: dict(r["v"]) for k, r in srows.items()},
             "invest_policy": ipol, "invest_policies": OrderedDict((k, dict(r["v"])) for k, r in ipols.items()),
-            "experiments": exps, "obs_times": obs,
+            "experiments": exps, "obs_times": obs, "run": (settings or {}).get("econ.run"),
             "obs_labels": {f"{float(r['minutes']):g}": r.get("label") for r in rows("obs_times") if r.get("minutes") is not None}}
 
 
@@ -1740,7 +1760,7 @@ def _compile(T, combat, errs):
                      fix="정책계획 표에 있는 계획 키로 고치거나 칸을 비우세요")
     out = {"errors": errs.errors(), "warnings": [e for e in errs.items if e["severity"] != "error"],
            "cells": {"|".join(map(str, k)): v for k, v in cells.items()}, "roadmap": road, "policy": policy,
-           "policy_check": pcheck, "economy": _economy_meta(T, gsys, gtgt, gstage_rows, ipol, ipols),
+           "policy_check": pcheck, "economy": _economy_meta(T, gsys, gtgt, gstage_rows, ipol, ipols, settings),
            "info": info, "calc_version": CALC_VERSION}
     if errs.errors():
         out["pack"] = None
@@ -1906,6 +1926,33 @@ def export_workbook(pack, policy=None, roadmap=None, title=None, combat_ref=None
     return write_workbook(T, combat, title=title or pack["pack"].get("title", ""), lists=lists, created=created)
 
 
+def source_tables(data, combat):
+    """엑셀 원본 → 표별 입력 행(dict 목록). 계산 열은 버린다. 없는 표는 빠진다(구버전 원본)."""
+    T, _ = load_rows(read_book(data), combat)
+    return OrderedDict((tid, [dict(r["v"]) for r in rows]) for tid, rows in T.items() if rows is not None)
+
+
+def write_source(tables, combat, pack, title="", created=None):
+    """표별 입력 행 → 엑셀 원본(같은 서식). 계산 열은 컴파일한 팩으로 다시 채운다."""
+    tabs = OrderedDict((tid, copy.deepcopy(tables.get(tid) or [])) for tid in TABLES)
+    lists = OrderedDict()
+    lists["regions"] = [r["key"] for r in tabs["regions"]]
+    lists["items"] = [r["key"] for r in tabs["items"]]
+    lists["contents"] = [r["key"] for r in tabs["contents"]]
+    lists["milestones"] = [r["key"] for r in tabs["milestones"]]
+    lists["roadmap"] = [r["key"] for r in tabs["roadmap"]]
+    lists["growth"] = [r["key"] for r in tabs["growth"]]
+    lists["profiles"] = [r["key"] for r in tabs["profiles"]]
+    lists["actors"] = list(combat.get("actors") or {})
+    lists["gear"] = [r["key"] for r in tabs["gear"]]
+    for k in list(lists):
+        if not lists[k]:
+            del lists[k]
+    if pack is not None:
+        _fill_views(tabs, pack)
+    return write_workbook(tabs, combat, title=title, lists=lists, created=created)
+
+
 def _fill_views(T, pack):
     """계산(파생) 열: 사람이 읽는 보기. 다시 읽을 때 무시한다."""
     from .pack import describe
@@ -1914,7 +1961,8 @@ def _fill_views(T, pack):
     for r in T["rewards"]:
         r["source_view"] = names.get(r.get("source_key"))
     for r in T["costs"]:
-        r["growth_view"] = names.get(r.get("growth"))
+        r["growth_view"] = names.get(stage_key(r["growth"], r["stage"]) if r.get("stage") is not None
+                                     else r.get("growth"))
     for r in T["conditions"]:
         try:
             c = {"type": r["type"]}
