@@ -29,6 +29,7 @@ SETTLE = "fixed_point"      # 같은 시각 고정점 정산(실행 식별에 �
 MODES = {"prob": "원본 확률", "fixed": "성공 고정(100%)"}
 EXAMPLES = [
     ("expansion", "last_light_expansion_39.xlsx", "마지막 등대 확장판(96개) · 첫 실행본"),
+    ("economy", "last_light_economy_41.xlsx", "마지막 등대 경제 실험판 · 가설 성장 3종(무기 강화·스킬 레벨·장비 옵션)"),
     ("expansion_adj", "last_light_expansion_39_adjusted.xlsx", "마지막 등대 확장판 · 병목 조정안"),
     ("base", "last_light_base_39.xlsx", "마지막 등대 기준판(43개, 1.2.0 동결)"),
     ("check_B", "last_light_check_B.xlsx", "검산판 B · 폐갱 구조 8분·기술점 2"),

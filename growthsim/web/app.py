@@ -39,6 +39,7 @@ from ..pack import player_styles
 from .review_api import EXPORT_COLUMNS as REVIEW_COLUMNS, ReviewAPI, ReviewError, to_csv as review_csv
 from .policy_api import PolicyAPI
 from .roadmap_api import RoadmapAPI
+from .econ_api import EconAPI
 from ..content_policy import PolicyError
 from .review_api import change_list as review_change_list
 from ..growth_compare_report import format_compare
@@ -486,6 +487,7 @@ class App:
         self.review = ReviewAPI(self, _now)
         self.cpolicy = PolicyAPI(self, _now)                       # 콘텐츠 보상 정책(정책 문서·수량 계획·공유)
         self.roadmap = RoadmapAPI(self, _now, workers=None if workers > 1 else 1)   # 39차 엑셀 원본·성장 로드맵
+        self.econ = EconAPI(self, workers=None if workers > 1 else 1)               # 41차 경제 실험(경우의 수)
         self._docs = {}
         self._doc_lock = threading.Lock()
         # 응답에서 서버 절대 경로를 지운다(저장소 안 → 상대 경로, 데이터 폴더 → webdata/…).
@@ -1761,6 +1763,30 @@ def make_handler(app: App):
                     m = re.fullmatch(r"/api/results/((?:example|run):\w+)/pack", path)
                     if m:
                         return self._json(app.run_pack(m.group(1), (qs.get("cand") or [""])[0]))
+                    if path.startswith("/api/econ/"):
+                        g = lambda k: (qs.get(k) or [None])[0]
+                        eca = app.econ
+                        if path == "/api/econ/overview":
+                            return self._json(eca.overview(g("source")))
+                        if path == "/api/econ/job":
+                            return self._json(eca.job(g("id")))
+                        if path == "/api/econ/result":
+                            return self._json(eca.result(g("job"), g("item") or "hanner", g("t"), g("conds")))
+                        if path == "/api/econ/growth":
+                            return self._json(eca.growth(g("job"), g("t"), g("conds")))
+                        if path == "/api/econ/roadmap":
+                            return self._json(eca.roadmap(g("job"), g("conds"), g("items"), g("bins"), g("cycle")))
+                        if path == "/api/econ/ledger":
+                            return self._json(eca.ledger(g("job"), g("cond"), g("sample") or 0, g("item")))
+                        if path == "/api/econ/export.csv":
+                            text, name = eca.export_csv(g("job"), g("kind") or "results", g("item"), g("cond"))
+                            return self._send(200, ("\ufeff" + text).encode("utf-8"), "text/csv; charset=utf-8",
+                                              {"Content-Disposition": f"attachment; filename=\"{name}\""})
+                        if path == "/api/econ/export.xlsx":
+                            data, name = eca.export_xlsx(g("job"), g("conds"))
+                            return self._send(200, data, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                              {"Content-Disposition": f"attachment; filename=\"{name}\""})
+                        raise ApiError(404, "없는 주소")
                     if path.startswith("/api/roadmap/"):
                         g = lambda k: (qs.get(k) or [None])[0]
                         filt = lambda: {k: g(k) for k in ("cohort", "order", "group", "seed")}
@@ -1900,6 +1926,15 @@ def make_handler(app: App):
                     b = self._body()
                     if path == "/api/validate":
                         return self._json(app.validate(b))
+                    if path.startswith("/api/econ/"):
+                        eca = app.econ
+                        if path == "/api/econ/plan":
+                            return self._json(eca.plan(b))
+                        if path == "/api/econ/run":
+                            return self._json(eca.run(b))
+                        if path == "/api/econ/cancel":
+                            return self._json(eca.cancel(b))
+                        raise ApiError(404, "없는 주소")
                     if path.startswith("/api/roadmap/"):
                         rma = app.roadmap
                         if path == "/api/roadmap/upload":

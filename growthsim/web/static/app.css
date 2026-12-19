@@ -484,3 +484,29 @@ input.bad { outline: 2px solid #c0392b; }
 .rm-warnbox { border-left: 4px solid #d1495b; }
 .rm-kind { display: inline-block; margin-right: 6px; white-space: nowrap; }
 .rm-lg { margin-right: 10px; white-space: nowrap; } .rm-lg i { display: inline-block; width: 10px; height: 3px; margin-right: 4px; vertical-align: middle; }
+
+/* 41차 경제 실험 */
+.top { flex-wrap: wrap; row-gap: 4px; }
+.top nav.stepnav a.step { font-weight: 600; color: var(--ink); }
+.top nav.stepnav a.step.on { border-bottom-color: var(--accent); color: var(--accent); }
+.top nav.toolnav { font-size: 13px; }
+.top nav.toolnav .navlabel { margin-right: 8px; }
+.ec-head { margin-bottom: 6px; }
+.ec-steps { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.ec-stepcard { padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); text-decoration: none; color: var(--ink); }
+.ec-stepcard:hover { border-color: var(--accent); }
+.ec-kv th { width: 30%; } .ec-kv td { width: 20%; }
+.btnlink { display: inline-block; padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px; text-decoration: none; color: var(--ink); background: #fff; }
+.btnlink.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ec-var { margin: 4px 0 4px 16px; } .ec-var input[type=number] { width: 60px; }
+.ec-level { border-left: 2px solid var(--soft); padding-left: 8px; margin: 6px 0; }
+.ec-chart { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+.ec-chart figcaption { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.ec-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.ec-legend i { display: inline-block; width: 12px; height: 3px; margin-right: 4px; vertical-align: middle; }
+.ec-bar { display: flex; height: 14px; gap: 2px; margin: 6px 0; }
+.ec-seg { display: block; height: 100%; border-radius: 3px; min-width: 2px; }
+.ec-dist { display: flex; width: 160px; height: 16px; gap: 2px; }
+.ec-dist span { background: #c9d8ee; border-radius: 3px; font-size: 10px; text-align: center; overflow: hidden; min-width: 0; }
+.ec-dist span b { font-weight: 400; color: #1f2328; }
+tr.ec-sub td { background: #fafbfc; }

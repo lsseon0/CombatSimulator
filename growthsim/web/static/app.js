@@ -1291,9 +1291,10 @@ async function viewStyles() {
 }
 
 // ============================================================ 라우팅
-const NAV_GROUP = { roadmap: 'roadmap', flow: 'flow', map: 'map', policy: 'policy', new: 'play', runs: 'play', results: 'play', players: 'play', review: 'play', design: 'tools', payout: 'tools', styles: 'tools' };
+const NAV_GROUP = { econ: 'econ', roadmap: 'roadmap', flow: 'flow', map: 'map', policy: 'policy', new: 'play', runs: 'play', results: 'play', players: 'play', review: 'play', design: 'tools', payout: 'tools', styles: 'tools' };
 // 메뉴마다 「여기서 무엇을 할 수 있는지」 한 줄
 const GUIDE = {
+  econ: '불러온 엑셀 원본의 경제 구조를 보고, 바꿀 것을 정해 실험을 돌린 뒤 결과를 비교해요.',
   roadmap: '엑셀 원본을 올려 검증하고, 같은 파일로 시뮬레이션해 단계별 성장 목표와 실제 결과·지급·소비를 봐요. 수정은 엑셀에서 해요.',
   flow: '얼마나 자주 주고 얼마나 쓸지 정하면, 시간에 따라 남는 수량이 보여요.',
   map: '재료를 고르면 어디서 얻고 어디에 쓰는지 보여요.',
@@ -1308,19 +1309,21 @@ const GUIDE = {
   styles: '예전에 돌린 두 게임 방식의 성장 결과를 나란히 봐요.',
 };
 // 현재 화면 이름(주소 #/<화면>/…). 주소가 비어 있으면 첫 화면(흐름 편집). 키보드·창 이벤트는 이것으로 자기 화면만 처리한다.
-function currentPage() { return (location.hash || '#/flow').split('/')[1] || 'flow'; }
+function currentPage() { return (location.hash || '#/econ').split('/')[1] || 'econ'; }
 
 async function route() {
-  const [, , a, b, c] = (location.hash || '#/flow').split('/');
+  const [, , a, b, c] = (location.hash || '#/econ').split('/');
   const page = currentPage();
   // 메뉴(흐름 편집 / 보상·성장 지도 / 플레이 실험 / 게임 설정과 분석): 현재 화면의 항목과 그 묶음을 표시하고 열린 묶음은 닫는다
-  const group = NAV_GROUP[page] || 'flow';
+  const group = NAV_GROUP[page] || 'econ';
+  if (page !== 'econ') $$('nav.stepnav a').forEach((x) => x.classList.remove('on'));
   const gl = $('#guide'); if (gl) gl.textContent = GUIDE[page] || '';
   $$('nav a').forEach((x) => x.classList.toggle('on', x.dataset.nav === page));
   $$('nav [data-group]').forEach((x) => { x.classList.toggle('on', x.dataset.group === group); if (x.tagName === 'DETAILS') x.open = false; });
   clearTimeout(pollTimer);
   try {
-    if (page === 'flow') await viewFlow(a);
+    if (page === 'econ') await viewEcon(a, b);
+    else if (page === 'flow') await viewFlow(a);
     else if (page === 'map') await viewMap(a, b, c);
     else if (page === 'payout') await viewPayout(a, b, c);
     else if (page === 'results') await viewResults(a ? decodeURIComponent(a) : null);
@@ -1332,7 +1335,7 @@ async function route() {
     else if (page === 'review') await viewReview(a, b);
     else if (page === 'policy') await viewPolicy(a, b);
     else if (page === 'roadmap') await viewRoadmap(a, b);
-    else location.hash = '#/flow';
+    else location.hash = '#/econ';
   } catch (e) {
     app().innerHTML = `<div class="errbox" id="route-err"><b>${esc(e.message)}</b></div>`;
   }

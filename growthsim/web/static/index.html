@@ -9,7 +9,15 @@
 <body>
 <header class="top">
   <div class="brand">성장·보상 밸런싱 작업대 <span class="muted">CombatSimulator</span></div>
-  <nav aria-label="주 메뉴">
+  <nav class="stepnav" aria-label="경제 실험 단계">
+    <a href="#/econ" data-step="home" class="step">경제 실험</a>
+    <a href="#/econ/contents" data-step="contents" class="step">1 콘텐츠</a>
+    <a href="#/econ/items" data-step="items" class="step">2 재화·재료</a>
+    <a href="#/econ/growth" data-step="growth" class="step">3 성장</a>
+    <a href="#/econ/exp" data-step="exp" class="step">4 실험</a>
+    <a href="#/econ/result" data-step="result" class="step">5 결과 비교</a>
+  </nav>
+  <nav class="toolnav" aria-label="주 메뉴"><span class="small muted navlabel">기존 도구</span>
     <a href="#/roadmap" data-nav="roadmap" data-group="roadmap" class="navtop">엑셀 원본·성장 로드맵</a>
     <a href="#/flow" data-nav="flow" data-group="flow" class="navtop">흐름 편집</a>
     <a href="#/map" data-nav="map" data-group="map" class="navtop">보상·성장 지도</a>
@@ -42,5 +50,6 @@
 <script src="/static/review.js"></script>
 <script src="/static/policy.js"></script>
 <script src="/static/roadmap.js"></script>
+<script src="/static/econ.js"></script>
 </body>
 </html>
