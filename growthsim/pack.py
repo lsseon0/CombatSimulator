@@ -41,6 +41,8 @@ CONDITION_TYPES = {
     "companion_assigned": (),          # 동료가 한 명 이상 배정됨
     "mod_equipped": ("investment",),   # 판정 대상 액터가 이 개조를 습득하고 장착(원정 팩)
     "cleared_in_cycle": ("content",),  # 이번 캠페인 회차에 이 콘텐츠를 성공(회차 초기화 여부와 무관)
+    # 41차
+    "play_minutes": ("min",),          # 누적 플레이 시간(분) ≥ min. 정산 시점에 판정한다(시각을 지난 뒤 첫 정산에서 결제)
 }
 V2_CONDITIONS = {"level", "any", "gear", "item_level"}
 V3_CONDITIONS = {"milestone", "cycle", "cycle_at_most", "actor_unlocked", "learned", "equipped_action", "learned_count", "claimed",
@@ -181,6 +183,8 @@ def check(cond, view):
         return view.mod_equipped(cond["investment"])
     if t == "cleared_in_cycle":
         return view.cleared_in_cycle(cond["content"])
+    if t == "play_minutes":
+        return view.play_minutes() >= cond["min"] - 1e-9
     raise PackError(f"알 수 없는 조건: {t}")
 
 
@@ -252,6 +256,8 @@ def describe(cond, pack):
         return f"개조 {pack['investments'][cond['investment']]['name']} 장착"
     if t == "cleared_in_cycle":
         return f"이번 회차 {pack['contents'][cond['content']]['name']} 성공"
+    if t == "play_minutes":
+        return f"누적 플레이 {cond['min']:g}분 이후"
     return t
 
 
@@ -387,7 +393,9 @@ def validate_pack(p):
         if not v.obj(r, path):
             continue
         v.known(r, {"content", "when", "grant", "items", "plans", "sequence", "then", "after", "at_count", "note",
-                    *v2keys("limit", "option", "basis")}, path)
+                    *v2keys("limit", "option", "basis", "chance")}, path)
+        if "chance" in r:
+            v.prob(r["chance"], f"{path}.chance")
         if r.get("when") == "cycle_first_success" and not v3:
             v.err(f"{path}.when", "cycle_first_success는 growth-pack/3에서만 씁니다")
         if "limit" in r:
@@ -463,7 +471,8 @@ def validate_pack(p):
         v.known(inv, {"name", "scope", "requires", "cost", "effects", "note",
                       *v2keys("makes_gear", "consumes_gear", "chance", "basis"),
                       *v3keys("actor", "teaches", "party", "mod", "slot", "grants_on", "design",
-                              "axis", "effect_text", "metric", "equip_effects")}, path)
+                              "axis", "effect_text", "metric", "equip_effects", "category", "growth_system",
+                              "growth_target", "growth_stage")}, path)
         for i, e in enumerate(inv.get("equip_effects") or []):
             ep = f"{path}.equip_effects[{i}]"
             if not (inv.get("mod") or inv.get("slot")):
@@ -733,6 +742,8 @@ def reachability(pack, plan, carryover=None, options=None):
             return len(st["actors"]) >= 2
         if t == "cleared_in_cycle":
             return c["content"] in st["contents"]
+        if t == "play_minutes":
+            return True                        # 도달성: 시간은 흐른다
         return c["investment"] in st["invs"]          # invested, mod_equipped
 
     def rule_active(r):

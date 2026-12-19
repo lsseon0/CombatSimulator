@@ -52,7 +52,7 @@ COND_LABELS = OrderedDict([
     ("item_level", "장비 레벨"), ("milestone", "사건 도달"), ("cycle", "회차 이상"), ("cycle_at_most", "회차 이하"),
     ("actor_unlocked", "캐릭터 해금"), ("learned", "액션 습득"), ("equipped_action", "액션 장착"),
     ("learned_count", "습득 수"), ("claimed", "수령함"), ("companion_assigned", "동료 배정"),
-    ("mod_equipped", "변형 장착"), ("cleared_in_cycle", "이번 회차 성공")])
+    ("mod_equipped", "변형 장착"), ("cleared_in_cycle", "이번 회차 성공"), ("play_minutes", "누적 플레이 분")])
 COND_PARAMS = dict(CONDITION_TYPES)
 COND_PARAMS["cycle_at_most"] = ("max",)
 
@@ -113,6 +113,10 @@ table("goals", "성장목표", "성장 목표 · 목표 키 × 단계 × 대상"
     C("delay_max", "허용 지연(분)", "num", width=8), C("stock_min", "잔고 하한", "num", width=7),
     C("stock_max", "잔고 상한", "num", width=7), C("purpose", "목적", width=20), EXTRA],
     key="key", help="조건 종류 목표의 조건은 「조건」 표(대상 표=goals, 칸=target)에 한 행씩")
+TABLES["play_goals"] = dict(TABLES["goals"], id="play_goals", sheet="행동목표", name="T_play_goals",
+                           title="행동 목표 · 플레이어가 무엇을 향해 플레이하는가(관측 목표와 분리)",
+                           help="부족분 모으기·마감 압박·회차 전환 대기는 이 표만 본다. 성장목표(관측)를 바꿔도 플레이는 바뀌지 않는다. "
+                                "조건 종류 목표의 조건은 「조건」 표(대상 표=play_goals, 칸=target)")
 table("items", "품목", "품목 · 재화·재료·누적 지표·보유품", [
     C("key", "품목 키", kind="key", width=14), ORDER, C("name", "이름", width=14),
     C("cls", "분류", enum=ITEM_CLASS, width=9), C("unit", "단위", width=5), C("origin", "생산 지역", ref="regions", width=10),
@@ -146,7 +150,8 @@ table("rewards", "지급표", "지급표 · 한 규칙·한 품목씩", [
     C("contents", "자격 활동", "list", ref="contents", width=18), C("region", "수령 지역", ref="regions", width=8),
     C("limit", "한도", enum=GRANT_LIMITS, width=12), C("classify", "정책 분류", enum=CLASSIFY, width=11),
     C("policy", "적용 정책", width=8), C("exception", "예외 키", width=8), C("basis", "근거", width=28),
-    C("source_view", "출처 이름(파생)", kind="calc", width=16), C("rule_extra", "규칙 기타(JSON)", "json", width=14)],
+    C("source_view", "출처 이름(파생)", kind="calc", width=16), C("rule_extra", "규칙 기타(JSON)", "json", width=14),
+    C("chance", "지급 확률", "num", width=7, note="0~1. 비우면 1(항상 지급). 성공했을 때 이 확률로 지급")],
     key=None, help="같은 규칙 키의 여러 행 = 한 규칙의 여러 품목. 보유품은 수량 1")
 table("claims", "별도수령", "별도 수령 · 자격과 실제 수령을 나눈다", [
     C("key", "수령 키", kind="key", width=16), ORDER, C("name", "이름", width=28),
@@ -159,9 +164,11 @@ table("growth", "성장", "성장 · 투자", [
     C("makes_gear", "만드는 장비", ref="gear", width=10), C("teaches", "배우는 액션", "list", width=22),
     C("effect_text", "효과 설명", width=34), C("metric", "관측 지표", width=24), EXTRA],
     key="key", help="조건=「조건」 표(growth/requires), 비용=「성장비용」, 능력치·액션 변형=「성장효과」")
-table("costs", "성장비용", "성장 비용 · 성장 × 품목", [
+table("costs", "성장비용", "성장 비용 · 성장 × (단계) × 품목", [
     C("growth", "성장 키", kind="key", ref="growth", width=26), ORDER, C("item", "품목", ref="items", width=12),
-    C("qty", "수량", "int", width=6), C("growth_view", "성장 이름(파생)", kind="calc", width=20)], key=None)
+    C("qty", "수량", "int", width=6), C("growth_view", "성장 이름(파생)", kind="calc", width=20),
+    C("stage", "단계", "int", width=6, note="성장 대상(성장대상 표)의 단계 비용이면 단계 번호. 비우면 단발 성장(성장 표)의 비용")],
+    key=None, help="단발 성장은 성장 키 = 성장 표의 키. 반복 성장은 성장 키 = 성장대상 표의 대상 키 + 단계. 한 단계에 여러 품목은 여러 행")
 table("effects", "성장효과", "성장 효과 · 능력치·액션 변형·동료", [
     C("growth", "성장 키", kind="key", ref="growth", width=26), ORDER,
     C("kind", "효과 종류", enum=EFFECT_KINDS, width=9), C("stat", "능력치", width=8), C("line", "계통", width=12),
@@ -169,6 +176,31 @@ table("effects", "성장효과", "성장 효과 · 능력치·액션 변형·동
     C("mod_kind", "변형 구분", width=9), C("effect", "변형 효과", width=12), C("trigger", "발동", width=12),
     C("window", "허용 구간", "int", width=7), C("resource", "자원", width=8), C("param", "변수", width=12),
     C("condition", "추가 조건", width=14), C("group", "동시 장착 그룹", width=20), EXTRA], key=None)
+GROWTH_CLASS = OrderedDict([("enhance", "장비 강화"), ("skill", "스킬 레벨"), ("option", "장비 옵션"), ("gem", "보석"),
+                            ("other", "기타")])
+CARRY = OrderedDict([("keep", "유지"), ("reset", "초기화")])
+FARMING = OrderedDict([("existing", "기존 플레이 방식"), ("include_new", "신규 성장까지 고려")])
+table("growth_systems", "성장시스템", "성장 시스템 · 투자 결과가 성장 상태로 남는 시스템(전투 기능은 시스템이 아님)", [
+    C("key", "시스템 키", kind="key", width=14), ORDER, C("name", "이름", width=14),
+    C("cls", "성장 분류", enum=GROWTH_CLASS, width=9), C("scope", "보유 범위", enum=SCOPES, width=8),
+    C("enabled", "활성", "bool", width=5, note="N이면 이 시스템의 단계는 실행 팩에 들어가지 않는다(소비 0)"),
+    C("inv_order", "투자 순서", "int", width=7, note="신규 성장끼리의 구매 순서(작은 수 먼저). 기존 성장 정산 뒤에 산다"),
+    C("carry", "회차 승계", enum=CARRY, width=7, note="다음 회차 진입 때 단계 유지 또는 초기화"),
+    C("effects_on", "성능 효과 적용", "bool", width=8, note="N이면 성장효과 표의 효과를 넣지 않는다(경제 영향만 관측)"),
+    C("desc", "설명", width=40), EXTRA],
+    key="key", help="해금 조건은 「조건」 표(대상 표=growth_systems, 칸=unlock). 경제 실험용 가설 데이터는 설명에 표시")
+table("growth_targets", "성장대상", "성장 대상 · 실제로 투자하는 무기 슬롯·스킬·옵션 슬롯", [
+    C("key", "대상 키", kind="key", width=18), ORDER, C("system", "성장 시스템", ref="growth_systems", width=14),
+    C("name", "이름", width=18), C("actor", "소유 캐릭터", ref="actors", width=12, note="비우면 지금 조작하는 캐릭터마다 따로"),
+    C("slot", "장비 부위·스킬", width=14), C("start", "초기 단계", "int", width=7), C("max", "최대 단계", "int", width=7),
+    C("equip", "장착 여부", width=10), C("swap", "교체·승계 규칙", width=24), EXTRA],
+    key="key", help="한 시스템에 대상이 여러 개(스킬 50종이면 대상 50개). 대상마다 초기~최대 단계를 반복 투자")
+table("growth_stages", "성장단계", "성장 단계 · 대상의 다음 단계와 투자 가능 시점", [
+    C("target", "대상 키", kind="key", ref="growth_targets", width=18), C("stage", "단계", "int", width=6), ORDER,
+    C("label", "단계 이름", width=10), C("minutes", "투자 가능 분", "num", width=9,
+                                         note="누적 플레이 분. 이 시각이 지난 뒤 첫 정산에서 비용을 확인하고 결제"),
+    C("apply", "적용 조건", width=16), C("note", "메모", width=24)],
+    key=None, help="비용은 「성장비용」(성장 키=대상 키, 단계), 효과는 「성장효과」(성장 키=대상 키@단계), 추가 조건은 「조건」(growth_stages, 대상 키@단계, requires)")
 table("conditions", "조건", "조건 · 문장을 다시 파싱하지 않는 구조화 조건", [
     C("owner", "대상 표", width=10), C("owner_key", "대상 키", width=24), C("field", "칸", width=9),
     C("seq", "순번", "int", width=5), C("parent", "상위 순번", "int", width=6),
@@ -210,6 +242,25 @@ table("exceptions", "예외변경", "예외·변경 기록", [
     C("key", "변경 키", kind="key", width=10), C("target", "대상 행", width=24), C("base_version", "기준 버전", width=9),
     C("before", "전", width=8), C("after", "후", width=8), C("reason", "허용 사유", width=30), C("reviewer", "검토자", width=8),
     C("expires", "만료일", width=10), C("recheck", "재검토 조건", width=20)], key="key")
+
+
+table("invest_policies", "투자정책", "투자 정책 · 성장 구매와 파밍 방식", [
+    C("key", "정책 키", kind="key", width=14), ORDER, C("name", "이름", width=20),
+    C("farming", "신규 성장 파밍", enum=FARMING, width=14,
+      note="기존 플레이 방식 = 신규 성장 비용을 모으려고 따로 파밍하지 않음"),
+    C("systems", "신규 성장 순서", "list", ref="growth_systems", width=30, note="비우면 성장시스템 표의 투자 순서"),
+    C("timing", "투자 시점", enum=OrderedDict([("immediate", "즉시"), ("reserve", "상위 비용 보호")]), width=10),
+    C("desc", "설명", width=40)], key="key")
+table("experiments", "실험조건", "실험 조건 · 한 행 = 한 경우(기준 원본에서 독립 파생)", [
+    C("key", "조건 키", kind="key", width=12), ORDER, C("set", "실험 묶음", width=14), C("name", "이름", width=28),
+    C("prod", "생산 조건", width=20), C("cons", "소비 조건", width=24), C("desc", "설명", width=30)],
+    key="key", help="변수는 「실험변수」 표(조건 키별 여러 행). 웹에서 조합 생성도 할 수 있다")
+table("exp_vars", "실험변수", "실험 변수 · 조건 키 × 변수", [
+    C("exp", "조건 키", kind="key", ref="experiments", width=12), C("seq", "순번", "int", width=5),
+    C("var", "변수", width=16), C("target", "대상", width=20), C("item", "품목", width=12),
+    C("stage", "단계", "int", width=6), C("value", "값", width=24)], key=None)
+table("obs_times", "관측시간", "관측 시간 · 결과를 읽는 누적 플레이 분", [
+    C("minutes", "누적 분", "num", kind="key", width=8), C("label", "이름", width=14)], key="minutes")
 
 
 # ---------------------------------------------------------------- 오류
@@ -965,6 +1016,146 @@ def _ref_ok(errs, tid, r, col, target, valid, label, affects=None):
                      affects=affects)
 
 
+# ---------------------------------------------------------------- 41차: 다단계 성장(시스템 → 대상 → 단계 → 비용)
+def stage_key(target, stage):
+    """반복 성장 단계의 실행 팩 투자 키. 대상 키@단계(데이터에서 파생, 시스템별 분기 없음)."""
+    return f"{target}@{int(stage)}"
+
+
+def _growth_stage_rows(T, gsys, gtgt, errs):
+    """(대상·단계 행 dict, 생성할 단계 키 dict). 단계 행이 없으면 시각·조건 없이 단계만 만든다."""
+    rows, gen = {}, OrderedDict()
+    for k, r in gtgt.items():
+        v = r["v"]
+        if v.get("system") not in gsys:
+            errs.add(f"성장 대상의 시스템이 없습니다: {v.get('system')}", "growth_targets", r["ref"].get("system"), key=k,
+                     fix="성장시스템 표의 시스템 키")
+            continue
+        st, mx = v.get("start") or 0, v.get("max")
+        if mx is None or mx <= st:
+            errs.add("최대 단계는 초기 단계보다 커야 합니다", "growth_targets", r["ref"].get("max") or r["ref"].get("key"),
+                     key=k, value=mx, fix="예: 초기 0, 최대 3")
+            continue
+        for s in range(int(st) + 1, int(mx) + 1):
+            gen[stage_key(k, s)] = (k, s)
+    for r in T.get("growth_stages") or []:
+        v = r["v"]
+        if v.get("target") not in gtgt:
+            errs.add(f"성장 단계의 대상이 없습니다: {v.get('target')}", "growth_stages", r["ref"].get("target"),
+                     fix="성장대상 표의 대상 키")
+            continue
+        if v.get("stage") is None:
+            errs.add("단계 번호가 비어 있습니다", "growth_stages", r["ref"].get("target"), key=v["target"])
+            continue
+        sk = stage_key(v["target"], v["stage"])
+        if sk not in gen:
+            errs.add(f"대상의 단계 범위 밖입니다: {sk}", "growth_stages", r["ref"].get("stage"), key=v["target"],
+                     fix="성장대상 표의 초기 단계+1 ~ 최대 단계")
+            continue
+        if sk in rows:
+            errs.add(f"같은 단계가 두 번 있습니다: {sk}", "growth_stages", r["ref"].get("stage"), key=v["target"])
+            continue
+        if v.get("minutes") is not None and v["minutes"] < 0:
+            errs.add("투자 가능 분은 0 이상", "growth_stages", r["ref"].get("minutes"), key=v["target"])
+        rows[sk] = r
+    return rows, gen
+
+
+def _invest_policy(T, settings, gsys, errs):
+    """(적용 투자 정책 행 값, 전체 정책 dict). 설정 invest_policy가 고른 정책, 없으면 순서상 첫 정책."""
+    if T.get("invest_policies") is None:
+        return None, OrderedDict()
+    ips = _keyed(T, "invest_policies", errs)
+    for k, r in ips.items():
+        _ref_ok(errs, "invest_policies", r, "systems", "growth_systems", gsys, "신규 성장 순서")
+    pick = settings.get("invest_policy")
+    if pick is not None and pick not in ips:
+        errs.add(f"설정 invest_policy가 없는 투자 정책입니다: {pick}", "settings", None, fix="투자정책 표의 정책 키")
+        pick = None
+    if pick is None and ips:
+        pick = next(iter(ips))
+    if pick is None:
+        return None, ips
+    return dict(ips[pick]["v"]), ips
+
+
+def _system_order(gsys, ipol):
+    first = [s for s in ((ipol or {}).get("systems") or []) if s in gsys]
+    rest = sorted((k for k in gsys if k not in first),
+                  key=lambda k: (gsys[k]["v"].get("inv_order") is None, gsys[k]["v"].get("inv_order") or 0,
+                                 list(gsys).index(k)))
+    return first + rest
+
+
+def _gen_growth(gsys, gtgt, srows, gen, conds, costs, effects, ipol, errs):
+    """활성 시스템의 대상·단계마다 투자 한 개. 순서 = 시스템(투자 정책) → 대상 → 단계. 기존 성장 뒤에 붙인다."""
+    out = []
+    for sk in _system_order(gsys, ipol):
+        sv = gsys[sk]["v"]
+        if sv.get("enabled") is False:
+            continue
+        unlock = conds.get(("growth_systems", sk, "unlock"), [])
+        for tk, tr in gtgt.items():
+            tv = tr["v"]
+            if tv.get("system") != sk:
+                continue
+            st = int(tv.get("start") or 0)
+            for key, (t2, s) in gen.items():
+                if t2 != tk:
+                    continue
+                row = (srows.get(key) or {}).get("v") or {}
+                inv = OrderedDict([("name", f"{tv.get('name') or tk} {row.get('label') or ('+' + str(s))}"),
+                                   ("scope", sv.get("scope") or "character")])
+                if tv.get("actor"):
+                    inv["actor"] = tv["actor"]
+                req = copy.deepcopy(unlock)
+                if s > st + 1:
+                    req.append({"type": "invested", "investment": stage_key(tk, s - 1)})
+                if row.get("minutes"):
+                    req.append({"type": "play_minutes", "min": row["minutes"]})
+                req += copy.deepcopy(conds.get(("growth_stages", key, "requires"), []))
+                inv["requires"] = req
+                inv["cost"] = dict(costs.get(key, {}))
+                if not inv["cost"]:
+                    errs.add(f"단계 비용이 없습니다: {key}", "costs", None, key=key, severity="warning",
+                             fix="성장비용 표에 성장 키=대상 키, 단계=번호로 품목·수량을 적으세요")
+                effs = []
+                if sv.get("effects_on"):
+                    for e in effects.get(key, []):
+                        if e.get("kind") == "stat":
+                            effs.append({"stat": e.get("stat"), "line": e.get("line"), "value": e.get("value")})
+                inv["effects"] = effs
+                if tv.get("slot"):
+                    inv["design"] = {"slot": tv["slot"]}
+                inv["category"] = sv.get("name") or sk
+                inv["growth_system"] = sk
+                inv["growth_target"] = tk
+                inv["growth_stage"] = s
+                out.append((key, inv))
+    return out
+
+
+def _economy_meta(T, gsys, gtgt, srows, ipol, ipols):
+    """웹·실험 엔진이 쓰는 경제 구조(실행 팩 밖). 엑셀 원본이 유일한 입력."""
+    def rows(tid):
+        return [dict(r["v"]) for r in (T.get(tid) or [])]
+    obs = sorted({float(r["minutes"]) for r in rows("obs_times") if r.get("minutes") is not None})
+    exps = OrderedDict()
+    if T.get("experiments"):
+        for k, r in sorted(((str(r["v"]["key"]), r) for r in T["experiments"] if r["v"].get("key") is not None),
+                           key=lambda kv: (kv[1]["v"].get("order") is None, kv[1]["v"].get("order") or 0, kv[0])):
+            exps[k] = dict(r["v"], vars=[])
+        for r in sorted(rows("exp_vars"), key=lambda v: (v.get("seq") is None, v.get("seq") or 0)):
+            if r.get("exp") in exps:
+                exps[r["exp"]]["vars"].append({x: r.get(x) for x in ("var", "target", "item", "stage", "value")})
+    return {"systems": OrderedDict((k, dict(r["v"])) for k, r in gsys.items()),
+            "targets": OrderedDict((k, dict(r["v"])) for k, r in gtgt.items()),
+            "stages": {k: dict(r["v"]) for k, r in srows.items()},
+            "invest_policy": ipol, "invest_policies": OrderedDict((k, dict(r["v"])) for k, r in ipols.items()),
+            "experiments": exps, "obs_times": obs,
+            "obs_labels": {f"{float(r['minutes']):g}": r.get("label") for r in rows("obs_times") if r.get("minutes") is not None}}
+
+
 def _compile(T, combat, errs):
     cells = {}
     info = {r["v"]["field"]: r["v"].get("value") for r in T["info"] if r["v"].get("field")}
@@ -983,6 +1174,10 @@ def _compile(T, combat, errs):
     gear = _keyed(T, "gear", errs)
     cohorts = _keyed(T, "cohorts", errs)
     goals = _keyed(T, "goals", errs)
+    play_goals = _keyed(T, "play_goals", errs) if T.get("play_goals") is not None else None
+    gsys = _keyed(T, "growth_systems", errs) if T.get("growth_systems") else OrderedDict()
+    gtgt = _keyed(T, "growth_targets", errs) if T.get("growth_targets") else OrderedDict()
+    gstage_rows, gen_keys = _growth_stage_rows(T, gsys, gtgt, errs)
     roadmap = _keyed(T, "roadmap", errs) if T.get("roadmap") is not None else OrderedDict()
     settings = {r["v"]["field"]: r["v"].get("value") for r in T["settings"] if r["v"].get("field")}
     conds = build_conds(T["conditions"], errs)
@@ -1023,14 +1218,17 @@ def _compile(T, combat, errs):
         cells[("growth", k)] = f"{TABLES['growth']['sheet']}!{r['ref'].get('key')}"
     # 조건 대상·참조 검사
     owners = {"contents": contents, "claims": claims, "growth": growth, "milestones": mils, "goals": goals,
-              "campaign": {"campaign": 1}}
-    refsets = {"content": contents, "currency": items, "item": items, "investment": growth, "milestone": mils,
+              "campaign": {"campaign": 1}, "growth_systems": gsys, "growth_stages": gen_keys,
+              "play_goals": play_goals or {}}
+    inv_keys = dict.fromkeys(list(growth) + list(gen_keys))
+    refsets = {"content": contents, "currency": items, "item": items, "investment": inv_keys, "milestone": mils,
                "claim": claims, "gear": gear, "actor": actors, "action": actions}
     for r in T["conditions"]:
         v = r["v"]
         if v.get("owner") and v["owner"] not in owners:
             errs.add(f"조건의 대상 표가 없습니다: {v['owner']}", "conditions", r["ref"].get("owner"),
-                     fix="contents / claims / growth / milestones / goals / campaign")
+                     fix="contents / claims / growth / milestones / goals / play_goals / growth_systems / "
+                         "growth_stages / campaign")
             continue
         if v.get("owner") and v.get("owner_key") and v["owner_key"] not in owners[v["owner"]]:
             errs.add(f"조건의 대상 키가 없습니다: {v['owner_key']}", "conditions", r["ref"].get("owner_key"),
@@ -1206,6 +1404,15 @@ def _compile(T, combat, errs):
                 continue
             elif v.get("rule_extra"):
                 rule.update(v["rule_extra"])
+            if v.get("chance") is not None:
+                ch = v["chance"]
+                if not (0 <= ch <= 1):
+                    errs.add("지급 확률은 0~1입니다", "rewards", r["ref"].get("chance"), key=rid, value=ch, fix="예: 0.5")
+                elif rule.get("chance", ch) != ch:
+                    errs.add("같은 규칙의 품목끼리 지급 확률이 다릅니다", "rewards", r["ref"].get("chance"), key=rid,
+                             value=ch, fix="규칙을 나누거나 확률을 맞추세요")
+                elif ch < 1:
+                    rule["chance"] = ch
             if is_item:
                 if q not in (0, 1):
                     errs.add("보유품은 수량 1(또는 0)만 줄 수 있습니다", "rewards", r["ref"].get("qty"), key=rid, value=q)
@@ -1271,8 +1478,19 @@ def _compile(T, combat, errs):
     # 성장
     costs, effects = defaultdict(OrderedDict), defaultdict(list)
     for r in sorted(T["costs"], key=lambda r: (r["v"].get("order") is None, r["v"].get("order") or 0, r["row"])):
-        v = r["v"]
-        if v.get("growth") not in growth:
+        v = dict(r["v"])
+        if v.get("stage") is not None:
+            sk = f"{v.get('growth')}@{v['stage']}"
+            if v.get("growth") not in gtgt:
+                errs.add(f"단계 비용의 대상 키가 없습니다: {v.get('growth')}", "costs", r["ref"].get("growth"),
+                         fix="성장대상 표의 대상 키(단계 열이 있으면 반복 성장 비용)")
+                continue
+            if sk not in gen_keys:
+                errs.add(f"대상의 단계 범위 밖입니다: {sk}", "costs", r["ref"].get("stage"), key=v.get("growth"),
+                         fix="성장대상 표의 초기 단계+1 ~ 최대 단계")
+                continue
+            v["growth"] = sk
+        elif v.get("growth") not in growth:
             errs.add(f"비용의 성장 키가 없습니다: {v.get('growth')}", "costs", r["ref"].get("growth"),
                      fix="성장 표의 키(삭제한 성장의 비용 행은 함께 지우세요)")
             continue
@@ -1299,7 +1517,7 @@ def _compile(T, combat, errs):
     for r in sorted(T.get("effects") or [], key=lambda r: (r["v"].get("order") is None, r["v"].get("order") or 0,
                                                             r["row"])):
         v = r["v"]
-        if v.get("growth") not in growth:
+        if v.get("growth") not in inv_keys:
             errs.add(f"효과의 성장 키가 없습니다: {v.get('growth')}", "effects", r["ref"].get("growth"))
             continue
         effects[v["growth"]].append(v)
@@ -1367,10 +1585,16 @@ def _compile(T, combat, errs):
             if n is not None:
                 prio[pn].append((n, k))
         pinv[k] = inv
+    ipol, ipols = _invest_policy(T, settings, gsys, errs)
+    for k, inv in _gen_growth(gsys, gtgt, gstage_rows, gen_keys, conds, costs, effects, ipol, errs):
+        pinv[k] = inv
+        for pn in prio:
+            prio[pn].append((float("inf"), k))
     pack["investments"] = pinv
-    # 목표
-    pgo = OrderedDict()
-    for k, r in goals.items():
+    # 목표(관측) · 행동 목표(플레이 규칙)
+    pgo, ppg = OrderedDict(), OrderedDict()
+    for k, r, owner in [(k, r, "goals") for k, r in goals.items()] + \
+            [(k, r, "play_goals") for k, r in (play_goals or {}).items()]:
         v = r["v"]
         ex = dict(v.get("extra") or {})
         dt = ex.pop("design_target", None)
@@ -1391,7 +1615,7 @@ def _compile(T, combat, errs):
         g["required_investments"] = v.get("required") or []
         if v.get("target_kind") == "conditions":
             t = OrderedDict([("type", "conditions"), ("min", v.get("min") if v.get("min") is not None else 1),
-                             ("all", conds.get(("goals", k, "target"), []))])
+                             ("all", conds.get((owner, k, "target"), []))])
         elif v.get("target_kind") == "stat":
             t = OrderedDict([("stat", v.get("stat")), ("lines", v.get("lines") or []), ("min", v.get("min"))])
         else:
@@ -1414,9 +1638,12 @@ def _compile(T, combat, errs):
                 g[y] = v[x]
         g.update(ex)
         for r2 in g["required_investments"]:
-            if r2 not in growth:
-                errs.add(f"목표의 필요 성장이 없습니다: {r2}", "goals", r["ref"].get("required"), key=k)
-        pgo[k] = g
+            if r2 not in inv_keys:
+                errs.add(f"목표의 필요 성장이 없습니다: {r2}", owner, r["ref"].get("required"), key=k)
+        if owner == "goals":
+            pgo[k] = g
+        else:
+            ppg[k] = g
     pack["goals"] = pgo
     profs = OrderedDict()
     for pn in prof_names:
@@ -1429,8 +1656,13 @@ def _compile(T, combat, errs):
     pol = OrderedDict()
     for x in ("choice",):
         pol[x] = settings.get("policies." + x)
-    pol["investment_priority"] = OrderedDict((pn, [k for _, k in sorted(lst, key=lambda t: (t[0], t[1]))])
-                                             for pn, lst in prio.items())
+    pol["investment_priority"] = OrderedDict(
+        (pn, [k for _, k in sorted([t for t in lst if t[0] != float("inf")], key=lambda t: (t[0], t[1]))] +
+         [k for n, k in lst if n == float("inf")]) for pn, lst in prio.items())
+    if play_goals is not None:
+        pol["play_goals"] = ppg
+    if ipol is not None:
+        pol["growth_farming"] = ipol.get("farming") or "existing"
     for x in ("investment_timing", "actor_plans", "defaults", "groups"):
         if settings.get("policies." + x) is not None:
             pol[x] = settings["policies." + x]
@@ -1449,6 +1681,12 @@ def _compile(T, combat, errs):
             camp_full[x] = y
     if "inventory_caps" not in camp_full:
         camp_full["inventory_caps"] = caps
+    rs_items = [k for k, r in items.items() if str(r["v"].get("carry") or "").strip() in ("초기화", "reset")]
+    if rs_items and "reset_stock" not in camp_full:
+        camp_full["reset_stock"] = rs_items
+    rs_sys = [k for k, r in gsys.items() if r["v"].get("carry") == "reset" and r["v"].get("enabled") is not False]
+    if rs_sys and "reset_growth" not in camp_full:
+        camp_full["reset_growth"] = rs_sys
     order_c = ["max_cycles", "complete_when", "carry", "reset", "inventory_caps", "exchange", "note"]
     pack["campaign"] = OrderedDict(sorted(camp_full.items(), key=lambda kv: order_c.index(kv[0]) if kv[0] in order_c
                                           else 99))
@@ -1502,7 +1740,7 @@ def _compile(T, combat, errs):
                      fix="정책계획 표에 있는 계획 키로 고치거나 칸을 비우세요")
     out = {"errors": errs.errors(), "warnings": [e for e in errs.items if e["severity"] != "error"],
            "cells": {"|".join(map(str, k)): v for k, v in cells.items()}, "roadmap": road, "policy": policy,
-           "policy_check": pcheck,
+           "policy_check": pcheck, "economy": _economy_meta(T, gsys, gtgt, gstage_rows, ipol, ipols),
            "info": info, "calc_version": CALC_VERSION}
     if errs.errors():
         out["pack"] = None

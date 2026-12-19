@@ -24,7 +24,7 @@ from .workbook import compile_book
 
 ROOT = Path(__file__).resolve().parents[1]
 WB_DIR = ROOT / "packs" / "workbook"
-ENGINE = "wbrun/5"          # 40차: 확률 실행 전승 결함 수정(3) + 장비 우선 비용 보호·마감 압박 선택(4) + 회차별 해금 이력(5). 이전 판 결과는 재사용하지 않는다
+ENGINE = "wbrun/6"          # 41차: 거래 원장(tx)·지급 확률·시뮬레이션 시간 기록 추가(행동은 그대로). 40차: 확률 실행 전승 결함 수정(3) + 장비 우선 비용 보호·마감 압박 선택(4) + 회차별 해금 이력(5). 이전 판 결과는 재사용하지 않는다
 SETTLE = "fixed_point"      # 같은 시각 고정점 정산(실행 식별에 넣는다)
 MODES = {"prob": "원본 확률", "fixed": "성공 고정(100%)"}
 EXAMPLES = [
@@ -153,6 +153,7 @@ def sample_record(sim, pack):
     for (tt, _s, iid, cur, q) in sim.ledger_out:
         spend[f"{cur}|{iid}"] += q
     unl = {c: (v[0] if isinstance(v, tuple) else v) for c, v in sim.unlocked.items()}
+    tx = transactions(sim)
     return {"group": sim.group, "cycles": sim.cycle, "play": sim.play, "starts": {str(k): v for k, v in sim.cycle_starts.items()},
             "goals": goals, "att": dict(att), "suc": dict(suc), "first": first, "marks": marks, "inv": inv, "unl": unl,
             "invo": invo,
@@ -168,7 +169,23 @@ def sample_record(sim, pack):
             "lout": [[round(a, 2), c, q] for (a, _s, _i, c, q) in sim.ledger_out],
             "bal": {k: v for k, v in sim.bal.items() if v},
             # 보유품(설계도·통행증 등): 소비하지 않는다. 처음 얻은 시각과 출처만 남는다
-            "hold": {it: [round(t, 2), src] for (t, src, it) in sim.ledger_items}}
+            "hold": {it: [round(t, 2), src] for (t, src, it) in sim.ledger_items},
+            # 41차: 거래 원장 — 엔진이 처리한 순서 그대로 [분, 0 지급·1 소비, 출처 콘텐츠·규칙 또는 성장 항목, 품목, 수량, 캐릭터, 회차]
+            "tx": tx,
+            # 41차: 회차 진입 때 초기화한 신규 성장 [분, 회차, 항목 수]
+            "gres": [[round(a, 2), c, n] for (a, c, n) in getattr(sim, "growth_resets", [])]}
+
+
+def transactions(sim):
+    """엔진의 지급·소비 장부(ledger_in·ledger_out)를 실제 처리 순서(_lseq)대로 한 줄씩 합친다."""
+    ins, outs = iter(sim.ledger_in), iter(sim.ledger_out)
+    meta = getattr(sim, "_lmeta", None) or []
+    out = []
+    for n, k in enumerate(sim._lseq):
+        t, _s, src, cur, q = next(ins) if k == 0 else next(outs)
+        a, cy = meta[n] if n < len(meta) else (None, None)
+        out.append([round(t, 4), k, src, cur, q, a, cy])
+    return out
 
 
 def run_mode(x):

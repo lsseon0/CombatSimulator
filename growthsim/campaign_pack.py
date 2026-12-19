@@ -221,7 +221,7 @@ def validate_v3(p, v, conds=None):
     camp = p["campaign"]
     if v.obj(camp, "campaign"):
         v.known(camp, {"max_cycles", "complete_when", "cycles", "inventory_caps", "exchange", "note", "carry",
-                       "reset"}, "campaign")
+                       "reset", "reset_stock", "reset_growth"}, "campaign")
         _int(v, camp.get("max_cycles"), "campaign.max_cycles", 1)
         if not camp.get("complete_when"):
             v.err("campaign.complete_when", "회차 완료 자격 조건이 필요합니다")

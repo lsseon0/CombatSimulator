@@ -25,6 +25,7 @@ ACTION_STATUSES = ("used", "unused", "no_opportunity", "not_equipped", "not_lear
 ACTION_STATUS_LABELS = {"used": "실제 사용", "unused": "기회 있었지만 미사용", "no_opportunity": "기회 없음(미배치 포함)",
                         "not_equipped": "미장착", "not_learned": "미습득", "not_evaluated": "기회 기록 없음(평가 안 함)"}
 CYCLE_MARK = "@cycle"
+EXPIRE_SRC = "@expire"                 # 41차: 회차 진입 때 초기화되어 사라진 재고(소멸)
 EXCHANGE_SRC = "@exchange"                    # 회차 전환 환전 장부 행의 출처·사용처 ID
 ADJUST_SRC = "@experiment_adjust"             # 실험 전용 재고 조정 거래(40차 H·E5). 생산이 아니다
 OPP_REF = "@opp"                              # 활동 기록의 발동 기회 참조 (OPP_REF, 시드, 표본 번호, 시도 번호)
@@ -784,6 +785,7 @@ class CampaignSim(GrowthSim):
             self.unlocked.pop(c, None)
         if "exchange" in self.options:
             self._exchange()
+        self._cycle_resets()
         self.log.append((CYCLE_MARK, self.cycle, self.session, 0.0))
         self._event({"type": "cycle_start", "cycle": self.cycle})
         self._settle()
@@ -828,15 +830,36 @@ class CampaignSim(GrowthSim):
             if d > 0:
                 self.bal[cur] += d
                 self.ledger_in.append((t, s, ADJUST_SRC, cur, d))
-                self._lseq.append(0)
+                self._lmark(0)
             elif d < 0:
                 self.bal[cur] += d
                 self.ledger_out.append((t, s, ADJUST_SRC, cur, -d))
-                self._lseq.append(1)
+                self._lmark(1)
             if d:
                 out[cur] = d
         self.adjustments = getattr(self, "adjustments", []) + [(self.play, self.cycle, out)]
         return out
+
+    def _cycle_resets(self):
+        """41차 승계 규칙: 회차 진입 때 초기화하는 재고는 소멸 거래로 0이 되고(생산·소비가 아니다),
+        초기화하는 신규 성장 시스템은 투자 단계가 처음으로 돌아간다(이미 낸 비용은 돌려주지 않는다)."""
+        t, s = self.now()
+        for cur in self.camp.get("reset_stock") or []:
+            n = self.bal[cur]
+            if n > 0:
+                self.bal[cur] = 0
+                self.ledger_out.append((t, s, EXPIRE_SRC, cur, n))
+                self._lmark(1)
+        systems = set(self.camp.get("reset_growth") or [])
+        if not systems:
+            return
+        drop = [i for i, inv in self.invs.items() if inv.get("growth_system") in systems and not inv.get("effects")]
+        for i in drop:
+            self.acc_done.pop(i, None)
+            for ch in self.char.values():
+                ch["done"].pop(i, None)
+        self.growth_resets = getattr(self, "growth_resets", []) + [(self.play, self.cycle, len(drop))]
+        self._sync()
 
     def _exchange(self):
         t, s = self.now()
@@ -845,7 +868,7 @@ class CampaignSim(GrowthSim):
             if k > 0:
                 self.bal[e["from"]] -= k * e["rate"]
                 self.ledger_out.append((t, s, EXCHANGE_SRC, e["from"], k * e["rate"]))
-                self._lseq.append(1)
+                self._lmark(1)
                 self._grant(EXCHANGE_SRC, {e["to"]: k}, kind="claims")
                 self.exchanged[(self.cycle, e["from"], e["to"])] += k
 
@@ -1317,10 +1340,10 @@ class CampaignSim(GrowthSim):
     def _deadline_left(self):
         """이번 회차에 아직 달성하지 않은 배정 필수 목표 중 가장 이른 마감까지 남은 분(분 단위 마감만). 없으면 None."""
         rem = None
-        for gid, g in self.goals.items():
+        for gid, g in self.play_goals.items():
             if (g.get("need") or "required") != "required" or not self._goal_assigned(g):
                 continue
-            if self.goal_track[gid]["achieved"] is not None:
+            if self.play_track[gid]["achieved"] is not None:
                 continue
             if g["deadline"]["unit"] not in ("play_minutes", "cycle_minutes") or (g.get("cycle") and g["cycle"] != self.cycle):
                 continue
@@ -1385,8 +1408,8 @@ class CampaignSim(GrowthSim):
 
     def _cycle_goals_open(self):
         """이번 회차 목표 중 아직 달성하지 않은 것(회차 지정 목표만)."""
-        return [g for g, gd in self.goals.items() if gd.get("cycle") == self.cycle
-                and self.goal_track[g]["achieved"] is None and self._goal_assigned(gd)]
+        return [g for g, gd in self.play_goals.items() if gd.get("cycle") == self.cycle
+                and self.play_track[g]["achieved"] is None and self._goal_assigned(gd)]
 
     def _ready_to_advance(self):
         if self.cycle not in self.cycle_ready:
@@ -1428,9 +1451,14 @@ class CampaignSim(GrowthSim):
     def _check_goals(self):
         if self.tracer is not None:
             self.tracer.point(self)
+        self._track_goals(self.goals, self.goal_track, True)
+        if self.play_sep:                      # 41차: 행동 목표는 따로 추적(관측 목표 판정·보고와 섞지 않는다)
+            self._track_goals(self.play_goals, self.play_track, False)
+
+    def _track_goals(self, goals, track, emit):
         t = self.now()
-        for gid, g in self.goals.items():
-            tr = self.goal_track[gid]
+        for gid, g in goals.items():
+            tr = track[gid]
             is_build = g["target"].get("type") == "build"
             if is_build and tr["achieved"] is not None:
                 # 달성 뒤 장착 해제·변형 교체(이후 회차 포함): 최초 달성 시각은 그대로 두고 해제 시각·회차를 따로 남긴다
@@ -1451,7 +1479,7 @@ class CampaignSim(GrowthSim):
             view = self._view(a)
             if met and all(view.invested(i) for i in g["required_investments"]):
                 tr["achieved"] = t
-                if self._pending_event is not None:
+                if emit and self._pending_event is not None:
                     self._pending_event["goals"].append(gid)
 
     def _rel(self, g, t):

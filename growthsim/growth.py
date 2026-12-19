@@ -116,10 +116,20 @@ class GrowthSim:
         self.switches = 0
         self.invs = pack["investments"]
         self.goals = pack["goals"]
+        # 41차: 관측 목표(goals)와 플레이 행동 목표(policies.play_goals)를 나눈다. 행동 목표가 팩에 있으면 행동(부족분 묶음·
+        # 마감 압박·회차 전환 대기·관측 길이)은 그것만 보고, 관측 목표는 판정·보고에만 쓴다. 없는 옛 팩은 관측 목표가 행동도 정한다.
+        pg = pack["policies"].get("play_goals")
+        self.play_sep = pg is not None
+        self.play_goals = pg if self.play_sep else self.goals
         self.goal_of = {}
-        for gid, g in self.goals.items():
-            for iid in g["required_investments"]:
+        for gid, g in self.play_goals.items():
+            for iid in g.get("required_investments") or []:
                 self.goal_of.setdefault(iid, gid)
+        # 41차: 신규 성장 시스템(growth_system 표시) 비용을 모으려고 따로 파밍하는가. existing = 기존 플레이 방식(파밍 안 함)
+        self.growth_farming = self.settings.get("growth_farming") or pack["policies"].get("growth_farming") or "existing"
+        # 41차: 시뮬레이션 시간(분)을 정하면 그 시각까지만 실행한다(목표 기한·관측 최소 시간과 무관)
+        self.stop_minutes = self.settings.get("simulation_minutes") or pack["policies"].get("simulation_minutes")
+        self._lmeta = []                      # 41차: 거래 순서(_lseq)와 같은 줄 수 — (액터, 회차)
         self.record = record
         self.events = [] if record else None
         # 계정 상태
@@ -154,6 +164,8 @@ class GrowthSim:
         self.inv_track = {i: {"prereq_met": None, "investable": None, "invested": None} for i in self.invs}
         self.cond_met = {i: {} for i in self.invs}   # 투자 ID -> {조건 키: 처음 충족 시각}
         self.goal_track = {g: {"target_met": None, "achieved": None} for g in self.goals}
+        self.play_track = ({g: {"target_met": None, "achieved": None} for g in self.play_goals} if self.play_sep
+                           else self.goal_track)
         self.content_stats = {c: {"attempts": 0, "successes": 0, "minutes": 0.0, "fail_minutes": 0.0}
                               for c in self.contents}
         self.choice_reasons = Counter()
@@ -198,6 +210,9 @@ class GrowthSim:
 
     def invested(self, iid):
         return iid in self.done
+
+    def play_minutes(self):
+        return self.play
 
     def level(self):
         lv = self.pack.get("levels")
@@ -463,7 +478,7 @@ class GrowthSim:
             self.bal[cur] += n
             self.earned_total[cur] += n
             self.ledger_in.append((t, s, source, cur, n))
-            self._lseq.append(0)
+            self._lmark(0)
             out[cur] = n
         if lv:
             for L in range(before + 1, self.level() + 1):
@@ -521,6 +536,14 @@ class GrowthSim:
                 self.capped[rid] += 1
                 continue
             got = self._rule_grant(rid, r, n)
+            if got is not None and r.get("chance") is not None and r["chance"] < 1:
+                # 41차 지급 확률: 전투 난수와 다른 난수열(확률이 없는 규칙은 난수를 쓰지 않는다)
+                if not hasattr(self, "rng_drop"):
+                    self.rng_drop = random.Random(f"{self.seed}|{self.run_index}|drop")
+                if self.rng_drop.random() >= r["chance"]:
+                    self.drop_miss = getattr(self, "drop_miss", Counter())
+                    self.drop_miss[rid] += 1
+                    got = None
             if got is not None:
                 if r.get("limit") and "limits" in self.options:
                     self.limit_n[self._limit_key(rid, r["limit"])] += 1
@@ -534,6 +557,11 @@ class GrowthSim:
         return self._rule_grant(rid, r2, n) if lim else None
 
     # ------------------------------------------------------------ 같은 시각 정리
+    def _lmark(self, kind):
+        """거래 한 줄의 순서(0 지급·1 소비)와 그때 조작 캐릭터·회차를 함께 남긴다(거래 원장 복원용)."""
+        self._lseq.append(kind)
+        self._lmeta.append((self.active, getattr(self, "cycle", 1)))
+
     def _settle(self):
         t = self.now()
         # 1) 해금
@@ -775,7 +803,7 @@ class GrowthSim:
                 continue
             self.bal[c] -= n
             self.ledger_out.append((t, s, iid, c, n))
-            self._lseq.append(1)
+            self._lmark(1)
         if "chance" in inv and "chance" in self.options and not self._roll(iid, inv):
             return False
         ch = self.char[self.active]
@@ -833,7 +861,7 @@ class GrowthSim:
             t, s = self.now()
             self.bal[b["currency"]] -= 1
             self.ledger_out.append((t, s, iid, b["currency"], 1))
-            self._lseq.append(1)
+            self._lmark(1)
             rate += b["bonus"]
             boosted = True
         rate = min(1.0, rate)
@@ -860,17 +888,29 @@ class GrowthSim:
     def _check_goals(self):
         if self.tracer is not None:
             self.tracer.point(self)
+        self._track_goals(self.goals, self.goal_track, True)
+        if self.play_sep:
+            self._track_goals(self.play_goals, self.play_track, False)
+
+    def _goal_value_of(self, g):
+        tg = g["target"]
+        if tg.get("type") == "gear_tier":
+            gg = self.char[self.active]["equipped"].get(tg["slot"])
+            return self.gear_defs[gg]["tier"] if gg else 0
+        return self.stat(tg["stat"], tg.get("lines"), g["scope"])
+
+    def _track_goals(self, goals, track, emit):
         t = self.now()
-        for gid, g in self.goals.items():
+        for gid, g in goals.items():
             if g["scope"] == "character" and not self.on_main():
                 continue                      # 목표는 주 캐릭터 기준
-            tr = self.goal_track[gid]
-            met = self.goal_value(gid) >= g["target"]["min"]
+            tr = track[gid]
+            met = (self.goal_value(gid) if goals is self.goals else self._goal_value_of(g)) >= g["target"]["min"]
             if met and tr["target_met"] is None:
                 tr["target_met"] = t
             if tr["achieved"] is None and met and all(i in self.done for i in g["required_investments"]):
                 tr["achieved"] = t
-                if self._pending_event is not None:
+                if emit and self._pending_event is not None:
                     self._pending_event["goals"].append(gid)
 
     # ------------------------------------------------------------ 선택 정책
@@ -909,6 +949,8 @@ class GrowthSim:
     def needs(self):
         """현재 목표 묶음의 부족 재화·아이템. 묶음 = 우선순위 첫 미완료 항목(목표 소속이면 그 목표의 미완료 필수 투자)."""
         pend = self.pending()
+        if self.growth_farming != "include_new":
+            pend = [i for i in pend if not self.invs[i].get("growth_system")]
         if not pend:
             return {}, set(), []
         first = self._needs_target(pend)
@@ -1156,12 +1198,15 @@ class GrowthSim:
 
     # ------------------------------------------------------------ 실행
     def horizon(self):
-        mins = [g["deadline"]["value"] for g in self.goals.values() if g["deadline"]["unit"] == "play_minutes"]
+        if self.stop_minutes:
+            return float(self.stop_minutes), None
+        hg = list(self.goals.values()) + (list(self.play_goals.values()) if self.play_sep else [])
+        mins = [g["deadline"]["value"] for g in hg if (g.get("deadline") or {}).get("unit") == "play_minutes"]
         if self.pack["observation"].get("min_minutes"):
             mins.append(self.pack["observation"]["min_minutes"])
         if self.horizon_minutes:
             mins.append(self.horizon_minutes)
-        sess = [g["deadline"]["value"] for g in self.goals.values() if g["deadline"]["unit"] == "sessions"]
+        sess = [g["deadline"]["value"] for g in hg if (g.get("deadline") or {}).get("unit") == "sessions"]
         return (max(mins) if mins else None), (max(sess) if sess else None)
 
     def run(self):
