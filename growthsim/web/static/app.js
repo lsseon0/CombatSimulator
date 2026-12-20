@@ -1,16 +1,6 @@
-// 성장·보상 밸런싱 작업대. 화면 표시와 입력 편집만 한다. 검증·실행·판정·지급표·장부는 모두 서버(Python 엔진) API.
+// 성장·보상 밸런싱 작업대(45차: 이전 화면 — 호환 모드 legacy.html 전용, 기본 화면은 shell.js). 화면 표시와 입력 편집만 한다. 검증·실행·판정·지급표·장부는 모두 서버(Python 엔진) API.
 'use strict';
 
-const $ = (s, el = document) => el.querySelector(s);
-const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const pct = (v, d = 1) => (v == null ? '-' : (v * 100).toFixed(d) + '%');
-const pp = (v, d = 1) => (v == null ? '-' : `${v >= 0 ? '+' : ''}${(v * 100).toFixed(d)}%p`);
-const num = (v, d = 1) => (v == null ? '-' : Number.isInteger(v) ? String(v) : Number(v).toFixed(d));
-const clone = (o) => JSON.parse(JSON.stringify(o));
-const app = () => $('#app');
-const tw = (html) => `<div class="tw">${html}</div>`;           // 넓은 표만 안에서 가로 스크롤
-const NA = '<span class="na" title="미도입 참조에는 이 항목이 없습니다">해당 없음</span>';
 
 const MODE_LABEL = { fixed_activity: '같은 활동으로 비교', linked: '플레이어가 활동을 선택' };
 const MODE_SUB = {
@@ -29,16 +19,6 @@ const METRIC_LABEL = {
 };
 const PCT_METRICS = ['achievement_rate', 'achievement_rate_entrants', 'time_share', 'top_time_share', 'shortage_rate'];
 
-// ---------- 공용 대화상자(지도·표·검토 화면이 같이 씀) ----------
-function dlgOpen(html, bind, label = '대화상자') {
-  const box = $('#entity');
-  box.innerHTML = `<div class="dlg-in" role="dialog" aria-modal="true" aria-label="${esc(label)}">${html}</div>`;
-  box.classList.add('on');
-  const close = () => box.classList.remove('on');
-  if (bind) bind(box, close);
-  const first = box.querySelector('input,select,button'); if (first) first.focus();
-  return close;
-}
 const KIND_TEXT = { currency: '공용 재화', material: '지역 재료', progress: '누적 기록' };
 // 새 재화·재료: 분류(공용 재화 / 지역 재료 / 누적 기록)와 지역 재료의 산지를 받는다. 잘못된 값은 입력란 옆에 알린다.
 function newCurrencyDialog(pack, onOk, preset = {}) {
@@ -78,31 +58,6 @@ function newCurrencyDialog(pack, onOk, preset = {}) {
   }, '새 재화·재료');
 }
 
-function toast(msg) {
-  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
-  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 2800);
-}
-
-async function api(method, url, body) {
-  const r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
-  const ct = r.headers.get('Content-Type') || '';
-  const data = ct.includes('json') ? await r.json() : await r.text();
-  if (!r.ok) {
-    let msg = (data && data.error) || r.statusText;
-    // 화면(정적 파일)은 새 버전인데 서버가 업데이트 전 코드로 떠 있으면 새 API를 몰라 404가 난다
-    if (r.status === 404 && msg === '없는 주소' && url.startsWith('/api/')) msg += ' — 서버가 업데이트 전 코드로 실행 중일 수 있습니다. 서버 창을 닫고 Start-CombatSimulator.cmd를 다시 실행하세요.';
-    const e = new Error(msg); e.data = data; e.status = r.status; throw e;
-  }
-  return data;
-}
-
-async function downloadPost(url, body, filename) {
-  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || r.statusText); }
-  const blob = await r.blob();
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-}
 
 function verdictBadge(v) {
   if (!v) return '<span class="badge v-none">판정 없음</span>';
@@ -115,33 +70,6 @@ const engineText = (c) => (c ? `엔진 ${esc(c.package_version || '?')} · 소�
 const deadlineText = (dl, cycle) => (!dl ? '-' : dl.unit === 'play_minutes' ? `누적 ${dl.value}분까지` : dl.unit === 'cycle_minutes' ? `${cycle ?? '?'}회차 시작 후 ${dl.value}분까지` : `${dl.value}세션까지`);
 
 // 탭 목록: 방향키로 이동·선택(role=tablist)
-function tabsHtml(id, items, cur) {
-  return `<div class="tabs" role="tablist" id="${id}">${items.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === cur}" tabindex="${k === cur ? 0 : -1}" class="${k === cur ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-}
-function bindTabs(id, onPick) {
-  const bar = $(`#${id}`); if (!bar) return;
-  const btns = $$('[role=tab]', bar);
-  btns.forEach((b, i) => {
-    b.onclick = () => onPick(b.dataset.tab);
-    b.onkeydown = (e) => {
-      const d = { ArrowRight: 1, ArrowLeft: -1, Home: -i, End: btns.length - 1 - i }[e.key];
-      if (d == null) return;
-      e.preventDefault(); const n = btns[(i + d + btns.length) % btns.length]; n.focus(); onPick(n.dataset.tab, true);
-    };
-  });
-}
-// 목록 행: 위·아래 방향키로 이동, Enter·Space로 선택
-function bindRows(sel, onPick, root = document) {
-  const rows = $$(sel, root);
-  rows.forEach((tr, i) => {
-    tr.tabIndex = 0;
-    tr.onclick = () => onPick(tr);
-    tr.onkeydown = (e) => {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = rows[i + (e.key === 'ArrowDown' ? 1 : -1)]; if (n) n.focus(); }
-      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(tr); }
-    };
-  });
-}
 
 let STUDIES = null;
 async function studies() { if (!STUDIES) STUDIES = await api('GET', '/api/studies'); return STUDIES; }
@@ -1316,13 +1244,12 @@ async function route() {
   const page = currentPage();
   // 메뉴(흐름 편집 / 보상·성장 지도 / 플레이 실험 / 게임 설정과 분석): 현재 화면의 항목과 그 묶음을 표시하고 열린 묶음은 닫는다
   const group = NAV_GROUP[page] || 'econ';
-  if (page !== 'econ') $$('nav.stepnav a').forEach((x) => x.classList.remove('on'));
   const gl = $('#guide'); if (gl) gl.textContent = GUIDE[page] || '';
   $$('nav a').forEach((x) => x.classList.toggle('on', x.dataset.nav === page));
   $$('nav [data-group]').forEach((x) => { x.classList.toggle('on', x.dataset.group === group); if (x.tagName === 'DETAILS') x.open = false; });
   clearTimeout(pollTimer);
   try {
-    if (page === 'econ') await viewEcon(a, b);
+    if (page === 'econ') app().innerHTML = '<div class="card" id="legacy-econ"><b>호환 모드</b> · 경제 실험(원본·실험·결과)은 기본 화면에서 열어요. 이 모드는 이전 화면 회귀 시험용이에요.</div>';
     else if (page === 'flow') await viewFlow(a);
     else if (page === 'map') await viewMap(a, b, c);
     else if (page === 'payout') await viewPayout(a, b, c);

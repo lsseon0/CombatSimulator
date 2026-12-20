@@ -522,3 +522,30 @@ tr.ec-bad td { background: #fdecee; }
 .ec-cust { border-left: 3px solid var(--accent); }
 .ec-applied ul { margin: 4px 0 0 16px; padding: 0; }
 #ec-body td.ec-ctext, #ec-body th.ec-ctext { min-width: 6.5em; max-width: 14em; word-break: keep-all; overflow-wrap: break-word; }
+
+/* 45차 세 메뉴 틀: 원본 · 실험 · 결과 + 상태 줄 한 곳 + 원본 하위 탭 */
+.brand a { color: var(--ink); text-decoration: none; }
+.top nav.mainnav a.navtop { font-weight: 600; font-size: 15px; color: var(--ink2); }
+.top nav.mainnav a.navtop.on { color: var(--accent); border-bottom-color: var(--accent); }
+.top #open-old { margin-left: auto; color: var(--ink2); }
+.statusbar { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; padding: 6px 20px; background: var(--surface); border-bottom: 1px solid var(--line); font-size: 13px; }
+.statusbar:empty { display: none; }
+.statusbar select { max-width: 360px; }
+.statusbar .warn { color: var(--hold); font-weight: 600; } .statusbar .bad { color: var(--bad); font-weight: 600; }
+.subnav { display: flex; gap: 4px; flex-wrap: wrap; padding: 4px 20px 0; border-bottom: 1px solid var(--line); background: var(--bg); }
+.subnav[hidden] { display: none; }
+.subnav a { padding: 6px 10px; color: var(--ink2); text-decoration: none; border-bottom: 2px solid transparent; }
+.subnav a.on { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 12px; }
+.grid3 .card { margin: 0; }
+a.ar-kind { text-decoration: none; color: var(--ink); } a.ar-kind:hover { border-color: var(--accent); }
+.ar-json { white-space: pre-wrap; word-break: break-all; max-height: 420px; overflow: auto; background: var(--soft); padding: 8px; }
+.src-map { grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr); align-items: start; }
+.src-map details { margin: 2px 0 2px 8px; } .src-map summary { cursor: pointer; }
+.src-map a.on, .src-grant.on a { font-weight: 700; color: var(--accent); }
+.src-rule { border-top: 1px solid var(--soft); padding: 4px 0; }
+.sp-plans input.sp-num { width: 70px; } .sp-plans input.sp-txt, details.sp-table input.sp-txt { width: 100%; min-width: 120px; }
+.sp-ed { background: var(--chg); border-color: var(--hold); }
+tr.sp-focus { outline: 2px solid var(--accent); }
+tr.sp-need { background: var(--hold-bg); }
+.ec-na { font-style: italic; }

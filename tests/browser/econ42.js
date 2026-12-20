@@ -51,8 +51,9 @@ async function flowFor(p, size, tag) {
   const shot = async (name) => { if (OUT) await p.screenshot({ path: `${OUT}/${tag}_${name}.png`, fullPage: false }); };
   const api = (u) => p.evaluate(async (x) => (await fetch(x)).json(), u);
 
-  await p.goto(BASE + '/#/econ/exp');
+  await p.goto(BASE + '/#/econ/exp');                     // 예전 주소 → 새 주소(#/exp)
   await p.waitForSelector('#ec-explist', { timeout: 120000 });
+  check((await p.evaluate(() => location.hash)) === '#/exp', `[E-STATE] 예전 주소 #/econ/exp → #/exp(${size})`, await p.evaluate(() => location.hash));
   const src0 = await p.$eval('#ec-src', (e) => e.value);
   check(src0 === 'ex-economy', `[E-EDIT] 기본 원본 = 경제 실험판(${size})`, src0);
   const head = await txt('#ec-explist');
@@ -73,7 +74,7 @@ async function flowFor(p, size, tag) {
   await p.selectOption('.ec-chg[data-kind=reward] [data-c=content]', ore.v);
   await p.waitForFunction(() => [...document.querySelectorAll('.ec-chg[data-kind=reward] [data-c=grant] option')].some((o) => o.textContent.includes('철광석')));
   const grantOpt = await p.$$eval('.ec-chg[data-kind=reward] [data-c=grant] option', (os2) => os2.map((o) => ({ v: o.value, t: o.textContent })));
-  const oreG = grantOpt.find((o) => o.t.startsWith('철광석'));
+  const oreG = grantOpt.find((o) => o.t.startsWith('매 성공 · 철광석'));   // 45차: 지급 사건(매 성공)을 품목 앞에 함께 표시
   check(!!oreG && oreG.t.includes('현재 4') && oreG.t.includes('지역 재료'), '[E-EDIT] 보상 규칙·품목·현재 수량 자동(철광석 · 지역 재료 · 현재 4)', oreG && oreG.t);
   await p.selectOption('.ec-chg[data-kind=reward] [data-c=grant]', oreG.v);
   await p.waitForFunction(() => document.querySelector('.ec-chg[data-kind=reward] [data-c=value]').value === '4');
@@ -136,7 +137,7 @@ async function flowFor(p, size, tag) {
   await p.click('#ec-run');
   await p.waitForSelector('#ec-table', { timeout: 300000 });
   check((await p.getAttribute('#ec-state', 'data-state')) === 'done', '[E-STATE] 끝나면 완료', states.join(','));
-  const job = (await p.evaluate(() => location.hash)).split('/')[3];
+  const job = (await p.evaluate(() => location.hash)).split('/').pop();
   const R = await api(`/api/econ/result?job=${job}&item=hanner`);
   check(R.rows.length === 3 && R.t === 420, '[E-TABLE] 결과 3조건 · 기본 시각 = 가장 늦은 실제 종료(420)', `${R.rows.length} ${R.t}`);
   const c02 = await txt('#ec-table tr[data-cond="C02"]');
@@ -151,10 +152,10 @@ async function flowFor(p, size, tag) {
   check(wrapped.length === 0, `[E-TABLE] 금액·비율 셀 줄바꿈 없음(${size})`, wrapped.slice(0, 3).join('|'));
 
   // 6) 같은 원본·설정으로 재실행 = 같은 실행(저장 결과)
-  await p.click('nav.stepnav a[data-step=exp]'); await p.waitForSelector('#ec-run');
+  await p.click('nav.mainnav a[data-main=exp]'); await p.waitForSelector('#ec-run');
   await p.click('#ec-run');
   await p.waitForSelector('#ec-table', { timeout: 120000 });
-  const job2 = (await p.evaluate(() => location.hash)).split('/')[3];
+  const job2 = (await p.evaluate(() => location.hash)).split('/').pop();
   check(job2 === job, '[E-STATE] 같은 원본·조건·설정 재실행 = 같은 실행', `${job} ${job2}`);
 
   // 7) 관측 시각 변경 → 150분
@@ -209,8 +210,8 @@ async function flowFor(p, size, tag) {
   await p.selectOption('#ec-src', other);
   await p.waitForFunction((o) => document.querySelector('#ec-src') && document.querySelector('#ec-src').value === o && !location.hash.includes('/result/e-'), other);
   await p.waitForSelector('#ec-noresult, #ec-err', { timeout: 60000 });
-  check(!(await p.$('#ec-table')) && (await p.evaluate(() => location.hash)) === '#/econ/result', '[E-STATE] 원본 전환 → 이전 실행 주소·표·선택이 새 원본에 남지 않음', await p.evaluate(() => location.hash));
-  await p.click('nav.stepnav a[data-step=exp]'); await p.waitForSelector('#ec-run, #ec-err');
+  check(!(await p.$('#ec-table')) && (await p.evaluate(() => location.hash)) === '#/result', '[E-STATE] 원본 전환 → 이전 실행 주소·표·선택이 새 원본에 남지 않음', await p.evaluate(() => location.hash));
+  await p.click('nav.mainnav a[data-main=exp]'); await p.waitForSelector('#ec-run, #ec-err');
   check((await p.$$('.ec-cust')).length === 0, '[E-STATE] 다른 원본에는 이전 원본의 내 조건이 없음');
   // 이전 원본 결과 주소를 직접 열면 그 결과가 만든 원본을 보인다
   await p.goto(BASE + `/#/econ/result/${job}`);

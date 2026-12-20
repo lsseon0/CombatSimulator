@@ -1,0 +1,159 @@
+// 45차 화면 틀: 주 메뉴는 원본 · 실험 · 결과 세 개, 「이전 자료 열기」는 보조 동작.
+// 현재 파일 · 정책 판 · 저장 상태를 한 곳(상태 줄)에만 보인다. 예전 주소(#/econ/…, #/roadmap, #/map, #/policy, #/new …)는
+// 새 위치나 이전 자료(읽기 전용)로 옮긴다. 계산은 하지 않는다.
+'use strict';
+
+const SH = { sources: null, pol: null, polFor: null, dirty: {}, saveErr: null, showTest: false };
+const SOURCE_TABS = [['overview', '개요'], ['contents', '콘텐츠'], ['items', '품목'], ['growth', '성장'], ['time', '시간표'],
+  ['map', '지도'], ['policy', '보상 정책']];
+const SH_GUIDE = {
+  start: '대표 예시나 최근 파일을 열거나 엑셀 파일을 올려 시작해요.',
+  overview: '불러온 엑셀 원본의 경제 구조예요. 여기서 고르는 파일이 원본·실험·결과 모두의 기준이에요.',
+  contents: '어떤 콘텐츠가 몇 분에 무엇을 얼마나 주는지 봐요. 수량은 실험에서 조건별로 바꿔 봐요(원본은 그대로).',
+  items: '공용 재화·지역 재료·보유품을 나눠 보고, 어디서 얻고 어디에 쓰는지 개수로 봐요.',
+  growth: '성장 시스템 → 대상 → 단계 → 비용, 그리고 성장목표·행동목표를 봐요.',
+  time: '회차와 누적 시간 순서로 어떤 단계·콘텐츠가 열리는지 봐요(조회 전용).',
+  map: '종류·지역을 펼쳐 한 경로만 봐요. 지도에서는 입력·저장·실행을 하지 않아요(조회 전용).',
+  policy: '보상 정책을 웹에서 고치거나, 엑셀로 내려받아 고친 뒤 다시 올려 비교·반영해요. 고칠 때마다 새 판이 생겨요.',
+  exp: '실험 조건을 고르거나 만들어 실행해요. 수량·비용 변경은 조건마다 가상으로만 적용되고 엑셀 지급표는 그대로예요.',
+  result: '조건별 시간 흐름의 생산·소비·재고·부족을 같은 표본으로 비교해요. 자동 조정이나 순위는 없어요.',
+  old: '예전 실험·초안·결과를 불러와 보기·내보내기만 해요(수정·새 실행 없음).',
+};
+
+// 예전 주소 → 새 주소(같은 ID를 그대로 넘긴다)
+function shAlias(parts) {
+  const [p, a, b, c] = parts;
+  const rest = (xs) => xs.filter((x) => x != null && x !== '').join('/');
+  if (!p) return '#/start';
+  if (p === 'econ') {
+    if (!a || a === 'home') return '#/source';
+    if (['contents', 'items', 'growth'].includes(a)) return `#/source/${a}`;
+    if (a === 'exp') return '#/exp';
+    if (a === 'result') return b ? `#/result/${b}` : '#/result';
+    return '#/source';
+  }
+  if (p === 'roadmap') return a === 'bundle' && b ? `#/old/bundle/${b}` : '#/source/time';
+  if (p === 'map') return a ? `#/old/map/${rest([a, b, c])}` : '#/source/map';
+  if (p === 'policy') return a ? `#/old/policy/${rest([a, b])}` : '#/source/policy';
+  if (p === 'new') return a ? `#/old/new/${rest([a, b])}` : '#/exp';
+  if (['flow', 'runs', 'results', 'review', 'players', 'design', 'payout', 'styles'].includes(p)) return `#/old/${rest([p, a, b, c])}`;
+  return null;
+}
+
+function shParts() { return (location.hash || '#/').replace(/^#\/?/, '').split('/').map((x) => x || null); }
+// 현재 화면: start · source · exp · result · old (econ.js·source.js가 늦은 응답을 버릴 때 쓴다)
+function currentPage() { return shParts()[0] || 'start'; }
+
+async function shSources(force) {
+  if (!SH.sources || force) SH.sources = (await api('GET', '/api/roadmap/sources')).sources;
+  return SH.sources;
+}
+function shSrcLabel(s) { return `${s.kind === 'upload' ? '올린 파일 · ' : '예시 · '}${s.label || s.name}`; }
+
+async function shPolicy(force) {
+  if (!EC.src) return null;
+  if (force || SH.polFor !== EC.src) {
+    try { SH.pol = await api('GET', `/api/srcpolicy/history?source=${encodeURIComponent(EC.src)}`); SH.polFor = EC.src; }
+    catch (e) { SH.pol = null; SH.polFor = EC.src; }
+  }
+  return SH.pol;
+}
+
+function shDirtyText() {
+  if (SH.saveErr) return `<span class="bad" id="st-save" data-save="error">저장 실패: ${esc(SH.saveErr)}</span>`;
+  const d = Object.entries(SH.dirty).filter(([, v]) => v).map(([k]) => k);
+  return d.length ? `<span class="warn" id="st-save" data-save="dirty">저장 안 한 변경: ${esc(d.join(', '))}</span>`
+    : '<span id="st-save" data-save="saved">모두 저장됨</span>';
+}
+function shSetDirty(what, on) { SH.dirty[what] = !!on; if (on) SH.saveErr = null; shStatus(); }
+
+async function shStatus() {
+  const el = $('#status'); if (!el) return;
+  const page = currentPage();
+  if (page === 'start' || page === 'old') { el.innerHTML = page === 'old' ? '<span class="small muted">이전 자료: 읽기 전용</span>' : ''; return; }
+  const srcs = (SH.sources || []).filter((s) => SH.showTest || !s.test_only || s.id === EC.src);
+  const pol = SH.pol;
+  const cur = pol ? pol.versions.find((v) => v.version === pol.latest) : null;
+  el.innerHTML = `<label class="f">현재 파일<select id="ec-src">${srcs.map((s) => `<option value="${esc(s.id)}" ${s.id === EC.src ? 'selected' : ''}>${esc(shSrcLabel(s))}</option>`).join('')}</select></label>
+    <span id="st-policy" data-version="${cur ? cur.version : ''}">보상 정책 <b>${cur ? `판 ${cur.version}` : '-'}</b>${cur ? ` · ${esc(cur.state_name)}` : ''}${pol && pol.approved ? ` <span class="small muted">(승인본 판 ${pol.approved})</span>` : ''}</span>
+    ${shDirtyText()} <a href="#/start" class="small">다른 파일 열기</a>`;
+  const s = $('#ec-src'); if (s) s.onchange = (e) => { ecResetSource(e.target.value); };
+}
+
+// ------------------------------------------------------------ 시작 화면
+async function shStart() {
+  const srcs = await shSources();
+  let jobs = [];
+  try { jobs = (await api('GET', '/api/econ/jobs')).jobs || []; } catch (e) { jobs = []; }
+  const rep = srcs.find((s) => s.representative) || srcs.find((s) => !s.test_only) || srcs[0];
+  const ups = srcs.filter((s) => s.kind === 'upload');
+  const examples = srcs.filter((s) => s.kind === 'example' && !s.test_only && s !== rep);
+  const tests = srcs.filter((s) => s.test_only);
+  const recentJobs = jobs.filter((j) => j.state === 'done').slice(0, 5);
+  app().innerHTML = `<h1>무엇으로 시작할까요?</h1>
+  <div class="grid3" id="start">
+    <div class="card" id="start-rep"><h3>대표 예시</h3>${rep ? `<div><b>${esc(rep.label || rep.name)}</b></div><div class="small muted">${esc(rep.name)}</div>
+      <button class="primary" data-open-src="${esc(rep.id)}" id="open-rep">이 파일 열기</button>` : '<p class="muted">예시가 없어요</p>'}
+      ${examples.length ? `<details><summary class="small">다른 예시 ${examples.length}개</summary>${examples.map((s) => `<div class="row"><button class="link" data-open-src="${esc(s.id)}">${esc(s.label || s.name)}</button></div>`).join('')}</details>` : ''}</div>
+    <div class="card" id="start-recent"><h3>최근 파일·실험</h3>
+      ${ups.length ? ups.slice(0, 6).map((s) => `<div class="row"><button class="link" data-open-src="${esc(s.id)}">${esc(s.name || s.id)}</button><span class="small muted">${esc((s.uploaded_at || '').replace('T', ' '))}${s.errors ? ` · 오류 ${s.errors}` : ''}</span></div>`).join('') : '<div class="small muted">올린 파일이 아직 없어요</div>'}
+      ${recentJobs.length ? `<div class="small"><b>최근 실험 결과</b></div>${recentJobs.map((j) => `<div class="row small"><a href="#/result/${esc(j.job)}" data-recent-job="${esc(j.job)}">${esc((j.conds || []).map((c) => c.name).slice(0, 2).join(', '))}${(j.conds || []).length > 2 ? ` 외 ${(j.conds || []).length - 2}개` : ''}</a><span class="muted">${esc((j.source || {}).label || '')} · ${esc(j.saved || '')}</span></div>`).join('')}` : ''}</div>
+    <div class="card" id="start-open"><h3>파일 열기</h3><label class="f">엑셀 파일(.xlsx) 올리기<input type="file" id="ec-up" accept=".xlsx"></label>
+      <div class="small muted">올린 파일은 이 PC의 작업 폴더에만 보관해요. 원본 파일을 바꾸지 않아요.</div>
+      ${tests.length ? `<details id="start-tests"><summary class="small muted">검증 전용 파일 ${tests.length}개(일반 작업에는 쓰지 않음)</summary>${tests.map((s) => `<div class="row"><button class="link small" data-open-src="${esc(s.id)}">${esc(s.label || s.name)}</button></div>`).join('')}</details>` : ''}</div>
+  </div>
+  <div class="small muted">예전 실험·초안·결과는 위 「이전 자료 열기」에서 볼 수 있어요(읽기 전용).</div>`;
+  $$('[data-open-src]').forEach((b) => { b.onclick = () => { if (EC.src !== b.dataset.openSrc) ecResetSource(b.dataset.openSrc, true); location.hash = '#/source'; }; });
+  const u = $('#ec-up'); if (u) u.onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    if (f.size > 2_500_000) { toast('파일이 너무 커요(최대 2.5MB)'); return; }
+    try {
+      const d = await api('POST', '/api/roadmap/upload', { name: f.name, data: await shB64(f), parent: EC.src });
+      await shSources(true);
+      toast(d.ok ? '올렸어요' : `검증 오류 ${d.errors.length}건이 있어요`);
+      ecResetSource(d.source.id, true); location.hash = '#/source';
+    } catch (err) { toast(err.message); }
+  };
+}
+
+async function shB64(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+// ------------------------------------------------------------ 라우팅
+async function route() {
+  const parts = shParts();
+  const page = parts[0];
+  if (!['start', 'source', 'exp', 'result', 'old'].includes(page || '')) {
+    const to = shAlias(parts);
+    if (to && to !== location.hash) { history.replaceState(null, '', to); return route(); }
+    history.replaceState(null, '', '#/start'); return route();
+  }
+  const sub = page === 'source' ? (parts[1] || 'overview') : null;
+  $$('nav.mainnav a').forEach((x) => x.classList.toggle('on', x.dataset.main === page));
+  const sn = $('#subnav');
+  sn.innerHTML = page === 'source' ? SOURCE_TABS.map(([k, l]) => `<a href="#/source/${k}" data-sub="${k}" class="${k === sub ? 'on' : ''}">${l}</a>`).join('') : '';
+  sn.hidden = page !== 'source';
+  const gl = $('#guide'); if (gl) gl.textContent = SH_GUIDE[sub || page] || '';
+  try {
+    if (page !== 'start' && page !== 'old') {
+      await shSources();
+      if (!EC.src) EC.src = localStorage.getItem('econ41:src') || ((SH.sources.find((s) => s.representative) || SH.sources[0]) || {}).id;
+      await shPolicy();
+    }
+    shStatus();
+    if (page === 'start') await shStart();
+    else if (page === 'old') await viewArchive(parts.slice(1));
+    else if (page === 'source' && ['time', 'map', 'policy'].includes(sub)) await viewSource(sub, parts.slice(2));
+    else if (page === 'source') await viewEcon(sub === 'overview' ? 'home' : sub);
+    else if (page === 'exp') await viewEcon('exp');
+    else if (page === 'result') await viewEcon('result', parts[1]);
+  } catch (e) {
+    app().innerHTML = `<div class="errbox" id="route-err"><b>${esc(e.message)}</b></div>`;
+  }
+}
+window.addEventListener('hashchange', route);
+window.addEventListener('DOMContentLoaded', route);
+window.addEventListener('beforeunload', (e) => { if (Object.values(SH.dirty).some(Boolean)) { e.preventDefault(); e.returnValue = ''; } });

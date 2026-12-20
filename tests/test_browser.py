@@ -25,19 +25,32 @@ STATIC = ROOT / "growthsim" / "web" / "static"
 DECL = re.compile(r"^(?:async\s+)?function\s+([A-Za-z_$][\w$]*)|^(?:const|let|var)\s+([A-Za-z_$][\w$]*)", re.M)
 
 
-def scripts():
-    html = (STATIC / "index.html").read_text(encoding="utf-8")
+def scripts(page="index.html"):
+    html = (STATIC / page).read_text(encoding="utf-8")
     return re.findall(r'<script src="/static/([\w.]+)"', html)
+
+
+# 45차: 기본 화면(index.html)은 원본·실험·결과 세 메뉴만 읽고, 이전 화면 스크립트 9개는 호환 모드(legacy.html)에서만 읽는다(D07).
+# 예전 단언(index.html이 이전 10개를 모두 읽는다)은 같은 목록을 legacy.html에 대해 그대로 확인하고(econ.js는 새 화면으로 옮김 → core.js로 대체),
+# 기본 화면 목록과 「기본 화면은 이전 스크립트를 읽지 않는다」를 따로 확인한다.
+LEGACY_JS = ["app.js", "map.js", "atlas.js", "payout.js", "flow.js", "players.js", "review.js", "policy.js", "roadmap.js"]
 
 
 class ScriptGlobals(unittest.TestCase):
     def test_index_loads_all_screens(self):
-        self.assertEqual(scripts(), ["app.js", "map.js", "atlas.js", "payout.js", "flow.js", "players.js", "review.js", "policy.js", "roadmap.js", "econ.js"])
+        self.assertEqual(scripts("legacy.html"), ["core.js"] + LEGACY_JS)
+        self.assertEqual(scripts(), ["core.js", "shell.js", "econ.js", "source.js", "archive.js"])
+        self.assertFalse(set(scripts()) & set(LEGACY_JS), "기본 화면이 이전 화면 스크립트를 읽음")
 
     def test_no_top_level_name_collisions(self):
+        for page in ("index.html", "legacy.html"):
+            with self.subTest(page=page):
+                self._collisions(page)
+
+    def _collisions(self, page):
         seen = {}
         dup = []
-        for f in scripts():
+        for f in scripts(page):
             for m in DECL.finditer((STATIC / f).read_text(encoding="utf-8")):
                 name = m.group(1) or m.group(2)
                 if name in seen and seen[name] != f:
@@ -120,6 +133,19 @@ class BrowserRegression(unittest.TestCase):
         for tag in ("[E-EDIT]", "[E-STATE]", "[E-TABLE]", "[E-SINK]", "[E-LEDGER]", "[E-EXPORT]"):
             self.assertIn(tag, out)
 
+    def test_econ45(self):
+        """45차 화면 정리(1366×768 · 1920×1080): 시작 화면·주 메뉴 3개·검증 전용 파일 숨김 → 원본 전환 초기화 → 조회 전용 지도 →
+        보상 정책 웹 편집(새 판)·정책 엑셀 받기 → 엑셀 고쳐 올리기 3자 비교(4·5·6) → 동시 편집 409 → 조건별 정책 판정 →
+        E08 복사(내부 키 없음) → 이전 화면 쓰기 410·이전 자료 읽기 전용 → 가로 넘침 없음."""
+        out = self._run("econ45.js", "ALL OK")
+        for tag in ("[T03]", "[T04]", "[T05]", "[T06]", "[T07]", "[T09]", "[T10]", "[T11]", "[T12]", "[T13]", "[T15]", "[T17]"):
+            self.assertIn(tag, out)
+
+    # 45차: 이전 화면 시험(흐름 편집·플레이 실험·검토·보상 정책 문서·로드맵 실행)은 그 화면이 「이전 자료」로 옮겨져
+    # 기본 서버에서 쓰기가 막히므로, 같은 단언 그대로 호환 모드(serve --legacy, legacy.html)에서 돌린다.
+    # 기본 서버의 쓰기 차단과 새 화면은 econ41·econ42·econ45가 기본 모드에서 확인한다.
+    LEGACY_SCRIPTS = ("ui_regression.js", "review_scenario.js", "policy_scenario.js", "policy_integrity.js", "roadmap39.js")
+
     def _run(self, script, ok_mark, servers=1):
         env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost"}
         dirs, procs, bases = [], [], []
@@ -129,7 +155,8 @@ class BrowserRegression(unittest.TestCase):
                 dirs.append(d)
                 port = _free_port()
                 procs.append(subprocess.Popen([sys.executable, "-m", "growthsim", "serve", "--host", "127.0.0.1", "--port", str(port),
-                                               "--data-dir", d.name, "--workers", "2"], cwd=ROOT, env=env,
+                                               "--data-dir", d.name, "--workers", "2"]
+                                              + (["--legacy"] if script in self.LEGACY_SCRIPTS else []), cwd=ROOT, env=env,
                                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
                 bases.append(f"http://127.0.0.1:{port}")
             op = urllib.request.build_opener(urllib.request.ProxyHandler({}))

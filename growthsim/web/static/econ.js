@@ -1,54 +1,45 @@
-// 41차 경제 실험 화면: 1 콘텐츠 · 2 재화·재료 · 3 성장 · 4 실험 · 5 결과 비교.
+// 경제 실험 화면(45차: shell.js의 원본 · 실험 · 결과 세 메뉴 안에서 그린다). 원본 탭(개요·콘텐츠·품목·성장), 실험, 결과.
 // 화면은 표시·입력만 한다. 변수 적용·실행·집계는 모두 서버(경제 실험 API, growthsim/econ.py). 결과 수치는 표본 원장에서만 계산한다.
 'use strict';
 
-const EC = { src: null, sources: null, ov: null, job: null, jobState: 'idle', tab: 'table', item: 'hanner', t: null,
+const EC = { src: null, ov: null, job: null, jobState: 'idle', tab: 'table', item: 'hanner', t: null,
   sel: null, res: null, growth: null, road: null, ledger: null, cycle: 'all', mode: 'list', keys: null, axes: null,
   run: null, plan: null, poll: null, ledCond: null, ledSample: 0, ledItem: '', sinkOpen: null, tok: 0,
   custom: null, pollJid: null, drill: null, loadNote: null };
-const EC_STEPS = [['contents', '1 콘텐츠'], ['items', '2 재화·재료'], ['growth', '3 성장'], ['exp', '4 실험'], ['result', '5 결과 비교']];
-const EC_GUIDE = {
-  home: '불러온 엑셀 원본의 경제 구조를 보고, 바꿀 것을 정해 실험을 돌린 뒤 결과를 비교해요. 목표가 없어도 생산·소비·재고가 나와요.',
-  contents: '어떤 콘텐츠가 몇 분에 무엇을 얼마나 주는지 봐요. 수량을 바꿔 보려면 4 실험에서 변수로 넣어요.',
-  items: '공용 재화·지역 재료·보유품을 나눠 보고, 어디서 얻고 어디에 쓰는지 개수로 봐요.',
-  growth: '성장 시스템 → 성장 대상 → 단계 → 비용 순으로 봐요. 전투 기능(액션)은 성장 시스템으로 세지 않아요.',
-  exp: '엑셀의 실험 조건을 고르거나 조합을 만들어, 실행 전에 조건 수와 총 실행 수를 확인하고 한 번에 돌려요.',
-  result: '조건별 누적 생산·소비·재고를 같은 표본으로 비교해요. 자동 추천이나 점수 정렬은 하지 않아요.',
-};
 const EC_COLORS = ['#2f6db5', '#c2571a', '#2b8a3e', '#8f3fb3', '#b8860b', '#0f8a8a', '#a23b5a', '#5b6770'];
 const EC_STATE = { idle: '미실행', running: '실행 중', done: '완료', error: '오류', cancelled: '취소됨' };
 const ecN = (v, d = 2) => (v == null ? '-' : Number(v).toFixed(d).replace(/\.?0+$/, (m) => (m.startsWith('.') ? '' : m)));
 const ecP = (v) => (v == null ? '-' : `${(v * 100).toFixed(1)}%`);
 const ecLS = (k) => `econ41:${k}:${EC.src}`;
+const EC_WHEN = { success: '매 성공', first_success: '계정 첫 성공', cycle_first_success: '회차 첫 성공', success_count_after: '조건부 1회' };
 const EC_GROWTH = { none: '추가 성장 없음', selected: '선택한 성장만', source: '원본의 활성 설정 사용' };
 const ecIt = (k) => (EC.ov && EC.ov.items.find((i) => i.key === k)) || { key: k, name: k };
 // 같은 이름 품목 구분: 이름 · 종류 · 지역
 const ecItLabel = (k) => { const i = ecIt(k); return `${i.name}${i.cls_name ? ` · ${i.cls_name}` : ''}${i.region_name ? ` · ${i.region_name}` : ''}`; };
 const ecVal = (v) => (v == null ? '-' : typeof v === 'object' ? JSON.stringify(v) : String(v));
 // 42차: 원본을 바꾸면 이전 원본의 실행·진행 확인·선택 조건·표본·시각·캐시를 모두 비운다(새 원본에 섞이지 않게)
-function ecResetSource(id) {
+// 45차: 실험 방식(목록/조합)·조합 축·정책 판 표시도 함께 비운다(이전 원본의 축이 새 원본에 남지 않게)
+function ecResetSource(id, noRoute) {
   clearTimeout(EC.poll); EC.pollJid = null; EC.tok += 1;
   Object.assign(EC, { src: id, ov: null, job: null, jobState: 'idle', res: null, growth: null, road: null, ledger: null,
     sel: null, t: null, keys: null, run: null, plan: null, custom: null, drill: null, loadNote: null, ledCond: null,
-    ledSample: 0, ledItem: '', sinkOpen: null, cycle: 'all' });
+    ledSample: 0, ledItem: '', sinkOpen: null, cycle: 'all', axes: null, mode: 'list' });
+  SH.pol = null; SH.polFor = null; SH.dirty = {}; SH.saveErr = null;
   localStorage.setItem('econ41:src', id);
-  if (/^#\/econ\/result\//.test(location.hash)) location.hash = '#/econ/result'; else route();
+  if (noRoute) return;
+  if (/^#\/result\//.test(location.hash)) location.hash = '#/result'; else route();
 }
 
 async function viewEcon(a, b) {
   const step = a || 'home';
   // 응답이 늦게 와도 그 사이 다른 화면·단계로 옮겼으면 그리지 않는다(늦은 응답이 새 화면을 덮어쓰지 않게)
   const tok = ++EC.tok;
-  const gone = () => tok !== EC.tok || currentPage() !== 'econ';
-  const gl = $('#guide'); if (gl) gl.textContent = EC_GUIDE[step] || EC_GUIDE.home;
-  $$('nav.stepnav a').forEach((x) => x.classList.toggle('on', x.dataset.step === step));
-  if (!EC.sources) { const s = (await api('GET', '/api/roadmap/sources')).sources; if (gone()) return; EC.sources = s; }
-  if (!EC.src) EC.src = localStorage.getItem('econ41:src') || (EC.sources.find((s) => s.id === 'ex-economy') || EC.sources[0]).id;
+  const gone = () => tok !== EC.tok || !['source', 'exp', 'result'].includes(currentPage());
   if (!EC.ov || EC.ov.source.id !== EC.src) {
     app().innerHTML = '<p class="muted">원본을 읽는 중…</p>';
     let ov;
     try { ov = await api('GET', `/api/econ/overview?source=${encodeURIComponent(EC.src)}`); }
-    catch (e) { if (gone()) return; EC.ov = null; app().innerHTML = ecHead() + `<div class="errbox" id="ec-err"><b>${esc(e.message)}</b><div class="small">다른 원본을 고르거나 「엑셀 원본·성장 로드맵 → 파일 검증」에서 오류 칸을 확인하세요.</div></div>`; ecBindHead(); return; }
+    catch (e) { if (gone()) return; EC.ov = null; app().innerHTML = `<div class="errbox" id="ec-err"><b>${esc(e.message)}</b><div class="small">위 상태 줄에서 다른 파일을 고르거나, 엑셀의 오류 칸을 고쳐 다시 올리세요.</div></div>`; return; }
     if (gone()) return;
     EC.ov = ov;
     EC.keys = null; EC.run = null; EC.plan = null;
@@ -60,39 +51,15 @@ async function viewEcon(a, b) {
   const body = { home: ecHome, contents: ecContents, items: ecItems, growth: ecGrowth, exp: ecExp, result: ecResult }[step] || ecHome;
   const html = await body();
   if (gone()) return;
-  app().innerHTML = ecHead() + `<div id="ec-body">${html}</div>`;
-  ecBindHead();
+  app().innerHTML = `<div id="ec-body">${html}</div>`;
   ecBind(step);
-}
-
-function ecHead() {
-  const opts = (EC.sources || []).map((s) => `<option value="${esc(s.id)}" ${s.id === EC.src ? 'selected' : ''}>${s.kind === 'upload' ? '올린 파일 · ' : '예시 · '}${esc(s.label || s.name)}</option>`).join('');
-  return `<div class="row ec-head"><label class="f">불러온 엑셀 원본<select id="ec-src">${opts}</select></label>
-    <label class="f">다른 엑셀 올리기<input type="file" id="ec-up" accept=".xlsx"></label>
-    <span class="small muted">웹에서 바꾼 실험 조건은 원본 파일을 덮어쓰지 않아요.</span></div>`;
-}
-
-function ecBindHead() {
-  const s = $('#ec-src'); if (s) s.onchange = (e) => ecResetSource(e.target.value);
-  const u = $('#ec-up'); if (u) u.onchange = async (e) => {
-    const f = e.target.files[0]; if (!f) return;
-    if (f.size > 2_500_000) { toast('파일이 너무 커요(최대 2.5MB)'); return; }
-    const buf = new Uint8Array(await f.arrayBuffer());
-    let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
-    try {
-      const d = await api('POST', '/api/roadmap/upload', { name: f.name, data: btoa(bin), parent: EC.src });
-      EC.sources = (await api('GET', '/api/roadmap/sources')).sources;
-      toast(d.ok ? '올렸어요' : `검증 오류 ${d.errors.length}건이 있어요`); ecResetSource(d.source.id);
-    } catch (err) { toast(err.message); }
-  };
 }
 
 // ------------------------------------------------------------ 첫 화면
 function ecHome() {
   const o = EC.ov, c = o.counts;
   const vg = {}; o.vars.forEach((v) => { (vg[v.group] = vg[v.group] || []).push(v.name); });
-  return `<h1>경제 실험</h1>
-  <div class="ec-steps">${EC_STEPS.map(([k, l]) => `<a class="ec-stepcard" href="#/econ/${k}" data-go="${k}">${esc(l)}</a>`).join('<span class="muted">→</span>')}</div>
+  return `<h1>원본 개요</h1>
   <div class="grid2">
     <div class="card" id="ec-loaded"><h3>불러온 데이터</h3><div><b>${esc(o.title || o.source.label)}</b></div>
       <div class="small muted">${esc(o.source.name || '')} · ${o.source.kind === 'upload' ? '올린 파일' : '앱에 든 예시'}</div>
@@ -106,21 +73,21 @@ function ecHome() {
       <tr><th>전투 기능</th><td class="num">${c.combat_functions}</td><td colspan="2" class="small muted">전투 기능(액션)은 성장 시스템이 아니에요</td></tr></table></div>
     <div class="card" id="ec-changeable"><h3>바꿀 수 있는 것</h3>${Object.entries(vg).map(([g, ns]) => `<div class="small"><b>${esc(g)}</b> · ${ns.map(esc).join(', ')}</div>`).join('')}</div>
     <div class="card" id="ec-where"><h3>어디서 실행하고 비교하나요</h3>
-      <div class="row"><a class="btnlink primary" href="#/econ/exp" id="ec-go-exp">4 실험에서 실행</a><a class="btnlink" href="#/econ/result" id="ec-go-result">5 결과 비교</a></div>
-      <div class="small muted">엑셀에 실험 조건 ${o.experiments.length}개가 들어 있어요. 기존 도구(보상 정책·역산·심층 분석)는 위 「기존 도구」 메뉴와 각 화면의 링크에 있어요.</div></div>
+      <div class="row"><a class="btnlink primary" href="#/exp" id="ec-go-exp">실험에서 실행</a><a class="btnlink" href="#/result" id="ec-go-result">결과 비교</a></div>
+      <div class="small muted">엑셀에 실험 조건 ${o.experiments.length}개가 들어 있어요. 원본의 시간표·지도·보상 정책은 위 원본 탭에 있어요.</div></div>
   </div>`;
 }
 
 // ------------------------------------------------------------ 1 콘텐츠
 function ecContents() {
   const o = EC.ov;
-  const when = { success: '성공마다', first_success: '계정 첫 성공', cycle_first_success: '회차 첫 성공', success_count_after: '조건부 1회' };
+  const when = EC_WHEN;
   const rows = o.contents.map((c) => `<tr><td>${esc(c.name)}</td><td>${esc(c.kind || '')}</td><td class="num">${ecN(c.minutes, 1)}</td>
     <td>${c.rewards.map((r) => `<div class="small">${esc(when[r.when] || r.when)}${r.chance < 1 ? ` · 확률 ${ecP(r.chance)}` : ''}: ${r.grant.map((g) => `${esc(g.name)} ${g.qty}`).join(', ')}${r.items.length ? ` · ${r.items.map(esc).join(', ')}` : ''}</div>`).join('')}</td>
     <td>${c.open ? '처음부터' : '조건 후'}</td></tr>`).join('');
-  return `<h1>1 콘텐츠 · 생산</h1>
+  return `<h1>콘텐츠 · 생산</h1>
   <div class="row"><label class="f">품목으로 거르기<select id="ec-cf"><option value="">전체</option>${o.items.filter((i) => i.cls !== 'item').map((i) => `<option value="${esc(i.name)}">${esc(i.name)}</option>`).join('')}</select></label>
-  <span class="small muted">관련 화면: <a href="#/policy">보상 정책</a> · <a href="#/flow">흐름 편집</a> · <a href="#/map">보상·성장 지도</a></span></div>
+  <span class="small muted">같은 원본의 <a href="#/source/policy">보상 정책</a> · <a href="#/source/map">지도(조회)</a></span></div>
   ${tw(`<table id="ec-contents"><thead><tr><th>콘텐츠</th><th>유형</th><th class="num">성공 분</th><th>지급(한 번 성공)</th><th>열림</th></tr></thead><tbody>${rows}</tbody></table>`)}`;
 }
 
@@ -129,7 +96,7 @@ function ecItems() {
   const o = EC.ov;
   const grp = {};
   o.items.forEach((i) => { (grp[i.cls_name] = grp[i.cls_name] || []).push(i); });
-  return `<h1>2 재화·재료</h1><div class="small muted">관련 화면: <a href="#/map">보상·성장 지도(어디서 얻고 어디에 쓰나)</a> · <a href="#/review">성장·재화 검토</a></div>
+  return `<h1>품목 · 재화·재료</h1><div class="small muted">어디서 얻고 어디에 쓰는지 경로는 <a href="#/source/map">지도(조회)</a>에서 봐요.</div>
   ${Object.entries(grp).map(([g, its]) => `<h2>${esc(g)} <span class="small muted">${its.length}개</span></h2>
     ${tw(`<table class="ec-items"><thead><tr><th>이름</th><th class="num">주는 지급 규칙</th><th class="num">쓰는 성장 항목</th><th class="num">보유 한도</th></tr></thead><tbody>
     ${its.map((i) => `<tr><td>${esc(i.name)}</td><td class="num">${i.sources}</td><td class="num">${i.uses}</td><td class="num">${i.cap == null ? '-' : i.cap}</td></tr>`).join('')}</tbody></table>`)}`).join('')}`;
@@ -147,8 +114,11 @@ function ecGrowth() {
     ${s.targets.map((t) => `<div class="small">대상: <b>${esc(t.name)}</b> (${esc(t.slot || '')}) · 단계 ${t.start}→${t.max}${t.swap ? ` · ${esc(t.swap)}` : ''}</div>`).join('')}
     ${tw(`<table class="ec-stage"><thead><tr><th>단계</th><th class="num">투자 가능 분</th><th>비용</th></tr></thead><tbody>
       ${s.stages.map((st) => `<tr><td>${esc(st.name || `${st.target} ${st.stage}단계`)}</td><td class="num">${st.minutes == null ? '-' : ecN(st.minutes, 0)}</td><td>${st.cost.map((c) => `${esc(c.name)} ${c.qty}`).join(' + ') || '<span class="muted">-</span>'}</td></tr>`).join('')}</tbody></table>`)}</div>`).join('');
-  return `<h1>3 성장</h1>
-  <div class="small muted">관련 화면: <a href="#/roadmap">성장 로드맵(목표·역산)</a> · <a href="#/review">성장·재화 검토(가격 탐색)</a></div>
+  const gl = (o.goals_list || []), pl = (o.play_goals || []);
+  const goalT = (xs, id, cap) => `<details id="${id}"><summary class="small">${cap} ${xs.length}개</summary>${tw(`<table><thead><tr><th>이름</th><th>설명</th></tr></thead><tbody>${xs.map((g) => `<tr><td>${esc(g.name || g.key)}</td><td class="small">${esc(g.desc || '')}</td></tr>`).join('')}</tbody></table>`)}</details>`;
+  return `<h1>성장</h1>
+  <div class="small muted">회차·누적 시간 순서는 <a href="#/source/time">시간표</a>에서 봐요.</div>
+  <h2>목표 <span class="small muted">성장목표 ${gl.length} · 행동목표 ${pl.length} (관측만 해요)</span></h2>${goalT(gl, 'ec-goals', '성장목표')}${goalT(pl, 'ec-plays', '행동목표')}
   <h2>신규 성장 시스템 <span class="small muted">${o.counts.systems}개 · 대상 ${o.counts.targets} · 단계 ${o.counts.stages}</span></h2>${sys || '<p class="muted">이 원본에는 성장 시스템 표가 없어요(구버전 원본). 기존 성장만으로도 실험할 수 있어요.</p>'}
   <h2>기존 성장 <span class="small muted">${o.counts.existing_growth}개 항목</span></h2>
   <div class="row">${Object.entries(groups).map(([g, n]) => `<span class="badge v-none">${esc(g)} ${n}</span>`).join('')}</div>
@@ -161,6 +131,20 @@ function ecRunDefaults() {
   if (!EC.keys) EC.keys = EC.ov.experiments.map((c) => c.key);
   if (!EC.custom) { try { EC.custom = JSON.parse(localStorage.getItem(ecLS('custom')) || '[]'); } catch (e) { EC.custom = []; } }
   if (!EC.axes) EC.axes = [{ name: '생산', levels: [{ name: '기준', vars: [] }] }];
+  // 45차: 지도(조회 전용)에서 고른 보상 → 새 조건 한 개(값은 현재 수량에서 시작, 원본은 바꾸지 않는다)
+  let pre = null; try { pre = JSON.parse(sessionStorage.getItem('ec:prefill') || 'null'); } catch (e) { pre = null; }
+  sessionStorage.removeItem('ec:prefill');
+  if (pre && pre.src === EC.src) {
+    const ct = EC.ov.contents.find((c) => c.key === pre.content);
+    const g = ct && ct.rewards.find((r) => r.rule === pre.rule);
+    const gi = g && g.grant.find((x) => x.item === pre.item);
+    if (gi) {
+      EC.custom.push({ key: ecNewKey(), name: `${ct.name} ${ecIt(pre.item).name} 수량`, base: null, growth: 'source', systems: [],
+        vars: [{ _kind: 'reward', var: '지급 수량', _content: ct.key, target: pre.rule, item: pre.item, stage: null, value: String(gi.qty) }] });
+      EC.mode = 'list'; EC.plan = null; ecCustomSave();
+      EC.loadNote = `지도에서 고른 「${ct.name} · ${ecIt(pre.item).name}」(현재 ${gi.qty})으로 새 조건을 만들었어요. 새 수량을 넣고 실행 수를 확인하세요.`;
+    }
+  }
 }
 
 function ecVarRow(v, path) {
@@ -202,7 +186,7 @@ function ecChangeRow(v, ci, vi) {
     const cur = opts.find((x) => x.r.rule === v.target && x.g.item === v.item);
     return `<div class="row ec-chg" data-chg="${p}" data-kind="reward"><span class="small">콘텐츠 보상</span>
       <select data-c="content">${o.contents.filter((c) => c.rewards.some((r) => r.grant.length)).map((c) => `<option value="${esc(c.key)}" ${ct && c.key === ct.key ? 'selected' : ''}>${esc(c.name)}${c.region_name ? ` · ${esc(c.region_name)}` : ''}</option>`).join('')}</select>
-      <select data-c="grant">${opts.map((x) => `<option value="${esc(x.r.rule)}|${esc(x.g.item)}" ${cur && x === cur ? 'selected' : ''}>${esc(ecItLabel(x.g.item))} · 현재 ${x.g.qty}</option>`).join('')}</select>
+      <select data-c="grant">${opts.map((x) => `<option value="${esc(x.r.rule)}|${esc(x.g.item)}" ${cur && x === cur ? 'selected' : ''}>${esc(EC_WHEN[x.r.when] || x.r.when)} · ${esc(ecItLabel(x.g.item))} · 현재 ${x.g.qty}</option>`).join('')}</select>
       <label class="small">새 수량<input type="number" data-c="value" min="0" value="${esc(v.value ?? (cur ? cur.g.qty : ''))}"></label>
       <span class="small muted ec-cur">현재 ${cur ? cur.g.qty : '-'}</span><button class="link" data-del-chg="${p}">빼기</button></div>`;
   }
@@ -242,6 +226,40 @@ function ecCustomCard(c, ci) {
       ${(ap.changes || []).length ? `<ul>${ap.changes.map((x) => `<li>${esc(x.desc)}${x.field && x.field !== x.desc ? ` · ${esc(x.field)}` : ''}: <b class="nowrap">${esc(ecVal(x.before))} → ${esc(ecVal(x.after))}</b></li>`).join('')}</ul>` : '<div class="muted">바뀌는 값 없음</div>'}</div>` : ''}</div>`;
 }
 
+// 45차: 조건마다 바뀐 지급 행의 보상 정책 판정(실행 시점의 정책 판 · 원본과 같은 판정 함수). 판정만 보이고 수량을 맞추지 않는다.
+function ecPolicyTable(pol, conds, id) {
+  if (!pol || !(pol.rows || []).length) return '';
+  const rows = [];
+  (conds || []).forEach((c) => (pol.conds[c.key] || []).forEach((x) => {
+    const m = pol.rows.find((r) => r.rule === x.rule && r.item === x.item) || {};
+    const pl = (m.plans || []).map((p) => `${p.min ?? '-'}~${p.max ?? '-'}${p.forbid ? ' 금지' : ''}`).join(', ') || '-';
+    const cls = x.verdict.startsWith('정상') || x.verdict === '승인된 예외' ? 'v-pass' : x.verdict === '정책 미설정' ? 'v-none' : 'v-fail';
+    rows.push(`<tr data-pv="${esc(c.key)}|${esc(x.rule)}|${esc(x.item)}"><td class="ec-cname" title="${esc(c.name)}">${esc(c.name)}</td><td>${esc(m.content_name || '')} · ${esc(m.item_name || x.item)}</td>
+      <td class="num">${m.base_qty ?? '-'} → <b>${x.qty ?? '-'}</b></td><td class="small">${esc(pl)}</td><td><span class="badge ${cls}" data-verdict="${esc(x.verdict)}">${esc(x.verdict)}</span></td><td class="small muted">${esc(x.why || '')}</td></tr>`);
+  }));
+  if (!rows.length) return '';
+  return `<div class="card" id="${id}"><b>조건별 보상 정책 판정</b> <span class="small muted">정책 판 ${pol.version}${pol.state_name ? ` · ${esc(pol.state_name)}` : ''} · 원본 엑셀 지급표는 바뀌지 않아요</span>
+    ${tw(`<table><thead><tr><th>조건</th><th>콘텐츠 · 품목</th><th class="num">원본 → 조건 수량</th><th>정책 범위</th><th>판정</th><th>이유</th></tr></thead><tbody>${rows.join('')}</tbody></table>`)}</div>`;
+}
+function ecPolicyBlock() {
+  const P = EC.plan;
+  return P && P.policy ? ecPolicyTable(P.policy, P.rows.map((r) => ({ key: r.key, name: r.name })), 'ec-plan-policy') : '';
+}
+
+// 45차: 엑셀 조건·조건 파일의 변수를 이름 편집 행(콘텐츠 보상·성장 비용)으로 연다. 규칙·품목 키는 그대로 두고 화면에는 이름만 보인다.
+function ecTagVar(v) {
+  if (v._kind) return v;
+  if (v.var === '지급 수량' && v.target) {
+    const ct = EC.ov.contents.find((c) => c.rewards.some((r) => r.rule === v.target && r.grant.some((g) => g.item === v.item)));
+    if (ct) return { ...v, _kind: 'reward', _content: ct.key };
+  }
+  if (v.var === '단계 비용' && v.target && v.stage != null) {
+    const st = EC.ov.systems.flatMap((x) => x.stages).find((x) => x.key === `${v.target}@${v.stage}` && x.cost.some((c) => c.item === v.item));
+    if (st) return { ...v, _kind: 'cost' };
+  }
+  return v;
+}
+
 function ecCustomSave() { localStorage.setItem(ecLS('custom'), JSON.stringify(EC.custom || [])); }
 
 function ecExp() {
@@ -267,7 +285,8 @@ function ecExp() {
           <td class="small">${esc((ap.active || []).map((a) => a.name).join(', ') || '없음')}</td><td class="num">${ecN(x.minutes, 0)}분</td>
           <td class="small">${x.cohorts.length}유형 × ${x.orders.length}순서 × ${x.samples}명${x.same_composition ? '' : ' <span class="badge v-warn">구성 다름</span>'}</td><td class="num">${x.runs}</td>
           <td class="small">${(ap.changes || []).map((c) => `${esc(c.desc)}: <span class="nowrap">${esc(ecVal(c.before))} → ${esc(ecVal(c.after))}</span>`).join('<br>') || '-'}</td></tr>`; }).join('')}</tbody></table>`)}</div>` : '';
-  return `<h1>4 실험</h1>
+  const pv = ecPolicyBlock();
+  return `<h1>실험</h1>
   <div class="tabs" role="tablist"><button data-mode="list" class="${EC.mode === 'list' ? 'on' : ''}">엑셀 실험 조건</button><button data-mode="combo" class="${EC.mode === 'combo' ? 'on' : ''}">조합 만들기</button></div>
   ${EC.mode === 'list' ? `<div class="row"><button class="link" id="ec-all">모두</button><button class="link" id="ec-none">모두 해제</button><span class="small muted">엑셀 「실험조건」·「실험변수」 표에서 읽었어요.</span></div>
     ${tw(`<table id="ec-explist"><thead><tr><th></th><th>실험 조건</th><th>추가 성장</th><th>생산</th><th>소비</th><th>바뀌는 변수</th><th></th></tr></thead><tbody>${list}</tbody></table>`)}
@@ -276,7 +295,7 @@ function ecExp() {
       <label class="f">조건 파일 불러오기<input type="file" id="ec-load-cust" accept=".json,application/json"></label></div>
     ${EC.loadNote ? `<div class="warnbox" id="ec-load-note">${esc(EC.loadNote)}</div>` : ''}
     <div id="ec-custom">${EC.custom.map((c, ci) => ecCustomCard(c, ci)).join('')}</div>`
-    : `<div class="small muted">축마다 수준을 정하면 모든 조합(예: 3×2×3=18)을 만들어요. 변수 이름은 2·3 화면의 키를 대상으로 써요.</div>${axes}<button id="ec-add-axis">+ 축</button>`}
+    : `<div class="small muted">축마다 수준을 정하면 모든 조합(예: 3×2×3=18)을 만들어요. 변수 이름은 원본 품목·성장 탭의 키를 대상으로 써요.</div>${axes}<button id="ec-add-axis">+ 축</button>`}
   <details class="card" id="ec-adv"><summary>실행 설정(고급)</summary><div class="row">
     <label class="f">표본(유형·순서마다)<input type="number" id="ec-samples" value="${r.samples}" min="1" max="200"></label>
     <label class="f">시드<input type="number" id="ec-seed" value="${r.seed}"></label>
@@ -286,7 +305,7 @@ function ecExp() {
     <div class="row small">조작 순서: ${o.orders.map((c) => `<label><input type="checkbox" data-order="${esc(c.key)}" ${r.orders.includes(c.key) ? 'checked' : ''}> ${esc(c.name)}</label>`).join(' ')}</div></details>
   <div class="row"><button id="ec-preview">실행 수 확인</button><button class="primary" id="ec-run">실행</button>
     <span class="badge" id="ec-state" data-state="${EC.jobState}">${EC_STATE[EC.jobState]}</span><span class="small" id="ec-progress"></span></div>
-  ${plan}`;
+  ${plan}${pv}`;
 }
 
 function ecBody() {
@@ -352,6 +371,7 @@ function ecInvalidatePlan() {
   if (!EC.plan) return;
   EC.plan = null;
   const p = $('#ec-plan'); if (p) p.remove();
+  const pp2 = $('#ec-plan-policy'); if (pp2) pp2.remove();
   $$('.ec-applied').forEach((x) => x.remove());
 }
 
@@ -371,8 +391,8 @@ async function ecPoll(jid) {
     if (s.state === 'running') { ecSetState('running', `${s.done}/${s.total}`); EC.poll = setTimeout(() => ecPoll(jid), 700); return; }
     if (s.state === 'done') {
       ecSetState('done', '결과를 열어요'); localStorage.setItem(ecLS('job'), jid); EC.job = jid; EC.res = null; EC.growth = null; EC.road = null; EC.ledger = null;
-      // 실행 화면에 남아 있을 때만 결과로 옮긴다(다른 화면으로 갔으면 결과는 「5 결과 비교」에서 연다)
-      if (currentPage() === 'econ' && (location.hash.split('/')[2] || 'home') === 'exp') location.hash = `#/econ/result/${jid}`;
+      // 실행 화면에 남아 있을 때만 결과로 옮긴다(다른 화면으로 갔으면 결과는 「결과」에서 연다)
+      if (currentPage() === 'exp') location.hash = `#/result/${jid}`;
       return;
     }
     ecSetState(s.state === 'cancelled' ? 'cancelled' : 'error', s.error || '');
@@ -392,12 +412,12 @@ async function ecLoadResult() {
 }
 
 async function ecResult() {
-  if (!EC.job) return `<h1>5 결과 비교</h1><div class="card" id="ec-noresult"><span class="badge v-none" id="ec-state" data-state="idle">미실행</span> 아직 실행한 결과가 없어요. <a href="#/econ/exp">4 실험</a>에서 실행하세요.</div>`;
+  if (!EC.job) return `<h1>결과 비교</h1><div class="card" id="ec-noresult"><span class="badge v-none" id="ec-state" data-state="idle">미실행</span> 아직 실행한 결과가 없어요. <a href="#/exp">실험</a>에서 실행하세요.</div>`;
   try {
     if (!EC.res || EC.res.job !== EC.job || EC.res.item !== EC.item || (EC.t && EC.res.t !== Number(EC.t))) await ecLoadResult();
   } catch (e) {
-    if (e.status === 409) { ecPoll(EC.job); return `<h1>5 결과 비교</h1><div class="card"><span class="badge s-running" id="ec-state" data-state="running">실행 중</span> <span id="ec-progress"></span></div>`; }
-    return `<h1>5 결과 비교</h1><div class="errbox" id="ec-err"><span class="badge v-fail" id="ec-state" data-state="error">오류</span> ${esc(e.message)}</div>`;
+    if (e.status === 409) { ecPoll(EC.job); return `<h1>결과 비교</h1><div class="card"><span class="badge s-running" id="ec-state" data-state="running">실행 중</span> <span id="ec-progress"></span></div>`; }
+    return `<h1>결과 비교</h1><div class="errbox" id="ec-err"><span class="badge v-fail" id="ec-state" data-state="error">오류</span> ${esc(e.message)}</div>`;
   }
   const R = EC.res;
   if (!R) return '<p class="muted">결과를 읽는 중…</p>';
@@ -407,13 +427,13 @@ async function ecResult() {
     ${other ? `<div class="warnbox" id="ec-othersrc">지금 고른 원본과 다른 원본에서 만든 결과예요. 값은 그 원본 기준이에요.</div>` : ''}</div>`;
   const tabs = [['table', '비교표'], ['flow', '시간 흐름'], ['sink', '소비처'], ['growth', '성장 누적'], ['road', '시간 로드맵'], ['ledger', '원장']];
   let inner = '';
-  if (EC.tab === 'table') inner = ecTable(R);
+  if (EC.tab === 'table') inner = ecTable(R) + ecPolicyTable(R.policy, R.conds, 'ec-res-policy');
   else if (EC.tab === 'flow') inner = ecFlow(R);
   else if (EC.tab === 'sink') inner = ecSinks(R);
   else if (EC.tab === 'growth') inner = await ecGrowthTab();
   else if (EC.tab === 'road') inner = await ecRoadTab();
   else if (EC.tab === 'ledger') inner = await ecLedgerTab();
-  return `<h1>5 결과 비교 <span class="badge v-pass" id="ec-state" data-state="done">완료</span></h1>${banner}
+  return `<h1>결과 비교 <span class="badge v-pass" id="ec-state" data-state="done">완료</span></h1>${banner}
   <div class="row"><label class="f">품목<select id="ec-item">${R.items.map((i) => `<option value="${esc(i.key)}" ${i.key === R.item ? 'selected' : ''}>${esc(i.name)}</option>`).join('')}</select></label>
     <label class="f">관측 시각(분)<select id="ec-t">${R.times.map((t) => `<option value="${t}" ${t === R.t ? 'selected' : ''}>${ecN(t, 0)}</option>`).join('')}</select></label>
     <span class="small muted">조건 ${R.plan.conditions}개 · 조건마다 ${R.plan.per_condition}명 · ${esc(R.basis)}</span>
@@ -428,7 +448,8 @@ function ecTable(R) {
   const cols = R.columns;
   const fmt0 = (k, v) => (['zero_share', 'short_rate', 'short_all_rate'].includes(k) ? ecP(v) : typeof v === 'number' ? ecN(v) : esc(v ?? '-'));
   const txt = ['name', 'prod_change', 'cons_change', 'state'];
-  const fmt = (k, v, r) => (r && r.ended && !txt.includes(k) && k !== 'n' ? '<span class="muted">관측 종료</span>' : fmt0(k, v));
+  const fmt = (k, v, r) => (r && r.ended && !txt.includes(k) && k !== 'n' ? '<span class="muted">관측 종료</span>'
+    : r && r.short_na && k.startsWith('short') ? '<span class="muted ec-na">해당 없음</span>' : fmt0(k, v));
   return tw(`<table id="ec-table"><thead><tr>${cols.map((c) => `<th class="${c.key === 'name' ? '' : txt.includes(c.key) ? 'ec-ctext' : 'num'}">${esc(c.label)}</th>`).join('')}</tr></thead>
     <tbody>${R.rows.map((r) => `<tr data-cond="${esc(r.key)}" class="${r.ended ? 'ec-ended' : ''}">${cols.map((c) => `<td class="${txt.includes(c.key) || c.key.endsWith('change') ? (c.key === 'name' ? 'ec-cname' : 'ec-ctext') : 'num'}" data-col="${c.key}" ${c.key === 'name' ? `title="${esc(r.name)}"` : ''}>${fmt(c.key, r[c.key], r)}</td>`).join('')}</tr>`).join('')}</tbody></table>`)
     + `<div class="small muted">관측 시각 T = T 이하에 정산된 거래만. 조건의 종료 분보다 늦은 시각은 「관측 종료」(0이나 마지막 값으로 채우지 않음). 부족량 = 열린 다음 단계 비용을 모두 더한 뒤 잔고를 한 번만 뺀 값. 대상자 = 그 품목이 드는 다음 단계가 열린 표본, 전체 = 모든 표본(대상이 아니면 0). 소멸은 소비에 넣지 않아요. 행 순서는 조건 순서 그대로예요.</div>`;
@@ -528,7 +549,7 @@ async function ecRoadTab() {
     ${rows.map((r) => (r.n_obs === 0 ? `<tr class="ec-ended"><td>${ecN(r.from, 0)}~${ecN(r.to, 0)}</td><td colspan="${2 + tks.length + D.items.length}" class="muted">미진입(관측 표본 0)</td></tr>` : `<tr><td>${ecN(r.from, 0)}~${ecN(r.to, 0)}</td><td class="num">${ecN(r.contents, 1)}</td><td class="num">${ecN(r.gear)}</td>
       ${tks.map((k) => { const x = r.targets[k]; return `<td class="num">${x.open ? `${x.allowed} · ${ecP(x.met_share)} · ${ecN(x.avg)}` : '<span class="muted">닫힘</span>'}</td>`; }).join('')}
       ${D.items.map((i) => `<td class="num">${ecN(r.items[i.key].prod, 1)} · ${ecN(r.items[i.key].cons, 1)} · ${ecN(r.items[i.key].stock, 1)}</td>`).join('')}</tr>`)).join('')}</tbody></table>`)}
-  <div class="small muted">개별 미션은 <a href="#/roadmap">성장 로드맵</a> 상세에서 봐요.</div>`;
+  <div class="small muted">회차·누적 시간 순서는 <a href="#/source/time">원본 시간표</a>에서 봐요.</div>`;
 }
 
 async function ecLedgerTab() {
@@ -565,7 +586,7 @@ function ecBind(step) {
     $$('#ec-body input, #ec-body select').forEach((x) => { if (!x.onchange && x.id !== 'ec-load-cust') x.addEventListener('change', () => { ecInvalidatePlan(); ecReadForm(); }); });
     $$('[data-copy]').forEach((b) => { b.onclick = () => {
       ecReadForm(); const c = EC.ov.experiments.find((x) => x.key === b.dataset.copy);
-      EC.custom.push({ key: ecNewKey(), name: `${c.name} (복사)`, base: c.key, prod: null, cons: null, growth: c.growth || 'source', systems: [...(c.systems || [])], vars: clone(c.vars).map((v) => { delete v._cell; delete v._row; return v; }) });
+      EC.custom.push({ key: ecNewKey(), name: `${c.name} (복사)`, base: c.key, prod: null, cons: null, growth: c.growth || 'source', systems: [...(c.systems || [])], vars: clone(c.vars).map((v) => { delete v._cell; delete v._row; return ecTagVar(v); }) });
       ecInvalidatePlan(); ecCustomSave(); route(); }; });
     const nc = $('#ec-new-cust'); if (nc) nc.onclick = () => { ecReadForm(); EC.custom.push({ key: ecNewKey(), name: '새 조건', base: null, growth: 'source', systems: [], vars: [] }); ecInvalidatePlan(); ecCustomSave(); route(); };
     $$('[data-del-cust]').forEach((b) => { b.onclick = () => { ecReadForm(); EC.custom.splice(Number(b.dataset.delCust), 1); ecInvalidatePlan(); ecCustomSave(); route(); }; });
@@ -597,7 +618,7 @@ function ecBind(step) {
       try {
         const d = JSON.parse(await f.text());
         if (d.format !== 'econ-conditions/1' || !Array.isArray(d.conditions)) throw new Error('조건 파일 형식이 아니에요');
-        EC.custom = d.conditions.filter((c) => c && typeof c.key === 'string' && Array.isArray(c.vars));
+        EC.custom = d.conditions.filter((c) => c && typeof c.key === 'string' && Array.isArray(c.vars)).map((c) => ({ ...c, vars: c.vars.map(ecTagVar) }));
         if (d.run) EC.run = Object.assign(clone(EC.ov.run), d.run);
         if (Array.isArray(d.keys)) EC.keys = d.keys.filter((k) => EC.ov.experiments.some((c) => c.key === k));
         EC.loadNote = d.source && d.source.sha && d.source.sha !== EC.ov.source.sha

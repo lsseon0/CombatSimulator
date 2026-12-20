@@ -24,10 +24,16 @@ async function flowFor(p, size, tag) {
   const shot = async (name) => { if (OUT) await p.screenshot({ path: `${OUT}/${tag}_${name}.png`, fullPage: false }); };
 
   // 0. 첫 화면
+  // 45차: 첫 화면 = 시작(대표 예시·최근 파일·파일 열기) → 대표 예시 열기 → 원본 개요. 주 메뉴는 원본·실험·결과 세 개
   await p.goto(BASE + '/');
+  await p.waitForSelector('#start-rep', { timeout: 120000 });
+  check(!!(await p.$('#start-recent')) && !!(await p.$('#start-open')), `[E-FIRST] 시작 화면 세 칸(${size})`);
+  await p.click('#open-rep');
   await p.waitForSelector('#ec-structure', { timeout: 120000 });
-  const steps = await p.$$eval('nav.stepnav a', (els) => els.map((e) => e.textContent.trim()));
-  check(steps.join(',') === '경제 실험,1 콘텐츠,2 재화·재료,3 성장,4 실험,5 결과 비교', `[E-FIRST] 5단계 메뉴(${size})`, steps.join(','));
+  const steps = await p.$$eval('nav.mainnav a', (els) => els.map((e) => e.textContent.trim()));
+  check(steps.join(',') === '원본,실험,결과', `[E-FIRST] 주 메뉴 3개(${size})`, steps.join(','));
+  const subs = await p.$$eval('#subnav a', (els) => els.map((e) => e.textContent.trim()));
+  check(subs.join(',') === '개요,콘텐츠,품목,성장,시간표,지도,보상 정책', `[E-FIRST] 원본 탭(${size})`, subs.join(','));
   const home = await txt('#app');
   check(['불러온 데이터', '경제 구조', '바꿀 수 있는 것', '어디서 실행하고 비교하나요'].every((k) => home.includes(k)), '[E-FIRST] 첫 화면 네 칸');
   check(/경제 실험판|economy_41/.test(home), '[E-FIRST] 기본 원본 = 경제 실험판', home.slice(0, 120));
@@ -39,20 +45,20 @@ async function flowFor(p, size, tag) {
   await shot('01_home');
 
   // 1~3
-  await p.click('nav.stepnav a[data-step=contents]'); await p.waitForSelector('#ec-contents');
+  await p.click('#subnav a[data-sub=contents]'); await p.waitForSelector('#ec-contents');
   check((await p.$$('#ec-contents tbody tr')).length >= 90, '[E-FIRST] 1 콘텐츠 표(96개)');
   await shot('02_contents');
-  await p.click('nav.stepnav a[data-step=items]'); await p.waitForSelector('.ec-items');
+  await p.click('#subnav a[data-sub=items]'); await p.waitForSelector('.ec-items');
   const it = await txt('#ec-body');
   check(['공용 재화', '지역 재료', '보유품'].every((k) => it.includes(k)), '[E-FIRST] 2 재화·재료 분류');
-  await p.click('nav.stepnav a[data-step=growth]'); await p.waitForSelector('.ec-sys');
+  await p.click('#subnav a[data-sub=growth]'); await p.waitForSelector('.ec-sys');
   const gr = await txt('#ec-body');
   check(['무기 강화', '스킬 레벨', '장비 옵션', '골드 3 + 철광석 1', '골드 8 + 방수 가죽 3'].every((k) => gr.includes(k)), '[E-GROWTH] 3 성장 단계·비용 표', gr.slice(0, 200));
   check(gr.includes('가설 데이터'), '[E-GROWTH] 가설 데이터 표시');
   await shot('03_growth');
 
   // 4 실험: 엑셀 조건 2개
-  await p.click('nav.stepnav a[data-step=exp]'); await p.waitForSelector('#ec-explist');
+  await p.click('nav.mainnav a[data-main=exp]'); await p.waitForSelector('#ec-explist');
   check((await p.$$('#ec-explist [data-exp]')).length === 14, '[E-RUN] 엑셀 실험 조건 14개');
   check((await p.getAttribute('#ec-state', 'data-state')) === 'idle' && (await txt('#ec-state')) === '미실행', '[E-STATE] 실행 전 = 미실행');
   await p.click('#ec-none');
@@ -78,7 +84,7 @@ async function flowFor(p, size, tag) {
   await shot('05_table');
 
   // 5 결과: 비교표 = API
-  const job = (await p.evaluate(() => location.hash)).split('/')[3];
+  const job = (await p.evaluate(() => location.hash)).split('/').pop();
   const api = await p.evaluate(async (j) => (await fetch(`/api/econ/result?job=${j}&item=hanner`)).json(), job);
   const rows = await p.$$eval('#ec-table tbody tr', (trs) => trs.map((tr) => ({ key: tr.dataset.cond, prod: tr.querySelector('[data-col=prod]').textContent, total: tr.querySelector('[data-col=cons_total]').textContent, stock: tr.querySelector('[data-col=stock]').textContent })));
   check(rows.length === 2 && rows.every((r, i) => close(r.prod, api.rows[i].prod) && close(r.total, api.rows[i].cons_total) && close(r.stock, api.rows[i].stock)), '[E-TABLE] 화면 비교표 = 서버 집계', JSON.stringify(rows));
@@ -133,7 +139,7 @@ async function flowFor(p, size, tag) {
   await shot('10_road');
 
   // 오류 상태: 없는 변수 조합
-  await p.click('nav.stepnav a[data-step=exp]'); await p.waitForSelector('[data-mode=combo]');
+  await p.click('nav.mainnav a[data-main=exp]'); await p.waitForSelector('[data-mode=combo]');
   await p.click('[data-mode=combo]'); await p.waitForSelector('#ec-add-axis');
   await p.click('[data-add-var="0.0"]'); await p.waitForSelector('.ec-var');
   await p.selectOption('.ec-var [data-k=var]', '지급 수량');
