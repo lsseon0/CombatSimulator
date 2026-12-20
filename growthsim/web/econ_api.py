@@ -88,6 +88,7 @@ class EconAPI:
             rules = [(rid, r) for rid, r in pack["reward_rules"].items() if r["content"] == cid]
             contents.append({"key": cid, "name": c["name"], "kind": KINDS.get(c.get("kind"), c.get("kind")),
                              "minutes": c["minutes"].get("success"), "region": c.get("region"),
+                             "region_name": (pack.get("regions") or {}).get(c.get("region"), {}).get("name"),
                              "open": not c.get("unlock"),
                              "rewards": [{"rule": rid, "when": r["when"], "chance": r.get("chance", 1),
                                           "grant": [{"item": k, "name": names.get(k, k), "qty": q}
@@ -101,6 +102,8 @@ class EconAPI:
             uses = sum(1 for inv in pack["investments"].values() if k in inv.get("cost", {}))
             items.append({"key": k, "name": c.get("name", k), "cls": c.get("kind"),
                           "cls_name": cls_name.get(c.get("kind"), c.get("kind")), "sources": prod, "uses": uses,
+                          "origin": c.get("origin"),
+                          "region_name": (pack.get("regions") or {}).get(c.get("origin"), {}).get("name"),
                           "cap": (pack.get("campaign") or {}).get("inventory_caps", {}).get(k)})
         for k, c in pack.get("items", {}).items():
             items.append({"key": k, "name": c.get("name", k), "cls": "item", "cls_name": cls_name.get("item", "보유품"),

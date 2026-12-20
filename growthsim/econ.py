@@ -1374,6 +1374,14 @@ def ledger_csv(pack, recs, cond_name, item=None, limit=None):
     return buf.getvalue()
 
 
+def _chg_text(c, group):
+    """설명이 없는 조건(웹에서 만든 조건)의 「바뀐 생산/소비」: 실제 적용한 변경 전 → 후(변수 분류 기준)."""
+    groups = {v["name"]: v.get("group") for v in var_catalog()}
+    parts = [f"{x.get('desc') or x.get('var')}: {x.get('before')} → {x.get('after')}" for x in c.get("changes") or []
+             if groups.get(x.get("var")) == group]
+    return " · ".join(parts) or None
+
+
 def table_rows(conds, summ, cid_names, t):
     """비교표 한 시각의 행(화면·CSV·엑셀이 같은 함수로 만든다). 종료 뒤 시각은 ended(값 None, 「관측 종료」)."""
     out = []
@@ -1384,8 +1392,9 @@ def table_rows(conds, summ, cid_names, t):
         x = next((p for p in per if abs(p["t"] - t) < 1e-9), None)
         if x is None:
             continue
-        out.append({"key": c["key"], "name": cid_names.get(c["key"], c["key"]), "prod_change": c.get("prod"),
-                    "cons_change": c.get("cons"), "prod": x["prod"], "cons_exist": x["cons_exist"],
+        out.append({"key": c["key"], "name": cid_names.get(c["key"], c["key"]),
+                    "prod_change": c.get("prod") or _chg_text(c, "생산"),
+                    "cons_change": c.get("cons") or _chg_text(c, "소비"), "prod": x["prod"], "cons_exist": x["cons_exist"],
                     "cons_new": x["cons_new"], "cons_total": x["cons_total"], "expired": x["expired"],
                     "stock": x["stock"]["mean"], "median": x["stock"]["median"], "zero_share": x["zero_share"],
                     "short_rate": x["short_rate"], "short_den": x["short_den"], "short_mean": x["short_mean"],
@@ -1398,9 +1407,10 @@ def table_rows(conds, summ, cid_names, t):
 
 TABLE_COLS = [("name", "실험 조건"), ("prod_change", "바뀐 생산"), ("cons_change", "바뀐 소비"),
               ("prod", "누적 생산"), ("cons_exist", "기존 성장 소비"), ("cons_new", "신규 성장 소비"),
-              ("cons_total", "총 성장 소비"), ("expired", "소멸"), ("stock", "재고(평균)"), ("median", "재고 중앙값"),
-              ("zero_share", "재고 0 표본 비율"), ("short_rate", "부족률(대상자)"), ("short_mean", "평균 부족량(대상자)"),
-              ("short_den", "대상자 수"), ("short_all_rate", "부족률(전체)"), ("short_all_mean", "평균 부족량(전체)"),
+              ("cons_total", "총 소비"), ("expired", "소멸(소비 아님)"), ("stock", "최종 재고(평균)"),
+              ("median", "재고 중앙값"), ("zero_share", "재고 0 표본 비율"),
+              ("short_rate", "추가 성장 다음 단계 부족률"), ("short_mean", "평균 부족량"), ("short_den", "부족 대상자 수"),
+              ("short_all_rate", "부족률(전체 표본)"), ("short_all_mean", "평균 부족량(전체 표본)"),
               ("n", "표본 수"), ("state", "관측 상태")]
 
 

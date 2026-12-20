@@ -112,6 +112,14 @@ class BrowserRegression(unittest.TestCase):
         for tag in ("[E-FIRST]", "[E-RUN]", "[E-STATE]", "[E-TABLE]", "[E-FLOW]", "[E-SINK]", "[E-GROWTH]", "[E-ROAD]", "[E-LEDGER]"):
             self.assertIn(tag, out)
 
+    def test_econ42(self):
+        """42차 경제 실험 사용자 흐름(1366×768 · 1920×1080): 엑셀 조건 복사 → 이름으로 콘텐츠·성장 단계 고치기(키 입력 없음) →
+        변경 전→후·실제 활성 성장 → 조건 파일 저장·불러오기 → 실행·재실행 → 관측 시각 변경·관측 종료 → 소비처 단계 드릴 = 원장 →
+        현재 보기·전체 엑셀 파일 비교 → 줄바꿈 없음 → 원본 전환 상태 정리."""
+        out = self._run("econ42.js", "ALL OK")
+        for tag in ("[E-EDIT]", "[E-STATE]", "[E-TABLE]", "[E-SINK]", "[E-LEDGER]", "[E-EXPORT]"):
+            self.assertIn(tag, out)
+
     def _run(self, script, ok_mark, servers=1):
         env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost"}
         dirs, procs, bases = [], [], []
