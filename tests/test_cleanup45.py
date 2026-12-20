@@ -67,6 +67,45 @@ class Names45(unittest.TestCase):
             self.assertIn(word, d)
         self.assertEqual((ch[0]["before"], ch[0]["after"]), (4, 6))
 
+    def test_same_name_material_in_other_region_keeps_target(self):
+        """T11: 다른 지역(서리 수문)에 같은 이름 「철광석」 재료와 그 재료를 주는 광맥 정찰 사본을 추가해도
+        E08 복사 조건은 원래 대상(잿빛 선별장 광맥 정찰의 철광석)만 4 → 6으로 바꾸고, 추가한 재료 행은 그대로다.
+        화면 설명은 같은 이름이 둘이면 지역으로 구분한다. 원본 표(사본 전)는 바뀌지 않는다."""
+        import copy as _copy
+        from growthsim import econ
+        from pathlib import Path
+        from growthsim import wbrun
+        from growthsim.workbook import source_tables
+        data = (Path(__file__).resolve().parent.parent / "packs/workbook/last_light_economy_41.xlsx").read_bytes()
+        T0 = source_tables(data, wbrun.combat_for(wbrun.compile_source(data)["info"]))
+        T = _copy.deepcopy(T0)
+        ore = next(r for r in T["items"] if r["key"] == "ore")
+        T["items"].append(dict(ore, key="ore_frost", order=len(T["items"]) + 1))
+        f_ore = next(r for r in T["contents"] if r["key"] == "f_ore")
+        r3 = next(r for r in T["regions"] if r["key"] != f_ore["region"])
+        T["contents"].append(dict(f_ore, key="f_ore_frost", region=r3["key"], order=len(T["contents"]) + 1))
+        rw = next(r for r in T["rewards"] if r["rule"] == "R/f_ore/repeat" and r["item"] == "ore")
+        T["rewards"].append(dict(rw, rule="R/f_ore_frost/repeat", source_key="f_ore_frost", item="ore_frost",
+                                 order=len(T["rewards"]) + 1))
+        snap = _copy.deepcopy(T)
+        cond = {"key": "U02", "name": "E08 사본", "vars": [{"var": "지급 수량", "target": "R/f_ore/repeat", "item": "ore",
+                                                           "stage": None, "value": "6"}]}
+        res = econ.resolve(T, cond)
+        self.assertEqual(res["errors"], [])
+        q = {(r["rule"], r["item"]): r["qty"] for r in res["tables"]["rewards"]}
+        self.assertEqual(q[("R/f_ore/repeat", "ore")], 6)
+        self.assertEqual(q[("R/f_ore_frost/repeat", "ore_frost")], rw["qty"], "같은 이름의 다른 지역 재료가 바뀜")
+        self.assertEqual(T, snap, "원본 표(사본 전)가 바뀜")
+        ch = [c for c in res["changes"] if c.get("var") == "지급 수량"]
+        self.assertEqual(len(ch), 1)
+        d = ch[0]["desc"]
+        self.assertNotIn("ore", d)
+        self.assertIn("광맥 정찰(잿빛 선별장)", d, "같은 이름의 콘텐츠를 지역으로 구분하지 않음")
+        self.assertIn("철광석(", d, "같은 이름의 재료를 구분하지 않음")
+        # 같은 이름이 하나뿐인 원래 원본에서는 이름만(괄호 없이) 보인다
+        d0 = [c for c in econ.resolve(T0, cond)["changes"] if c.get("var") == "지급 수량"][0]["desc"]
+        self.assertIn("광맥 정찰 · 매 성공 · 철광석", d0)
+
 
 class NotApplicable45(unittest.TestCase):
     @classmethod

@@ -158,11 +158,17 @@ def _namer(tables):
     """45차: 변수 설명을 기획자가 쓰는 이름으로(내부 키 대신). 지급 규칙 → 콘텐츠 이름 · 사건, 품목 → 품목 이름,
     성장 대상·콘텐츠·시스템 → 이름. 이름을 못 찾으면 원래 값을 그대로 둔다(대상이 바뀌지 않게 키로 판정은 계속 한다)."""
     names = {}
+    region = {str(r.get("key")): r.get("name") for r in tables.get("regions") or [] if r.get("key")}
     for tid in ("contents", "items", "growth_systems", "growth_targets", "growth", "regions", "invest_policies",
                 "cohorts", "claims"):
-        for r in tables.get(tid) or []:
-            if r.get("key") not in (None, "") and r.get("name"):
-                names.setdefault(str(r["key"]), r.get("name") or r.get("label"))
+        rows = [r for r in tables.get(tid) or [] if r.get("key") not in (None, "") and r.get("name")]
+        dup = Counter(r["name"] for r in rows)
+        for i, r in enumerate(rows, 1):
+            nm = r.get("name")
+            if dup[nm] > 1:   # 같은 이름이 둘 이상이면 지역(콘텐츠) 또는 표의 순번(그 밖)으로 구분한다
+                where = region.get(str(r.get("region"))) if tid == "contents" else None
+                nm = f"{nm}({where})" if where else f"{nm}({r.get('order') or i}번)"
+            names.setdefault(str(r["key"]), nm)
     rule = {}
     for r in tables.get("rewards") or []:
         if r.get("rule") and r["rule"] not in rule:
