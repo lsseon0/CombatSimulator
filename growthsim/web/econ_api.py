@@ -1,7 +1,8 @@
 """41차 경제 실험 웹 API: 콘텐츠·재화·성장 구조 보기, 실험 조건 구성·일괄 실행, 결과 비교(원장 기반).
 
 - 원본은 로드맵 API의 원본 보관소를 같이 쓴다(예시·올린 엑셀). 웹은 엑셀 원본을 덮어쓰지 않는다.
-- 실험 조건은 원본 입력 행 사본에 변수를 적용해 만든다(econ.apply_vars). 조건끼리 섞이지 않는다.
+- 실험 조건은 원본 입력 행 사본에 변수를 적용해 만든다(econ.resolve: 순서 무관·충돌 차단·변경 전후). 조건끼리 섞이지 않는다.
+- 42차: 실행 키에 계산 규칙 판(econ.CALC)을 넣는다. 이전 규칙의 저장 결과는 「이전 계산 규칙」으로 구분해 보인다.
 - 실행 결과는 (원본 해시·조건·실행 설정) 해시로 이름을 붙여 저장한다. 서버를 다시 켜도 같은 실행을 다시 열 수 있다.
 - 모든 결과 수치는 저장된 표본 원장(tx)에서 econ.summarize·growth_summary·flow·roadmap·ledger_rows로만 계산한다.
 - 사용자 입력은 키·숫자·변수 목록뿐이다. 경로·명령으로 쓰지 않는다.
@@ -168,8 +169,20 @@ class EconAPI:
                     key = str(c.get("key") or f"U{i + 1:02d}")
                     if not KEY_RE.match(key):
                         raise ReviewError(400, f"조건 키 형식 오류: {key}")
-                    out.append({"key": key, "name": str(c.get("name") or key)[:80], "prod": c.get("prod"),
-                                "cons": c.get("cons"), "vars": [self._var(v) for v in c.get("vars") or []]})
+                    g = c.get("growth") or "source"
+                    if g not in ("none", "selected", "source"):
+                        raise ReviewError(400, f"조건 {key}: 추가 성장은 none / selected / source")
+                    sy = c.get("systems") or []
+                    if not isinstance(sy, list) or not all(isinstance(x, str) and KEY_RE.match(x) for x in sy):
+                        raise ReviewError(400, f"조건 {key}: 선택 성장 형식 오류")
+                    out.append({"key": key, "name": str(c.get("name") or key)[:80],
+                                "prod": None if c.get("prod") is None else str(c.get("prod"))[:80],
+                                "cons": None if c.get("cons") is None else str(c.get("cons"))[:80],
+                                "growth": g, "systems": list(sy), "base": c.get("base") if isinstance(c.get("base"), str)
+                                else None,
+                                "vars": [self._var(v) for v in c.get("vars") or []]})
+                if len({c["key"] for c in out}) != len(out):
+                    raise ReviewError(400, "같은 조건 키가 두 번 있습니다")
                 return out
             keys = b.get("keys") or list(allc)
             missing = [k for k in keys if k not in allc]
@@ -246,13 +259,24 @@ class EconAPI:
         if bad:
             raise ReviewError(400, f"없는 플레이어 유형·조작 순서: {', '.join(bad)}")
         p = E.plan(conds, run)
-        problems = []
+        problems, warnings, applied = [], [], []
         for c in conds:
-            _T, _r, errs = E.apply_vars(tables, c.get("vars"))
-            for e in errs:
+            rs = E.resolve(tables, c)
+            for e in rs["errors"]:
                 problems.append({"cond": c["key"], "name": c["name"], **e})
+            for w in rs["warnings"]:
+                warnings.append({"cond": c["key"], "name": c["name"], **w})
+            r = E.run_of(c, run)
+            ch = list(rs["changes"])
+            for k, lab in (("minutes", "플레이 시간"), ("cohorts", "플레이어 유형"), ("orders", "조작 순서")):
+                if r.get(k) != run.get(k):
+                    ch.append({"var": lab, "desc": lab, "field": lab, "before": run.get(k), "after": r.get(k)})
+            applied.append({"key": c["key"], "name": c["name"], "growth": rs.get("growth"), "active": rs.get("active"),
+                            "changes": ch})
         return {**p, "list": [{"key": c["key"], "name": c["name"], "prod": c.get("prod"), "cons": c.get("cons"),
-                               "vars": c.get("vars")} for c in conds], "problems": problems,
+                               "growth": c.get("growth"), "systems": c.get("systems"), "vars": c.get("vars")}
+                              for c in conds], "problems": problems, "warnings": warnings, "applied": applied,
+                "input_key": _sha({"source": meta["sha"], "conds": conds, "run": run})[:16],
                 "limit": {"conditions": E.MAX_CONDITIONS, "runs": E.MAX_RUNS}}
 
     # ------------------------------------------------------------ 실행
@@ -268,20 +292,24 @@ class EconAPI:
         eco = res.get("economy") or {}
         conds = self._conditions(b, eco)
         run = E.run_config(eco, self._run_override(b))
-        built, problems = {}, []
+        built, problems, applied = {}, [], {}
         for c in conds:
-            pack, r, errs, _T = E.build(tables, combat, c, run)
+            pack, r, errs, _T, rs = E.build(tables, combat, c, run, detail=True)
             if errs:
                 problems += [{"cond": c["key"], "name": c["name"], **e} for e in errs]
             else:
                 built[c["key"]] = (pack, r)
+                applied[c["key"]] = {"run": r, "changes": rs["changes"], "active": rs["active"],
+                                     "warnings": rs["warnings"], "growth": (rs.get("growth") or {}).get("mode"),
+                                     "end": r["minutes"]}
         if problems:
             raise ReviewError(400, "실험 조건에 오류가 있어 실행하지 않았습니다", problems=problems[:30])
         pl = E.plan(conds, run)
         if pl["total"] > E.MAX_RUNS:
             raise ReviewError(400, f"실행 수가 너무 많습니다: {pl['total']}(최대 {E.MAX_RUNS})")
-        spec = {"source_sha": meta["sha"], "conds": [{k: c.get(k) for k in ("key", "name", "vars")} for c in conds],
-                "run": run, "engine": W.ENGINE}
+        spec = {"source_sha": meta["sha"],
+                "conds": [{k: c.get(k) for k in ("key", "name", "vars", "growth", "systems")} for c in conds],
+                "run": run, "engine": W.ENGINE, "calc": E.CALC}
         jid = "e-" + _sha(spec)[:16]
         with self.lock:
             if key and key in self._reqs and self._reqs[key] != jid:
@@ -299,8 +327,11 @@ class EconAPI:
             j = EconJob(jid, pl["total"])
             self.jobs[jid] = j
         meta_doc = {"job": jid, "source": {k: meta.get(k) for k in ("id", "name", "label", "sha")},
-                    "conds": [{k: c.get(k) for k in ("key", "name", "prod", "cons", "vars", "axes")} for c in conds],
-                    "run": run, "plan": pl, "obs_times": eco.get("obs_times") or [60, 120, 180, 240, 300, 360, 420]}
+                    "conds": [dict({k: c.get(k) for k in ("key", "name", "prod", "cons", "vars", "axes", "growth",
+                                                         "systems", "base", "cell")}, **applied[c["key"]])
+                              for c in conds],
+                    "run": run, "plan": pl, "obs_times": eco.get("obs_times") or [60, 120, 180, 240, 300, 360, 420],
+                    "calc": E.CALC, "engine": W.ENGINE}
         th = threading.Thread(target=self._work, args=(j, built, meta_doc), daemon=True)
         th.start()
         return j.status() | {"reused": False}
@@ -379,10 +410,14 @@ class EconAPI:
         return item
 
     @staticmethod
-    def _t(doc, t):
-        obs = [float(x) for x in doc["obs_times"]]
+    def _ends(doc, packs):
+        out = [E.end_of(p) for p in packs.values()]
+        return [x for x in out if x is not None] or [float(doc["run"]["minutes"])]
+
+    def _t(self, doc, t, packs=None):
+        """질의 시각. 비우면 고른 조건의 실제 종료 분(가장 늦은 것) — 구간 경계가 아니어도 그대로."""
         if t in (None, ""):
-            return obs[-1]
+            return max(self._ends(doc, packs or doc["packs"]))
         try:
             x = float(t)
         except ValueError:
@@ -391,12 +426,22 @@ class EconAPI:
             raise ReviewError(400, "관측 시각은 양수")
         return x
 
+    @staticmethod
+    def _calc(doc):
+        """결과를 만든 계산 규칙. 42차 이전 저장 결과는 old(종료 뒤 활동·역산 기초 등 이전 규칙)."""
+        return {"calc": doc.get("calc") or "econ-41", "old": doc.get("calc") != E.CALC,
+                "note": None if doc.get("calc") == E.CALC else "이전 계산 규칙으로 만든 저장 결과입니다. 같은 조건으로 다시 실행하세요"}
+
+    def _times(self, doc, packs, T):
+        ends = self._ends(doc, packs)
+        return sorted(set([float(x) for x in doc["obs_times"] if float(x) <= max(ends) + 1e-9] + ends + [T]))
+
     def result(self, jid, item="hanner", t=None, conds=None):
         doc = self._doc(jid)
         item = self._item(doc, item or "hanner")
-        T = self._t(doc, t)
         res, packs = self._sel(doc, conds)
-        times = sorted(set([float(x) for x in doc["obs_times"]] + [T]))
+        T = self._t(doc, t, packs)
+        times = self._times(doc, packs, T)
         summ = E.summarize(res, packs, item, times)
         names = {c["key"]: c["name"] for c in doc["conds"]}
         conds_l = [c for c in doc["conds"] if c["key"] in res]
@@ -404,10 +449,17 @@ class EconAPI:
         bins = list(range(int(doc["run"].get("bins") or 60), int(max(times)) + 1, int(doc["run"].get("bins") or 60)))
         if not bins or bins[-1] < max(times):
             bins.append(max(times))
+        for e in self._ends(doc, packs):
+            if e not in bins:
+                bins.append(e)
+        bins = sorted(b for b in bins if b <= max(times) + 1e-9)
         fl = E.flow(res, packs, item, bins)
         sinks = OrderedDict()
         for cid, per in summ.items():
             x = next(p for p in per if abs(p["t"] - T) < 1e-9)
+            if x.get("ended"):
+                sinks[cid] = {"total": None, "groups": [], "cons_total": None, "ended": True}
+                continue
             tot = sum(x["sinks"].values())
             pk = packs[cid]
             sinks[cid] = {"total": tot, "groups": [{"name": k, "amount": v, "share": (v / tot) if tot else None,
@@ -421,6 +473,9 @@ class EconAPI:
         return {"job": jid, "item": item, "item_name": p0["currencies"][item].get("name", item), "t": T,
                 "times": times, "rows": rows, "columns": [{"key": k, "label": lab} for k, lab in E.TABLE_COLS],
                 "flow": fl, "sinks": sinks, "names": names, "plan": doc["plan"], "run": doc["run"],
+                "ends": {cid: E.end_of(p) for cid, p in packs.items()}, "source": doc.get("source"),
+                "conds": [{k: c.get(k) for k in ("key", "name", "growth", "active", "changes", "run", "end")}
+                          for c in conds_l], **self._calc(doc),
                 "items": [{"key": k, "name": v.get("name", k)} for k, v in p0["currencies"].items()
                           if v.get("kind") != "progress"],
                 "basis": "1인(표본) 평균. 생산 = 지급 유입, 소비 = 성장 결제. 표본별 원장에서 계산"}
@@ -428,7 +483,7 @@ class EconAPI:
     def growth(self, jid, t=None, conds=None):
         doc = self._doc(jid)
         res, packs = self._sel(doc, conds)
-        T = self._t(doc, t)
+        T = self._t(doc, t, packs)
         g = E.growth_summary(res, packs, [T])
         names = {c["key"]: c["name"] for c in doc["conds"]}
         return {"job": jid, "t": T, "rows": g, "names": names,
@@ -440,7 +495,7 @@ class EconAPI:
         step = int(bins or doc["run"].get("bins") or 60)
         if not 5 <= step <= 1440:
             raise ReviewError(400, "구간은 5~1440분")
-        mx = float(doc["run"]["minutes"])
+        mx = max(self._ends(doc, packs))
         edges = [float(x) for x in range(step, int(mx) + 1, step)]
         if not edges or edges[-1] < mx:
             edges.append(mx)
@@ -497,13 +552,46 @@ class EconAPI:
         r = recs[i]
         rows = E.ledger_rows(packs[cid], r, item or None)
         idn = E.identity(packs[cid], r)
+        aud = E.audit(packs[cid], r)
         return {"job": jid, "cond": cid, "sample": i, "cohort": r["cohort"], "order": r["order"], "idx": r["idx"],
                 "cohort_name": COHORT_NAMES.get(r["cohort"], r["cohort"]),
                 "order_name": E.ORDER_NAMES.get(r["order"], r["order"]), "rows": rows[:int(limit)],
                 "total_rows": len(rows), "identity": idn,
-                "identity_ok": all(v["opening"] + v["received"] + v["refund"] - v["spent"] - v["expired"]
-                                   == v["closing"] for v in idn.values()),
+                # 독립 기초(엔진 기록) + 흐름 = 엔진 기말. 기초 기록이 없는 이전 결과는 None(검증 불가)
+                "identity_ok": (None if any(v["ok"] is None for v in idn.values())
+                                else all(v["ok"] for v in idn.values())),
+                "audit": aud, "end": E.end_of(packs[cid]), "cut": r.get("cut"), **self._calc(doc),
                 "samples": len(recs)}
+
+    def sink(self, jid, cond, inv, item="hanner", t=None, cycle=None):
+        """42차 소비처 단계 드릴: 조건·단계·품목·시각까지, 전 표본(미결제 표본도 분모). 표본별 결제와 거래."""
+        doc = self._doc(jid)
+        res, packs = self._sel(doc, cond)
+        if len(res) != 1:
+            raise ReviewError(400, "조건 하나를 고르세요")
+        cid = next(iter(res))
+        item = self._item(doc, item or "hanner")
+        T = self._t(doc, t, packs)
+        cyc = None
+        if cycle not in (None, "", "all"):
+            try:
+                cyc = int(cycle)
+            except ValueError:
+                raise ReviewError(400, "회차는 정수") from None
+        if not isinstance(inv, str) or inv not in packs[cid]["investments"]:
+            raise ReviewError(400, f"없는 단계: {inv}")
+        d = E.sink_stage(res[cid], packs[cid], inv, item, T, cyc)
+        names = {c["key"]: c["name"] for c in doc["conds"]}
+        end = E.end_of(packs[cid])
+        p = packs[cid]
+        for r in d["rows"]:
+            r["cohort_name"] = COHORT_NAMES.get(r["cohort"], r["cohort"])
+            r["order_name"] = E.ORDER_NAMES.get(r["order"], r["order"])
+        return {"job": jid, "cond": cid, "cond_name": names.get(cid, cid), "stage": d["name"], "inv": inv,
+                "item": item, "item_name": p["currencies"][item].get("name", item), "t": T, "n": d["n"],
+                "total": d["total"], "mean": d["mean"], "payers": d["payers"], "rows": d["rows"],
+                "ended": end is not None and T > end + 1e-9, "sink": E.sink_of(p, inv), "cycle": cyc,
+                "basis": "선택 시각까지 이 단계에 이 품목으로 결제한 양. 1인 평균 = 합계 ÷ 전체 표본 수(결제하지 않은 표본 포함)"}
 
     def export_csv(self, jid, kind="results", item="hanner", cond=None):
         doc = self._doc(jid)
@@ -522,10 +610,17 @@ class EconAPI:
                 f"ledger_{cid}.csv"
         raise ReviewError(400, "kind는 results 또는 ledger")
 
-    def export_xlsx(self, jid, cond=None):
+    def export_xlsx(self, jid, cond=None, scope="all", item=None, t=None):
+        """결과 엑셀. scope = all(원본의 모든 경제 품목 · 모든 관측 시각) / view(현재 보기의 품목·시각)."""
         doc = self._doc(jid)
         res, packs = self._sel(doc, cond)
         conds = [c for c in doc["conds"] if c["key"] in res]
-        items = self._main_items(next(iter(packs.values())))
-        return E.export_xlsx(conds, packs, res, items, [float(x) for x in doc["obs_times"]], doc["run"]), \
-            f"econ_{jid}.xlsx"
+        items = E.econ_items(next(iter(packs.values())))
+        if scope not in ("all", "view"):
+            raise ReviewError(400, "scope는 all 또는 view")
+        view = None
+        if scope == "view":
+            view = {"item": self._item(doc, item or "hanner"), "t": self._t(doc, t, packs)}
+        times = self._times(doc, packs, self._t(doc, None, packs))
+        return E.export_xlsx(conds, packs, res, items, times, doc["run"], scope=scope, view=view), \
+            f"econ_{jid}_{'view' if scope == 'view' else 'all'}.xlsx"

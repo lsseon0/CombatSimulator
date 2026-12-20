@@ -95,6 +95,15 @@ def _cyc_of(sim, t):
     return max(k for k, st in sim.cycle_starts.items() if st <= t + 1e-9)
 
 
+def _cyc_t(starts, t):
+    """활동 시작 시각 t가 속한 회차."""
+    c = 1
+    for k, st in starts.items():
+        if st is not None and st <= t + 1e-9 and k > c:
+            c = k
+    return c
+
+
 def sample_record(sim, pack):
     """엔진 결과 → 집계용 기록. 시각은 전역 분(t)과 회차(cyc)를 함께 둔다."""
     goals = {}
@@ -117,6 +126,7 @@ def sample_record(sim, pack):
                       "cause": r.get("cause"), "short": r.get("cause_short") or r.get("short_by")}
     att, suc = Counter(), Counter()
     first = {}
+    cfirst = {}                                # 42차: 회차별 첫 성공(이전 회차 성공을 새 회차 결과로 다시 세지 않는다)
     marks = []
     t = 0.0
     for e in sim.log:
@@ -130,6 +140,9 @@ def sample_record(sim, pack):
             suc[c] += 1
             if c not in first:
                 first[c] = t
+            cf = cfirst.setdefault(str(_cyc_t(starts, t - e[3])), {})
+            if c not in cf:
+                cf[c] = t
     inv = {}
     invo = []                                  # 40차 G: 소유자별 투자 [시각, 소유자, 투자] (같은 투자도 캐릭터마다 따로)
     seen_acc = set()
@@ -156,7 +169,7 @@ def sample_record(sim, pack):
     unl = {c: (v[0] if isinstance(v, tuple) else v) for c, v in sim.unlocked.items()}
     tx = transactions(sim)
     return {"group": sim.group, "cycles": sim.cycle, "play": sim.play, "starts": {str(k): v for k, v in sim.cycle_starts.items()},
-            "goals": goals, "att": dict(att), "suc": dict(suc), "first": first, "marks": marks, "inv": inv, "unl": unl,
+            "goals": goals, "att": dict(att), "suc": dict(suc), "first": first, "cfirst": cfirst, "marks": marks, "inv": inv, "unl": unl,
             "invo": invo,
             # 40차 B: 해금 이력 [시각, 콘텐츠, 회차] — 회차 초기화로 다시 잠겨도 이전 회차 해금이 남는다
             "unlh": [[round(t, 2), c, cyc] for (t, c, cyc) in getattr(sim, "unlock_log", [])],
@@ -169,6 +182,9 @@ def sample_record(sim, pack):
             "lin": [[round(a, 2), c, q] for (a, _s, _src, c, q) in sim.ledger_in],
             "lout": [[round(a, 2), c, q] for (a, _s, _i, c, q) in sim.ledger_out],
             "bal": {k: v for k, v in sim.bal.items() if v},
+            # 42차: 독립 기초 잔고(이월)와 종료 시각 뒤에 끝나 정산하지 않은 활동(감사용)
+            "open": {k: v for k, v in sim.opening.items() if v},
+            "cut": getattr(sim, "cut", None),
             # 보유품(설계도·통행증 등): 소비하지 않는다. 처음 얻은 시각과 출처만 남는다
             "hold": {it: [round(t, 2), src] for (t, src, it) in sim.ledger_items},
             # 41차: 거래 원장 — 엔진이 처리한 순서 그대로 [분, 0 지급·1 소비, 출처 콘텐츠·규칙 또는 성장 항목, 품목, 수량, 캐릭터, 회차]

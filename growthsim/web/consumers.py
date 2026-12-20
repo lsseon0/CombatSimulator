@@ -47,8 +47,11 @@ METRIC = {
                          "tests": [("tests/test_econ41_web.py", ".growth("), ("tests/browser/econ41.js", "[E-GROWTH]")]},
     "/api/econ/roadmap": {"via": "econ.roadmap(원장 구간 집계)", "screens": ["econ.js"],
                           "tests": [("tests/test_econ41_web.py", ".roadmap("), ("tests/browser/econ41.js", "[E-ROAD]")]},
-    "/api/econ/ledger": {"via": "econ.ledger_rows · econ.identity", "screens": ["econ.js"],
+    "/api/econ/ledger": {"via": "econ.ledger_rows · econ.identity · econ.audit", "screens": ["econ.js"],
                          "tests": [("tests/test_econ41_web.py", ".ledger("), ("tests/browser/econ41.js", "[E-LEDGER]")]},
+    # 42차: 소비처 단계 드릴(단계·품목·시각까지 전 표본, 미결제 표본도 분모)
+    "/api/econ/sink": {"via": "econ.sink_stage(표본 원장의 결제 거래)", "screens": ["econ.js"],
+                       "tests": [("tests/test_econ42_web.py", ".sink("), ("tests/browser/econ42.js", "[E-SINK]")]},
     "/api/econ/export.csv": {"via": "econ.results_csv · econ.ledger_csv(같은 table_rows·ledger_rows)", "screens": ["econ.js"],
                              "tests": [("tests/test_econ41_web.py", "export_csv(")]},
     "/api/econ/export.xlsx": {"via": "econ.export_xlsx(같은 table_rows·growth_summary)", "screens": ["econ.js"],

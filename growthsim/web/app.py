@@ -1778,12 +1778,15 @@ def make_handler(app: App):
                             return self._json(eca.roadmap(g("job"), g("conds"), g("items"), g("bins"), g("cycle")))
                         if path == "/api/econ/ledger":
                             return self._json(eca.ledger(g("job"), g("cond"), g("sample") or 0, g("item")))
+                        if path == "/api/econ/sink":
+                            return self._json(eca.sink(g("job"), g("cond"), g("inv"), g("item") or "hanner", g("t"),
+                                                       g("cycle")))
                         if path == "/api/econ/export.csv":
                             text, name = eca.export_csv(g("job"), g("kind") or "results", g("item"), g("cond"))
                             return self._send(200, ("\ufeff" + text).encode("utf-8"), "text/csv; charset=utf-8",
                                               {"Content-Disposition": f"attachment; filename=\"{name}\""})
                         if path == "/api/econ/export.xlsx":
-                            data, name = eca.export_xlsx(g("job"), g("conds"))
+                            data, name = eca.export_xlsx(g("job"), g("conds"), g("scope") or "all", g("item"), g("t"))
                             return self._send(200, data, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                                               {"Content-Disposition": f"attachment; filename=\"{name}\""})
                         raise ApiError(404, "없는 주소")

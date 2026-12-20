@@ -46,15 +46,18 @@ OBS = [(60, "1시간"), (120, "2시간"), (150, "2시간 30분"), (180, "3시간
        (360, "6시간"), (420, "7시간")]
 
 ALL = [s[0] for s in SYSTEMS]
+# 42차: 추가 성장은 조건마다 명시해 고정한다(원본에 새 성장 시스템이 생겨도 기준 조건이 오염되지 않는다)
 CONS = [
-    ("C1", "기존 성장만", [("성장 시스템 활성", s, None, None, "N") for s in ALL]),
-    ("C2", "무기 강화 추가", [("성장 시스템 활성", s, None, None, "N") for s in ("skill_lv", "opt_grow")]),
-    ("C3", "스킬 성장 추가", [("성장 시스템 활성", s, None, None, "N") for s in ("weapon_enh", "opt_grow")]),
-    ("C4", "장비 옵션 추가", [("성장 시스템 활성", s, None, None, "N") for s in ("weapon_enh", "skill_lv")]),
-    ("C5", "세 성장 모두(무기→스킬→옵션)", [("투자 순서", None, None, None, "weapon_enh, skill_lv, opt_grow")]),
-    ("C6", "세 성장 모두(옵션→스킬→무기)", [("투자 순서", None, None, None, "opt_grow, skill_lv, weapon_enh")]),
+    ("C1", "기존 성장만", [], "none", []),
+    ("C2", "무기 강화 추가", [], "selected", ["weapon_enh"]),
+    ("C3", "스킬 성장 추가", [], "selected", ["skill_lv"]),
+    ("C4", "장비 옵션 추가", [], "selected", ["opt_grow"]),
+    ("C5", "세 성장 모두(무기→스킬→옵션)", [("투자 순서", None, None, None, "weapon_enh, skill_lv, opt_grow")],
+     "selected", ALL),
+    ("C6", "세 성장 모두(옵션→스킬→무기)", [("투자 순서", None, None, None, "opt_grow, skill_lv, weapon_enh")],
+     "selected", ALL),
     ("C7", "세 성장 재료·기술점 비용 2배", [("투자 순서", None, None, None, "weapon_enh, skill_lv, opt_grow")] +
-     [("비용 배율", "new", it, None, "2") for it in ("ore", "ap", "grip_leather")]),
+     [("비용 배율", "new", it, None, "2") for it in ("ore", "ap", "grip_leather")], "selected", ALL),
 ]
 PROD = [("A", "광맥 정찰 철광석 4", []),
         ("B", "광맥 정찰 철광석 6", [("지급 수량", "R/f_ore/repeat", "ore", None, "6")])]
@@ -99,11 +102,12 @@ def build():
     T["experiments"], T["exp_vars"] = [], []
     n = 0
     for pk, pname, pvars in PROD:
-        for ck, cname, cvars in CONS:
+        for ck, cname, cvars, gmode, gsys in CONS:
             n += 1
             key = f"E{n:02d}"
             T["experiments"].append({"key": key, "order": n, "set": "41차 기본 14", "name": f"{pname} · {cname}",
-                                     "prod": pname, "cons": cname, "desc": f"생산 {pk} × 소비 {ck}"})
+                                     "prod": pname, "cons": cname, "desc": f"생산 {pk} × 소비 {ck}",
+                                     "growth": gmode, "systems": list(gsys) or None})
             for seq, (var, tgt, item, stage, val) in enumerate(pvars + cvars, 1):
                 T["exp_vars"].append({"exp": key, "seq": seq, "var": var, "target": tgt, "item": item, "stage": stage,
                                       "value": val})

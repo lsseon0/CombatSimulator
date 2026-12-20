@@ -1234,6 +1234,8 @@ class CampaignSim(GrowthSim):
         if content in self.contents and content in self.unlocked:
             self._region_before(content)
         ok = super().attempt(content, success, session)
+        if self.cut is not None and self.cut.get("content") == content and ok is None:
+            return None                         # 42차: 종료 시각 뒤에 끝나는 활동 — 정산 없음
         r = self.contents[content].get("region")
         if r is not None:
             self.region_minutes[(cyc, r)] += self.log[-1][3]
@@ -1398,6 +1400,9 @@ class CampaignSim(GrowthSim):
                 if c is None:
                     break
                 self.attempt(c)
+                if self.cut is not None:
+                    finished = True
+                    break
                 if (hm is None or self.play >= hm) and (hs is None or self.session > hs):
                     finished = True
                     break

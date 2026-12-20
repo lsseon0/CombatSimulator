@@ -129,6 +129,11 @@ class GrowthSim:
         self.growth_farming = self.settings.get("growth_farming") or pack["policies"].get("growth_farming") or "existing"
         # 41차: 시뮬레이션 시간(분)을 정하면 그 시각까지만 실행한다(목표 기한·관측 최소 시간과 무관)
         self.stop_minutes = self.settings.get("simulation_minutes") or pack["policies"].get("simulation_minutes")
+        # 42차: 시뮬레이션 시간을 정하면 종료 시각을 넘겨 끝나는 활동은 정산하지 않는다(보상·결제·로그 없음).
+        # 관측 시각 T = T 이하에 정산된 거래만. 정산하지 않은 활동은 감사용으로 cut에 남긴다(end_cut: false면 41차 동작)
+        ec = self.settings.get("end_cut", pack["policies"].get("end_cut", True))
+        self.end_cut = ec is not False and bool(self.stop_minutes)
+        self.cut = None
         self._lmeta = []                      # 41차: 거래 순서(_lseq)와 같은 줄 수 — (액터, 회차)
         self.record = record
         self.events = [] if record else None
@@ -402,6 +407,12 @@ class GrowthSim:
         roll = self.rng.random()            # 강제 결과여도 난수 1회 소비
         ok = (roll < p) if success is None else bool(success)
         m = self.minutes_of(content, ok)
+        if self.end_cut and self.play + m > float(self.stop_minutes) + 1e-9:
+            # 42차: 종료 시각 뒤에 끝나는 활동 — 보고 범위 밖. 시간만 종료 시각까지 흐르고 정산하지 않는다
+            self.cut = {"content": content, "success": ok, "start": round(self.play, 4), "end": round(self.play + m, 4)}
+            self.session_used += float(self.stop_minutes) - self.play
+            self.play = float(self.stop_minutes)
+            return None
         self.attempt_no += 1
         self.log.append((content, ok, self.session, m))
         self.play += m
@@ -1220,6 +1231,9 @@ class GrowthSim:
                 if c is None:
                     break
                 self.attempt(c)
+                if self.cut is not None:
+                    finished = True
+                    break
                 if (hm is None or self.play >= hm) and (hs is None or self.session > hs):
                     finished = True
                     break

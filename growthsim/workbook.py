@@ -180,6 +180,8 @@ GROWTH_CLASS = OrderedDict([("enhance", "장비 강화"), ("skill", "스킬 레�
                             ("other", "기타")])
 CARRY = OrderedDict([("keep", "유지"), ("reset", "초기화")])
 FARMING = OrderedDict([("existing", "기존 플레이 방식"), ("include_new", "신규 성장까지 고려")])
+# 42차: 실험 조건의 추가 성장(신규 성장 시스템) 고정 방식. 조건 키·이름으로 분기하지 않는다
+GROWTH_MODE = OrderedDict([("none", "추가 성장 없음"), ("selected", "선택한 성장만"), ("source", "원본의 활성 설정 사용")])
 table("growth_systems", "성장시스템", "성장 시스템 · 투자 결과가 성장 상태로 남는 시스템(전투 기능은 시스템이 아님)", [
     C("key", "시스템 키", kind="key", width=14), ORDER, C("name", "이름", width=14),
     C("cls", "성장 분류", enum=GROWTH_CLASS, width=9), C("scope", "보유 범위", enum=SCOPES, width=8),
@@ -199,7 +201,8 @@ table("growth_stages", "성장단계", "성장 단계 · 대상의 다음 단계
     C("target", "대상 키", kind="key", ref="growth_targets", width=18), C("stage", "단계", "int", width=6), ORDER,
     C("label", "단계 이름", width=10), C("minutes", "투자 가능 분", "num", width=9,
                                          note="누적 플레이 분. 이 시각이 지난 뒤 첫 정산에서 비용을 확인하고 결제"),
-    C("apply", "적용 조건", width=16), C("note", "메모", width=24)],
+    C("apply", "적용 조건", width=16), C("note", "메모", width=24),
+    C("free", "무료", "bool", width=5, note="Y = 비용 없이 결제하는 단계(명시적 무료). 비우면 성장비용 표의 비용이 필요")],
     key=None, help="비용은 「성장비용」(성장 키=대상 키, 단계), 효과는 「성장효과」(성장 키=대상 키@단계), 추가 조건은 「조건」(growth_stages, 대상 키@단계, requires)")
 table("conditions", "조건", "조건 · 문장을 다시 파싱하지 않는 구조화 조건", [
     C("owner", "대상 표", width=10), C("owner_key", "대상 키", width=24), C("field", "칸", width=9),
@@ -253,7 +256,10 @@ table("invest_policies", "투자정책", "투자 정책 · 성장 구매와 파�
     C("desc", "설명", width=40)], key="key")
 table("experiments", "실험조건", "실험 조건 · 한 행 = 한 경우(기준 원본에서 독립 파생)", [
     C("key", "조건 키", kind="key", width=12), ORDER, C("set", "실험 묶음", width=14), C("name", "이름", width=28),
-    C("prod", "생산 조건", width=20), C("cons", "소비 조건", width=24), C("desc", "설명", width=30)],
+    C("prod", "생산 조건", width=20), C("cons", "소비 조건", width=24), C("desc", "설명", width=30),
+    C("growth", "추가 성장", enum=GROWTH_MODE, width=14,
+      note="추가 성장 없음 / 선택한 성장만 / 원본의 활성 설정 사용. 비우면 원본의 활성 설정(41차 파일 호환)"),
+    C("systems", "선택 성장", "list", ref="growth_systems", width=30, note="「선택한 성장만」일 때 켤 성장 시스템 키")],
     key="key", help="변수는 「실험변수」 표(조건 키별 여러 행). 웹에서 조합 생성도 할 수 있다")
 table("exp_vars", "실험변수", "실험 변수 · 조건 키 × 변수", [
     C("exp", "조건 키", kind="key", ref="experiments", width=12), C("seq", "순번", "int", width=5),
@@ -1136,9 +1142,25 @@ def _gen_growth(gsys, gtgt, srows, gen, conds, costs, effects, ipol, errs):
                 req += copy.deepcopy(conds.get(("growth_stages", key, "requires"), []))
                 inv["requires"] = req
                 inv["cost"] = dict(costs.get(key, {}))
-                if not inv["cost"]:
-                    errs.add(f"단계 비용이 없습니다: {key}", "costs", None, key=key, severity="warning",
-                             fix="성장비용 표에 성장 키=대상 키, 단계=번호로 품목·수량을 적으세요")
+                # 42차: 유효한 단계마다 정의 + (비용 또는 명시적 무료). 빈 비용을 무료로 결제하지 않는다
+                if key not in srows:
+                    errs.add(f"단계 정의가 없습니다: {key} (대상 {tk}의 {s}단계)", "growth_stages", None, key=key,
+                             fix=f"성장단계 표에 대상 키={tk}, 단계={s} 행을 추가하거나 성장대상 표의 최대 단계를 줄이세요")
+                elif not inv["cost"] and not row.get("free"):
+                    errs.add(f"단계 비용이 없습니다: {key} (대상 {tk}의 {s}단계). 비용 없는 단계는 무료로 결제하지 않습니다",
+                             "costs", None, key=key,
+                             fix=f"성장비용 표에 성장 키={tk}, 단계={s}로 품목·수량을 적거나, 정말 무료면 성장단계 표의 무료 칸에 Y")
+                elif inv["cost"] and row.get("free"):
+                    errs.add(f"무료로 표시한 단계에 비용이 있습니다: {key}", "growth_stages", None, key=key,
+                             fix="무료 칸을 비우거나 성장비용 행을 지우세요")
+                else:
+                    near = [costs.get(stage_key(tk, x)) for x in (s - 1, s + 1)]
+                    near = [set(c) for c in near if c]
+                    want = set().union(*near) if near else set()
+                    if inv["cost"] and near and all(set(inv["cost"]) < c for c in near):
+                        errs.add(f"단계 비용의 일부 품목이 빠진 것 같습니다: {key} (없음: {', '.join(sorted(want - set(inv['cost'])))})",
+                                 "costs", None, key=key, severity="warning",
+                                 fix="앞뒤 단계와 같은 품목을 쓰는지 확인하세요(의도한 것이면 그대로 두어도 됩니다)")
                 effs = []
                 if sv.get("effects_on"):
                     for e in effects.get(key, []):
@@ -1155,6 +1177,55 @@ def _gen_growth(gsys, gtgt, srows, gen, conds, costs, effects, ipol, errs):
     return out
 
 
+# 42차: 대상 칸이 꼭 필요한 실험 변수(비우면 전체 적용으로 해석하지 않는다)
+NEED_TARGET = ("콘텐츠 활성", "콘텐츠 소요 분", "지급 수량", "지급 품목", "지급 확률", "지급 사건", "지급 한도",
+               "성장 시스템 활성", "단계 비용", "비용 배율", "재료 비용 배율", "재화 비용 배율", "성장 가능 시점",
+               "최대 단계", "승계", "설정 변경")
+
+
+def _check_experiments(T, gsys, errs):
+    """42차: 실험조건·실험변수 표 검증. 중복 조건 키, 없는 조건 키를 가리키는 변수, 대상이 비어야 할 수 없는 변수,
+    추가 성장 「선택한 성장만」의 빈·없는 시스템 — 모두 시트·셀·고칠 예와 함께 오류(덮어쓰기·무시 금지)."""
+    seen = {}
+    for r in T.get("experiments") or []:
+        k = r["v"].get("key")
+        if k is None:
+            continue
+        k = str(k)
+        if k in seen:
+            errs.add(f"같은 조건 키가 두 번 있습니다: {k} (처음 {seen[k]})", "experiments", r["ref"].get("key"), key=k,
+                     col="조건 키", value=k, fix=f"하나를 다른 키로 바꾸세요(예: {k}b). 나중 행이 앞 행을 덮어쓰지 않습니다")
+            continue
+        seen[k] = r["ref"].get("key") or f"{r.get('row')}행"
+        mode = r["v"].get("growth")
+        sel = r["v"].get("systems") or []
+        if mode == "selected" and not sel:
+            errs.add(f"「선택한 성장만」인데 선택 성장이 비어 있습니다: {k}", "experiments",
+                     r["ref"].get("growth"), key=k, col="선택 성장",
+                     fix="선택 성장 칸에 성장 시스템 키를 쉼표로 적거나(예: weapon_enh) 「추가 성장 없음」을 고르세요")
+        bad = [x for x in sel if x not in gsys]
+        if bad:
+            errs.add(f"선택 성장에 없는 성장 시스템: {', '.join(bad)}", "experiments", r["ref"].get("systems"), key=k,
+                     col="선택 성장", value=", ".join(bad), fix="성장시스템 표의 시스템 키")
+        if sel and mode != "selected":
+            errs.add(f"선택 성장은 「선택한 성장만」일 때만 씁니다: {k}", "experiments", r["ref"].get("systems"), key=k,
+                     col="선택 성장", severity="warning", fix="추가 성장 칸을 「선택한 성장만」으로 바꾸거나 선택 성장을 비우세요")
+    for r in T.get("exp_vars") or []:
+        v = r["v"]
+        if not v:
+            continue
+        exp = v.get("exp")
+        if exp is not None and str(exp) not in seen:
+            errs.add(f"실험조건 표에 없는 조건 키입니다: {exp}", "exp_vars", r["ref"].get("exp"), key=str(exp),
+                     col="조건 키", value=exp,
+                     fix=f"실험조건 표의 조건 키로 고치세요(예: {next(iter(seen), 'E01')}). 이 행은 무시되지 않고 실행을 막습니다")
+        if v.get("var") in NEED_TARGET and (v.get("target") is None or str(v.get("target")).strip() == ""):
+            errs.add(f"대상이 비어 있습니다: {v.get('var')} (조건 {exp})", "exp_vars",
+                     r["ref"].get("target") or (f"D{r['row']}" if r.get("row") else None), key=str(exp), col="대상",
+                     fix="대상 칸에 키를 적으세요(예: 비용 배율이면 new 신규 / existing 기존 / all 전체 / 시스템 키). "
+                         "비워 두면 전체에 적용하지 않습니다")
+
+
 def _economy_meta(T, gsys, gtgt, srows, ipol, ipols, settings=None):
     """웹·실험 엔진이 쓰는 경제 구조(실행 팩 밖). 엑셀 원본이 유일한 입력."""
     def rows(tid):
@@ -1164,10 +1235,17 @@ def _economy_meta(T, gsys, gtgt, srows, ipol, ipols, settings=None):
     if T.get("experiments"):
         for k, r in sorted(((str(r["v"]["key"]), r) for r in T["experiments"] if r["v"].get("key") is not None),
                            key=lambda kv: (kv[1]["v"].get("order") is None, kv[1]["v"].get("order") or 0, kv[0])):
-            exps[k] = dict(r["v"], vars=[])
-        for r in sorted(rows("exp_vars"), key=lambda v: (v.get("seq") is None, v.get("seq") or 0)):
-            if r.get("exp") in exps:
-                exps[r["exp"]]["vars"].append({x: r.get(x) for x in ("var", "target", "item", "stage", "value")})
+            if k in exps:
+                continue                        # 42차: 중복 키는 _check_experiments가 오류로 알린다(덮어쓰지 않음)
+            exps[k] = dict(r["v"], vars=[], _cell=f"{r['sheet']}!{r['ref'].get('key') or ''}")
+        vrows = sorted(T.get("exp_vars") or [], key=lambda r: (r["v"].get("seq") is None, r["v"].get("seq") or 0))
+        for r in vrows:
+            v = r["v"]
+            if v.get("exp") in exps:
+                x = {c: v.get(c) for c in ("var", "target", "item", "stage", "value")}
+                x["_cell"] = f"{r['sheet']}!{r['ref'].get('var') or r['ref'].get('exp') or ''}"
+                x["_row"] = r.get("row")
+                exps[v["exp"]]["vars"].append(x)
     return {"systems": OrderedDict((k, dict(r["v"])) for k, r in gsys.items()),
             "targets": OrderedDict((k, dict(r["v"])) for k, r in gtgt.items()),
             "stages": {k: dict(r["v"]) for k, r in srows.items()},
@@ -1758,9 +1836,11 @@ def _compile(T, combat, errs):
             errs.add(f["message"], "rewards", (f["cell"] or "").split("!")[-1] or None, key=f"{f['rule']}|{f['item']}",
                      col="정책", value=str(f["message"]).split(": ", 1)[-1],
                      fix="정책계획 표에 있는 계획 키로 고치거나 칸을 비우세요")
+    _check_experiments(T, gsys, errs)
+    econ_meta = _economy_meta(T, gsys, gtgt, gstage_rows, ipol, ipols, settings)
     out = {"errors": errs.errors(), "warnings": [e for e in errs.items if e["severity"] != "error"],
            "cells": {"|".join(map(str, k)): v for k, v in cells.items()}, "roadmap": road, "policy": policy,
-           "policy_check": pcheck, "economy": _economy_meta(T, gsys, gtgt, gstage_rows, ipol, ipols, settings),
+           "policy_check": pcheck, "economy": econ_meta,
            "info": info, "calc_version": CALC_VERSION}
     if errs.errors():
         out["pack"] = None
