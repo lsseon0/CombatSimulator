@@ -56,7 +56,15 @@ class WebTest(unittest.TestCase):
     def test_static_and_paths_rejected(self):
         code, html = self.req("GET", "/")
         self.assertEqual(code, 200)
-        self.assertIn("/static/app.js", html)
+        # 45차(T25): 첫 화면이 원본·실험·결과 틀(shell.js)로 바뀌었다. 예전 단언(첫 화면이 화면 스크립트를 읽는다)을 같은 강도로
+        # 새 첫 화면에 적용하고, 이전 화면(app.js)은 호환 모드 페이지(legacy.html)에서 그대로 확인한다. 두 스크립트 모두 실제로 내려온다.
+        self.assertIn("/static/shell.js", html)
+        code, legacy = self.req("GET", "/legacy.html")
+        self.assertEqual(code, 200)
+        self.assertIn("/static/app.js", legacy)
+        for js in ("shell.js", "app.js"):
+            code, _ = self.req("GET", f"/static/{js}")
+            self.assertEqual(code, 200, js)
         for bad in ["/static/../app.py", "/static/%2e%2e/app.py", "/static/app.py", "/api/runs/../../etc",
                     "/api/drafts/..%2F..%2Fetc", "/api/results/run:../../x", "/api/results/example:../x"]:
             code, _ = self.req("GET", bad)

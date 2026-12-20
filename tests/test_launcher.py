@@ -111,7 +111,9 @@ class OneClickLaunch(unittest.TestCase):
         op = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         with op.open(f"http://127.0.0.1:{port}/api/drafts", timeout=5) as r:
             self.assertIn("기존 초안", [d["name"] for d in json.loads(r.read())])
-        with op.open(f"http://127.0.0.1:{port}/", timeout=5) as r:
+        with op.open(f"http://127.0.0.1:{port}/", timeout=5) as r:      # 45차(T25): 첫 화면 = shell.js, 이전 화면 = legacy.html의 app.js
+            self.assertIn("/static/shell.js", r.read().decode("utf-8"))
+        with op.open(f"http://127.0.0.1:{port}/legacy.html", timeout=5) as r:
             self.assertIn("/static/app.js", r.read().decode("utf-8"))
         # 두 번째 더블클릭: 브라우저만 다시 열고 바로 끝난다. 서버는 그대로 하나.
         rc, out = self.launch(port, wait=True)

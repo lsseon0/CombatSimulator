@@ -40,6 +40,7 @@ from .review_api import EXPORT_COLUMNS as REVIEW_COLUMNS, ReviewAPI, ReviewError
 from .policy_api import PolicyAPI
 from .roadmap_api import RoadmapAPI
 from .econ_api import EconAPI
+from .srcpolicy_api import SourcePolicyAPI
 from ..content_policy import PolicyError
 from .review_api import change_list as review_change_list
 from ..growth_compare_report import format_compare
@@ -121,6 +122,16 @@ class ApiError(Exception):
 
 def _now():
     return time.strftime("%Y-%m-%dT%H:%M:%S")
+
+
+XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def _attach(name):
+    """한글 파일 이름 내려받기 머리글(RFC 5987). ASCII 이름은 대체용."""
+    from urllib.parse import quote
+    ascii_name = re.sub(r"[^A-Za-z0-9_.\-]+", "_", name).strip("_") or "download.xlsx"
+    return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(name)}"
 
 
 def _write_json(path: Path, obj):
@@ -479,12 +490,27 @@ def _purpose(req, study):
             else {"kind": "representative", "label": "대표 표본", "reasons": []})
 
 
+# 45차: 이전 화면(흐름 편집·플레이 실험·검토·지급 비교·로드맵 실행 등)은 「이전 자료 열기」에서 읽기·내보내기만 한다.
+# 기본 서버는 아래 허용 목록 밖의 쓰기(POST·DELETE)를 410으로 막는다(D06). --legacy(호환 모드)로 띄울 때만 예전 쓰기를 연다.
+WRITE_ALLOW = ("/api/econ/", "/api/srcpolicy/")
+WRITE_ALLOW_EXACT = ("/api/roadmap/upload", "/api/roadmap/cancel")
+
+
+def legacy_write_blocked(app, method, path):
+    if method not in ("POST", "DELETE") or getattr(app, "legacy", True):
+        return False
+    return not (path.startswith(WRITE_ALLOW) or path in WRITE_ALLOW_EXACT)
+
+
 class App:
+    legacy = True                     # App()을 바로 쓰는 단위 시험은 예전 API를 그대로 시험한다. 제품 serve()는 False
+
     def __init__(self, data_dir, workers=1):
         self.studies = Studies()
         self.store = Store(data_dir)
         self.runner = Runner(self.store, workers)
         self.review = ReviewAPI(self, _now)
+        self.srcpolicy = SourcePolicyAPI(self, _now)              # 45차 원본 보상 정책(웹 판·엑셀 받기·엑셀 반영)
         self.cpolicy = PolicyAPI(self, _now)                       # 콘텐츠 보상 정책(정책 문서·수량 계획·공유)
         self.roadmap = RoadmapAPI(self, _now, workers=None if workers > 1 else 1)   # 39차 엑셀 원본·성장 로드맵
         self.econ = EconAPI(self, workers=None if workers > 1 else 1)               # 41차 경제 실험(경우의 수)
@@ -496,9 +522,20 @@ class App:
     def health(self):
         """원클릭 실행기가 「이 폴더의 시뮬레이터가 이미 떠 있는지」·「같은 코드로 떠 있는지」 확인하는 데 쓴다(경로는 해시로만).
         code는 서버가 시작할 때 읽은 파이썬 코드의 해시다. pull 뒤에 예전 서버가 남아 있으면 디스크의 코드와 달라진다."""
-        q = self.queue_info()
         return {"app": "growthsim", "version": __version__, "instance": instance_id(self.store.root), "pid": os.getpid(),
-                "code": SERVER_CODE, "busy": bool(q["running"] or q["queued"])}
+                "code": SERVER_CODE, "busy": bool(self.active_jobs())}
+
+    def active_jobs(self):
+        """45차 공통 실행 상태: 이전 실행 저장소(대기·실행)·경제 실험·성장 로드맵 계산 중인 작업 전부.
+        실행기 자동 업데이트·종료 확인이 이 값을 본다(경제 실험이 도는 동안 busy가 False이던 결함)."""
+        q = self.queue_info()
+        out = [{"kind": "run", "id": r, "state": "running"} for r in q["running"]]
+        out += [{"kind": "run", "id": r, "state": "queued"} for r in q["queued"]]
+        out += [{"kind": "econ", "id": j.id, "state": j.state} for j in list(self.econ.jobs.values())
+                if j.state == "running"]
+        out += [{"kind": "roadmap", "id": j.id, "state": j.state} for j in list(self.roadmap.jobs.values())
+                if j.state == "running"]
+        return out
 
     def scrub(self, body: bytes) -> bytes:
         for a, b in self._scrub:
@@ -1687,9 +1724,15 @@ def make_handler(app: App):
             u = urlparse(self.path)
             path, qs = u.path, parse_qs(u.query)
             try:
+                if legacy_write_blocked(app, method, path):
+                    return self._json({"error": "이전 화면의 기능은 읽기 전용입니다(이전 자료 열기에서 보기·내보내기만). "
+                                                "새 실험은 「실험」, 정책 편집은 「원본 → 보상 정책」에서 하세요.",
+                                       "archived": True}, 410)
                 if method == "GET":
                     if path in ("/", "/index.html"):
-                        return self._static("index.html")
+                        return self._static("legacy.html" if getattr(app, "legacy_ui", False) else "index.html")
+                    if path == "/legacy.html":
+                        return self._static("legacy.html")
                     if path.startswith("/static/"):
                         return self._static(path[len("/static/"):])
                     if path == "/api/health":
@@ -1763,11 +1806,24 @@ def make_handler(app: App):
                     m = re.fullmatch(r"/api/results/((?:example|run):\w+)/pack", path)
                     if m:
                         return self._json(app.run_pack(m.group(1), (qs.get("cand") or [""])[0]))
+                    if path.startswith("/api/srcpolicy/"):
+                        g = lambda k: (qs.get(k) or [None])[0]
+                        spa = app.srcpolicy
+                        if path == "/api/srcpolicy/view":
+                            return self._json(spa.view(g("source"), g("version")))
+                        if path == "/api/srcpolicy/history":
+                            return self._json(spa.history(g("source")))
+                        if path == "/api/srcpolicy/export.xlsx":
+                            data, name = spa.export(g("source"), g("version"))
+                            return self._send(200, data, XLSX_MIME, {"Content-Disposition": _attach(name)})
+                        raise ApiError(404, "없는 주소")
                     if path.startswith("/api/econ/"):
                         g = lambda k: (qs.get(k) or [None])[0]
                         eca = app.econ
                         if path == "/api/econ/overview":
                             return self._json(eca.overview(g("source")))
+                        if path == "/api/econ/jobs":
+                            return self._json(eca.history())
                         if path == "/api/econ/job":
                             return self._json(eca.job(g("id")))
                         if path == "/api/econ/result":
@@ -1929,6 +1985,17 @@ def make_handler(app: App):
                     b = self._body()
                     if path == "/api/validate":
                         return self._json(app.validate(b))
+                    if path.startswith("/api/srcpolicy/"):
+                        spa, sid = app.srcpolicy, b.get("source")
+                        if path == "/api/srcpolicy/save":
+                            return self._json(spa.save(sid, b))
+                        if path == "/api/srcpolicy/state":
+                            return self._json(spa.set_state(sid, b))
+                        if path == "/api/srcpolicy/import/preview":
+                            return self._json(spa.import_preview(sid, b))
+                        if path == "/api/srcpolicy/import/apply":
+                            return self._json(spa.import_apply(sid, b))
+                        raise ApiError(404, "없는 주소")
                     if path.startswith("/api/econ/"):
                         eca = app.econ
                         if path == "/api/econ/plan":
@@ -2236,7 +2303,7 @@ def _replace_stale(host, port, inst, info):
     return "stale_busy", info
 
 
-def serve(host="127.0.0.1", port=8765, data_dir="webdata", workers=1, open_browser=False):
+def serve(host="127.0.0.1", port=8765, data_dir="webdata", workers=1, open_browser=False, legacy=False):
     """서버 실행. open_browser=True면 준비된 뒤 기본 브라우저를 열고, 같은 폴더의 시뮬레이터가 이미 그 포트에서
     돌고 있으면 새로 띄우지 않고 브라우저만 연다. 단 그 서버가 예전 코드(pull 전)면 진행 중 실행이 없을 때 끄고 새로 띄운다.
     반환값: 0 정상 · 2 다른 프로그램이 포트 사용 · 3 다른 사본이 포트 사용 · 4 서버 시작 실패 · 5 예전 서버를 끌 수 없음."""
@@ -2280,6 +2347,8 @@ def serve(host="127.0.0.1", port=8765, data_dir="webdata", workers=1, open_brows
         return 2 if open_browser else 4
     try:
         app = App(Path(data_dir), workers)
+        app.legacy = bool(legacy)                           # 45차: 기본은 이전 화면 쓰기 차단(읽기 전용 보관)
+        app.legacy_ui = bool(legacy)                        # 호환 모드는 예전 첫 화면(legacy.html)을 연다(이전 화면 회귀 시험용)
         httpd.RequestHandlerClass = make_handler(app)
         app.runner.start()
     except Exception:

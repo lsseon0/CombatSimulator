@@ -222,7 +222,8 @@ def cmd_growth_replay(args, argv):
 
 def cmd_serve(args, argv):
     from .web.app import serve
-    return serve(args.host, args.port, args.data_dir, args.workers, open_browser=args.open)
+    return serve(args.host, args.port, args.data_dir, args.workers, open_browser=args.open,
+                 legacy=getattr(args, "legacy", False))
 
 
 def cmd_growth_compare(args, argv):
@@ -379,6 +380,9 @@ def build_parser():
     w.add_argument("--open", action="store_true",
                    help="서버가 준비되면 기본 브라우저로 연다. 이 폴더의 시뮬레이터가 이미 그 포트에서 실행 중이면 브라우저만 다시 연다"
                         "(Windows 원클릭 실행 Start-CombatSimulator.cmd가 쓴다)")
+    w.add_argument("--legacy", action="store_true",
+                   help="호환 모드: 이전 화면(legacy.html)을 첫 화면으로 열고 이전 화면의 쓰기를 허용한다(회귀 시험용). "
+                        "기본은 원본·실험·결과 화면이고 이전 자료는 읽기 전용")
     w.set_defaults(func=cmd_serve)
 
     g = sub.add_parser("growth", help="성장 팩: 성장 목표 달성률, 보상안 지급표 재생, 교차 실험")
