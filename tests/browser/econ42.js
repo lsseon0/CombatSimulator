@@ -160,7 +160,8 @@ async function flowFor(p, size, tag) {
 
   // 7) 관측 시각 변경 → 150분
   await p.selectOption('#ec-t', '150');
-  await p.waitForFunction(() => document.querySelector('#ec-t') && document.querySelector('#ec-t').value === '150' && document.querySelector('#ec-table'));
+  // 표가 150분 값으로 다시 그려질 때까지(예전 420분 표가 남아 있는 동안 읽지 않게)
+  await p.waitForSelector('#ec-table[data-t="150"]', { timeout: 60000 });
   const R150 = await api(`/api/econ/result?job=${job}&item=hanner&t=150`);
   const prod150 = await p.$eval('#ec-table tr[data-cond="C01"] [data-col=prod]', (e) => e.textContent);
   check(close(prod150, R150.rows.find((r) => r.key === 'C01').prod), '[E-TABLE] 시각 변경 → 표 = 150분 서버 값', prod150);

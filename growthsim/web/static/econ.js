@@ -450,7 +450,7 @@ function ecTable(R) {
   const txt = ['name', 'prod_change', 'cons_change', 'state'];
   const fmt = (k, v, r) => (r && r.ended && !txt.includes(k) && k !== 'n' ? '<span class="muted">관측 종료</span>'
     : r && r.short_na && k.startsWith('short') ? '<span class="muted ec-na">해당 없음</span>' : fmt0(k, v));
-  return tw(`<table id="ec-table"><thead><tr>${cols.map((c) => `<th class="${c.key === 'name' ? '' : txt.includes(c.key) ? 'ec-ctext' : 'num'}">${esc(c.label)}</th>`).join('')}</tr></thead>
+  return tw(`<table id="ec-table" data-t="${esc(R.t)}" data-item="${esc(R.item)}"><thead><tr>${cols.map((c) => `<th class="${c.key === 'name' ? '' : txt.includes(c.key) ? 'ec-ctext' : 'num'}">${esc(c.label)}</th>`).join('')}</tr></thead>
     <tbody>${R.rows.map((r) => `<tr data-cond="${esc(r.key)}" class="${r.ended ? 'ec-ended' : ''}">${cols.map((c) => `<td class="${txt.includes(c.key) || c.key.endsWith('change') ? (c.key === 'name' ? 'ec-cname' : 'ec-ctext') : 'num'}" data-col="${c.key}" ${c.key === 'name' ? `title="${esc(r.name)}"` : ''}>${fmt(c.key, r[c.key], r)}</td>`).join('')}</tr>`).join('')}</tbody></table>`)
     + `<div class="small muted">관측 시각 T = T 이하에 정산된 거래만. 조건의 종료 분보다 늦은 시각은 「관측 종료」(0이나 마지막 값으로 채우지 않음). 부족량 = 열린 다음 단계 비용을 모두 더한 뒤 잔고를 한 번만 뺀 값. 대상자 = 그 품목이 드는 다음 단계가 열린 표본, 전체 = 모든 표본(대상이 아니면 0). 소멸은 소비에 넣지 않아요. 행 순서는 조건 순서 그대로예요.</div>`;
 }

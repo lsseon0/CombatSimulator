@@ -115,3 +115,6 @@ python tools/econ42_audit.py --compare OUT_BEFORE/audit.json OUT_AFTER/audit.jso
 - 이 환경의 헤드리스 Chromium은 한글 파일 이름 내려받기에서 이름을 「download」로 보고합니다. 그래서 브라우저 시험은 링크의 `download` 속성과 서버의 `Content-Disposition`(RFC 5987)을 따로 확인합니다.
 - `econ42.js`를 `OUT`과 함께 돌리면 42차 문서용 `s1920_04_back.png`를 다시 만듭니다(문서에서는 중복이라 뺐음).
 - T04·T07은 위에 적은 범위만 자동 시험으로 확인했습니다.
+- 6e1ffd8의 CI 두 번 중 한 번에서 `test_econ42`가 실패했습니다(같은 SHA의 다른 실행과 로컬 `--release`는 통과). CI 증거 파일은 이 환경에서 내려받을 수 없어 실패 줄을 직접 보지 못했습니다.
+  econ42.js의 「관측 시각 → 150분」 단계가 선택값만 보고 기다려, 느린 환경에서는 예전 420분 표를 읽을 수 있는 경쟁 조건을 찾아 고쳤습니다(표에 `data-t`를 달고 그 값이 150이 될 때까지 기다림. 단언은 그대로).
+  원인 추정이므로, 이후 화면 시험이 실패하면 `verify_policy.py`가 실패 줄을 CI 로그에 함께 찍도록 했습니다.

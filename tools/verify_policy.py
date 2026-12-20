@@ -508,6 +508,13 @@ def main(argv=None):
     (out / "summary.md").write_text(scrub("\n".join(lines)) + "\n", encoding="utf-8")
     for f in fails[:60]:
         print("FAIL", scrub(f))
+    # 45차: 화면 시험이 실패하면 그 시험의 실패 줄을 콘솔에도 보인다(CI 로그만으로 원인을 볼 수 있게). 판정은 바꾸지 않는다.
+    for bl in sorted((out / "evidence").glob("browser_*.log")) if fails else []:
+        t = bl.read_text(encoding="utf-8", errors="replace")
+        if "ALL OK" in t:
+            continue
+        bad = [ln for ln in t.splitlines() if ln.startswith("FAIL") or "Error" in ln or "Timeout" in ln][:30]
+        print(f"[verify] {bl.name}: " + (" | ".join(scrub(x)[:300] for x in bad) or scrub(t[-1500:])))
     print(f"[verify] {man['result']} · 시험 {len(res)}건 {outcomes} · {man['seconds']}초")
     print(f"[verify] 증거 폴더: {out}")
     return 0 if not fails else 1
