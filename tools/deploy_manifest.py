@@ -78,7 +78,7 @@ def check_archive(data):
             "print(json.dumps({'health': a.health().get('ok', True), 'sources': len(src), 'representative': rep['id'],"
             " 'contents': len(ov['contents']), 'experiments': len(ov['experiments']), 'timetable': len(ov['timetable']),"
             " 'policy_plans': len(pv['plans']), 'policy_version': pv['version']}, ensure_ascii=False))\n")
-        r = subprocess.run([sys.executable, "-I", "-c", code], cwd=d, capture_output=True, text=True,
+        r = subprocess.run([sys.executable, "-c", code], cwd=d, capture_output=True, text=True,
                            env={"PYTHONPATH": d, "PATH": "/usr/bin:/bin", "PYTHONDONTWRITEBYTECODE": "1"})
         if r.returncode != 0:
             return {"ok": False, "error": r.stderr[-2000:]}
