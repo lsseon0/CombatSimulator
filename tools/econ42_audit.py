@@ -18,6 +18,7 @@
 결과는 DIR/audit.json(·summary.md)에 쓴다. 사용자 데이터·개인 경로는 쓰지 않는다.
 """
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -129,13 +130,20 @@ def run_audit(samples, workers, items_limit=None):
            "engine_has_open": all("open" in r and r["open"] is not None for v in results.values() for r in v),
            "per_cond": {}, "identity": {"runs_bad_any": 0, "runs_bad_gold": 0, "cells_bad": 0, "cells": 0},
            "late": {"runs": 0, "tx": 0, "example": None}, "audit": Counter(), "audit_examples": [],
-           "points": {"total": 0, "bad": 0, "bad_examples": [], "skipped_product": None}}
+           "points": {"total": 0, "bad": 0, "bad_examples": [], "skipped_product": None},
+           "point_values": {}, "sample_digest": {}}
     gold = "hanner" if "hanner" in items else items[0]
     for cid, recs in results.items():
         pack, r = built[cid]
         inv = pack["investments"]
         end = float(r["minutes"])
         pc = {"name": names[cid], "runs": len(recs), "bad_gold": 0, "bad_any": 0, "late_tx": 0}
+        out["sample_digest"][cid] = [
+            {"key": f"{rec['cohort']}|{rec['order']}|{rec['idx']}",
+             "tx": len(rec["tx"]),
+             "sha": hashlib.sha256(json.dumps([rec["tx"], rec.get("bal"), rec.get("open"), rec.get("gtr"), rec.get("gres")],
+                                              sort_keys=True, default=str).encode()).hexdigest()[:20]}
+            for rec in recs]
         for rec in recs:
             # 1) 원장 수지(종료 분까지) vs 엔진 최종 잔고
             bad_any = False
@@ -202,6 +210,7 @@ def run_audit(samples, workers, items_limit=None):
                 n = len(recs)
                 mine = {"prod": agg["prod"] / n, "cons_exist": agg["exist"] / n, "cons_new": agg["new"] / n,
                         "stock": agg["stock"] / n}
+                out["point_values"][f"{cid}|{T:g}|{it}"] = [mine["prod"], mine["cons_exist"], mine["cons_new"], mine["stock"]]
                 row = prod_rows[ti]
                 theirs = {"prod": row.get("prod"), "cons_exist": row.get("cons_exist"), "cons_new": row.get("cons_new"),
                           "stock": (row.get("stock") or {}).get("mean") if isinstance(row.get("stock"), dict) else row.get("stock")}
@@ -313,6 +322,28 @@ def compare(before, after):
         L.append(f"| {cid} {after['per_cond'][cid]['name']} | {', '.join(b.get('active_new', [])) or '없음'} → "
                  f"{', '.join(a['active_new']) or '없음'} | {f('prod')} | {f('exist')} | {f('new')} | {f('stock')} | {f('bal')} | "
                  f"{before['per_cond'].get(cid, {}).get('bad_gold', '-')} → {after['per_cond'][cid]['bad_gold']} |")
+    pa, pb = after.get("point_values"), before.get("point_values")
+    if pa and pb:
+        keys = sorted(set(pa) | set(pb))
+        diff = [k for k in keys if pa.get(k) != pb.get(k)]
+        L += ["", "## 비교 지점 값 직접 대조(조건 × 시각 × 품목, 반올림 전 독립 합산)", "",
+              f"전 {len(pb)}곳 · 후 {len(pa)}곳 · 값이 완전히 같은 곳 {len(keys) - len(diff)} · 다른 곳 {len(diff)}"
+              + ("" if not diff else " — 예: " + "; ".join(f"{k} {pb.get(k)} → {pa.get(k)}" for k in diff[:5]))]
+    da, db = after.get("sample_digest"), before.get("sample_digest")
+    if da and db:
+        n = same = 0
+        bad = []
+        for cid in sorted(set(da) | set(db)):
+            xa = {x["key"]: x["sha"] for x in da.get(cid, [])}
+            xb = {x["key"]: x["sha"] for x in db.get(cid, [])}
+            for k in sorted(set(xa) | set(xb)):
+                n += 1
+                if xa.get(k) == xb.get(k):
+                    same += 1
+                elif len(bad) < 5:
+                    bad.append(f"{cid}|{k}")
+        L += ["", "## 표본별 원장·잔고·성장 이력 대조(거래 목록 · 최종 잔고 · 기초 · 성장 단계 · 회차 초기화의 해시)", "",
+              f"표본 {n}개 중 같은 것 {same} · 다른 것 {n - same}" + (f" — 예: {', '.join(bad)}" if bad else "")]
     for tag, d in (("수정 전 원장", before.get("e05_shortage")), ("수정 후 원장", after.get("e05_shortage"))):
         if not d:
             continue
