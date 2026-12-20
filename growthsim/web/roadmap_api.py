@@ -82,6 +82,10 @@ def cond_text(c, names):
     return lab + (" " + " ".join(bits) if bits else "")
 
 
+TEST_EXAMPLES = {"check_B", "check_C", "check_D", "errors"}       # 검산판·일부러 틀린 사본
+REPRESENTATIVE = "economy"                                        # 첫 화면 대표 예시
+
+
 class RoadmapAPI:
     def __init__(self, app, now, workers=None):
         self.app, self.now = app, now
@@ -139,7 +143,9 @@ class RoadmapAPI:
         out = []
         for k, fn, label in W.EXAMPLES:
             if (W.WB_DIR / fn).exists():
-                out.append({"id": f"ex-{k}", "kind": "example", "name": fn, "label": label})
+                # 45차: 검산·오류 검증 전용 예시는 일반 선택지에서 뺀다(목록에는 표시만 남겨 이전 기록이 그대로 열린다)
+                out.append({"id": f"ex-{k}", "kind": "example", "name": fn, "label": label,
+                            "test_only": k in TEST_EXAMPLES, "representative": k == REPRESENTATIVE})
         ups = []
         for m in self.src_dir.glob("u-*.json"):
             try:

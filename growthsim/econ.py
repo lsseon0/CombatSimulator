@@ -154,11 +154,29 @@ PHASE = {"설정 변경": PH_SET,
 MULS = ("비용 배율", "재료 비용 배율", "재화 비용 배율")
 
 
-def _vdesc(v):
+def _namer(tables):
+    """45차: 변수 설명을 기획자가 쓰는 이름으로(내부 키 대신). 지급 규칙 → 콘텐츠 이름 · 사건, 품목 → 품목 이름,
+    성장 대상·콘텐츠·시스템 → 이름. 이름을 못 찾으면 원래 값을 그대로 둔다(대상이 바뀌지 않게 키로 판정은 계속 한다)."""
+    names = {}
+    for tid in ("contents", "items", "growth_systems", "growth_targets", "growth", "regions", "invest_policies",
+                "cohorts", "claims"):
+        for r in tables.get(tid) or []:
+            if r.get("key") not in (None, "") and r.get("name"):
+                names.setdefault(str(r["key"]), r.get("name") or r.get("label"))
+    rule = {}
+    for r in tables.get("rewards") or []:
+        if r.get("rule") and r["rule"] not in rule:
+            src = names.get(str(r.get("source_key")), r.get("source_key"))
+            rule[r["rule"]] = " · ".join(x for x in (str(src or ""), WHENS.get(r.get("event"), "")) if x)
+    return lambda k: rule.get(k) or names.get(str(k), k)
+
+
+def _vdesc(v, nm=None):
+    nm = nm or (lambda k: k)
     bits = [str(v.get("var") or "")]
     for k in ("target", "item"):
         if v.get(k) not in (None, ""):
-            bits.append(str(v[k]))
+            bits.append(str(nm(v[k])))
     if v.get("stage") not in (None, ""):
         bits.append(f"{v['stage']}단계")
     return " · ".join(bits)
@@ -169,12 +187,6 @@ def _stage_of(v):
     if s is None or str(s).strip() == "":
         return None
     return _int(s)
-
-
-def _seq_rule(rows):
-    """원본 규칙이 이미 차등 지급(지급 순서)인가."""
-    ex = (rows[0].get("rule_extra") or {}) if rows else {}
-    return bool(ex.get("sequence"))
 
 
 def resolve(tables, cond):
@@ -188,6 +200,7 @@ def resolve(tables, cond):
     T = copy.deepcopy(tables)
     for tid in ("growth_systems", "growth_targets", "growth_stages", "invest_policies"):
         T.setdefault(tid, [])
+    nm = _namer(tables)
     run, errs, warns, changes = {}, [], [], []
     items = {r.get("key"): r for r in T["items"]}
     variables = list((cond or {}).get("vars") or [])
@@ -195,14 +208,14 @@ def resolve(tables, cond):
 
     def err(i, v, msg):
         errs.append({"index": i, "var": v.get("var"), "target": v.get("target"), "message": msg,
-                     "cell": v.get("_cell"), "desc": _vdesc(v)})
+                     "cell": v.get("_cell"), "desc": _vdesc(v, nm)})
 
     def change(i, v, field, before, after):
-        changes.append({"index": i, "var": v.get("var"), "desc": _vdesc(v), "field": field, "before": before,
+        changes.append({"index": i, "var": v.get("var"), "desc": _vdesc(v, nm), "field": field, "before": before,
                         "after": after, "cell": v.get("_cell")})
         if before == after:
-            warns.append({"index": i, "var": v.get("var"), "desc": _vdesc(v), "cell": v.get("_cell"),
-                          "message": f"현재 값과 같아 바뀌지 않습니다: {_vdesc(v)} = {after}",
+            warns.append({"index": i, "var": v.get("var"), "desc": _vdesc(v, nm), "cell": v.get("_cell"),
+                          "message": f"현재 값과 같아 바뀌지 않습니다: {_vdesc(v, nm)} = {after}",
                           "fix": "값을 바꾸거나 이 변수 행을 지우세요"})
 
     # ---- 1) 해석: 변수 → (필드 키들, 단계). 형식 오류는 여기서
@@ -260,7 +273,7 @@ def resolve(tables, cond):
         for k in keys:
             if k in owners:
                 j, w = owners[k]
-                err(i, v, f"충돌: 같은 칸을 두 번 바꿉니다 — {_vdesc(v)} (값 {w.get('value')} / {v.get('value')}). "
+                err(i, v, f"충돌: 같은 칸을 두 번 바꿉니다 — {_vdesc(v, nm)} (값 {w.get('value')} / {v.get('value')}). "
                           f"나중 값으로 덮어쓰지 않습니다. 하나만 남기세요")
                 break
             owners[k] = (i, v)
@@ -596,11 +609,11 @@ def resolve(tables, cond):
                     per_var[i][1] += int(r["qty"] != b)
             for i, v in mul_vars:
                 n, nch = per_var[i]
-                changes.append({"index": i, "var": v["var"], "desc": _vdesc(v), "field": "비용 행",
+                changes.append({"index": i, "var": v["var"], "desc": _vdesc(v, nm), "field": "비용 행",
                                 "before": f"{n}행", "after": f"×{v.get('value')} ({nch}행 바뀜)", "cell": v.get("_cell")})
                 if nch == 0:
-                    warns.append({"index": i, "var": v["var"], "desc": _vdesc(v), "cell": v.get("_cell"),
-                                  "message": f"현재 값과 같아 바뀌지 않습니다: {_vdesc(v)} ×{v.get('value')}",
+                    warns.append({"index": i, "var": v["var"], "desc": _vdesc(v, nm), "cell": v.get("_cell"),
+                                  "message": f"현재 값과 같아 바뀌지 않습니다: {_vdesc(v, nm)} ×{v.get('value')}",
                                   "fix": "배율을 바꾸거나 이 변수 행을 지우세요"})
     active = [{"key": r.get("key"), "name": r.get("name") or r.get("key")} for r in T["growth_systems"]
               if r.get("enabled") is not False]
@@ -1083,6 +1096,8 @@ def summarize(results, packs, item, times, labels=None):
         pack = packs[cid]
         end = end_of(pack)
         targets = _new_targets(pack)
+        # 45차: 이 품목을 비용으로 쓰는 신규 성장 단계가 하나도 없으면 부족 인원·대상자는 「해당 없음」(None)이지 0이 아니다
+        na = not any(c.get(item) for d in targets.values() for (_i, c) in d["stages"].values())
         hists = [_hist(r, pack, targets) for r in recs]
         per_t = []
         ser = [_series(r, item, times, pack) for r in recs]
@@ -1122,7 +1137,12 @@ def summarize(results, packs, item, times, labels=None):
                 "short_all_rate": (sum(1 for x in amt_all if x > 0) / n) if n else None, "short_all_den": n,
                 "short_all_num": sum(1 for x in amt_all if x > 0),
                 "sinks": {k: v / n for k, v in sinks.items()},
-                "by_inv": {k: v / n for k, v in by_inv.items()}})
+                "by_inv": {k: v / n for k, v in by_inv.items()}, "short_na": na})
+            if na:
+                per_t[-1].update({k: None for k in ("short_rate", "short_den", "short_mean", "short_open_mean",
+                                                    "short_open_rate", "short_open_den", "short_open_num",
+                                                    "short_all_mean", "short_all_rate", "short_all_den",
+                                                    "short_all_num")})
         out[cid] = per_t
     return out
 
@@ -1202,14 +1222,6 @@ def flow(results, packs, item, bins):
             prev = row
         out[cid] = rows
     return out
-
-
-def _cyc_at(starts, t):
-    c = 1
-    for k, st in starts.items():
-        if st <= t + 1e-9 and k > c:
-            c = k
-    return c
 
 
 def roadmap(results, packs, items, bins, cycle=None):
@@ -1400,7 +1412,8 @@ def table_rows(conds, summ, cid_names, t):
                     "short_rate": x["short_rate"], "short_den": x["short_den"], "short_mean": x["short_mean"],
                     "short_all_mean": x.get("short_all_mean"), "short_all_rate": x.get("short_all_rate"),
                     "short_all_den": x.get("short_all_den"), "short_open_num": x.get("short_open_num"),
-                    "short_all_num": x.get("short_all_num"), "n": x["n"], "ended": bool(x.get("ended")),
+                    "short_all_num": x.get("short_all_num"), "short_na": bool(x.get("short_na")), "n": x["n"],
+                    "ended": bool(x.get("ended")),
                     "state": "관측 종료" if x.get("ended") else "관측"})
     return out
 

@@ -14,12 +14,14 @@ import hashlib
 import json
 import re
 import threading
+import time
 from collections import OrderedDict
 from pathlib import Path
 
 from .. import econ as E
 from .. import wbrun as W
 from ..workbook import GROWTH_CLASS, ITEM_CLASS, KINDS, source_tables
+from .. import reward_policy as RP
 from .review_api import ReviewError
 
 JOB_RE = re.compile(r"^e-[a-f0-9]{16}$")
@@ -53,6 +55,7 @@ class EconAPI:
         self.loaded = OrderedDict()
         self.lock = threading.Lock()
         self._reqs = {}
+        self._old_meta = {}
 
     # ------------------------------------------------------------ 원본
     def _source(self, sid):
@@ -145,7 +148,30 @@ class EconAPI:
                "stages": sum(len(s["stages"]) for s in systems), "existing_growth": len(existing),
                "combat_functions": len(actions)}
         conds = E.list_conditions(eco)
-        return {"source": meta, "title": res["info"].get("title") or meta.get("label"), "counts": cnt,
+        # 45차 원본 시간표(회차·누적 분) · 성장목표/행동목표 — 같은 원본 컴파일 결과에서(실행 수치 아님)
+        regions = pack.get("regions") or {}
+        by_stage = {}
+        for cid, c in pack["contents"].items():
+            if c.get("stage"):
+                by_stage.setdefault(c["stage"], []).append({"key": cid, "name": c["name"]})
+        timetable = [{"key": st.get("key"), "cycle": st.get("cycle"), "minutes": st.get("minutes"),
+                      "level": st.get("level"), "name": st.get("name"), "act": st.get("act"),
+                      "region_name": (regions.get(st.get("region")) or {}).get("name") or st.get("region"),
+                      "intent": st.get("intent"), "choice": st.get("choice"), "cell": st.get("_ref"),
+                      "contents": by_stage.get(st.get("key"), [])}
+                     for st in (res.get("roadmap") or {}).get("stages") or []]
+        inv_name = {k: v.get("name", k) for k, v in pack["investments"].items()}
+        goals = [{"key": gk, "name": g.get("name"), "purpose": g.get("purpose"), "stage": g.get("roadmap_stage"),
+                  "deadline": (g.get("deadline") or {}).get("value"), "deadline_unit": (g.get("deadline") or {}).get("unit"),
+                  "needs": [inv_name.get(i, i) for i in g.get("required_investments") or []]}
+                 for gk, g in (pack.get("goals") or {}).items()]
+        try:
+            ptab = self._tables(sid)[0].get("play_goals") or []
+        except ReviewError:
+            ptab = []
+        play_goals = [{"key": r.get("key"), "name": r.get("name") or r.get("label"), "stage": r.get("stage")}
+                      for r in ptab]
+        return {"source": meta, "timetable": timetable, "goals_list": goals, "play_goals": play_goals, "title": res["info"].get("title") or meta.get("label"), "counts": cnt,
                 "notice": res["info"].get("notice"), "contents": contents, "items": items,
                 "existing_growth": existing, "systems": systems,
                 "invest_policies": list((eco.get("invest_policies") or {}).values()),
@@ -263,8 +289,10 @@ class EconAPI:
             raise ReviewError(400, f"없는 플레이어 유형·조작 순서: {', '.join(bad)}")
         p = E.plan(conds, run)
         problems, warnings, applied = [], [], []
+        resolved = {}
         for c in conds:
             rs = E.resolve(tables, c)
+            resolved[c["key"]] = rs["tables"]
             for e in rs["errors"]:
                 problems.append({"cond": c["key"], "name": c["name"], **e})
             for w in rs["warnings"]:
@@ -279,8 +307,65 @@ class EconAPI:
         return {**p, "list": [{"key": c["key"], "name": c["name"], "prod": c.get("prod"), "cons": c.get("cons"),
                                "growth": c.get("growth"), "systems": c.get("systems"), "vars": c.get("vars")}
                               for c in conds], "problems": problems, "warnings": warnings, "applied": applied,
+                "policy": self.policy_verdicts(b.get("source"), tables, resolved),
                 "input_key": _sha({"source": meta["sha"], "conds": conds, "run": run})[:16],
                 "limit": {"conditions": E.MAX_CONDITIONS, "runs": E.MAX_RUNS}}
+
+    # ------------------------------------------------------------ 45차 조건별 정책 판정(같은 판정 함수)
+    VERDICT = {"above": "범위 초과", "below": "범위 미만", "zero": "권장량 0", "forbidden": "금지 위반",
+               "exception_ok": "승인된 예외", "when_mismatch": "지급 시점 다름", "conflict": "정책 충돌",
+               "unknown_policy": "없는 정책", "exception_invalid": "예외 미연결·무효", "exception_unapproved": "예외 미승인"}
+
+    def policy_verdicts(self, sid, tables, resolved):
+        """조건마다 바뀐 지급 행(규칙·품목)의 정책 판정. 정책은 이 원본의 현재 정책 판(웹·엑셀 공통 저장소),
+        판정은 reward_policy.evaluate(원본 판정과 같은 함수)에 조건의 수량만 바꿔 넣는다. 수량을 맞추지 않는다."""
+        sp = self.app.srcpolicy
+        ver = sp.latest(sid)
+        rec = sp._read(sid, ver)
+        res, _ev, _p, _sha = sp.judge(sid, rec["tables"])
+        pc = res.get("policy_check")
+        if not pc:
+            return {"version": ver, "state": rec.get("state"), "rows": [], "conds": {}}
+        base = {(str(r.get("rule")), str(r.get("item"))): r.get("qty") for r in tables.get("rewards") or []}
+        touched = []
+        for _cid, T in resolved.items():
+            for r in T.get("rewards") or []:
+                k = (str(r.get("rule")), str(r.get("item")))
+                if k in base and r.get("qty") != base[k] and k not in touched:
+                    touched.append(k)
+        names = self._names(res["pack"]) if res.get("pack") else {}
+        rows_meta = []
+        for rule, item in touched:
+            pl = RP.row_plans(pc, rule, item)
+            src = next((r for r in pc["rows"] if r["rule"] == rule and r["item"] == item), {})
+            rows_meta.append({"rule": rule, "item": item, "content": src.get("content"),
+                              "content_name": names.get(src.get("content"), src.get("content")),
+                              "item_name": names.get(item, item), "when": src.get("when"),
+                              "base_qty": base[(rule, item)], "cells": src.get("cells"),
+                              "plans": [{"key": p["key"], "min": p["min"], "max": p["max"], "forbid": p["forbid"],
+                                         "cells": p["cells"]} for p in pl]})
+        today = self.app.srcpolicy.now()[:10]
+        out = {}
+        for cid, T in resolved.items():
+            q = {(str(r.get("rule")), str(r.get("item"))): r.get("qty") for r in T.get("rewards") or []}
+            rows = [dict(x, qty=q.get((x["rule"], x["item"]), x["qty"])) for x in pc["rows"]]
+            ev = RP.evaluate(dict(pc, rows=rows), today)
+            per = []
+            for m in rows_meta:
+                fs = RP.row_findings(ev, m["rule"], m["item"])
+                codes = [f["code"] for f in fs]
+                if not m["plans"]:
+                    v, why = "정책 미설정", "이 지급 행에 연결된 정책 계획이 없습니다"
+                else:
+                    hit = next((c for c in ("forbidden", "exception_ok", "above", "below", "zero", "when_mismatch",
+                                            "conflict", "unknown_policy") if c in codes), None)
+                    v = self.VERDICT.get(hit, "정상(범위 안)")
+                    why = next((f["message"] for f in fs if f["code"] == hit), None) if hit else "정책 범위 안"
+                per.append({"rule": m["rule"], "item": m["item"], "qty": q.get((m["rule"], m["item"])),
+                            "verdict": v, "why": why, "codes": codes})
+            out[cid] = per
+        return {"version": ver, "state": rec.get("state"), "state_name": sp._summary(rec)["state_name"],
+                "rows": rows_meta, "conds": out}
 
     # ------------------------------------------------------------ 실행
     def _file(self, jid):
@@ -296,8 +381,10 @@ class EconAPI:
         conds = self._conditions(b, eco)
         run = E.run_config(eco, self._run_override(b))
         built, problems, applied = {}, [], {}
+        resolved = {}
         for c in conds:
             pack, r, errs, _T, rs = E.build(tables, combat, c, run, detail=True)
+            resolved[c["key"]] = _T
             if errs:
                 problems += [{"cond": c["key"], "name": c["name"], **e} for e in errs]
             else:
@@ -334,7 +421,9 @@ class EconAPI:
                                                          "systems", "base", "cell")}, **applied[c["key"]])
                               for c in conds],
                     "run": run, "plan": pl, "obs_times": eco.get("obs_times") or [60, 120, 180, 240, 300, 360, 420],
-                    "calc": E.CALC, "engine": W.ENGINE}
+                    "calc": E.CALC, "engine": W.ENGINE,
+                    # 실행 당시 정책 판과 조건별 판정(나중에 정책을 고쳐도 이 실행은 이 판정으로 연다)
+                    "policy": self.policy_verdicts(sid, tables, resolved)}
         th = threading.Thread(target=self._work, args=(j, built, meta_doc), daemon=True)
         th.start()
         return j.status() | {"reused": False}
@@ -349,11 +438,77 @@ class EconAPI:
             with gzip.open(tmp, "wt", encoding="utf-8") as f:
                 json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
             tmp.replace(self._file(j.id))
+            self._write_meta(j.id, self._summary(doc))
             j.state = "done"
         except E.EconError as e:
             j.state, j.error = ("cancelled" if j.cancel else "error"), str(e)
         except Exception as e:                       # 실행 오류는 상태로 보인다(화면 「오류」)
             j.state, j.error = "error", f"{type(e).__name__}: {e}"
+        if j.state != "done":                        # 실패·취소도 목록에 남긴다(완료로 보이지 않게)
+            self._write_meta(j.id, dict(self._summary(meta_doc), state=j.state, error=j.error))
+
+    # ------------------------------------------------------------ 45차 실행 기록(파일에서 다시 만든다)
+    @staticmethod
+    def _summary(doc):
+        src = doc.get("source") or {}
+        return {"job": doc.get("job"), "state": "done", "source": {k: src.get(k) for k in ("id", "label", "name", "sha")},
+                "conds": [{"key": c.get("key"), "name": c.get("name")} for c in doc.get("conds") or []],
+                "total": (doc.get("plan") or {}).get("total"), "samples": (doc.get("run") or {}).get("samples"),
+                "seed": (doc.get("run") or {}).get("seed"), "calc": doc.get("calc"), "engine": doc.get("engine"),
+                "policy": doc.get("policy")}
+
+    def _meta_path(self, jid):
+        return self.root / f"{jid}.meta.json"
+
+    def _write_meta(self, jid, m):
+        m = dict(m, saved=time.strftime("%Y-%m-%d %H:%M:%S"))
+        tmp = self._meta_path(jid).with_suffix(".part")
+        tmp.write_text(json.dumps(m, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(self._meta_path(jid))
+
+    def history(self):
+        """완료·실패·취소한 경제 실험 목록. 저장 폴더의 결과 파일에서 만든다(서버를 다시 켜도 같다, 읽기만 하고 다시 실행하지 않는다).
+        요약 파일이 없는 예전 결과는 한 번 읽어 메모리에만 둔다(사용자 저장 폴더를 고치지 않는다)."""
+        out, seen = [], set()
+        for p in sorted(self.root.glob("e-*.meta.json")):
+            try:
+                m = json.loads(p.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            jid = m.get("job")
+            if not jid or not JOB_RE.match(jid):
+                continue
+            if m.get("state", "done") == "done" and not self._file(jid).exists():
+                m = dict(m, state="missing")
+            seen.add(jid)
+            out.append(m)
+        for p in sorted(self.root.glob("e-*.json.gz")):
+            jid = p.name[:-len(".json.gz")]
+            if jid in seen or not JOB_RE.match(jid):
+                continue
+            m = self._old_meta.get(jid)
+            if m is None:
+                try:
+                    with gzip.open(p, "rt", encoding="utf-8") as f:
+                        doc = json.load(f)
+                    m = dict(self._summary(doc), saved=time.strftime("%Y-%m-%d %H:%M:%S",
+                                                                      time.localtime(p.stat().st_mtime)))
+                except (OSError, ValueError, EOFError) as e:
+                    m = {"job": jid, "state": "corrupt", "error": f"읽을 수 없는 결과 파일: {type(e).__name__}"}
+                self._old_meta[jid] = m
+            seen.add(jid)
+            out.append(m)
+        for j in list(self.jobs.values()):
+            if j.id not in seen and j.state == "running":
+                out.append({"job": j.id, "state": "running", "done": j.done, "total": j.total})
+        for m in out:
+            j = self.jobs.get(m.get("job"))
+            if j and j.state == "running":
+                m.update(state="running", done=j.done, total=j.total)
+            m["state_name"] = STATE_NAMES.get(m.get("state"), {"missing": "결과 파일 없음",
+                                                               "corrupt": "손상"}.get(m.get("state"), m.get("state")))
+        out.sort(key=lambda m: m.get("saved") or "", reverse=True)
+        return {"jobs": out, "busy": [m["job"] for m in out if m.get("state") == "running"]}
 
     def job(self, jid):
         jid = str(jid or "")
@@ -363,6 +518,14 @@ class EconAPI:
         if JOB_RE.match(jid) and self._file(jid).exists():
             return {"job": jid, "state": "done", "state_name": STATE_NAMES["done"], "done": None, "total": None,
                     "error": None}
+        if JOB_RE.match(jid) and self._meta_path(jid).exists():     # 재시작 뒤에도 실패·취소는 그 상태로
+            try:
+                m = json.loads(self._meta_path(jid).read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                m = {}
+            if m.get("state") in ("error", "cancelled"):
+                return {"job": jid, "state": m["state"], "state_name": STATE_NAMES[m["state"]], "done": None,
+                        "total": m.get("total"), "error": m.get("error")}
         raise ReviewError(404, "없는 실행입니다(같은 조건으로 다시 실행하면 저장된 결과를 엽니다)")
 
     def cancel(self, b):
@@ -477,6 +640,7 @@ class EconAPI:
                 "times": times, "rows": rows, "columns": [{"key": k, "label": lab} for k, lab in E.TABLE_COLS],
                 "flow": fl, "sinks": sinks, "names": names, "plan": doc["plan"], "run": doc["run"],
                 "ends": {cid: E.end_of(p) for cid, p in packs.items()}, "source": doc.get("source"),
+                "policy": doc.get("policy"),
                 "conds": [{k: c.get(k) for k in ("key", "name", "growth", "active", "changes", "run", "end")}
                           for c in conds_l], **self._calc(doc),
                 "items": [{"key": k, "name": v.get("name", k)} for k, v in p0["currencies"].items()
