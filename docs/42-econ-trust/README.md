@@ -120,7 +120,7 @@ python tools/econ42_audit.py --compare OUT_BEFORE/audit.json OUT_AFTER/audit.jso
 | 엑셀 조건 복사 → 이름으로 고르고 값만 변경, 변경 전 → 후, 실제 활성 성장 | ![](shots/s1366_01_preview.png) | ![](shots/s1920_01_preview.png) |
 | 비교표: 짧은 조건 「관측 종료」, 줄바꿈 없는 금액 | ![](shots/s1366_02_table.png) | ![](shots/s1920_02_table.png) |
 | 소비처 단계 → 전 표본 검산(합계 ÷ 표본 수) + 원장 수지 ✓ | ![](shots/s1366_03_drill.png) | ![](shots/s1920_03_drill.png) |
-| 원본 전환 후 돌아오기 | ![](shots/s1366_04_back.png) | ![](shots/s1920_04_back.png) |
+| 원본 전환 후 돌아오기 | ![](shots/s1366_04_back.png) | ![](shots/s1920_02_table.png) (45차: 돌아온 뒤 화면이 위 비교표와 바이트까지 같아 중복 파일 `s1920_04_back.png`를 지우고 같은 그림을 가리킴 — 「돌아오면 원래 결과 그대로」라는 의미 보존) |
 
 ## 시험
 

@@ -1453,12 +1453,7 @@ class CampaignSim(GrowthSim):
             return self.gear_defs[gg]["tier"] if gg else 0
         return self.stat_of(a, t["stat"], t.get("lines"), g["scope"])
 
-    def _check_goals(self):
-        if self.tracer is not None:
-            self.tracer.point(self)
-        self._track_goals(self.goals, self.goal_track, True)
-        if self.play_sep:                      # 41차: 행동 목표는 따로 추적(관측 목표 판정·보고와 섞지 않는다)
-            self._track_goals(self.play_goals, self.play_track, False)
+    # _check_goals는 GrowthSim 것을 그대로 쓴다(45차 D18: 같은 본문 중복 제거). 회차·빌드 판정은 아래 _track_goals가 맡는다.
 
     def _track_goals(self, goals, track, emit):
         t = self.now()

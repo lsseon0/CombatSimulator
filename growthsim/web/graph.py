@@ -50,12 +50,7 @@ AXES = {"weapon": "무기 제작·숙련·정련", "gear": "스탯 장비", "nod
         "other": "신규·기타 성장"}
 
 
-def _flat(conds):
-    for c in conds or []:
-        if c.get("type") == "any":
-            yield from _flat(c.get("of"))
-        else:
-            yield c
+_flat = categories._flat          # 45차 D18: categories와 같은 함수(조건 묶음 펼치기). flow.py의 _flat은 동작이 달라 따로 둔다
 
 
 def _opens_region(inv, pack):

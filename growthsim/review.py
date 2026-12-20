@@ -351,10 +351,6 @@ def _bools_to_iv(times, vals):
     return out
 
 
-def _steps_to_intervals(steps, ok):
-    return _bools_to_iv([t for t, _v in steps], [ok(v) for _t, v in steps])
-
-
 def _covers(iv, t):
     lo, hi = iv
     if lo == hi:

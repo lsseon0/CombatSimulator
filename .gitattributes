@@ -1,2 +1,6 @@
 *.cmd text eol=crlf
 *.bat text eol=crlf
+# 45차 배포 정리(D12·D13): 검증 산출물(results/, 65여 개 · 약 154 MiB)과 문서 스크린샷은 저장소에 남기고
+# 기본 배포본(git archive · tools/deploy_manifest.py)에서만 뺀다. packs/workbook·docs/38 사례·기준표는 그대로 포함.
+results/** export-ignore
+docs/**/*.png export-ignore

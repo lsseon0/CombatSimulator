@@ -91,10 +91,6 @@ def compile_source(data: bytes):
 
 
 # ---------------------------------------------------------------- 표본 하나
-def _cyc_of(sim, t):
-    return max(k for k, st in sim.cycle_starts.items() if st <= t + 1e-9)
-
-
 def _cyc_t(starts, t):
     """활동 시작 시각 t가 속한 회차."""
     c = 1
