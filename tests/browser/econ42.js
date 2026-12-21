@@ -219,6 +219,8 @@ async function flowFor(p, size, tag) {
   await p.waitForSelector('#ec-runinfo', { timeout: 60000 });
   check((await txt('#ec-runinfo')).includes('경제 실험판') && !!(await p.$('#ec-othersrc')), '[E-STATE] 이전 원본 결과는 그 원본·설정을 표시', (await txt('#ec-runinfo')).slice(0, 120));
   await p.selectOption('#ec-src', 'ex-economy');
+  // 고른 원본으로 결과가 다시 그려질 때까지(직전 화면의 표·경고가 남아 있는 동안 읽지 않게)
+  await p.waitForSelector('#ec-runinfo[data-cur-src="ex-economy"]', { timeout: 60000 });
   await p.waitForSelector('#ec-table', { timeout: 60000 });
   check(!(await p.$('#ec-othersrc')), '[E-STATE] 원래 원본으로 돌아오면 그 원본의 마지막 결과');
   await shot('04_back');

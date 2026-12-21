@@ -82,3 +82,7 @@ PYTHONPATH=. python -m unittest tests.test_heroes46
 - `growthsim/workbook.py`: 투자(growth) 보상으로만 지급되는 품목을 「지급처 없음」으로 막던 결함, 「N번째 성공 후」 보상이 `n`을 잃던 결함 — `Workbook46Regression` 2건(이전 코드에서 컴파일 실패 재현).
 - 상점 이름이 표 바로 위 안내문(': 주간 구매 제한…')으로 잡히던 추출 결함 — `test_shop_name_not_taken_from_note_line`.
 - 정형 열이 없는 시드 5종(보급·아인라허 타이틀·미션 갱신·전문기술 등급·코어 부스트)이 DB에 행으로 없던 문제 → `table_facts` 적재 — `test_every_seed_row_is_queryable_in_db`.
+
+## CI 기록
+
+- 76cc935: push 실행 통과, pull_request 실행에서 화면 시험 `econ42`의 「[E-STATE] 원래 원본으로 돌아오면 그 원본의 마지막 결과」 1건 실패(로컬 `--release` 728건 통과). 원인: 다른 원본에서 연 결과 화면에도 `#ec-table`이 이미 있어, 원본을 되돌린 뒤 `#ec-table`을 기다리는 단계가 다시 그리기 전에 끝나 직전 경고(`#ec-othersrc`)를 읽을 수 있었다(45차 관측 시각 경쟁 조건과 같은 유형). 수정: 결과 정보 영역에 지금 고른 원본(`data-cur-src`)을 달고, 시험은 그 값이 바뀐 뒤 읽는다. 단언은 바꾸지 않았다.

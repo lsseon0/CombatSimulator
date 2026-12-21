@@ -422,7 +422,7 @@ async function ecResult() {
   const R = EC.res;
   if (!R) return '<p class="muted">결과를 읽는 중…</p>';
   const other = R.source && R.source.id !== EC.src;
-  const banner = `<div class="card small" id="ec-runinfo"><b>이 결과의 입력</b> · 원본 ${esc((R.source && (R.source.label || R.source.name)) || '-')}${R.source && R.source.sha ? ` <span class="muted">(${esc(R.source.sha.slice(0, 10))})</span>` : ''}
+  const banner = `<div class="card small" id="ec-runinfo" data-cur-src="${esc(EC.src || '')}"><b>이 결과의 입력</b> · 원본 ${esc((R.source && (R.source.label || R.source.name)) || '-')}${R.source && R.source.sha ? ` <span class="muted">(${esc(R.source.sha.slice(0, 10))})</span>` : ''}
     · 시드 ${R.run.seed} · 기본 ${ecN(R.run.minutes, 0)}분 · 표본 ${R.run.samples}명/유형·순서${R.old ? ` <span class="badge v-warn" id="ec-oldcalc">${esc(R.note)}</span>` : ''}
     ${other ? `<div class="warnbox" id="ec-othersrc">지금 고른 원본과 다른 원본에서 만든 결과예요. 값은 그 원본 기준이에요.</div>` : ''}</div>`;
   const tabs = [['table', '비교표'], ['flow', '시간 흐름'], ['sink', '소비처'], ['growth', '성장 누적'], ['road', '시간 로드맵'], ['ledger', '원장']];
