@@ -94,6 +94,30 @@ def doc_status(doc):
 
 def kind_of(header):
     j = " ".join(h.replace("\n", " ") for h in header)
+    hs = [_hdr(h) for h in header]
+    # 46차 추가 유형(머리글로만 판단)
+    if "완수 골드" in j and ("기존" in j or "변경" in j):
+        return "battle_gold"
+    if "캐릭터 귀속 골드" in j and "일반 골드" in j:
+        return "gold_split"
+    if "NPC 상점 구매 가격" in j:
+        return "npc_price"
+    if "보너스 목표" in j:
+        return "profession_bonus"
+    if "개봉 시 획득 가능" in j:
+        return "box_shop"
+    if len(hs) == 2 and hs[1] in ("아이템 획득처", "획득처", "사용처"):
+        return "item_link"
+    if re.search(r"필요 .+ 수량", j) and "구매 제한" in j and "필요 재료" not in j:
+        return "piece_shop"
+    if re.search(r"필요 [‘'][^’']+[’'] 수량", j) and len(hs) == 2:
+        return "infuse"
+    if hs and hs[0] == "필요 재료" and len(hs) >= 3 and "수량" not in j:
+        return "material_matrix"
+    if hs and re.sub(r"\s", "", hs[0]) in ("강화단계/실패횟수", "강화단계실패횟수"):
+        return "fail_bonus_matrix"
+    if hs == ["아이템"]:
+        return "item_list"
     if ("성공 확률" in j or "성공\n확률" in j or "성공 확률" in j.replace("  ", " ")) and "강화" in j:
         return "enhance_table"
     if "승급 단계" in j:
@@ -154,12 +178,51 @@ def tables(docs=None):
                         out.append({**rec, **parsed, "subject": nm, "item_no": j})
                     continue
                 rec.update(parsed)
+                if k == "piece_shop":
+                    m = re.search(r"\[([^\]]+)\]", heading or "")
+                    rec["materials"][0]["item"] = clean_name(m.group(1)) if m else None
+                    rec["price_currency_from"] = "heading" if m else "UNRESOLVED"
+                if k in ("fail_bonus_matrix", "material_matrix", "infuse", "gold_split", "battle_gold", "item_list",
+                         "material_list"):
+                    rec["table_subject"] = (re.search(r"\[([^\]]+)\]", heading or "") or [None, heading[:40]])[1]
+                if k in ("shop", "box_shop"):
+                    rec["shop_title"] = shop_title(doc, heading)
                 if k == "shop" and rec["materials"] and rec["materials"][0]["item"] is None:
                     cur = _shop_currency(heading, head)
                     rec["materials"][0]["item"] = cur
                     rec["price_currency_from"] = "heading" if cur else "UNRESOLVED"
                 out.append(rec)
     return supersede(out)
+
+
+SHOP_NAME_RE = [re.compile(r"\[([^\]]*상점[^\]]*)\]"), re.compile(r"[‘'\"]([^’'\"]*상점)[’'\"]"),
+                re.compile(r"^■\s*(.+?상점)")]
+
+
+def shop_title(doc, heading):
+    """상점 표의 상점 이름. 표 바로 위 문단에 '[X 상점]'·'X 상점' 표기가 있으면 그 이름, 없으면(안내문·'<테스트 서버 이후
+    변경점>' 등) 앞 문단을 같은 절(■ 제목) 안에서 거슬러 올라가 찾는다. 못 찾으면 표 바로 위 문단(■·괄호 제거)을 쓴다."""
+    h = (heading or "").strip()
+
+    def name_in(t):
+        for rx in SHOP_NAME_RE:
+            m = rx.search(t)
+            if m:
+                return m.group(1).strip()
+        return None
+
+    if name_in(h):
+        return name_in(h)
+    notes = X.notes(doc)
+    idx = next((i for i, n in enumerate(notes) if (n.get("text") or "").strip() == h), None)
+    if idx is not None:
+        for n in reversed(notes[max(0, idx - 12):idx]):
+            t = (n.get("text") or "").strip()
+            if name_in(t):
+                return name_in(t)
+            if t.startswith("■"):
+                break
+    return re.sub(r"^■\s*|^\[|\]$", "", h).strip()
 
 
 def _shop_currency(heading, head):
@@ -243,11 +306,13 @@ def p_reward_change(head, row):
 
 
 def p_material_list(head, row):
+    # 행 = 재료 한 줄(표 전체가 레시피 하나). subject는 재료 이름: 현행 판정이 재료 줄 단위로 되게 한다.
     m = material(f"{row[1]}" if "골드" in row[1] else f"{row[0]} {row[1]}")
     if m and m[0] == "골드":
-        return {"subject": "", "stage": "", "materials": [{"item": "골드", "qty": m[1], "raw": row[1]}]}
+        return {"subject": "골드", "stage": "", "materials": [{"item": "골드", "qty": m[1], "raw": row[1]}]}
     m = material(row[0] + " " + row[1].replace(" ", ""))
-    return {"subject": "", "stage": "", "materials": [{"item": m[0], "qty": m[1], "raw": row[1]}] if m else []}
+    return {"subject": m[0] if m else clean_name(row[0]), "stage": "",
+            "materials": [{"item": m[0], "qty": m[1], "raw": row[1]}] if m else []}
 
 
 def p_loot(head, row):
@@ -281,9 +346,125 @@ def p_enhance(head, row):
             "stat_gain": c.get("증가 능력치"), "materials": mats}
 
 
+def _gold(v):
+    v = (v or "").replace("골드", "").strip()
+    return kor_amount(v)
+
+
+def p_battle_gold(head, row):
+    c = dict(zip(head, row))
+    before = next((v for k, v in c.items() if "기존" in k), None)
+    after = next((v for k, v in c.items() if "변경" in k), None)
+    return {"subject": clean_name(row[0]), "stage": "", "materials": [],
+            "outputs": [{"item": "골드", "qty": _gold(after), "raw": after}],
+            "before": {"item": "골드", "qty": _gold(before), "raw": before}}
+
+
+def p_gold_split(head, row):
+    c = dict(zip(head, row))
+    pct = lambda v: (v or "").replace("%", "").strip() or None  # noqa: E731
+    return {"subject": clean_name(row[0]), "stage": "", "materials": [],
+            "values": {"character_bound_pct": pct(c.get("캐릭터 귀속 골드")), "normal_pct": pct(c.get("일반 골드"))}}
+
+
+def p_npc_price(head, row):
+    c = dict(zip(head, row))
+    buy = next((v for k, v in c.items() if "구매 가격" in k), None)
+    sell = next((v for k, v in c.items() if "판매 가격" in k), None)
+    return {"subject": clean_name(row[0]), "stage": "", "qty_per_purchase": 1, "qty_inferred": True,
+            "materials": [{"item": "골드", "qty": _gold(buy), "raw": buy}] if _gold(buy) is not None else [],
+            "outputs": [{"item": "골드", "qty": _gold(sell), "raw": sell}] if _gold(sell) is not None else [],
+            "limit_raw": None}
+
+
+BONUS_RE = re.compile(r"^(?P<name>.+?)\s*(?P<q>[\d,]+)\s*개\s*(?P<verb>획득|제작|채집|수집)?")
+
+
+def p_profession_bonus(head, row):
+    goal = (row[1] if len(row) > 1 else "").strip()
+    outs = []
+    for line in goal.split("\n"):
+        m = BONUS_RE.match(line.strip())
+        if m:
+            outs.append({"item": clean_name(m.group("name")), "qty": int(m.group("q").replace(",", "")), "raw": line})
+    return {"subject": clean_name(row[0]), "stage": "", "materials": [], "outputs": outs, "goal_text": goal}
+
+
+def p_item_link(head, row):
+    return {"subject": clean_name(row[0]), "stage": "", "materials": [], "link": head[1],
+            "lines": [x.strip(" -") for x in (row[1] if len(row) > 1 else "").split("\n") if x.strip(" -")]}
+
+
+COMP_RE = re.compile(r"^-\s*(?P<name>.+?)\s+(?P<q>[\d,]+)\s*(?:개|장)?$")
+
+
+def p_box_shop(head, row):
+    c = dict(zip(head, row))
+    price = next((v for k, v in c.items() if "교환 필요" in k or "필요" in k), "")
+    body = next((v for k, v in c.items() if "개봉 시" in k), "")
+    p = material(price.replace("장", "개")) if price else None
+    if p and p[0] == "골드" and p[1] is None:
+        p = None
+    outs, lim = [], None
+    for line in body.split("\n"):
+        line = line.strip()
+        m = COMP_RE.match(line)
+        if m:
+            nm = clean_name(m.group("name"))
+            outs.append({"item": nm, "qty": int(m.group("q").replace(",", "")), "raw": line})
+        elif "구입" in line or "구매" in line:
+            lim = line.strip("※ ")
+    return {"subject": clean_name(row[0]), "stage": "", "qty_per_purchase": 1, "qty_inferred": True,
+            "materials": [{"item": p[0], "qty": p[1], "raw": p[2]}] if p else [], "outputs": outs, "limit_raw": lim}
+
+
+def p_piece_shop(head, row):
+    c = dict(zip(head, row))
+    price = next((v for k, v in c.items() if re.search(r"필요 .+ 수량", k)), "")
+    qk = next((k for k in c if "획득 개수" in k), None)
+    lim = next((v for k, v in c.items() if "제한" in k), None)
+    return {"subject": clean_name(row[0]), "stage": "", "qty_per_purchase": intval(c[qk]) if qk else None,
+            "qty_inferred": qk is None, "materials": [{"item": None, "qty": intval(price), "raw": price}],
+            "limit_raw": None if (lim or "").strip() in ("-", "") else lim}
+
+
+def p_infuse(head, row):
+    m = re.search(r"필요 [‘']([^’']+?)[’'] 수량", head[1])
+    return {"subject": clean_name(row[0]), "stage": "",
+            "materials": [{"item": clean_name(m.group(1)) if m else None, "qty": intval(row[1]), "raw": row[1]}]}
+
+
+def p_material_matrix(head, row):
+    # 행 = 재료 하나, 열 = 산출물. 표 전체를 산출물별 레시피로 묶는 일은 matrix_recipes()가 한다.
+    return {"subject": clean_name(row[0]), "stage": "", "materials": [],
+            "values": {h: kor_amount((v or "").replace("골드", "")) for h, v in zip(head[1:], row[1:])}}
+
+
+def p_item_list(head, row):
+    m = re.match(r"^(?P<name>.+?)\s*\((?P<q>[\d,]+)개\)$", (row[0] or "").strip())
+    nm, q = (m.group("name"), int(m.group("q").replace(",", ""))) if m else (row[0], 1)
+    return {"subject": clean_name(nm), "stage": "", "materials": [],
+            "outputs": [{"item": clean_name(nm), "qty": q, "raw": row[0]}]}
+
+
+def p_fail_bonus(head, row):
+    vals = {}
+    for h, v in zip(head[1:], row[1:]):
+        mm = re.match(r"\s*(\d+)", h or "")
+        n = int(mm.group(1)) if mm else None
+        t = (v or "").strip()
+        if n is not None and t not in ("-", ""):
+            vals[str(n)] = t.replace("%", "")
+    return {"subject": "", "stage": (row[0] or "").strip(), "materials": [], "values": vals}
+
+
 PARSE = {"upgrade": p_upgrade, "recipe": p_recipe, "polish_cost": p_polish_cost, "polish_stat": p_polish_stat,
          "dismantle": p_dismantle, "shop": p_shop, "reward_change": p_reward_change,
-         "material_list": p_material_list, "loot_list": p_loot, "grade_reward": p_grade, "enhance_table": p_enhance}
+         "material_list": p_material_list, "loot_list": p_loot, "grade_reward": p_grade, "enhance_table": p_enhance,
+         "battle_gold": p_battle_gold, "gold_split": p_gold_split, "npc_price": p_npc_price,
+         "profession_bonus": p_profession_bonus, "item_link": p_item_link, "box_shop": p_box_shop,
+         "piece_shop": p_piece_shop, "infuse": p_infuse, "material_matrix": p_material_matrix,
+         "fail_bonus_matrix": p_fail_bonus, "item_list": p_item_list}
 
 
 def _subject_of_enhance(rec):
@@ -299,7 +480,8 @@ def supersede(recs):
             r["subject"] = _subject_of_enhance(r)
         r["key"] = "|".join(str(x) for x in (r["kind"], r["subject"], r["stage"],
                                              r["heading"][:30] if r["kind"] == "loot_list" else "",
-                                             r["heading"][:30] if r["kind"] in ("material_list", "polish_cost") else ""))
+                                             r["heading"][:30] if r["kind"] in ("material_list", "polish_cost") else "",
+                                             r.get("table_subject") or ""))
     latest = {}
     for r in recs:
         if r["doc_status"] != "LIVE":

@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SEEDS = ROOT / "data" / "heroes_kr" / "seeds"
 SCHEMA = Path(__file__).with_name("schema.sql")
-SCHEMA_VERSION = "46.1"
+SCHEMA_VERSION = "46.2"
 REFERENCE_DATE = "2026-12-20"
 SEED_FILES = ("sources", "items", "accessory_costs", "accessory_fail_bonus", "enhance_rates", "gear_enhance_costs",
               "gear_fail_bonus", "enchant_restore_ap", "prob_tables", "prob_lines", "mining_outcomes", "shops",
@@ -62,6 +62,10 @@ def _k(*parts):
 def load_revision(conn, seeds=None, label="KR 90~115", seeds_dir=SEEDS, now=None):
     """시드 한 벌을 한 판으로 적재. 반환 {rev_id, created(bool)}. 실패하면 LoadError(아무것도 남기지 않음)."""
     seeds = seeds if seeds is not None else read_seeds(seeds_dir)
+    from growthsim.heroes_kr import validate
+    errs = validate.check_all(seeds)
+    if errs:
+        raise LoadError(f"시드 검사 실패 {len(errs)}건: {errs[:3]}")
     sha = seed_sha(seeds)
     row = conn.execute("SELECT rev_id FROM data_revisions WHERE seed_sha256 = ?", (sha,)).fetchone()
     if row:
@@ -135,6 +139,7 @@ def _load(conn, rid, S):
     _effects(conn, rid, S)
     _recipes(conn, rid, S)
     _structured(conn, rid, S)
+    _seed_facts(conn, rid, S)
     for lim in S["limits"]:
         _ins(conn, "limit_rules", {"rev_id": rid, **{k: lim.get(k) for k in (
             "limit_id", "subject", "kind", "qty", "period", "reset", "share_scope", "overflow", "source_id")}})
@@ -255,6 +260,7 @@ def _shops(conn, rid, S, iid):
                                           "price": s["price"], "limit_qty": s.get("limit"),
                                           "limit_period": s.get("limit_period"), "limit_owner": s.get("limit_owner"),
                                           "limit_kind": s["limit_kind"], "qty_inferred": int(bool(s["qty_inferred"])),
+                                          "limit_raw": s.get("limit_raw"), "result_share": s.get("result_share"),
                                           "source_id": e["doc"], "doc_table": e.get("table"),
                                           "doc_row": e.get("row") if e.get("table") else e.get("para")})
         _evi(conn, rid, "master_seals_shops", sid, "price", e, s["status"])
@@ -392,6 +398,41 @@ def _recipes(conn, rid, S):
             conn.execute("INSERT OR IGNORE INTO recipe_lines (rev_id, recipe_id, item_id, qty, raw) VALUES (?,?,?,?,?)", (rid, rcp, l["item_id"], l["qty"], None))
 
 
+def _box_rule(conn, rid, key, r, st, mode, kind):
+    """구조 표 한 행 → 보상 규칙(고정 묶음·목록) + 품목 줄. 확률이 없는 목록은 줄 상태를 PROB_UNVERIFIED로 둔다."""
+    subj = r.get("table_subject") if kind == "box_contents" else r.get("subject")
+    _ins(conn, "reward_rules", {"rev_id": rid, "rule_id": key, "kind": kind,
+                                "subject": f"{subj or r['heading'][:50]}" + (f" · {r.get('subject')}" if kind == "box_open" else ""),
+                                "period": None, "draw_mode": mode, "choose_n": None, "source_id": r["doc"],
+                                "doc_table": r["table"], "doc_row": r["row"], "status": st, "effective_from": r["date"]})
+    for j, o in enumerate(r.get("outputs") or []):
+        if o.get("item_id"):
+            _ins(conn, "reward_lines", {"rev_id": rid, "rule_id": key, "line_no": j, "item_id": o["item_id"],
+                                        "qty": o.get("qty"), "qty_alt": None, "qty_min": None, "qty_max": None,
+                                        "prob_pct": None, "boost_doubles_prob": 0, "boost_only": 0,
+                                        "status": "PROB_UNVERIFIED" if mode == "obtainable_only" else st})
+    _evi(conn, rid, "reward_rules", key, "lines", {"doc": r["doc"], "table": r["table"], "row": r["row"]}, st)
+
+
+# 다른 사실 표에 정형 열이 없는 시드: 원행을 table_facts에 행 단위로 둔다(관계를 JSON 파일 안에만 두지 않음).
+SEED_FACTS = {"supply_gear": ("item", "level"), "ein_titles": ("title", None), "mission_resets": ("mission", None),
+              "profession_grades": ("grade", "min"), "core_boost": ("target", None)}
+
+
+def _seed_facts(conn, rid, S):
+    for kind, (subj, stage) in SEED_FACTS.items():
+        for i, r in enumerate(S[kind]):
+            e = r["evidence"]
+            vals = {k: v for k, v in r.items() if k != "evidence"}
+            st = r.get("status", "OFFICIAL")
+            _ins(conn, "table_facts", {"rev_id": rid, "fact_id": _k(kind, i + 1), "kind": kind, "subject": r[subj],
+                                       "table_subject": None, "stage": "" if stage is None else str(r[stage]),
+                                       "values_json": json.dumps(vals, ensure_ascii=False, sort_keys=True),
+                                       "source_id": e["doc"], "doc_table": e.get("table"), "doc_row": e.get("row"),
+                                       "status": st, "effective_from": r.get("guide_date")})
+            _evi(conn, rid, "table_facts", _k(kind, i + 1), subj, e, st)
+
+
 ST_STATUS = {"CURRENT": "OFFICIAL", "SUPERSEDED": "SUPERSEDED", "TEST_SERVER": "TEST_SERVER"}
 
 
@@ -402,7 +443,20 @@ def _structured(conn, rid, S):
         key = _k(r["kind"], r["doc"], r["table"], r["row"], r.get("item_no", 0))
         e = {"doc": r["doc"], "table": r["table"], "row": r["row"]}
         k = r["kind"]
-        if k in ("upgrade", "recipe", "polish_cost", "material_list", "polish_stat"):
+        if k == "material_list":      # 표 하나 = 레시피 하나(행 = 재료 줄)
+            rcp = _k("material_list", r["doc"], r["table"], r["status"])
+            if conn.execute("SELECT 1 FROM master_recipes WHERE rev_id=? AND recipe_id=?", (rid, rcp)).fetchone() is None:
+                _ins(conn, "master_recipes", {"rev_id": rid, "recipe_id": rcp, "kind": k,
+                                              "product": r.get("table_subject") or r["heading"][:60],
+                                              "before_text": r["heading"][:120], "after_text": None, "partial": 0,
+                                              "source_id": r["doc"], "doc_table": r["table"], "doc_row": 0, "stage": "",
+                                              "status": st, "effective_from": r["date"]})
+            for m in r["materials"]:
+                if m.get("item_id"):
+                    conn.execute("INSERT OR IGNORE INTO recipe_lines (rev_id, recipe_id, item_id, qty, raw) VALUES "
+                                 "(?,?,?,?,?)", (rid, rcp, m["item_id"], m["qty"], m["raw"]))
+            _evi(conn, rid, "master_recipes", rcp, "materials:" + str(r["row"]), e, st)
+        elif k in ("upgrade", "recipe", "polish_cost", "polish_stat"):
             _ins(conn, "master_recipes", {"rev_id": rid, "recipe_id": key, "kind": k, "product": r.get("subject") or r["heading"][:60],
                                           "before_text": r["heading"][:120],
                                           "after_text": json.dumps(r.get("values"), ensure_ascii=False) if r.get("values") else None,
@@ -447,7 +501,7 @@ def _structured(conn, rid, S):
             p = r["materials"][0] if r["materials"] else None
             if not p or not p.get("item_id") or p["qty"] is None:
                 continue        # 화폐 미확인 행은 verification_backlog로 간다
-            _ins(conn, "master_seals_shops", {"rev_id": rid, "shop_line_id": key, "shop": r["heading"][:60],
+            _ins(conn, "master_seals_shops", {"rev_id": rid, "shop_line_id": key, "shop": (r.get("shop_title") or r["heading"])[:60],
                                               "item_id": r["subject_item_id"], "qty_per_purchase": r.get("qty_per_purchase") or 1,
                                               "price_item_id": p["item_id"], "price": p["qty"], "limit_qty": r.get("limit"),
                                               "limit_period": r.get("limit_period"), "limit_owner": r.get("limit_owner"),
@@ -456,6 +510,70 @@ def _structured(conn, rid, S):
                                               "doc_table": r["table"], "doc_row": r["row"], "limit_raw": r.get("limit_raw"),
                                               "status": st, "effective_from": r["date"]})
             _evi(conn, rid, "master_seals_shops", key, "price", e, st)
+        elif k in ("piece_shop", "box_shop", "npc_price"):
+            p = r["materials"][0] if r["materials"] else None
+            if p and p.get("item_id") and p["qty"] is not None and r.get("subject_item_id"):
+                shop = {"npc_price": "NPC 상점", "box_shop": (r.get("shop_title") or r["heading"])[:60]}.get(k, r.get("table_subject") or r["heading"][:60])
+                _ins(conn, "master_seals_shops", {"rev_id": rid, "shop_line_id": key, "shop": shop,
+                                                  "item_id": r["subject_item_id"], "qty_per_purchase": r.get("qty_per_purchase") or 1,
+                                                  "price_item_id": p["item_id"], "price": p["qty"], "limit_qty": r.get("limit"),
+                                                  "limit_period": r.get("limit_period"), "limit_owner": r.get("limit_owner"),
+                                                  "limit_kind": r.get("limit_kind") or "UNSTATED",
+                                                  "qty_inferred": int(bool(r.get("qty_inferred"))), "source_id": r["doc"],
+                                                  "doc_table": r["table"], "doc_row": r["row"], "limit_raw": r.get("limit_raw"),
+                                                  "status": st, "effective_from": r["date"]})
+                _evi(conn, rid, "master_seals_shops", key, "price", e, st)
+            if k == "npc_price":
+                for o in r.get("outputs") or []:
+                    if o.get("item_id") and r.get("subject_item_id") and o["qty"] is not None:
+                        _ins(conn, "conversions", {"rev_id": rid, "conversion_id": key + ":sell", "kind": "npc_sell",
+                                                   "input_item_id": r["subject_item_id"], "input_qty": 1,
+                                                   "output_item_id": o["item_id"], "output_qty": o["qty"],
+                                                   "source_id": r["doc"], "doc_table": r["table"], "doc_row": r["row"],
+                                                   "fee_item_id": None, "fee_qty": None, "status": st,
+                                                   "effective_from": r["date"]})
+            if k == "box_shop" and r.get("outputs") and r.get("subject_item_id"):
+                _box_rule(conn, rid, key + ":open", r, st, "fixed_bundle", "box_open")
+        elif k in ("battle_gold", "profession_bonus", "item_list"):
+            kind = {"battle_gold": "battle_gold", "profession_bonus": "profession_bonus", "item_list": "box_contents"}[k]
+            mode = "obtainable_only" if k == "item_list" else "fixed_bundle"
+            _box_rule(conn, rid, key, r, st, mode, kind)
+        elif k == "item_link":
+            if r.get("subject_item_id"):
+                link = "use" if "사용처" in (r.get("link") or "") else "source"
+                for j, line in enumerate(r.get("lines") or []):
+                    _ins(conn, "item_links", {"rev_id": rid, "link_id": f"{key}:{j}", "item_id": r["subject_item_id"],
+                                              "link": link, "text": line, "source_id": r["doc"], "doc_table": r["table"],
+                                              "doc_row": r["row"], "status": st, "effective_from": r["date"]})
+        elif k in ("infuse", "material_matrix"):
+            if k == "infuse":
+                rcp, product, mats = key, r.get("subject"), r["materials"]
+                _ins(conn, "master_recipes", {"rev_id": rid, "recipe_id": rcp, "kind": "required_material", "product": product,
+                                              "before_text": r["heading"][:120], "after_text": None, "partial": 0,
+                                              "source_id": r["doc"], "doc_table": r["table"], "doc_row": r["row"],
+                                              "stage": "", "status": st, "effective_from": r["date"]})
+                for m in mats:
+                    if m.get("item_id"):
+                        _ins(conn, "recipe_lines", {"rev_id": rid, "recipe_id": rcp, "item_id": m["item_id"],
+                                                    "qty": m["qty"], "raw": m["raw"]})
+            else:      # 행=재료, 열=산출물: 열마다 레시피 하나
+                for col, q in (r.get("values") or {}).items():
+                    rcp = _k("matrix", r["doc"], r["table"], col, r["status"])
+                    if conn.execute("SELECT 1 FROM master_recipes WHERE rev_id=? AND recipe_id=?", (rid, rcp)).fetchone() is None:
+                        _ins(conn, "master_recipes", {"rev_id": rid, "recipe_id": rcp, "kind": "material_matrix",
+                                                      "product": col, "before_text": r["heading"][:120], "after_text": None,
+                                                      "partial": 0, "source_id": r["doc"], "doc_table": r["table"],
+                                                      "doc_row": 0, "stage": "", "status": st, "effective_from": r["date"]})
+                    if r.get("subject_item_id"):
+                        _ins(conn, "recipe_lines", {"rev_id": rid, "recipe_id": rcp, "item_id": r["subject_item_id"],
+                                                    "qty": q, "raw": None})
+            _evi(conn, rid, "master_recipes", key, "materials", e, st)
+        elif k in ("gold_split", "fail_bonus_matrix"):
+            _ins(conn, "table_facts", {"rev_id": rid, "fact_id": key, "kind": k, "subject": r.get("subject"),
+                                       "table_subject": r.get("table_subject"), "stage": str(r.get("stage") or ""),
+                                       "values_json": json.dumps(r.get("values") or {}, ensure_ascii=False, sort_keys=True),
+                                       "source_id": r["doc"], "doc_table": r["table"], "doc_row": r["row"], "status": st,
+                                       "effective_from": r["date"]})
         elif k in ("reward_change", "grade_reward", "loot_list"):
             mode = "obtainable_only" if k == "loot_list" else "fixed_bundle"
             _ins(conn, "reward_rules", {"rev_id": rid, "rule_id": key, "kind": k,

@@ -119,7 +119,7 @@ CREATE TABLE IF NOT EXISTS master_seals_shops (
   shop_line_id TEXT NOT NULL, shop TEXT NOT NULL, item_id TEXT NOT NULL, qty_per_purchase INTEGER NOT NULL,
   price_item_id TEXT NOT NULL, price INTEGER, limit_qty INTEGER, limit_period TEXT, limit_owner TEXT,
   limit_kind TEXT NOT NULL, qty_inferred INTEGER NOT NULL DEFAULT 0, source_id TEXT NOT NULL, doc_table INTEGER, doc_row INTEGER,
-  limit_raw TEXT, status TEXT NOT NULL DEFAULT 'OFFICIAL', effective_from TEXT,
+  limit_raw TEXT, result_share TEXT, status TEXT NOT NULL DEFAULT 'OFFICIAL', effective_from TEXT,
   PRIMARY KEY (rev_id, shop_line_id),
   FOREIGN KEY (rev_id, item_id) REFERENCES master_items(rev_id, item_id),
   FOREIGN KEY (rev_id, price_item_id) REFERENCES master_items(rev_id, item_id)
@@ -207,6 +207,23 @@ CREATE TABLE IF NOT EXISTS recipe_lines (
   PRIMARY KEY (rev_id, recipe_id, item_id),
   FOREIGN KEY (rev_id, recipe_id) REFERENCES master_recipes(rev_id, recipe_id),
   FOREIGN KEY (rev_id, item_id) REFERENCES master_items(rev_id, item_id)
+);
+
+-- 품목 획득처·사용처(문장 근거, 수량·확률은 별도 표가 없으면 미확인)
+CREATE TABLE IF NOT EXISTS item_links (
+  rev_id INTEGER NOT NULL REFERENCES data_revisions(rev_id),
+  link_id TEXT NOT NULL, item_id TEXT NOT NULL, link TEXT NOT NULL CHECK (link IN ('source','use')),
+  text TEXT NOT NULL, source_id TEXT NOT NULL, doc_table INTEGER, doc_row INTEGER,
+  status TEXT NOT NULL, effective_from TEXT,
+  PRIMARY KEY (rev_id, link_id),
+  FOREIGN KEY (rev_id, item_id) REFERENCES master_items(rev_id, item_id)
+);
+-- 의미 표로 옮기지 않은 정형 사실(골드 귀속 비율·장비별 실패 보너스 행렬 등): 원문 행 그대로 키-값
+CREATE TABLE IF NOT EXISTS table_facts (
+  rev_id INTEGER NOT NULL REFERENCES data_revisions(rev_id),
+  fact_id TEXT NOT NULL, kind TEXT NOT NULL, subject TEXT, table_subject TEXT, stage TEXT, values_json TEXT NOT NULL,
+  source_id TEXT NOT NULL, doc_table INTEGER, doc_row INTEGER, status TEXT NOT NULL, effective_from TEXT,
+  PRIMARY KEY (rev_id, fact_id)
 );
 
 -- 실험·원장(실행 결과는 공식 시드와 분리된다)

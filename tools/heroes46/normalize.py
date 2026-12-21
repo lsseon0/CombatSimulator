@@ -299,23 +299,29 @@ def mining_outcomes():
 
 
 # ---------------------------------------------------------------- 상점·인장
+PERIOD_WORDS = (("일주일", "week"), ("한 달", "month"), ("하루", "day"), ("매일", "day"), ("매주", "week"),
+                ("매월", "month"), ("주", "week"), ("월", "month"), ("일", "day"))
+
+
 def _limit(text):
     t = (text or "").strip()
     if t in ("제한 없음", "없음", "무제한 구입가능"):
         return {"limit": None, "limit_kind": "UNLIMITED"}
-    m = re.search(r"(캐릭터|ID)\s*당?\s*(?:(하루|일주일|한 달)\s*(?:최대\s*)?)?(\d+)\s*(?:개|회)", t)
+    t2 = re.sub(r"한\s*번", "1회", t)
+    words = "|".join(w for w, _p in PERIOD_WORDS)
+    m = re.search(rf"(?:(캐릭터|ID)\s*당?\s*)?(?:({words})\s*(?:최대\s*)?)?(\d+)\s*(?:개|회)", t2)
     per = None
     if m:
-        per = {"하루": "day", "일주일": "week", "한 달": "month"}.get(m.group(2))
-        if per is None and "(" not in t:
+        per = dict(PERIOD_WORDS).get(m.group(2))
+        if per is None and "(" not in t2 and m.group(1):
             per = "lifetime"   # 기간 표기 없이 '캐릭터당 1회'·'ID당 1회' = 기간 초기화 없음
-    m2 = re.search(r"\((1일|한 달)\)", t)
+    m2 = re.search(r"\((1일|한 달)\)", t2)
     if m2:
         per = {"1일": "day", "한 달": "month"}[m2.group(1)]
-    n = re.search(r"(\d+)\s*(?:개|회)", t)
-    return {"limit": int(n.group(1)) if n else None, "limit_period": per,
-            "limit_owner": "account" if "ID" in t else "character", "limit_kind": "LIMITED" if n else "UNPARSED",
-            "limit_raw": t}
+    n = m.group(3) if m else None
+    return {"limit": int(n) if n else None, "limit_period": per,
+            "limit_owner": "account" if ("ID" in t or "계정" in t) else "character",
+            "limit_kind": "LIMITED" if (n and per) else "UNPARSED", "limit_raw": t}
 
 
 SHOPS = [
@@ -826,10 +832,13 @@ def structured_tables():
         for key in ("materials", "outputs"):
             for m in r.get(key) or []:
                 m["item_id"] = item(m["item"], origin=r["doc"]) if m.get("item") else None
-        if r["kind"] in ("upgrade", "recipe", "dismantle", "shop", "loot_list") and r.get("subject"):
+        if r["kind"] in ("upgrade", "recipe", "dismantle", "shop", "loot_list", "piece_shop", "box_shop", "npc_price",
+                         "item_link", "infuse") and r.get("subject"):
+            r["subject_item_id"] = item(r["subject"], origin=r["doc"])
+        if r["kind"] == "material_matrix" and r.get("subject"):
             r["subject_item_id"] = item(r["subject"], origin=r["doc"])
         r.pop("cells", None)
-        if r["kind"] == "shop":
+        if r["kind"] in ("shop", "piece_shop", "box_shop", "npc_price"):
             lim = _limit(r.get("limit_raw") or "")
             if not (r.get("limit_raw") or "").strip():
                 lim = {"limit": None, "limit_kind": "UNSTATED"}

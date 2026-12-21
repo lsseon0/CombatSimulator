@@ -1492,8 +1492,9 @@ def _compile(T, combat, errs):
             rule = rules.get(rid)
             if rule is None:
                 rule = OrderedDict([("content", v["source_key"]), ("when", v["event"]), ("grant", OrderedDict())])
-                if v["event"] == "success_count_after":
-                    rule["n"] = v.get("n") or 1
+                if v["event"] == "success_count_after":   # 팩 규격 키는 at_count(n회째 성공에 1회), 선행 조건 없음
+                    rule["after"] = []
+                    rule["at_count"] = v.get("n") or 1
                 rule.update(v.get("rule_extra") or {})
                 rules[rid] = rule
             elif rule["content"] != v["source_key"] or rule["when"] != v["event"]:
@@ -1894,6 +1895,9 @@ def _unsupplied(pack, errs, T):
         supplied |= set(r.get("grant", {}))
     for c in pack.get("claims", {}).values():
         supplied |= set((c.get("grant") or {}))
+    for inv in pack["investments"].values():          # 성장 효과 지급(투자 후 활동 성공·투자 후 수령)도 지급처
+        for g in inv.get("grants_on") or []:
+            supplied |= set(g.get("grant") or {})
     users = {}
     for iid, inv in pack["investments"].items():
         for cur, q in (inv.get("cost") or {}).items():

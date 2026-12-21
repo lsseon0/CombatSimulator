@@ -36,6 +36,7 @@ EXAMPLES = [
     ("check_C", "last_light_check_C.xlsx", "검산판 C · 폐갱 구조 7분·기술점 2"),
     ("check_D", "last_light_check_D.xlsx", "검산판 D · 폐갱 구조 7분·기술점 1"),
     ("errors", "last_light_expansion_39_errors.xlsx", "오류 검증용 사본(일부러 틀린 셀)"),
+    ("heroes_kr", "heroes_kr_90_115.xlsx", "마영전 KR 90~115 · 공식 데이터 실행 팩(재생 모드, 가상 팩과 분리)"),
 ]
 COHORTS = ("novice_25", "expert_25", "novice_50", "expert_50")
 ORDERS = ("gear_first", "choice_first")
