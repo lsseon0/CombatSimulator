@@ -9,11 +9,48 @@
   ]
  },
  {
+  "item_id": "hk_00a9d097f5",
+  "kind": "other",
+  "name": "스페셜 빅토리 세트",
+  "seen_in": [
+   "P1254"
+  ]
+ },
+ {
   "item_id": "hk_011485632f",
   "kind": "spirit_stone",
   "name": "밸런스 +1 정령석",
   "seen_in": [
-   "G102"
+   "G102",
+   "P1179",
+   "P1181",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_0148bdbbae",
+  "kind": "other",
+  "name": "와드네 롱소드",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_015d0b76e3",
+  "kind": "equipment",
+  "name": "와드네 전설 헬름",
+  "seen_in": [
+   "G159"
+  ]
+ },
+ {
+  "item_id": "hk_017dfd5740",
+  "kind": "other",
+  "name": "스페셜 영웅의 흑빛 깃털 세트",
+  "seen_in": [
+   "P1254"
   ]
  },
  {
@@ -82,6 +119,15 @@
   ]
  },
  {
+  "item_id": "hk_0461dcff6c",
+  "kind": "other",
+  "name": "각성의 돌: 재사용시간 감소 5초",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
   "item_id": "hk_046df058c2",
   "kind": "other",
   "name": "브레스의 달빛",
@@ -103,7 +149,44 @@
   "name": "모르간트의 정수",
   "seen_in": [
    "E67",
-   "G156"
+   "G156",
+   "G159",
+   "P1168",
+   "P1170"
+  ]
+ },
+ {
+  "item_id": "hk_059176d0f6",
+  "kind": "other",
+  "name": "무신의 잔재",
+  "seen_in": [
+   "G159"
+  ]
+ },
+ {
+  "item_id": "hk_068957925e",
+  "kind": "enhance_material",
+  "name": "와드네 승급석: 머리 방어구",
+  "seen_in": [
+   "G159"
+  ]
+ },
+ {
+  "item_id": "hk_071bb82cce",
+  "kind": "other",
+  "name": "와드네 마나리볼버",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_071e6853fa",
+  "kind": "box",
+  "name": "E 등급 달성 상자 (시즌1)",
+  "seen_in": [
+   "P1216",
+   "P1219"
   ]
  },
  {
@@ -131,11 +214,29 @@
   ]
  },
  {
+  "item_id": "hk_07da4aa559",
+  "kind": "other",
+  "name": "와드네 스태프",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
   "item_id": "hk_0876603233",
   "kind": "box",
   "name": "미혹의 탑 30층 선택 상자",
   "seen_in": [
    "G136"
+  ]
+ },
+ {
+  "item_id": "hk_08c4109951",
+  "kind": "enhance_material",
+  "name": "에리우의 파편: 풍요의 근본",
+  "seen_in": [
+   "P1193",
+   "P1194"
   ]
  },
  {
@@ -151,7 +252,22 @@
   "kind": "craft_material",
   "name": "힘이 주입된 뉴에라의 광석",
   "seen_in": [
-   "G70"
+   "G70",
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1180",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -165,12 +281,41 @@
   ]
  },
  {
+  "item_id": "hk_0a24a5b636",
+  "kind": "equipment",
+  "name": "와드네 메일",
+  "seen_in": [
+   "G159",
+   "P1156",
+   "P1158",
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
   "bound": "character",
   "item_id": "hk_0aca77c666",
   "kind": "box",
   "name": "미지의 순은 팔찌 지원 상자 (귀속)",
   "seen_in": [
    "E67"
+  ]
+ },
+ {
+  "item_id": "hk_0b043d0f00",
+  "kind": "equipment",
+  "name": "그림자의 무기",
+  "seen_in": [
+   "P1201"
+  ]
+ },
+ {
+  "item_id": "hk_0b5d18cb0b",
+  "kind": "other",
+  "name": "와드네 랜스",
+  "seen_in": [
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -198,6 +343,14 @@
   ]
  },
  {
+  "item_id": "hk_0c028e8f60",
+  "kind": "other",
+  "name": "스페셜 레지나 세트",
+  "seen_in": [
+   "P1254"
+  ]
+ },
+ {
   "item_id": "hk_0c3d2c7fd9",
   "kind": "equipment",
   "name": "다리 방어구",
@@ -214,6 +367,14 @@
   ]
  },
  {
+  "item_id": "hk_0c9f09e07d",
+  "kind": "equipment",
+  "name": "와드네 초급 그리브즈",
+  "seen_in": [
+   "G159"
+  ]
+ },
+ {
   "item_id": "hk_0d434a25d1",
   "kind": "craft_material",
   "name": "고급 철광석",
@@ -222,11 +383,56 @@
   ]
  },
  {
+  "item_id": "hk_0db8a01310",
+  "kind": "enhance_material",
+  "name": "에리우 승급석: 손 방어구",
+  "seen_in": [
+   "G159",
+   "P1233",
+   "P1235"
+  ]
+ },
+ {
+  "item_id": "hk_0e020968f7",
+  "kind": "other",
+  "name": "스페셜 붉은 나비의 춤 세트",
+  "seen_in": [
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_0e17bc758e",
+  "kind": "enhance_material",
+  "name": "에리우의 파편: 스타라이트 벨트",
+  "seen_in": [
+   "P1209",
+   "P1212"
+  ]
+ },
+ {
   "item_id": "hk_0e1bb27e03",
   "kind": "box",
   "name": "스페셜 데스 레이디 세트 선택 상자",
   "seen_in": [
    "P1265"
+  ]
+ },
+ {
+  "id_shareable": true,
+  "item_id": "hk_0e27fd5523",
+  "kind": "box",
+  "name": "뉴에라의 재료 상자 (ID 공유 가능)",
+  "seen_in": [
+   "P1201",
+   "P1202"
+  ]
+ },
+ {
+  "item_id": "hk_0e2cd25dc3",
+  "kind": "equipment",
+  "name": "전설 에리우 무기",
+  "seen_in": [
+   "G159"
   ]
  },
  {
@@ -263,7 +469,9 @@
   "kind": "scroll",
   "name": "재봉 레시피 스크롤: 와드네 가슴 방어구",
   "seen_in": [
-   "G156"
+   "G156",
+   "P1156",
+   "P1158"
   ]
  },
  {
@@ -272,6 +480,16 @@
   "name": "영웅의 길 무기",
   "seen_in": [
    "G168"
+  ]
+ },
+ {
+  "item_id": "hk_0f92737806",
+  "kind": "equipment",
+  "name": "레어 에리우 메일",
+  "seen_in": [
+   "G159",
+   "P1209",
+   "P1212"
   ]
  },
  {
@@ -304,7 +522,9 @@
   "kind": "other",
   "name": "그랜드타지",
   "seen_in": [
-   "G156"
+   "G156",
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -313,7 +533,8 @@
   "kind": "enhance_material",
   "name": "타리안 강철 (귀속)",
   "seen_in": [
-   "G100"
+   "G100",
+   "P1241"
   ]
  },
  {
@@ -338,7 +559,12 @@
   "name": "프리미엄 강화의 룬",
   "seen_in": [
    "G102",
-   "G136"
+   "G136",
+   "G159",
+   "P1179",
+   "P1181",
+   "P1193",
+   "P1194"
   ]
  },
  {
@@ -347,6 +573,15 @@
   "name": "오렌지 하트 날개",
   "seen_in": [
    "G102"
+  ]
+ },
+ {
+  "item_id": "hk_15664c9ad8",
+  "kind": "enhance_material",
+  "name": "에리우의 파편: 지배의 굴레",
+  "seen_in": [
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -363,7 +598,11 @@
   "name": "와드네의 파편: 손 방어구",
   "seen_in": [
    "G100",
-   "E67"
+   "E67",
+   "G159",
+   "P1168",
+   "P1170",
+   "P1241"
   ]
  },
  {
@@ -380,6 +619,34 @@
   "name": "전문용 걸쭉한 첨가제",
   "seen_in": [
    "P1265"
+  ]
+ },
+ {
+  "item_id": "hk_16f2a0dea3",
+  "kind": "scroll",
+  "name": "가득한 인챈트 스크롤",
+  "seen_in": [
+   "P1193",
+   "P1194"
+  ]
+ },
+ {
+  "item_id": "hk_1754727a56",
+  "kind": "equipment",
+  "name": "와드네 헬름",
+  "seen_in": [
+   "G159",
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_1781afc72f",
+  "kind": "scroll",
+  "name": "금속갑옷 레시피 스크롤: 에리우 가슴 방어구",
+  "seen_in": [
+   "P1209",
+   "P1212"
   ]
  },
  {
@@ -429,7 +696,40 @@
   "kind": "craft_material",
   "name": "마법 가루",
   "seen_in": [
-   "G141"
+   "G141",
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_1b120e3c3d",
+  "kind": "scroll",
+  "name": "세공 레시피 스크롤: 지배의 굴레",
+  "seen_in": [
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_1b1498fe36",
+  "kind": "equipment",
+  "name": "와드네 고급 건틀릿",
+  "seen_in": [
+   "G159",
+   "P1168",
+   "P1170"
   ]
  },
  {
@@ -447,6 +747,41 @@
   "name": "재봉 레시피 스크롤: ",
   "seen_in": [
    "G156"
+  ]
+ },
+ {
+  "item_id": "hk_1bcf9d9f9c",
+  "kind": "equipment",
+  "name": "와드네 전설 그리브즈",
+  "seen_in": [
+   "G159"
+  ]
+ },
+ {
+  "item_id": "hk_1c208809ed",
+  "kind": "other",
+  "name": "고급",
+  "seen_in": [
+   "P1244"
+  ]
+ },
+ {
+  "item_id": "hk_1c42a63430",
+  "kind": "other",
+  "name": "와드네 듀얼나이프",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_1c5d983abe",
+  "kind": "equipment",
+  "name": "고급 에리우 메일",
+  "seen_in": [
+   "G159",
+   "P1209",
+   "P1212"
   ]
  },
  {
@@ -479,7 +814,11 @@
   "name": "미지의 조각 3단계",
   "seen_in": [
    "E67",
-   "G91"
+   "G91",
+   "G159",
+   "P1179",
+   "P1180",
+   "P1181"
   ]
  },
  {
@@ -523,12 +862,33 @@
   ]
  },
  {
+  "item_id": "hk_2237aae14f",
+  "kind": "other",
+  "name": "와드네 블뤼테",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_2312d65155",
+  "kind": "equipment",
+  "name": "중급 에리우 헬름",
+  "seen_in": [
+   "G159",
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
   "item_id": "hk_2345eb558e",
   "kind": "enhance_material",
   "name": "와드네의 파편: 다리 방어구",
   "seen_in": [
    "G100",
-   "E67"
+   "E67",
+   "G159",
+   "P1241"
   ]
  },
  {
@@ -550,6 +910,23 @@
   ]
  },
  {
+  "item_id": "hk_24206368fd",
+  "kind": "other",
+  "name": "스페셜 전장의 지휘자 세트",
+  "seen_in": [
+   "P1244"
+  ]
+ },
+ {
+  "item_id": "hk_242d758c7c",
+  "kind": "other",
+  "name": "와드네 팬텀대거",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
   "item_id": "hk_2441886a36",
   "kind": "other",
   "name": "안정된",
@@ -557,6 +934,27 @@
    "G94",
    "G154",
    "G156"
+  ]
+ },
+ {
+  "item_id": "hk_2572e89643",
+  "kind": "other",
+  "name": "각성의 돌: 대미지 증가 8%",
+  "seen_in": [
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -568,11 +966,38 @@
   ]
  },
  {
+  "item_id": "hk_25fab19f6e",
+  "kind": "equipment",
+  "name": "에리우 부츠",
+  "seen_in": [
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
   "item_id": "hk_25fd13622f",
   "kind": "craft_material",
   "name": "나베리우스의 봉인된 힘",
   "seen_in": [
    "G94"
+  ]
+ },
+ {
+  "item_id": "hk_26160949f9",
+  "kind": "enhance_material",
+  "name": "예리한 계승 원석",
+  "seen_in": [
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_26231d4886",
+  "kind": "craft_material",
+  "name": "와드네의 흔적",
+  "seen_in": [
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -601,11 +1026,41 @@
   ]
  },
  {
+  "item_id": "hk_2864b33659",
+  "kind": "other",
+  "name": "각성의 돌: SP소모 감소 60",
+  "seen_in": [
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
   "item_id": "hk_28672517cd",
   "kind": "other",
   "name": "뒤틀린",
   "seen_in": [
    "G94"
+  ]
+ },
+ {
+  "item_id": "hk_288a53f504",
+  "kind": "other",
+  "name": "와드네 바스타드소드",
+  "seen_in": [
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -625,11 +1080,28 @@
   ]
  },
  {
+  "item_id": "hk_299a181d59",
+  "kind": "box",
+  "name": "힘이 주입된 뉴에라 재료 선택 상자",
+  "seen_in": [
+   "P1179"
+  ]
+ },
+ {
   "item_id": "hk_29b45faaa3",
   "kind": "craft_material",
   "name": "아르드리의 봉인된 힘: 가슴 방어구",
   "seen_in": [
    "G94"
+  ]
+ },
+ {
+  "item_id": "hk_29e6e54129",
+  "kind": "other",
+  "name": "와드네 소울블레이드",
+  "seen_in": [
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -650,7 +1122,53 @@
    "E67",
    "G94",
    "G154",
-   "G156"
+   "G156",
+   "G159",
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_2aec3e04bc",
+  "kind": "craft_material",
+  "name": "투쟁의 결정",
+  "seen_in": [
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1180",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_2b13a33c8e",
+  "kind": "other",
+  "name": "와드네 헤비캐넌",
+  "seen_in": [
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -659,6 +1177,37 @@
   "name": "상급 창",
   "seen_in": [
    "G141"
+  ]
+ },
+ {
+  "item_id": "hk_2d66080502",
+  "kind": "equipment",
+  "name": "초급 에리우 헬름",
+  "seen_in": [
+   "G159",
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_2d7c60ee19",
+  "kind": "other",
+  "name": "각성의 돌: 스태미나 소모 감소 4",
+  "seen_in": [
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -674,7 +1223,22 @@
   "kind": "craft_material",
   "name": "뉴에라의 가죽",
   "seen_in": [
-   "G70"
+   "G70",
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1180",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -683,6 +1247,35 @@
   "name": "스토리: 금메달 수여식",
   "seen_in": [
    "G143"
+  ]
+ },
+ {
+  "item_id": "hk_30124cfc4b",
+  "kind": "enhance_material",
+  "name": "신비의 힘 파편",
+  "seen_in": [
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170"
+  ]
+ },
+ {
+  "item_id": "hk_301d7cdef8",
+  "kind": "equipment",
+  "name": "에리우 헬름",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_3089689d35",
+  "kind": "scroll",
+  "name": "헤매는 인챈트 스크롤",
+  "seen_in": [
+   "P1233",
+   "P1235"
   ]
  },
  {
@@ -758,6 +1351,36 @@
   ]
  },
  {
+  "item_id": "hk_3324850a78",
+  "kind": "other",
+  "name": "스페셜 슈발리에 제복 세트",
+  "seen_in": [
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_33c42ce2c1",
+  "kind": "equipment",
+  "name": "고급 에리우 부츠",
+  "seen_in": [
+   "G159",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_33e5565e30",
+  "kind": "equipment",
+  "name": "와드네 부츠",
+  "seen_in": [
+   "G159",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
   "item_id": "hk_346c0cea24",
   "kind": "ticket",
   "name": "일일미션 완료 티켓",
@@ -773,7 +1396,19 @@
    "G100",
    "G143",
    "G102",
-   "G136"
+   "G136",
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_35278e0340",
+  "kind": "enhance_material",
+  "name": "와드네 승급석: 손 방어구",
+  "seen_in": [
+   "G159",
+   "P1168",
+   "P1170"
   ]
  },
  {
@@ -795,6 +1430,42 @@
   ]
  },
  {
+  "item_id": "hk_3626fa22fa",
+  "kind": "box",
+  "name": "그림자의 성채 비밀의 상자",
+  "seen_in": [
+   "P1201",
+   "P1202"
+  ]
+ },
+ {
+  "item_id": "hk_362918615d",
+  "kind": "enhance_material",
+  "name": "에리우의 파편: 보조 장비",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_36560cdecd",
+  "kind": "equipment",
+  "name": "초급 에리우 그리브즈",
+  "seen_in": [
+   "G159",
+   "P1193",
+   "P1194"
+  ]
+ },
+ {
+  "item_id": "hk_368be00e8a",
+  "kind": "box",
+  "name": "뉴에라 재료 선택 상자",
+  "seen_in": [
+   "P1179"
+  ]
+ },
+ {
   "item_id": "hk_36927dc1d1",
   "kind": "scroll",
   "name": "아바타 레시피 스크롤: 퍼버 데 피르 (남성) (카록, 허크, 그림덴 제외)",
@@ -803,11 +1474,29 @@
   ]
  },
  {
+  "item_id": "hk_36d0a91822",
+  "kind": "box",
+  "name": "D 등급 달성 상자",
+  "seen_in": [
+   "P1201",
+   "P1202"
+  ]
+ },
+ {
   "item_id": "hk_36dbe57449",
   "kind": "equipment",
   "name": "(반지: 균열의 분노)",
   "seen_in": [
    "G94"
+  ]
+ },
+ {
+  "item_id": "hk_36e3d55cc4",
+  "kind": "enhance_material",
+  "name": "+13강 강화의 룬 (오르나 무기, 방어구)",
+  "seen_in": [
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -827,6 +1516,58 @@
   ]
  },
  {
+  "item_id": "hk_388f5ad943",
+  "kind": "enhance_material",
+  "name": "프리미엄 방어구 강화의 룬",
+  "seen_in": [
+   "G159",
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_39101cc9dc",
+  "kind": "other",
+  "name": "스페셜 트리웨네 위치 세트",
+  "seen_in": [
+   "P1244"
+  ]
+ },
+ {
+  "item_id": "hk_3954429cc0",
+  "kind": "craft_material",
+  "name": "힘이 주입된 뉴에라의 오브",
+  "seen_in": [
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1180",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
   "item_id": "hk_39aed5a5f7",
   "kind": "box",
   "name": "미지와 투쟁의 조각 상자",
@@ -840,6 +1581,24 @@
   "name": "프리미엄 방어구 강화의 룬 (120레벨)",
   "seen_in": [
    "E67"
+  ]
+ },
+ {
+  "item_id": "hk_3a789f1862",
+  "kind": "box",
+  "name": "S 등급 달성 상자 (시즌1)",
+  "seen_in": [
+   "P1216",
+   "P1219"
+  ]
+ },
+ {
+  "item_id": "hk_3a87a17a7e",
+  "kind": "scroll",
+  "name": "세공 레시피 스크롤: 필멸의 굴레",
+  "seen_in": [
+   "P1233",
+   "P1235"
   ]
  },
  {
@@ -858,6 +1617,25 @@
   "period_days": 30,
   "seen_in": [
    "G168"
+  ]
+ },
+ {
+  "item_id": "hk_3abe496e3c",
+  "kind": "other",
+  "name": "고르바스의 허리 죔쇠(상점 판매용 아이템)",
+  "seen_in": [
+   "P1156",
+   "P1158"
+  ]
+ },
+ {
+  "item_id": "hk_3c3d2b09a4",
+  "kind": "enhance_material",
+  "name": "와드네 승급석: 가슴 방어구",
+  "seen_in": [
+   "G159",
+   "P1156",
+   "P1158"
   ]
  },
  {
@@ -887,6 +1665,25 @@
   ]
  },
  {
+  "bound": "character",
+  "item_id": "hk_3d452516ee",
+  "kind": "enhance_material",
+  "name": "인챈트의 룬 (귀속)",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_3d58c190ed",
+  "kind": "scroll",
+  "name": "금속갑옷 레시피 스크롤: 와드네 손 방어구",
+  "seen_in": [
+   "P1168",
+   "P1170"
+  ]
+ },
+ {
   "gift": true,
   "item_id": "hk_3dfdd8e534",
   "kind": "potion",
@@ -904,6 +1701,72 @@
   ]
  },
  {
+  "item_id": "hk_3e91a1b90d",
+  "kind": "equipment",
+  "name": "에리우 건틀릿",
+  "seen_in": [
+   "P1233",
+   "P1235"
+  ]
+ },
+ {
+  "item_id": "hk_3f25ba4fcf",
+  "kind": "other",
+  "name": "초급",
+  "seen_in": [
+   "P1244"
+  ]
+ },
+ {
+  "item_id": "hk_3f8b9336e6",
+  "kind": "enhance_material",
+  "name": "단단한 계승 원석",
+  "seen_in": [
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_3ff58e5d39",
+  "kind": "other",
+  "name": "와드네 윕",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_4024e31484",
+  "kind": "craft_material",
+  "name": "안정된 에리우의 결정",
+  "seen_in": [
+   "G159",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_403beabd27",
+  "kind": "box",
+  "name": "[매혹용] 와드네 무기 상자",
+  "seen_in": [
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_406b5db5b1",
+  "kind": "scroll",
+  "name": "세공 레시피 스크롤: 스타라이트 벨트",
+  "seen_in": [
+   "P1209",
+   "P1212"
+  ]
+ },
+ {
   "item_id": "hk_409b5090d2",
   "kind": "other",
   "name": "예리한",
@@ -911,6 +1774,19 @@
    "G94",
    "G154",
    "G156"
+  ]
+ },
+ {
+  "item_id": "hk_40da38e13c",
+  "kind": "equipment",
+  "name": "에리우 무기",
+  "seen_in": [
+   "P1179",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212"
   ]
  },
  {
@@ -938,6 +1814,23 @@
   ]
  },
  {
+  "item_id": "hk_41e9bd3e96",
+  "kind": "scroll",
+  "name": "재봉 레시피 스크롤: 에리우 머리 방어구",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_42dcaa3e5b",
+  "kind": "equipment",
+  "name": "그림자의 부츠",
+  "seen_in": [
+   "P1201"
+  ]
+ },
+ {
   "item_id": "hk_430949cf4d",
   "kind": "craft_material",
   "name": "투쟁의 조각 1단계",
@@ -952,7 +1845,11 @@
   "name": "굳건한 와드네의 결정",
   "seen_in": [
    "G100",
-   "E67"
+   "E67",
+   "G159",
+   "P1168",
+   "P1170",
+   "P1241"
   ]
  },
  {
@@ -961,6 +1858,24 @@
   "name": "아르드리의 봉인된 힘: 발 방어구",
   "seen_in": [
    "G94"
+  ]
+ },
+ {
+  "item_id": "hk_43c0d79293",
+  "kind": "other",
+  "name": "모르페서의 파괴된 갑옷",
+  "seen_in": [
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_44112e2977",
+  "kind": "box",
+  "name": "오르나의 봉인된 힘 선택 상자",
+  "seen_in": [
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -981,12 +1896,24 @@
   ]
  },
  {
+  "item_id": "hk_44f110392e",
+  "kind": "other",
+  "name": "주시자의 초월한 웨어울프의 앞발",
+  "seen_in": [
+   "G159"
+  ]
+ },
+ {
   "item_id": "hk_44ffcd6588",
   "kind": "enhance_material",
   "name": "와드네의 파편: 발 방어구",
   "seen_in": [
    "G100",
-   "E67"
+   "E67",
+   "G159",
+   "P1168",
+   "P1170",
+   "P1241"
   ]
  },
  {
@@ -995,6 +1922,16 @@
   "name": "키에루 장미고리 (영웅의 길)",
   "seen_in": [
    "G168"
+  ]
+ },
+ {
+  "item_id": "hk_4516324a90",
+  "kind": "other",
+  "name": "모르페서의 정수",
+  "seen_in": [
+   "G159",
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -1038,6 +1975,32 @@
   ]
  },
  {
+  "item_id": "hk_47352764d5",
+  "kind": "box",
+  "name": "B 등급 달성 상자",
+  "seen_in": [
+   "P1201",
+   "P1202"
+  ]
+ },
+ {
+  "item_id": "hk_4761b4b6ce",
+  "kind": "other",
+  "name": "은메달",
+  "seen_in": [
+   "G143"
+  ]
+ },
+ {
+  "item_id": "hk_476bb6fd9b",
+  "kind": "scroll",
+  "name": "세공 레시피 스크롤: 에리우 무기",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
   "item_id": "hk_48692e3816",
   "kind": "other",
   "name": "승자의",
@@ -1046,11 +2009,28 @@
   ]
  },
  {
+  "item_id": "hk_49208f399c",
+  "kind": "scroll",
+  "name": "세공 레시피 스크롤: 고요의 증표",
+  "seen_in": [
+   "P1168",
+   "P1170"
+  ]
+ },
+ {
   "item_id": "hk_49364a8400",
   "kind": "craft_material",
   "name": "전문용 붉은 안료",
   "seen_in": [
    "P1265"
+  ]
+ },
+ {
+  "item_id": "hk_496c24c678",
+  "kind": "other",
+  "name": "스페셜 포효의 젝칼리온 세트",
+  "seen_in": [
+   "P1244"
   ]
  },
  {
@@ -1102,6 +2082,33 @@
   ]
  },
  {
+  "item_id": "hk_4be7610fcc",
+  "kind": "other",
+  "name": "세미아스의 정수",
+  "seen_in": [
+   "G159",
+   "P1193",
+   "P1194"
+  ]
+ },
+ {
+  "item_id": "hk_4c0223d3ef",
+  "kind": "other",
+  "name": "보상 없음",
+  "seen_in": [
+   "P1216",
+   "P1219"
+  ]
+ },
+ {
+  "item_id": "hk_4cd2c49d31",
+  "kind": "other",
+  "name": "레어",
+  "seen_in": [
+   "P1244"
+  ]
+ },
+ {
   "item_id": "hk_4ce54a83fa",
   "kind": "craft_material",
   "name": "최고급 철광석",
@@ -1115,7 +2122,21 @@
   "name": "와드네의 파편: 가슴 방어구",
   "seen_in": [
    "G100",
-   "E67"
+   "E67",
+   "G159",
+   "P1156",
+   "P1158",
+   "P1241"
+  ]
+ },
+ {
+  "gift": true,
+  "item_id": "hk_4ec970a049",
+  "kind": "enhance_material",
+  "name": "불안정한 강화의 룬 (증정)",
+  "seen_in": [
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -1124,7 +2145,10 @@
   "name": "고르바스의 정수",
   "seen_in": [
    "E67",
-   "G156"
+   "G156",
+   "G159",
+   "P1156",
+   "P1158"
   ]
  },
  {
@@ -1141,7 +2165,9 @@
   "name": "매끈한 와드네의 결정",
   "seen_in": [
    "G100",
-   "E67"
+   "E67",
+   "G159",
+   "P1241"
   ]
  },
  {
@@ -1151,6 +2177,21 @@
   "name": "와드네 승급석 방어구 선택 상자 (귀속)",
   "seen_in": [
    "E67"
+  ]
+ },
+ {
+  "item_id": "hk_50141add3b",
+  "kind": "enhance_material",
+  "name": "신비의 힘: 파편",
+  "seen_in": [
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -1219,6 +2260,37 @@
   ]
  },
  {
+  "item_id": "hk_53a67007f0",
+  "kind": "other",
+  "name": "각성의 돌: 재사용시간 대 감소 20초",
+  "seen_in": [
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_53ed7253a2",
+  "kind": "equipment",
+  "name": "중급 에리우 무기",
+  "seen_in": [
+   "G159",
+   "P1193",
+   "P1194"
+  ]
+ },
+ {
   "item_id": "hk_543af03e14",
   "kind": "craft_material",
   "name": "마법가루",
@@ -1231,7 +2303,38 @@
   "kind": "craft_material",
   "name": "오롯한 와드네의 결정",
   "seen_in": [
-   "G100"
+   "G100",
+   "G159",
+   "P1168",
+   "P1170",
+   "P1241"
+  ]
+ },
+ {
+  "item_id": "hk_54505114ec",
+  "kind": "equipment",
+  "name": "와드네 무기",
+  "seen_in": [
+   "G159"
+  ]
+ },
+ {
+  "item_id": "hk_5458e2614b",
+  "kind": "scroll",
+  "name": "질풍의 인챈트 스크롤",
+  "seen_in": [
+   "P1193",
+   "P1194"
+  ]
+ },
+ {
+  "item_id": "hk_5465c6f9b6",
+  "kind": "equipment",
+  "name": "와드네 초급 메일",
+  "seen_in": [
+   "G159",
+   "P1156",
+   "P1158"
   ]
  },
  {
@@ -1260,6 +2363,15 @@
   ]
  },
  {
+  "item_id": "hk_5628749d8d",
+  "kind": "scroll",
+  "name": "집념 인챈트 스크롤",
+  "seen_in": [
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
   "item_id": "hk_568a98dc0f",
   "kind": "other",
   "name": "광기",
@@ -1268,11 +2380,51 @@
   ]
  },
  {
+  "item_id": "hk_571a3746c7",
+  "kind": "other",
+  "name": "모르간트의 갑옷 보석 (상점 판매용 아이템)",
+  "seen_in": [
+   "P1168",
+   "P1170"
+  ]
+ },
+ {
+  "item_id": "hk_5795509086",
+  "kind": "craft_material",
+  "name": "굳건한 에리우의 결정",
+  "seen_in": [
+   "G159",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
   "item_id": "hk_581dbb12ed",
   "kind": "ticket",
   "name": "칠흑빛 여행자 티켓",
   "seen_in": [
    "E67"
+  ]
+ },
+ {
+  "item_id": "hk_5846d7ab9e",
+  "kind": "other",
+  "name": "와드네 드레이커",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_5862abdcdb",
+  "kind": "equipment",
+  "name": "와드네 레어 부츠",
+  "seen_in": [
+   "G159",
+   "P1168",
+   "P1170"
   ]
  },
  {
@@ -1289,7 +2441,33 @@
   "name": "투쟁의 조각 3단계",
   "seen_in": [
    "E67",
-   "G91"
+   "G91",
+   "G159",
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1180",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_58cf38c0fd",
+  "kind": "other",
+  "name": "에스라스의 정수",
+  "seen_in": [
+   "G159",
+   "P1233",
+   "P1235"
   ]
  },
  {
@@ -1314,7 +2492,22 @@
   "kind": "craft_material",
   "name": "힘이 주입된 뉴에라의 옷감",
   "seen_in": [
-   "G70"
+   "G70",
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1180",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -1344,6 +2537,15 @@
   ]
  },
  {
+  "item_id": "hk_5ae2a7ac19",
+  "kind": "other",
+  "name": "각성의 돌: 스태미나 소모 감소 5",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
   "item_id": "hk_5b4eba7ee9",
   "kind": "other",
   "name": "단단한",
@@ -1351,6 +2553,14 @@
    "G94",
    "G154",
    "G156"
+  ]
+ },
+ {
+  "item_id": "hk_5bd1acbcfc",
+  "kind": "equipment",
+  "name": "그림자의 건틀릿",
+  "seen_in": [
+   "P1201"
   ]
  },
  {
@@ -1371,6 +2581,24 @@
   ]
  },
  {
+  "item_id": "hk_5c507d3cc1",
+  "kind": "equipment",
+  "name": "와드네 중급 그리브즈",
+  "seen_in": [
+   "G159"
+  ]
+ },
+ {
+  "item_id": "hk_5ca936a888",
+  "kind": "enhance_material",
+  "name": "에리우 승급석: 머리 방어구",
+  "seen_in": [
+   "G159",
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
   "item_id": "hk_5cabf921a8",
   "kind": "equipment",
   "name": "정령의 귀걸이 (영웅의 길)",
@@ -1385,6 +2613,16 @@
   "name": "고급 생명력 포션 (귀속)",
   "seen_in": [
    "G168"
+  ]
+ },
+ {
+  "item_id": "hk_5fb4f35824",
+  "kind": "enhance_material",
+  "name": "에리우의 파편: 손 방어구",
+  "seen_in": [
+   "G159",
+   "P1233",
+   "P1235"
   ]
  },
  {
@@ -1404,11 +2642,39 @@
   ]
  },
  {
+  "item_id": "hk_60c1e09120",
+  "kind": "equipment",
+  "name": "와드네 고급 메일",
+  "seen_in": [
+   "G159",
+   "P1156",
+   "P1158"
+  ]
+ },
+ {
+  "item_id": "hk_60fdf7e327",
+  "kind": "equipment",
+  "name": "와드네 초급 부츠",
+  "seen_in": [
+   "G159",
+   "P1168",
+   "P1170"
+  ]
+ },
+ {
   "item_id": "hk_61509db490",
   "kind": "craft_material",
   "name": "최고급 옷감",
   "seen_in": [
    "P1265"
+  ]
+ },
+ {
+  "item_id": "hk_6187a08f32",
+  "kind": "equipment",
+  "name": "와드네 고급 그리브즈",
+  "seen_in": [
+   "G159"
   ]
  },
  {
@@ -1440,11 +2706,28 @@
   ]
  },
  {
+  "item_id": "hk_630b9f4166",
+  "kind": "enhance_material",
+  "name": "와드네 승급석: 다리 방어구",
+  "seen_in": [
+   "G159"
+  ]
+ },
+ {
   "item_id": "hk_6386ceb730",
   "kind": "scroll",
   "name": "복수의 인챈트 스크롤",
   "seen_in": [
    "E67"
+  ]
+ },
+ {
+  "item_id": "hk_640c138e11",
+  "kind": "box",
+  "name": "A 등급 달성 상자",
+  "seen_in": [
+   "P1201",
+   "P1202"
   ]
  },
  {
@@ -1491,11 +2774,28 @@
   ]
  },
  {
+  "item_id": "hk_66433a5e91",
+  "kind": "other",
+  "name": "와드네 크레스트",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
   "item_id": "hk_66840c7db1",
   "kind": "potion",
   "name": "고급 활력 포션",
   "seen_in": [
    "G141"
+  ]
+ },
+ {
+  "item_id": "hk_670485ddcb",
+  "kind": "equipment",
+  "name": "와드네 중급 헬름",
+  "seen_in": [
+   "G159"
   ]
  },
  {
@@ -1511,7 +2811,22 @@
   "kind": "craft_material",
   "name": "힘이 주입된 뉴에라의 가죽",
   "seen_in": [
-   "G70"
+   "G70",
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1180",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -1519,7 +2834,11 @@
   "kind": "enhance_material",
   "name": "와드네의 파편: 고요의 증표",
   "seen_in": [
-   "G156"
+   "G156",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -1531,12 +2850,23 @@
   ]
  },
  {
+  "item_id": "hk_680398b0fc",
+  "kind": "equipment",
+  "name": "와드네 전설 부츠",
+  "seen_in": [
+   "G159",
+   "P1168",
+   "P1170"
+  ]
+ },
+ {
   "item_id": "hk_6809320fb8",
   "kind": "other",
   "name": "스렝의 정수",
   "seen_in": [
    "E67",
-   "G156"
+   "G156",
+   "G159"
   ]
  },
  {
@@ -1556,11 +2886,32 @@
   ]
  },
  {
+  "bound": "character",
+  "item_id": "hk_685b2bfc4a",
+  "kind": "enhance_material",
+  "name": "다마스쿠스 강철 (귀속)",
+  "seen_in": [
+   "P1241"
+  ]
+ },
+ {
   "item_id": "hk_687623a353",
   "kind": "box",
   "name": "영광의 무기 문양 선택 상자",
   "seen_in": [
-   "G100"
+   "G100",
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_688b0d9efd",
+  "kind": "enhance_material",
+  "name": "에리우 승급석: 다리 방어구",
+  "seen_in": [
+   "G159",
+   "P1193",
+   "P1194"
   ]
  },
  {
@@ -1572,6 +2923,17 @@
   ]
  },
  {
+  "item_id": "hk_695b4039b5",
+  "kind": "enhance_material",
+  "name": "전승의 힘 파편",
+  "seen_in": [
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170"
+  ]
+ },
+ {
   "item_id": "hk_698f145b3a",
   "kind": "seal",
   "name": "명예의 인장",
@@ -1580,11 +2942,48 @@
   ]
  },
  {
+  "item_id": "hk_69abda1d9e",
+  "kind": "enhance_material",
+  "name": "와드네의 파편: 저주의 허리띠",
+  "seen_in": [
+   "P1156",
+   "P1158",
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_69c7445be2",
+  "kind": "ticket",
+  "name": "월간미션 티켓",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_69db5db187",
+  "kind": "scroll",
+  "name": "금속무기 레시피 스크롤: 에리우 무기",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
   "item_id": "hk_69f1738ebb",
   "kind": "seal",
   "name": "와드네의 인장",
   "seen_in": [
-   "G88"
+   "G88",
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1181",
+   "P1201",
+   "P1202"
   ]
  },
  {
@@ -1628,11 +3027,31 @@
   ]
  },
  {
+  "bound": "character",
+  "item_id": "hk_6ace72a973",
+  "kind": "enhance_material",
+  "name": "프리미엄 방어구 강화의 룬 (귀속)",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
   "item_id": "hk_6b121c583c",
   "kind": "craft_material",
   "name": "상급 가죽",
   "seen_in": [
    "P1265"
+  ]
+ },
+ {
+  "id_shareable": true,
+  "item_id": "hk_6c84fda2fd",
+  "kind": "box",
+  "name": "모르간트의 정수 상자 (ID 공유 가능)",
+  "seen_in": [
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -1660,11 +3079,28 @@
   ]
  },
  {
+  "item_id": "hk_6de084150b",
+  "kind": "equipment",
+  "name": "그림자의 메일",
+  "seen_in": [
+   "P1201"
+  ]
+ },
+ {
   "item_id": "hk_6dee085c93",
   "kind": "enhance_material",
   "name": "와드네의 파편: 보조 장비",
   "seen_in": [
    "G156"
+  ]
+ },
+ {
+  "item_id": "hk_6dffdc6bb1",
+  "kind": "scroll",
+  "name": "재봉 레시피 스크롤: 와드네 손 방어구",
+  "seen_in": [
+   "P1168",
+   "P1170"
   ]
  },
  {
@@ -1676,11 +3112,48 @@
   ]
  },
  {
+  "item_id": "hk_6e37f95ecd",
+  "kind": "equipment",
+  "name": "와드네 초급 헬름",
+  "seen_in": [
+   "G159"
+  ]
+ },
+ {
+  "item_id": "hk_6ed9e143ff",
+  "kind": "box",
+  "name": "스페셜 월계화 세트 선택 상자",
+  "seen_in": [
+   "P1254"
+  ]
+ },
+ {
   "item_id": "hk_6f365eb233",
   "kind": "scroll",
   "name": "세공 레시피 스크롤: 저주의 허리띠",
   "seen_in": [
-   "G156"
+   "G156",
+   "P1156",
+   "P1158"
+  ]
+ },
+ {
+  "item_id": "hk_6fbb0fc5ac",
+  "kind": "other",
+  "name": "각성의 돌: 재사용시간 대 감소 22초",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_700fa446e5",
+  "kind": "equipment",
+  "name": "와드네 고급 부츠",
+  "seen_in": [
+   "G159",
+   "P1168",
+   "P1170"
   ]
  },
  {
@@ -1694,12 +3167,30 @@
   ]
  },
  {
+  "item_id": "hk_701aee4904",
+  "kind": "equipment",
+  "name": "와드네 초급 무기",
+  "seen_in": [
+   "G159"
+  ]
+ },
+ {
+  "item_id": "hk_7020846d4b",
+  "kind": "equipment",
+  "name": "그림자의 헬름",
+  "seen_in": [
+   "P1201"
+  ]
+ },
+ {
   "item_id": "hk_70385e7286",
   "kind": "enhance_material",
   "name": "게브네의 강화석",
   "seen_in": [
    "G102",
-   "G136"
+   "G136",
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -1719,12 +3210,48 @@
   ]
  },
  {
+  "item_id": "hk_711bddaefd",
+  "kind": "other",
+  "name": "와드네 배틀글레이브",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
   "item_id": "hk_715d9a37ce",
   "kind": "currency",
   "name": "골드",
   "seen_in": [
    "G70",
-   "G68"
+   "G68",
+   "G159",
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1180",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1201",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_71a1d5ef17",
+  "kind": "equipment",
+  "name": "와드네 레어 건틀릿",
+  "seen_in": [
+   "G159",
+   "P1168",
+   "P1170"
   ]
  },
  {
@@ -1732,7 +3259,52 @@
   "kind": "enhance_material",
   "name": "전승의 힘: 파편",
   "seen_in": [
-   "G100"
+   "G100",
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1180",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1241",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_72041dd06e",
+  "kind": "other",
+  "name": "전설",
+  "seen_in": [
+   "P1244"
+  ]
+ },
+ {
+  "id_shareable": true,
+  "item_id": "hk_722ce11da6",
+  "kind": "other",
+  "name": "(ID 공유 가능)",
+  "seen_in": [
+   "P1179"
+  ]
+ },
+ {
+  "item_id": "hk_7274b8f9ca",
+  "kind": "craft_material",
+  "name": "오롯한 에리우의 결정",
+  "seen_in": [
+   "G159",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -1741,6 +3313,24 @@
   "name": "유혹의 팔찌 보석함 열쇠 조각",
   "seen_in": [
    "G95"
+  ]
+ },
+ {
+  "item_id": "hk_7303121d3d",
+  "kind": "enhance_material",
+  "name": "와드네의 파편: 태양의 비원",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_7305bb6866",
+  "kind": "other",
+  "name": "와드네 배틀액스",
+  "seen_in": [
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -1760,6 +3350,36 @@
   ]
  },
  {
+  "item_id": "hk_74332f7522",
+  "kind": "other",
+  "name": "각성의 돌: 다운 확률 증가 8%",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_75e49333b0",
+  "kind": "craft_material",
+  "name": "뉴에라의 오브",
+  "seen_in": [
+   "P1179",
+   "P1180",
+   "P1181",
+   "P1262",
+   "P1265"
+  ]
+ },
+ {
+  "item_id": "hk_76185b8f87",
+  "kind": "other",
+  "name": "와드네 카타마르",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
   "item_id": "hk_7659fbb4da",
   "kind": "craft_material",
   "name": "(사용 시 와드네의 결정 1개 획득 가능)",
@@ -1773,6 +3393,16 @@
   "name": "아바타 레시피 스크롤: 경계의 수호자 방어구 (여성)",
   "seen_in": [
    "G95"
+  ]
+ },
+ {
+  "item_id": "hk_76a5c52e6d",
+  "kind": "equipment",
+  "name": "레어 에리우 그리브즈",
+  "seen_in": [
+   "G159",
+   "P1193",
+   "P1194"
   ]
  },
  {
@@ -1792,11 +3422,28 @@
   ]
  },
  {
+  "item_id": "hk_77d05a0ddb",
+  "kind": "other",
+  "name": "중급",
+  "seen_in": [
+   "P1244"
+  ]
+ },
+ {
   "item_id": "hk_77f75fbae7",
   "kind": "equipment",
   "name": "+13 110 레벨 악세서리 세트 (귀걸이, 허리띠)",
   "seen_in": [
    "G168"
+  ]
+ },
+ {
+  "item_id": "hk_7874ab09d5",
+  "kind": "scroll",
+  "name": "세공 레시피 스크롤: 침묵의 증표",
+  "seen_in": [
+   "P1168",
+   "P1170"
   ]
  },
  {
@@ -1817,6 +3464,28 @@
   ]
  },
  {
+  "item_id": "hk_7a1ef764d9",
+  "kind": "craft_material",
+  "name": "벼려진 에리우의 결정",
+  "seen_in": [
+   "G159",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_7a307a960c",
+  "kind": "equipment",
+  "name": "와드네 고급 무기",
+  "seen_in": [
+   "G159",
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170"
+  ]
+ },
+ {
   "item_id": "hk_7a37e9ffed",
   "kind": "scroll",
   "name": "아바타 레시피 스크롤: 밀레시안 방어구 (여성)",
@@ -1833,6 +3502,24 @@
   ]
  },
  {
+  "item_id": "hk_7b4c015515",
+  "kind": "equipment",
+  "name": "와드네 레어 헬름",
+  "seen_in": [
+   "G159"
+  ]
+ },
+ {
+  "item_id": "hk_7b4db04171",
+  "kind": "enhance_material",
+  "name": "에리우의 파편: 가슴 방어구",
+  "seen_in": [
+   "G159",
+   "P1209",
+   "P1212"
+  ]
+ },
+ {
   "item_id": "hk_7b7bab916d",
   "kind": "enhance_material",
   "name": "정령이 깃든 갑옷 파편",
@@ -1845,7 +3532,35 @@
   "kind": "craft_material",
   "name": "드레스 조각",
   "seen_in": [
-   "P1265"
+   "P1265",
+   "P1244",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_7c33b8d448",
+  "kind": "scroll",
+  "name": "금속갑옷 레시피 스크롤: 에리우 발 방어구",
+  "seen_in": [
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_7c80ef1c89",
+  "kind": "other",
+  "name": "앰플 추출기",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_7ca234f758",
+  "kind": "craft_material",
+  "name": "주시자의 초월한 전쟁 여신의 조각상",
+  "seen_in": [
+   "G159"
   ]
  },
  {
@@ -1881,12 +3596,64 @@
   ]
  },
  {
+  "item_id": "hk_7d3f72b96a",
+  "kind": "craft_material",
+  "name": "예리한 에리우의 결정",
+  "seen_in": [
+   "G159",
+   "P1179",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
   "id_shareable": true,
   "item_id": "hk_7d55b006be",
   "kind": "box",
   "name": "세미아스의 정수 상자 (ID 공유 가능)",
   "seen_in": [
    "G158"
+  ]
+ },
+ {
+  "item_id": "hk_7da9d57fb1",
+  "kind": "other",
+  "name": "1,000,000 캐릭터 귀속 골드",
+  "seen_in": [
+   "P1256",
+   "P1259"
+  ]
+ },
+ {
+  "item_id": "hk_7e28b67e47",
+  "kind": "craft_material",
+  "name": "견고한 에리우의 결정",
+  "seen_in": [
+   "G159",
+   "P1209",
+   "P1212"
+  ]
+ },
+ {
+  "item_id": "hk_7e887ec525",
+  "kind": "other",
+  "name": "스페셜 해태 무사 세트",
+  "seen_in": [
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_7f21a93b14",
+  "kind": "scroll",
+  "name": "세공 레시피 스크롤: 에리우 수호부",
+  "seen_in": [
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -1897,6 +3664,15 @@
    "G143"
   ],
   "uses": 10
+ },
+ {
+  "item_id": "hk_8047f5f7d5",
+  "kind": "other",
+  "name": "와드네 듀얼소드",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
  },
  {
   "item_id": "hk_805fe1a536",
@@ -1947,11 +3723,37 @@
   ]
  },
  {
+  "item_id": "hk_82ce397b60",
+  "kind": "other",
+  "name": "스페셜 마하 세트",
+  "seen_in": [
+   "P1254"
+  ]
+ },
+ {
   "item_id": "hk_82dba20000",
   "kind": "other",
   "name": "100레벨",
   "seen_in": [
    "G95"
+  ]
+ },
+ {
+  "item_id": "hk_83934fb009",
+  "kind": "other",
+  "name": "와드네 사이드",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_83a8cf7a6e",
+  "kind": "other",
+  "name": "와드네 롱블레이드",
+  "seen_in": [
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -1979,6 +3781,26 @@
   ]
  },
  {
+  "item_id": "hk_854d34fac3",
+  "kind": "equipment",
+  "name": "와드네 중급 건틀릿",
+  "seen_in": [
+   "G159",
+   "P1168",
+   "P1170"
+  ]
+ },
+ {
+  "bound": "character",
+  "item_id": "hk_863bc21ee5",
+  "kind": "ticket",
+  "name": "강화 +1 쿠폰 (완전 귀속)",
+  "seen_in": [
+   "P1258",
+   "P1259"
+  ]
+ },
+ {
   "item_id": "hk_86ad9dc092",
   "kind": "other",
   "name": "스페셜 달빛에 적신 셔츠 세트",
@@ -1991,7 +3813,11 @@
   "kind": "box",
   "name": "뉴에라 재료 상자",
   "seen_in": [
-   "E67"
+   "E67",
+   "P1179",
+   "P1181",
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -2012,6 +3838,15 @@
   ]
  },
  {
+  "item_id": "hk_88d1952e73",
+  "kind": "other",
+  "name": "와드네 레이피어",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
   "item_id": "hk_890c0716c2",
   "kind": "equipment",
   "name": "와드네 손 방어구",
@@ -2025,6 +3860,24 @@
   "name": "스페셜 아르카나 세트",
   "seen_in": [
    "P1265"
+  ]
+ },
+ {
+  "item_id": "hk_89d7db0ea5",
+  "kind": "box",
+  "name": "스페셜 오피스 레이디 세트 선택 상자",
+  "seen_in": [
+   "P1244"
+  ]
+ },
+ {
+  "item_id": "hk_8b17377a9b",
+  "kind": "equipment",
+  "name": "와드네 전설 무기",
+  "seen_in": [
+   "G159",
+   "P1168",
+   "P1170"
   ]
  },
  {
@@ -2084,12 +3937,31 @@
   ]
  },
  {
+  "item_id": "hk_8eca6b8c1b",
+  "kind": "box",
+  "name": "S 등급 달성 상자",
+  "seen_in": [
+   "P1201",
+   "P1202"
+  ]
+ },
+ {
   "id_shareable": true,
   "item_id": "hk_8f978dae3c",
   "kind": "box",
   "name": "힘이 주입된 뉴에라 재료 선택 상자 (ID 공유 가능)",
   "seen_in": [
-   "G88"
+   "G88",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_9057f9dd63",
+  "kind": "other",
+  "name": "와드네 듀얼스피어",
+  "seen_in": [
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -2098,7 +3970,34 @@
   "kind": "box",
   "name": "뉴에라 재료 선택 상자 (ID 공유 가능)",
   "seen_in": [
-   "G88"
+   "G88",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_911135ba8e",
+  "kind": "other",
+  "name": "스페셜 데몬 나이트 세트",
+  "seen_in": [
+   "P1244"
+  ]
+ },
+ {
+  "item_id": "hk_914d576420",
+  "kind": "craft_material",
+  "name": "고대 정령의 마법 가루",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_9238917ad9",
+  "kind": "other",
+  "name": "초급 에리우 리브즈",
+  "seen_in": [
+   "P1193",
+   "P1194"
   ]
  },
  {
@@ -2115,7 +4014,9 @@
   "kind": "box",
   "name": "고급 강화의 비약 10개 묶음 상자 (ID 공유 가능)",
   "seen_in": [
-   "G158"
+   "G158",
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -2127,11 +4028,22 @@
   ]
  },
  {
+  "item_id": "hk_93a8856850",
+  "kind": "equipment",
+  "name": "에리우 메일",
+  "seen_in": [
+   "P1209",
+   "P1212"
+  ]
+ },
+ {
   "item_id": "hk_9453589245",
   "kind": "scroll",
   "name": "금속갑옷 레시피 스크롤: 와드네 가슴 방어구",
   "seen_in": [
-   "G156"
+   "G156",
+   "P1156",
+   "P1158"
   ]
  },
  {
@@ -2143,11 +4055,45 @@
   ]
  },
  {
+  "item_id": "hk_9548be51e4",
+  "kind": "craft_material",
+  "name": "에스라스의 천 장식 조각",
+  "seen_in": [
+   "P1233",
+   "P1235"
+  ]
+ },
+ {
   "item_id": "hk_956dc3a860",
   "kind": "craft_material",
   "name": "밀레드의 봉인된 힘",
   "seen_in": [
    "G94"
+  ]
+ },
+ {
+  "item_id": "hk_95c88748ea",
+  "kind": "other",
+  "name": "스페셜 아르메 제복 세트",
+  "seen_in": [
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_9641890fea",
+  "kind": "box",
+  "name": "와드네 정수 선택 상자",
+  "seen_in": [
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_966490c495",
+  "kind": "equipment",
+  "name": "와드네 고급 헬름",
+  "seen_in": [
+   "G159"
   ]
  },
  {
@@ -2164,6 +4110,15 @@
   "name": "찬미",
   "seen_in": [
    "G154"
+  ]
+ },
+ {
+  "item_id": "hk_988ea96f1f",
+  "kind": "scroll",
+  "name": "재봉 레시피 스크롤: 에리우 가슴 방어구",
+  "seen_in": [
+   "P1209",
+   "P1212"
   ]
  },
  {
@@ -2185,6 +4140,34 @@
   ]
  },
  {
+  "item_id": "hk_99e8cda5d8",
+  "kind": "equipment",
+  "name": "레어 에리우 부츠",
+  "seen_in": [
+   "G159",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_9a035870c0",
+  "kind": "other",
+  "name": "각성의 돌: 다운 확률 증가 10%",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_9a22f914b4",
+  "kind": "other",
+  "name": "와드네 블래스터",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
   "item_id": "hk_9a254ffa03",
   "kind": "scroll",
   "name": "금속갑옷 레시피 스크롤: 와드네 방패",
@@ -2198,6 +4181,24 @@
   "name": "갈고리 사슬",
   "seen_in": [
    "G141"
+  ]
+ },
+ {
+  "item_id": "hk_9a7947b778",
+  "kind": "enhance_material",
+  "name": "에리우의 파편: 발 방어구",
+  "seen_in": [
+   "G159",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_9a8dafb062",
+  "kind": "other",
+  "name": "주시자의 초월한 서큐버스의 송곳니",
+  "seen_in": [
+   "G159"
   ]
  },
  {
@@ -2233,11 +4234,24 @@
   ]
  },
  {
+  "item_id": "hk_9ce06c3ec8",
+  "kind": "scroll",
+  "name": "금속갑옷 레시피 스크롤: 에리우 머리 방어구",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
   "item_id": "hk_9cfe57c6cb",
   "kind": "spirit_stone",
   "name": "크리티컬 +1 정령석",
   "seen_in": [
-   "G102"
+   "G102",
+   "P1179",
+   "P1181",
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -2247,6 +4261,24 @@
   "name": "큐미의 회복 포션 (증정)",
   "seen_in": [
    "G88"
+  ]
+ },
+ {
+  "item_id": "hk_9d91ff9a98",
+  "kind": "scroll",
+  "name": "재봉 레시피 스크롤: 에리우 발 방어구",
+  "seen_in": [
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_9e32de6b88",
+  "kind": "enhance_material",
+  "name": "루시안의 견갑 파편",
+  "seen_in": [
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -2315,6 +4347,14 @@
   ]
  },
  {
+  "item_id": "hk_a067fc8792",
+  "kind": "other",
+  "name": "스페셜 광휘의 루 세트",
+  "seen_in": [
+   "P1254"
+  ]
+ },
+ {
   "item_id": "hk_a089ec24c0",
   "kind": "box",
   "name": "캐릭터 서브 전용 장비 아바타 선택 상자 (15일)",
@@ -2324,11 +4364,52 @@
   ]
  },
  {
+  "item_id": "hk_a0bf31571a",
+  "kind": "other",
+  "name": "각성의 돌: 부분 파괴 대미지 증가 8%",
+  "seen_in": [
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
   "item_id": "hk_a0d4b18ed1",
   "kind": "seal",
   "name": "영광의 인장",
   "seen_in": [
-   "G100"
+   "G100",
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_a0df605aad",
+  "kind": "equipment",
+  "name": "와드네 전설 건틀릿",
+  "seen_in": [
+   "G159",
+   "P1168",
+   "P1170"
+  ]
+ },
+ {
+  "item_id": "hk_a13d59c436",
+  "kind": "other",
+  "name": "무신의 정수",
+  "seen_in": [
+   "G159"
   ]
  },
  {
@@ -2348,6 +4429,100 @@
   ]
  },
  {
+  "item_id": "hk_a233030ce5",
+  "kind": "equipment",
+  "name": "고급 에리우 그리브즈",
+  "seen_in": [
+   "G159",
+   "P1193",
+   "P1194"
+  ]
+ },
+ {
+  "gift": true,
+  "item_id": "hk_a23b5ec48c",
+  "kind": "enhance_material",
+  "name": "불안정한 인챈트의 룬 (증정)",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_a271ea84d3",
+  "kind": "craft_material",
+  "name": "뉴에라의 흔적",
+  "seen_in": [
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254",
+   "P1262",
+   "P1265"
+  ]
+ },
+ {
+  "item_id": "hk_a2abdf22db",
+  "kind": "scroll",
+  "name": "물드는 인챈트 스크롤",
+  "seen_in": [
+   "P1233",
+   "P1235"
+  ]
+ },
+ {
+  "item_id": "hk_a2bab89940",
+  "kind": "equipment",
+  "name": "고급 에리우 무기",
+  "seen_in": [
+   "G159",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235"
+  ]
+ },
+ {
+  "item_id": "hk_a2d24843fa",
+  "kind": "equipment",
+  "name": "중급 에리우 그리브즈",
+  "seen_in": [
+   "G159",
+   "P1193",
+   "P1194"
+  ]
+ },
+ {
+  "item_id": "hk_a3999c4271",
+  "kind": "enhance_material",
+  "name": "에리우의 파편: 머리 방어구",
+  "seen_in": [
+   "G159",
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_a3ba15af25",
+  "kind": "equipment",
+  "name": "초급 에리우 메일",
+  "seen_in": [
+   "G159",
+   "P1209",
+   "P1212"
+  ]
+ },
+ {
   "item_id": "hk_a40b522b12",
   "kind": "scroll",
   "name": "예언의 인챈트 스크롤",
@@ -2361,6 +4536,15 @@
   "name": "고대의",
   "seen_in": [
    "G154"
+  ]
+ },
+ {
+  "item_id": "hk_a4776e75c7",
+  "kind": "scroll",
+  "name": "고독 인챈트 스크롤",
+  "seen_in": [
+   "P1168",
+   "P1170"
   ]
  },
  {
@@ -2385,6 +4569,23 @@
   "name": "스페셜 검은 바다의 해적 세트",
   "seen_in": [
    "P1265"
+  ]
+ },
+ {
+  "item_id": "hk_a689f7abd1",
+  "kind": "other",
+  "name": "금메달",
+  "seen_in": [
+   "G143"
+  ]
+ },
+ {
+  "item_id": "hk_a691dbdb44",
+  "kind": "other",
+  "name": "와드네 오르비스",
+  "seen_in": [
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -2430,6 +4631,15 @@
   ]
  },
  {
+  "item_id": "hk_a7ca1d0179",
+  "kind": "other",
+  "name": "와드네 테이드",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
   "item_id": "hk_a86a937adb",
   "kind": "craft_material",
   "name": "철광석",
@@ -2463,6 +4673,55 @@
   ]
  },
  {
+  "item_id": "hk_a908fdb281",
+  "kind": "box",
+  "name": "5랭크 인챈트 스크롤 선택 상자",
+  "seen_in": [
+   "P1179",
+   "P1181",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_a924282faf",
+  "kind": "other",
+  "name": "우스키아스의 정수",
+  "seen_in": [
+   "G159",
+   "P1209",
+   "P1212"
+  ]
+ },
+ {
+  "item_id": "hk_a9c6b50d9f",
+  "kind": "enhance_material",
+  "name": "에리우의 파편: 무기",
+  "seen_in": [
+   "G159",
+   "P1179",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_a9dd04f759",
+  "kind": "enhance_material",
+  "name": "와드네 승급석: 발 방어구",
+  "seen_in": [
+   "G159",
+   "P1168",
+   "P1170"
+  ]
+ },
+ {
   "item_id": "hk_aa6ae197fa",
   "kind": "box",
   "name": "하얀 고양이 목걸이 지원품 상자",
@@ -2479,6 +4738,73 @@
    "G136"
   ],
   "uses": 5
+ },
+ {
+  "item_id": "hk_abea014d1e",
+  "kind": "enhance_material",
+  "name": "에리우 승급석: 무기",
+  "seen_in": [
+   "G159",
+   "P1179",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_ace6abf218",
+  "kind": "enhance_material",
+  "name": "와드네의 파편: 침묵의 증표",
+  "seen_in": [
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_ad17a64917",
+  "kind": "box",
+  "name": "스페셜 티이 세트 선택 상자",
+  "seen_in": [
+   "P1244"
+  ]
+ },
+ {
+  "item_id": "hk_ad5557376e",
+  "kind": "seal",
+  "name": "오르나의 인장",
+  "seen_in": [
+   "P1179",
+   "P1181",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_ad5d55b3ff",
+  "kind": "box",
+  "name": "B 등급 달성 상자 (시즌1)",
+  "seen_in": [
+   "P1216",
+   "P1219"
+  ]
+ },
+ {
+  "item_id": "hk_adf1785238",
+  "kind": "equipment",
+  "name": "레어 에리우 건틀릿",
+  "seen_in": [
+   "G159",
+   "P1233",
+   "P1235"
+  ]
  },
  {
   "bound": "character",
@@ -2498,6 +4824,14 @@
   ]
  },
  {
+  "item_id": "hk_aef1a1e70e",
+  "kind": "other",
+  "name": "일반",
+  "seen_in": [
+   "P1244"
+  ]
+ },
+ {
   "item_id": "hk_af1e068783",
   "kind": "other",
   "name": "각성의 돌: SP소모 감소 80",
@@ -2514,12 +4848,61 @@
   ]
  },
  {
+  "gift": true,
+  "item_id": "hk_aface9549d",
+  "kind": "potion",
+  "name": "여신의 가호 (증정)",
+  "seen_in": [
+   "P1262",
+   "P1265"
+  ]
+ },
+ {
+  "item_id": "hk_b0cd7c19e0",
+  "kind": "enhance_material",
+  "name": "에리우의 파편: 다리 방어구",
+  "seen_in": [
+   "G159",
+   "P1193",
+   "P1194"
+  ]
+ },
+ {
   "bound": "character",
   "item_id": "hk_b0da04cbfb",
   "kind": "box",
   "name": "상급 팔찌 보석 선택 상자 (귀속)",
   "seen_in": [
    "E67"
+  ]
+ },
+ {
+  "item_id": "hk_b11e801b9d",
+  "kind": "scroll",
+  "name": "메마른 인챈트 스크롤",
+  "seen_in": [
+   "P1209",
+   "P1212"
+  ]
+ },
+ {
+  "item_id": "hk_b144709ab2",
+  "kind": "equipment",
+  "name": "와드네 건틀릿",
+  "seen_in": [
+   "G159",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_b15aa81bc7",
+  "kind": "box",
+  "name": "[매혹용] 에리우 무기 상자",
+  "seen_in": [
+   "P1181"
   ]
  },
  {
@@ -2552,7 +4935,9 @@
   "name": "와드네의 파편: 머리 방어구",
   "seen_in": [
    "G100",
-   "E67"
+   "E67",
+   "G159",
+   "P1241"
   ]
  },
  {
@@ -2572,11 +4957,50 @@
   ]
  },
  {
+  "item_id": "hk_b395a8c5fe",
+  "kind": "enhance_material",
+  "name": "가벼운 계승 원석",
+  "seen_in": [
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_b3cda650d5",
+  "kind": "other",
+  "name": "와드네 크로스건",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
   "item_id": "hk_b605f4e648",
   "kind": "equipment",
   "name": "냉철의 진격 와드네 그리브즈",
   "seen_in": [
    "E67"
+  ]
+ },
+ {
+  "item_id": "hk_b6618de9c3",
+  "kind": "seal",
+  "name": "아르드리의 인장",
+  "seen_in": [
+   "P1179",
+   "P1181",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_b6efa24f2f",
+  "kind": "craft_material",
+  "name": "완강한 에리우의 결정",
+  "seen_in": [
+   "G159",
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -2588,12 +5012,40 @@
   ]
  },
  {
+  "item_id": "hk_b7b8bd4d36",
+  "kind": "box",
+  "name": "A 등급 달성 상자 (시즌1)",
+  "seen_in": [
+   "P1216",
+   "P1219"
+  ]
+ },
+ {
+  "item_id": "hk_b7e44d35e4",
+  "kind": "equipment",
+  "name": "와드네 중급 메일",
+  "seen_in": [
+   "G159",
+   "P1156",
+   "P1158"
+  ]
+ },
+ {
   "bound": "character",
   "item_id": "hk_b7f29992c9",
   "kind": "enhance_material",
   "name": "불안정한 강화의 룬 (귀속)",
   "seen_in": [
    "G100"
+  ]
+ },
+ {
+  "item_id": "hk_ba2a716097",
+  "kind": "other",
+  "name": "와드네 보우",
+  "seen_in": [
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -2614,12 +5066,42 @@
   ]
  },
  {
+  "item_id": "hk_bae39c1fe0",
+  "kind": "craft_material",
+  "name": "단단한 에리우의 결정",
+  "seen_in": [
+   "G159",
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_bb3eb0f90d",
+  "kind": "equipment",
+  "name": "와드네 레어 그리브즈",
+  "seen_in": [
+   "G159"
+  ]
+ },
+ {
   "item_id": "hk_bc5af774c8",
   "kind": "currency",
   "name": "AP",
   "seen_in": [
    "G70",
-   "G74"
+   "G74",
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -2631,11 +5113,41 @@
   ]
  },
  {
+  "item_id": "hk_bcb89b9aea",
+  "kind": "equipment",
+  "name": "초급 에리우 부츠",
+  "seen_in": [
+   "G159",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
   "item_id": "hk_bcb90ad291",
   "kind": "craft_material",
   "name": "불의 흔적",
   "seen_in": [
    "P1265"
+  ]
+ },
+ {
+  "item_id": "hk_bcd2ee2f9d",
+  "kind": "enhance_material",
+  "name": "에리우 승급석: 가슴 방어구",
+  "seen_in": [
+   "G159",
+   "P1209",
+   "P1212"
+  ]
+ },
+ {
+  "item_id": "hk_bd0ea34255",
+  "kind": "equipment",
+  "name": "와드네 그리브즈",
+  "seen_in": [
+   "G159",
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -2647,11 +5159,65 @@
   ]
  },
  {
+  "item_id": "hk_bd91bf8181",
+  "kind": "scroll",
+  "name": "금속갑옷 레시피 스크롤: 에리우 방패",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_bda7119c91",
+  "kind": "enhance_material",
+  "name": "매끈한 계승 원석",
+  "seen_in": [
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_be6ad209e0",
+  "kind": "scroll",
+  "name": "금속갑옷 레시피 스크롤: 에리우 다리 방어구",
+  "seen_in": [
+   "P1193",
+   "P1194"
+  ]
+ },
+ {
+  "item_id": "hk_be99de3579",
+  "kind": "box",
+  "name": "C 등급 달성 상자 (시즌1)",
+  "seen_in": [
+   "P1216",
+   "P1219"
+  ]
+ },
+ {
   "item_id": "hk_bf526a906b",
   "kind": "equipment",
   "name": "뜻깊은 열망 붉은 달 브로치",
   "seen_in": [
    "E67"
+  ]
+ },
+ {
+  "item_id": "hk_bfb7535254",
+  "kind": "seal",
+  "name": "그림자의 인장",
+  "seen_in": [
+   "P1201"
+  ]
+ },
+ {
+  "item_id": "hk_bfdc843531",
+  "kind": "equipment",
+  "name": "와드네 초급 건틀릿",
+  "seen_in": [
+   "G159",
+   "P1168",
+   "P1170"
   ]
  },
  {
@@ -2676,7 +5242,11 @@
   "name": "단단한 와드네의 결정",
   "seen_in": [
    "G100",
-   "E67"
+   "E67",
+   "G159",
+   "P1241",
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -2704,6 +5274,16 @@
   ]
  },
  {
+  "item_id": "hk_c1d7eee402",
+  "kind": "equipment",
+  "name": "와드네 레어 무기",
+  "seen_in": [
+   "G159",
+   "P1168",
+   "P1170"
+  ]
+ },
+ {
   "item_id": "hk_c2108996f7",
   "kind": "box",
   "name": "[스페셜] 와드네 장비 상자",
@@ -2725,7 +5305,11 @@
   "kind": "capsule",
   "name": "AP 1000 캡슐 (증정)",
   "seen_in": [
-   "E67"
+   "E67",
+   "P1179",
+   "P1181",
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -2735,6 +5319,24 @@
   "name": "우스키아스의 정수 상자 (ID 공유 가능)",
   "seen_in": [
    "G158"
+  ]
+ },
+ {
+  "item_id": "hk_c3aaddda05",
+  "kind": "scroll",
+  "name": "재봉 레시피 스크롤: 에리우 손 방어구",
+  "seen_in": [
+   "P1233",
+   "P1235"
+  ]
+ },
+ {
+  "item_id": "hk_c40af426b2",
+  "kind": "other",
+  "name": "와드네 그레이트소드",
+  "seen_in": [
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -2762,11 +5364,57 @@
   ]
  },
  {
+  "item_id": "hk_c51d06ade6",
+  "kind": "equipment",
+  "name": "전설 에리우 헬름",
+  "seen_in": [
+   "G159",
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_c5210a1fc9",
+  "kind": "box",
+  "name": "와드네의 파편 선택 상자",
+  "seen_in": [
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
   "item_id": "hk_c58a269968",
   "kind": "other",
   "name": "포춘 쿠키",
   "seen_in": [
    "G143"
+  ]
+ },
+ {
+  "item_id": "hk_c5a012ee28",
+  "kind": "scroll",
+  "name": "재봉 레시피 스크롤: 에리우 다리 방어구",
+  "seen_in": [
+   "P1193",
+   "P1194"
+  ]
+ },
+ {
+  "item_id": "hk_c5e892832d",
+  "kind": "scroll",
+  "name": "영원한 인챈트 스크롤",
+  "seen_in": [
+   "P1209",
+   "P1212"
+  ]
+ },
+ {
+  "item_id": "hk_c5ef816b81",
+  "kind": "equipment",
+  "name": "전설 와드네 부츠",
+  "seen_in": [
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -2782,7 +5430,18 @@
   "kind": "enhance_material",
   "name": "타리안 강철",
   "seen_in": [
-   "G95"
+   "G95",
+   "G159",
+   "P1179",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -2790,7 +5449,13 @@
   "kind": "craft_material",
   "name": "안정된 와드네의 결정",
   "seen_in": [
-   "G100"
+   "G100",
+   "G159",
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1241"
   ]
  },
  {
@@ -2850,11 +5515,41 @@
   ]
  },
  {
+  "item_id": "hk_cafd409310",
+  "kind": "other",
+  "name": "와드네 듀얼블레이드",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
   "item_id": "hk_cb39ad2d22",
   "kind": "seal",
   "name": "에리우의 인장",
   "seen_in": [
-   "G88"
+   "G88",
+   "P1179",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1201",
+   "P1202",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_cb89cf2768",
+  "kind": "box",
+  "name": "C 등급 달성 상자",
+  "seen_in": [
+   "P1201",
+   "P1202"
   ]
  },
  {
@@ -2878,7 +5573,12 @@
   "kind": "enhance_material",
   "name": "와드네 승급석: 무기",
   "seen_in": [
-   "E67"
+   "E67",
+   "G159",
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170"
   ]
  },
  {
@@ -2890,11 +5590,37 @@
   ]
  },
  {
+  "item_id": "hk_cd8d3a0f5a",
+  "kind": "enhance_material",
+  "name": "안정된 계승 원석",
+  "seen_in": [
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
   "item_id": "hk_cd92633072",
   "kind": "box",
   "name": "빛바랜 보석함",
   "seen_in": [
    "G168"
+  ]
+ },
+ {
+  "item_id": "hk_cde6976ea5",
+  "kind": "equipment",
+  "name": "그림자의 그리브즈",
+  "seen_in": [
+   "P1201"
+  ]
+ },
+ {
+  "item_id": "hk_ce6a6b8f4f",
+  "kind": "enhance_material",
+  "name": "추출의 룬",
+  "seen_in": [
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -2906,12 +5632,69 @@
   ]
  },
  {
+  "item_id": "hk_cf25dbff23",
+  "kind": "other",
+  "name": "지배의 굴레",
+  "seen_in": [
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
   "item_id": "hk_cff49ad1db",
   "kind": "craft_material",
   "name": "견고한 와드네의 결정",
   "seen_in": [
    "G100",
-   "E67"
+   "E67",
+   "G159",
+   "P1156",
+   "P1158",
+   "P1241"
+  ]
+ },
+ {
+  "item_id": "hk_d0447a4aad",
+  "kind": "craft_material",
+  "name": "가벼운 에리우의 결정",
+  "seen_in": [
+   "G159",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_d0d8df198e",
+  "kind": "scroll",
+  "name": "재봉 레시피 스크롤: 와드네 발 방어구",
+  "seen_in": [
+   "P1168",
+   "P1170"
+  ]
+ },
+ {
+  "item_id": "hk_d1333d4889",
+  "kind": "equipment",
+  "name": "와드네 중급 무기",
+  "seen_in": [
+   "G159",
+   "P1156",
+   "P1158"
+  ]
+ },
+ {
+  "item_id": "hk_d2174237da",
+  "kind": "other",
+  "name": "세미아스의 파괴된 목재 견갑",
+  "seen_in": [
+   "P1193",
+   "P1194"
   ]
  },
  {
@@ -2930,6 +5713,15 @@
   "name": "SP회복 포션",
   "seen_in": [
    "G88"
+  ]
+ },
+ {
+  "item_id": "hk_d24a99298b",
+  "kind": "scroll",
+  "name": "세공 레시피 스크롤: 풍요의 근본",
+  "seen_in": [
+   "P1193",
+   "P1194"
   ]
  },
  {
@@ -2966,11 +5758,58 @@
   ]
  },
  {
+  "id_shareable": true,
+  "item_id": "hk_d44f19f602",
+  "kind": "box",
+  "name": "스피노스의 정수 상자 (ID 공유 가능)",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_d4730e1191",
+  "kind": "enhance_material",
+  "name": "봉인된 힘 파편",
+  "seen_in": [
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170"
+  ]
+ },
+ {
+  "item_id": "hk_d47dd7cc51",
+  "kind": "equipment",
+  "name": "전설 에리우 건틀릿",
+  "seen_in": [
+   "G159",
+   "P1233",
+   "P1235"
+  ]
+ },
+ {
+  "item_id": "hk_d496eaf77f",
+  "kind": "other",
+  "name": "스페셜 댄디 마린 세트",
+  "seen_in": [
+   "P1244"
+  ]
+ },
+ {
   "item_id": "hk_d516dad7d8",
   "kind": "other",
   "name": "시련",
   "seen_in": [
    "G156"
+  ]
+ },
+ {
+  "item_id": "hk_d528d6c0c0",
+  "kind": "other",
+  "name": "스페셜 리치 매직 세트",
+  "seen_in": [
+   "P1244"
   ]
  },
  {
@@ -2987,6 +5826,16 @@
   "name": "장인의 섬세한 플라스크",
   "seen_in": [
    "G95"
+  ]
+ },
+ {
+  "item_id": "hk_d5e4c5021f",
+  "kind": "craft_material",
+  "name": "미지의 결정",
+  "seen_in": [
+   "P1179",
+   "P1180",
+   "P1181"
   ]
  },
  {
@@ -3022,11 +5871,30 @@
   ]
  },
  {
+  "item_id": "hk_d6ece2becc",
+  "kind": "equipment",
+  "name": "중급 에리우 건틀릿",
+  "seen_in": [
+   "G159",
+   "P1233",
+   "P1235"
+  ]
+ },
+ {
   "item_id": "hk_d747ce2101",
   "kind": "other",
   "name": "스토리: 은메달 수여식",
   "seen_in": [
    "G143"
+  ]
+ },
+ {
+  "item_id": "hk_d7bcb27be4",
+  "kind": "enhance_material",
+  "name": "다마스쿠스 강철",
+  "seen_in": [
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -3046,11 +5914,42 @@
   ]
  },
  {
+  "item_id": "hk_d8ff1bdb59",
+  "kind": "equipment",
+  "name": "레어 에리우 무기",
+  "seen_in": [
+   "G159",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_d9b787bca3",
+  "kind": "scroll",
+  "name": "비극의 인챈트 스크롤",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
   "item_id": "hk_d9d935090a",
   "kind": "scroll",
   "name": "[금속갑옷] 아바타 레시피 스크롤",
   "seen_in": [
    "G95"
+  ]
+ },
+ {
+  "item_id": "hk_da2e7c3500",
+  "kind": "equipment",
+  "name": "초급 에리우 무기",
+  "seen_in": [
+   "G159",
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -3061,7 +5960,23 @@
    "G70",
    "G100",
    "G168",
-   "E67"
+   "E67",
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1180",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1241",
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -3070,6 +5985,16 @@
   "name": "여신의 날개 이펙트 상자",
   "seen_in": [
    "G102"
+  ]
+ },
+ {
+  "item_id": "hk_db4fdcbe39",
+  "kind": "equipment",
+  "name": "와드네 레어 메일",
+  "seen_in": [
+   "G159",
+   "P1156",
+   "P1158"
   ]
  },
  {
@@ -3086,6 +6011,27 @@
   "name": "감춰진",
   "seen_in": [
    "G156"
+  ]
+ },
+ {
+  "item_id": "hk_dbf5254c5b",
+  "kind": "other",
+  "name": "각성의 돌: 재사용시간 감소 4초",
+  "seen_in": [
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -3114,6 +6060,15 @@
   ]
  },
  {
+  "item_id": "hk_dc508f830a",
+  "kind": "other",
+  "name": "와드네 롱해머",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
   "item_id": "hk_dc549d2e7f",
   "kind": "scroll",
   "name": "세공 레시피 스크롤: ",
@@ -3127,7 +6082,25 @@
   "name": "스피노스의 정수",
   "seen_in": [
    "E67",
-   "G156"
+   "G156",
+   "G159"
+  ]
+ },
+ {
+  "item_id": "hk_dcb5172f0b",
+  "kind": "other",
+  "name": "와드네 오리엔탈블레이드",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_dd08cf5579",
+  "kind": "other",
+  "name": "동메달",
+  "seen_in": [
+   "G143"
   ]
  },
  {
@@ -3136,6 +6109,25 @@
   "name": "우아한",
   "seen_in": [
    "G154"
+  ]
+ },
+ {
+  "item_id": "hk_de6c68b610",
+  "kind": "box",
+  "name": "D 등급 달성 상자 (시즌1)",
+  "seen_in": [
+   "P1216",
+   "P1219"
+  ]
+ },
+ {
+  "item_id": "hk_debb6b1bc7",
+  "kind": "other",
+  "name": "루시안의 정수",
+  "seen_in": [
+   "G159",
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -3161,7 +6153,24 @@
   "seen_in": [
    "G94",
    "G154",
-   "G156"
+   "G156",
+   "G159",
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "id_shareable": true,
+  "item_id": "hk_e0352497d6",
+  "kind": "box",
+  "name": "스렝의 정수 상자 (ID 공유 가능)",
+  "seen_in": [
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -3192,11 +6201,41 @@
   ]
  },
  {
+  "item_id": "hk_e17b49aad3",
+  "kind": "equipment",
+  "name": "전설 에리우 메일",
+  "seen_in": [
+   "G159",
+   "P1209",
+   "P1212"
+  ]
+ },
+ {
+  "item_id": "hk_e227923757",
+  "kind": "craft_material",
+  "name": "매끈한 에리우의 결정",
+  "seen_in": [
+   "G159",
+   "P1193",
+   "P1194"
+  ]
+ },
+ {
   "item_id": "hk_e27e391a0e",
   "kind": "craft_material",
   "name": "오르나의 봉인된 힘: 손",
   "seen_in": [
    "G154"
+  ]
+ },
+ {
+  "item_id": "hk_e2a8554aa8",
+  "kind": "equipment",
+  "name": "초급 에리우 건틀릿",
+  "seen_in": [
+   "G159",
+   "P1233",
+   "P1235"
   ]
  },
  {
@@ -3208,11 +6247,29 @@
   ]
  },
  {
+  "item_id": "hk_e2fbc8e81a",
+  "kind": "box",
+  "name": "스페셜 데몬 레인저 세트 선택 상자",
+  "seen_in": [
+   "P1244"
+  ]
+ },
+ {
   "item_id": "hk_e4702dbc90",
   "kind": "equipment",
   "name": "+16 추적자의 열망 어둠 속 그림자",
   "seen_in": [
    "E67"
+  ]
+ },
+ {
+  "item_id": "hk_e4713002a4",
+  "kind": "equipment",
+  "name": "와드네 전설 메일",
+  "seen_in": [
+   "G159",
+   "P1156",
+   "P1158"
   ]
  },
  {
@@ -3229,6 +6286,15 @@
   "name": "에메랄드 벨트 (영웅의 길)",
   "seen_in": [
    "G168"
+  ]
+ },
+ {
+  "item_id": "hk_e54fa88cba",
+  "kind": "other",
+  "name": "와드네 하스타",
+  "seen_in": [
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -3253,7 +6319,40 @@
   "kind": "craft_material",
   "name": "뉴에라의 옷감",
   "seen_in": [
-   "G70"
+   "G70",
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1180",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_e65096cba6",
+  "kind": "equipment",
+  "name": "전설 에리우 부츠",
+  "seen_in": [
+   "G159",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_e6b3a9616d",
+  "kind": "other",
+  "name": "스페셜 나비향 세트",
+  "seen_in": [
+   "P1244"
   ]
  },
  {
@@ -3273,6 +6372,23 @@
   ]
  },
  {
+  "item_id": "hk_e78939aaf2",
+  "kind": "other",
+  "name": "스페셜 웨딩코트 세트",
+  "seen_in": [
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_e96d2bfcde",
+  "kind": "enhance_material",
+  "name": "에리우의 파편: 필멸의 굴레",
+  "seen_in": [
+   "P1233",
+   "P1235"
+  ]
+ },
+ {
   "item_id": "hk_e97944b948",
   "kind": "craft_material",
   "name": "미지의 조각 2단계",
@@ -3287,6 +6403,25 @@
   "name": "침묵의 증표",
   "seen_in": [
    "G156"
+  ]
+ },
+ {
+  "item_id": "hk_e9be724496",
+  "kind": "equipment",
+  "name": "중급 에리우 메일",
+  "seen_in": [
+   "G159",
+   "P1209",
+   "P1212"
+  ]
+ },
+ {
+  "item_id": "hk_e9d784983a",
+  "kind": "scroll",
+  "name": "금속갑옷 레시피 스크롤: 에리우 손 방어구",
+  "seen_in": [
+   "P1233",
+   "P1235"
   ]
  },
  {
@@ -3330,7 +6465,8 @@
    "G100",
    "G136",
    "G168",
-   "E67"
+   "E67",
+   "P1241"
   ]
  },
  {
@@ -3342,11 +6478,41 @@
   ]
  },
  {
+  "item_id": "hk_eb4f15d46a",
+  "kind": "box",
+  "name": "E 등급 달성 상자",
+  "seen_in": [
+   "P1201",
+   "P1202",
+   "P1212"
+  ]
+ },
+ {
   "item_id": "hk_eb6f307d3f",
   "kind": "equipment",
   "name": "(투쟁의 허리띠)",
   "seen_in": [
    "G154"
+  ]
+ },
+ {
+  "id_shareable": true,
+  "item_id": "hk_ec4f887631",
+  "kind": "box",
+  "name": "고르바스의 정수 상자 (ID 공유 가능)",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_eca79aa053",
+  "kind": "equipment",
+  "name": "중급 에리우 부츠",
+  "seen_in": [
+   "G159",
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -3362,7 +6528,21 @@
   "kind": "enhance_material",
   "name": "뉴에라의 강화석",
   "seen_in": [
-   "G168"
+   "G168",
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -3376,13 +6556,29 @@
   ]
  },
  {
+  "item_id": "hk_ecfb972c97",
+  "kind": "enhance_material",
+  "name": "에리우 승급석: 발 방어구",
+  "seen_in": [
+   "G159",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
   "item_id": "hk_ed7ee2a68d",
   "kind": "enhance_material",
   "name": "와드네의 파편: 무기",
   "seen_in": [
    "G100",
    "E67",
-   "G156"
+   "G156",
+   "G159",
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1241"
   ]
  },
  {
@@ -3390,7 +6586,49 @@
   "kind": "craft_material",
   "name": "생명의 에르그 결정",
   "seen_in": [
-   "G141"
+   "G141",
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_eddb104cdb",
+  "kind": "equipment",
+  "name": "고급 에리우 건틀릿",
+  "seen_in": [
+   "G159",
+   "P1233",
+   "P1235"
+  ]
+ },
+ {
+  "item_id": "hk_ee96c6389e",
+  "kind": "equipment",
+  "name": "몰락자의 초월한 로드",
+  "seen_in": [
+   "G159"
+  ]
+ },
+ {
+  "item_id": "hk_eeb0189f89",
+  "kind": "equipment",
+  "name": "레어 에리우 헬름",
+  "seen_in": [
+   "G159",
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -3399,7 +6637,15 @@
   "name": "예리한 와드네의 결정",
   "seen_in": [
    "G100",
-   "E67"
+   "E67",
+   "G159",
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1241",
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -3412,6 +6658,25 @@
   ]
  },
  {
+  "id_shareable": true,
+  "item_id": "hk_efd493fac5",
+  "kind": "box",
+  "name": "힘이 주입된 뉴에라 재료 상자 (ID 공유 가능)",
+  "seen_in": [
+   "P1201",
+   "P1202"
+  ]
+ },
+ {
+  "item_id": "hk_efd8e69507",
+  "kind": "scroll",
+  "name": "금속갑옷 레시피 스크롤: 와드네 발 방어구",
+  "seen_in": [
+   "P1168",
+   "P1170"
+  ]
+ },
+ {
   "gift": true,
   "item_id": "hk_f0766482fc",
   "kind": "potion",
@@ -3421,11 +6686,47 @@
   ]
  },
  {
+  "item_id": "hk_f0b8d9c95b",
+  "kind": "enhance_material",
+  "name": "+13강 부활 강화의 룬 (오르나 무기, 방어구)",
+  "seen_in": [
+   "P1182"
+  ]
+ },
+ {
+  "item_id": "hk_f0de7fc7d5",
+  "kind": "craft_material",
+  "name": "주시자의 초월한 의문의 고양이 조각상",
+  "seen_in": [
+   "G159"
+  ]
+ },
+ {
   "item_id": "hk_f10bcb98ca",
   "kind": "other",
   "name": "캐스틀릿",
   "seen_in": [
-   "G156"
+   "G156",
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_f13daf1a49",
+  "kind": "equipment",
+  "name": "에리우 발 방어구",
+  "seen_in": [
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_f1bc650d14",
+  "kind": "box",
+  "name": "RS 등급 달성 상자 (시즌1)",
+  "seen_in": [
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -3459,7 +6760,13 @@
   "name": "가벼운 와드네의 결정",
   "seen_in": [
    "G100",
-   "E67"
+   "E67",
+   "G159",
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1241"
   ]
  },
  {
@@ -3468,7 +6775,30 @@
   "name": "뉴에라의 광석",
   "seen_in": [
    "G70",
-   "PR23"
+   "PR23",
+   "P1180",
+   "P1181",
+   "P1262",
+   "P1265"
+  ]
+ },
+ {
+  "id_shareable": true,
+  "item_id": "hk_f390b412ad",
+  "kind": "box",
+  "name": "고급 정령석 상자 (ID 공유 가능)",
+  "seen_in": [
+   "P1201",
+   "P1202"
+  ]
+ },
+ {
+  "item_id": "hk_f3d688b639",
+  "kind": "equipment",
+  "name": "에리우 그리브즈",
+  "seen_in": [
+   "P1193",
+   "P1194"
   ]
  },
  {
@@ -3512,11 +6842,23 @@
   ]
  },
  {
+  "item_id": "hk_f594603356",
+  "kind": "equipment",
+  "name": "전설 에리우 그리브즈",
+  "seen_in": [
+   "G159",
+   "P1193",
+   "P1194"
+  ]
+ },
+ {
   "item_id": "hk_f5985ccc66",
   "kind": "spirit_stone",
   "name": "중급 정령석",
   "seen_in": [
-   "G91"
+   "G91",
+   "P1201",
+   "P1202"
   ]
  },
  {
@@ -3525,7 +6867,21 @@
   "name": "여정의 인장",
   "seen_in": [
    "G88",
-   "E67"
+   "E67",
+   "P1252",
+   "P1254",
+   "P1258",
+   "P1259"
+  ]
+ },
+ {
+  "item_id": "hk_f62416d664",
+  "kind": "equipment",
+  "name": "와드네 중급 부츠",
+  "seen_in": [
+   "G159",
+   "P1168",
+   "P1170"
   ]
  },
  {
@@ -3537,11 +6893,29 @@
   ]
  },
  {
+  "item_id": "hk_f688624dd5",
+  "kind": "scroll",
+  "name": "울림 인챈트 스크롤",
+  "seen_in": [
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
   "item_id": "hk_f694563a46",
   "kind": "other",
   "name": "(어둠 속 달빛)",
   "seen_in": [
    "G154"
+  ]
+ },
+ {
+  "item_id": "hk_f6ac17803b",
+  "kind": "other",
+  "name": "와드네 홀리파이크",
+  "seen_in": [
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -3561,6 +6935,15 @@
   ]
  },
  {
+  "item_id": "hk_f723247f8c",
+  "kind": "other",
+  "name": "각성의 돌: 대미지 증가 10%",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
   "gift": true,
   "item_id": "hk_f76188cd60",
   "kind": "other",
@@ -3568,6 +6951,51 @@
   "period_days": 7,
   "seen_in": [
    "G168"
+  ]
+ },
+ {
+  "item_id": "hk_f7d78e9476",
+  "kind": "enhance_material",
+  "name": "오롯한 계승 원석",
+  "seen_in": [
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_fa64dca877",
+  "kind": "other",
+  "name": "와드네 소드스피어",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_fb95f1e187",
+  "kind": "enhance_material",
+  "name": "+ 프리미엄 강화의 룬",
+  "seen_in": [
+   "G159",
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
+  ]
+ },
+ {
+  "item_id": "hk_fbce62bf3a",
+  "kind": "other",
+  "name": "와드네 배틀필러",
+  "seen_in": [
+   "P1179",
+   "P1181"
   ]
  },
  {
@@ -3591,7 +7019,22 @@
   "kind": "craft_material",
   "name": "와드네의 결정",
   "seen_in": [
-   "G156"
+   "G156",
+   "G159",
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
   ]
  },
  {
@@ -3600,6 +7043,14 @@
   "name": "낙원의 옷감",
   "seen_in": [
    "P1265"
+  ]
+ },
+ {
+  "item_id": "hk_fc88133fc0",
+  "kind": "other",
+  "name": "스페셜 미니 웨딩드레스 세트",
+  "seen_in": [
+   "P1254"
   ]
  },
  {
@@ -3619,12 +7070,48 @@
   ]
  },
  {
+  "item_id": "hk_fe07e2ad1b",
+  "kind": "other",
+  "name": "각성의 돌: SP소모 감소 70",
+  "seen_in": [
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
   "id_shareable": true,
   "item_id": "hk_fe3dd253fe",
   "kind": "box",
   "name": "루시안의 정수 상자 (ID 공유 가능)",
   "seen_in": [
    "G158"
+  ]
+ },
+ {
+  "item_id": "hk_fe66f3519f",
+  "kind": "equipment",
+  "name": "고급 에리우 헬름",
+  "seen_in": [
+   "G159",
+   "P1179",
+   "P1181"
+  ]
+ },
+ {
+  "item_id": "hk_fe7c6cbb58",
+  "kind": "other",
+  "name": "우스키아스의 모자 장식",
+  "seen_in": [
+   "P1209",
+   "P1212"
+  ]
+ },
+ {
+  "item_id": "hk_fe8c504503",
+  "kind": "box",
+  "name": "스페셜 전장의 엘리트 세트 선택 상자",
+  "seen_in": [
+   "P1244"
   ]
  },
  {
@@ -3642,6 +7129,27 @@
   "name": "포벨로 주석",
   "seen_in": [
    "P1265"
+  ]
+ },
+ {
+  "item_id": "hk_ff93571d34",
+  "kind": "craft_material",
+  "name": "축복받은 마법 가루",
+  "seen_in": [
+   "P1156",
+   "P1158",
+   "P1168",
+   "P1170",
+   "P1179",
+   "P1181",
+   "P1193",
+   "P1194",
+   "P1209",
+   "P1212",
+   "P1233",
+   "P1235",
+   "P1252",
+   "P1254"
   ]
  }
 ]

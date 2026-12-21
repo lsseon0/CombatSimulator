@@ -1,0 +1,53 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "items": {
+  "properties": {
+   "evidence": {
+    "type": "object"
+   },
+   "item_id": {
+    "type": "string"
+   },
+   "limit_kind": {
+    "enum": [
+     "LIMITED",
+     "UNLIMITED",
+     "UNSTATED",
+     "UNPARSED"
+    ]
+   },
+   "price": {
+    "type": [
+     "integer",
+     "null"
+    ]
+   },
+   "price_item_id": {
+    "type": "string"
+   },
+   "qty_inferred": {
+    "type": "boolean"
+   },
+   "qty_per_purchase": {
+    "type": "integer"
+   },
+   "shop": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "evidence",
+   "item_id",
+   "limit_kind",
+   "price",
+   "price_item_id",
+   "qty_inferred",
+   "qty_per_purchase",
+   "shop"
+  ],
+  "type": "object"
+ },
+ "minItems": 70,
+ "title": "heroes_kr seed: shops",
+ "type": "array"
+}

@@ -20,7 +20,7 @@ from tools.heroes46.registry import documents  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "data/heroes_kr/extracted"
 MAX_CELL = 500
-NOTE_RE = re.compile(r"^(※|\*|-|■|▶|▼|●|·|!|\d+[.)]|\[[^\]]{1,30}\]|<[^>]{1,30}>)")
+NOTE_RE = re.compile(r"^(※|:|\*|-|■|▶|▼|●|·|!|\d+[.)]|\[[^\]]{1,30}\]|<[^>]{1,30}>)")
 BASIS_RE = re.compile(r"(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일[^\n]{0,20}?기준")
 REV_RE = re.compile(r"※?\s*(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일[^\n]{0,40}?(수정|추가|변경|보완)")
 OG_RE = re.compile(r'<meta property="og:title" content="([^"]*)"')

@@ -1,0 +1,42 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "items": {
+  "properties": {
+   "backlog_id": {
+    "type": "string"
+   },
+   "domain": {
+    "type": "string"
+   },
+   "field": {
+    "type": "string"
+   },
+   "reason": {
+    "type": "string"
+   },
+   "status": {
+    "enum": [
+     "UNVERIFIED",
+     "CONFLICT",
+     "READ_PENDING",
+     "NOT_APPLICABLE"
+    ]
+   },
+   "subject": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "backlog_id",
+   "domain",
+   "field",
+   "reason",
+   "status",
+   "subject"
+  ],
+  "type": "object"
+ },
+ "minItems": 1,
+ "title": "heroes_kr seed: verification_backlog",
+ "type": "array"
+}

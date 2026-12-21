@@ -1,0 +1,29 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "items": {
+  "properties": {
+   "evidence": {
+    "type": "object"
+   },
+   "input_item_id": {
+    "type": "string"
+   },
+   "output_item": {
+    "type": "string"
+   },
+   "qty": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "evidence",
+   "input_item_id",
+   "output_item",
+   "qty"
+  ],
+  "type": "object"
+ },
+ "minItems": 50,
+ "title": "heroes_kr seed: seal_dismantle",
+ "type": "array"
+}

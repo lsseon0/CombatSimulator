@@ -1,0 +1,54 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "items": {
+  "properties": {
+   "band": {
+    "type": "string"
+   },
+   "cost_item_id": {
+    "type": "string"
+   },
+   "equip_level_min": {
+    "type": "integer"
+   },
+   "evidence": {
+    "type": "object"
+   },
+   "family": {
+    "enum": [
+     "weapon",
+     "armor"
+    ]
+   },
+   "qty": {
+    "type": "integer"
+   },
+   "stage_from": {
+    "type": "integer"
+   },
+   "stage_to": {
+    "type": "integer"
+   },
+   "status": {
+    "enum": [
+     "OFFICIAL"
+    ]
+   }
+  },
+  "required": [
+   "band",
+   "cost_item_id",
+   "equip_level_min",
+   "evidence",
+   "family",
+   "qty",
+   "stage_from",
+   "stage_to",
+   "status"
+  ],
+  "type": "object"
+ },
+ "minItems": 600,
+ "title": "heroes_kr seed: gear_enhance_costs",
+ "type": "array"
+}

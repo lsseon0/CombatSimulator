@@ -1,0 +1,25 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "items": {
+  "properties": {
+   "claim_id": {
+    "type": "string"
+   },
+   "evidence": {
+    "type": "array"
+   },
+   "subject": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "claim_id",
+   "evidence",
+   "subject"
+  ],
+  "type": "object"
+ },
+ "minItems": 1,
+ "title": "heroes_kr seed: claim_rules",
+ "type": "array"
+}

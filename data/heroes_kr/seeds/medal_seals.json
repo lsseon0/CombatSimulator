@@ -6,8 +6,10 @@
    "table": 1
   },
   "medal": "금메달",
+  "medal_item_id": "hk_a689f7abd1",
   "qty": 3,
-  "seal": "명예의 인장"
+  "seal": "명예의 인장",
+  "seal_item_id": "hk_698f145b3a"
  },
  {
   "evidence": {
@@ -16,8 +18,10 @@
    "table": 1
   },
   "medal": "은메달",
+  "medal_item_id": "hk_4761b4b6ce",
   "qty": 2,
-  "seal": "명예의 인장"
+  "seal": "명예의 인장",
+  "seal_item_id": "hk_698f145b3a"
  },
  {
   "evidence": {
@@ -26,7 +30,9 @@
    "table": 1
   },
   "medal": "동메달",
+  "medal_item_id": "hk_dd08cf5579",
   "qty": 1,
-  "seal": "명예의 인장"
+  "seal": "명예의 인장",
+  "seal_item_id": "hk_698f145b3a"
  }
 ]

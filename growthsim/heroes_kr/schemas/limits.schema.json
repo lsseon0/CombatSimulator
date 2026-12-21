@@ -1,0 +1,37 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "items": {
+  "properties": {
+   "evidence": {
+    "type": "object"
+   },
+   "kind": {
+    "type": "string"
+   },
+   "limit_id": {
+    "type": "string"
+   },
+   "qty": {
+    "type": "integer"
+   },
+   "source_id": {
+    "type": "string"
+   },
+   "subject": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "evidence",
+   "kind",
+   "limit_id",
+   "qty",
+   "source_id",
+   "subject"
+  ],
+  "type": "object"
+ },
+ "minItems": 1,
+ "title": "heroes_kr seed: limits",
+ "type": "array"
+}

@@ -1,0 +1,59 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "items": {
+  "properties": {
+   "class": {
+    "enum": [
+     "적용",
+     "중복 근거",
+     "구버전",
+     "범위 외",
+     "판독·검증 보류"
+    ]
+   },
+   "col": {
+    "type": "integer"
+   },
+   "doc": {
+    "type": "string"
+   },
+   "evidence": {
+    "type": "object"
+   },
+   "keys": {
+    "type": "object"
+   },
+   "kind": {
+    "type": "string"
+   },
+   "pct": {
+    "pattern": "decimal",
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "row": {
+    "type": "integer"
+   },
+   "table": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "class",
+   "col",
+   "doc",
+   "evidence",
+   "keys",
+   "kind",
+   "pct",
+   "row",
+   "table"
+  ],
+  "type": "object"
+ },
+ "minItems": 3000,
+ "title": "heroes_kr seed: prob_lines",
+ "type": "array"
+}

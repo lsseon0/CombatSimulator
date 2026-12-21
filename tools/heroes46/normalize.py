@@ -303,10 +303,12 @@ def _limit(text):
     t = (text or "").strip()
     if t in ("제한 없음", "없음", "무제한 구입가능"):
         return {"limit": None, "limit_kind": "UNLIMITED"}
-    m = re.search(r"(캐릭터|ID)\s*당?\s*(?:(하루|일주일|한 달)\s*최대\s*)?(\d+)\s*(?:개|회)", t)
+    m = re.search(r"(캐릭터|ID)\s*당?\s*(?:(하루|일주일|한 달)\s*(?:최대\s*)?)?(\d+)\s*(?:개|회)", t)
     per = None
     if m:
         per = {"하루": "day", "일주일": "week", "한 달": "month"}.get(m.group(2))
+        if per is None and "(" not in t:
+            per = "lifetime"   # 기간 표기 없이 '캐릭터당 1회'·'ID당 1회' = 기간 초기화 없음
     m2 = re.search(r"\((1일|한 달)\)", t)
     if m2:
         per = {"1일": "day", "한 달": "month"}[m2.group(1)]
@@ -357,7 +359,8 @@ def shops():
 
 def medal_seals():
     g = T("G143", 1)
-    return [{"medal": row[0], "seal": "명예의 인장", "qty": intval(row[1]), "evidence": ev("G143", 1, r)}
+    return [{"medal": row[0], "medal_item_id": item(row[0], "other", "G143"), "seal": "명예의 인장",
+             "seal_item_id": item("명예의 인장", "seal", "G143"), "qty": intval(row[1]), "evidence": ev("G143", 1, r)}
             for r, row in enumerate(g[1:], start=1)]
 
 
@@ -657,6 +660,184 @@ def supply_gear():
     return facts
 
 
+# ---------------------------------------------------------------- 각주(규칙 문장)에서 읽는 한도·상점·수령 규칙
+def _note(doc, pattern):
+    """문서 각주에서 정규식 한 줄을 찾아 (match, evidence). 없으면 None — 숫자를 지어내지 않는다."""
+    for n in X.notes(doc):
+        m = re.search(pattern, n["text"])
+        if m:
+            return m, {"doc": doc, "para": int(n["para_no"]), "text": n["text"]}
+    return None, None
+
+
+def note_rules():
+    """limits / extra_shops / claim_rules. 각 값은 각주 원문에서 정규식으로 잡은 숫자만 쓴다."""
+    limits, shops_, claims = [], [], []
+
+    def lim(limit_id, subject, kind, qty, period, reset, share, overflow, e):
+        limits.append({"limit_id": limit_id, "subject": subject, "kind": kind, "qty": qty, "period": period,
+                       "reset": reset, "share_scope": share, "overflow": overflow, "source_id": e["doc"],
+                       "evidence": e, "status": "OFFICIAL"})
+
+    m, e = _note("G100", r"최대 소지 개수는 캐릭터당\s*([\d,]+)개.*하루 최대\s*(\d+)개")
+    if m:
+        item("용사의 인장", "seal", "G100")
+        lim("hold:용사의 인장", "용사의 인장", "hold_cap", intval(m.group(1)), None, None, "character", "UNSTATED", e)
+        m2, e2 = _note("G100", r"일일 획득 제한 초기화 시간은 매일 오전\s*(\d+)시")
+        lim("daily_battle:용사의 인장", "용사의 인장(일일 제한 전투 획득)", "gain_cap", intval(m.group(2)), "day",
+            f"매일 {m2.group(1)}:00" if m2 else None, "character", None, e)
+    m, e = _note("P1265", r"'옛 장인의 인장'이 최대 보유량인\s*([\d,]+)개를 초과할 경우 초과분은 우편으로")
+    if m:
+        item("옛 장인의 인장", "seal", "P1265")
+        lim("hold:옛 장인의 인장", "옛 장인의 인장", "hold_cap", intval(m.group(1)), None, None, "character", "mail", e)
+    m, e = _note("P1265", r"'옛 장인의 인장'\s*(\d+)개를 사용하여\s*(.+?)\s*중 원하는 재료\s*(\d+)개")
+    if m:
+        m2, e2 = _note("P1265", r"해당 상점에서 구매한 여명의 재료는 ID 내 공유 속성")
+        for k, nm in enumerate(re.split(r",\s*", m.group(2)), start=1):
+            nm = clean_name(nm)
+            shops_.append({"shop": "옛 장인의 인장 상점", "item": nm, "item_id": item(nm, "craft_material", "P1265"),
+                           "qty_per_purchase": intval(m.group(3)), "price_item": "옛 장인의 인장",
+                           "price_item_id": item("옛 장인의 인장", "seal", "P1265"), "price": intval(m.group(1)),
+                           "limit": None, "limit_kind": "UNSTATED", "limit_raw": "구매 한도 문구 없음(미확인)",
+                           "result_share": "ID 공유" if m2 else None, "qty_inferred": False, "status": "OFFICIAL",
+                           "evidence": {"doc": "P1265", "para": e["para"], "row": k, "table": None}})
+    m, e = _note("G158", r"매주 주간 레이드 전투 미션이\s*(\d+)종이 제공되며, 완료한 미션 중\s*(\d+)종의 보상을 선택")
+    if m:
+        m2, e2 = _note("G158", r"매주 목요일 오전\s*(\d+)시에 초기화")
+        m3, e3 = _note("G158", r"미션 초기화 이후 '보상 관리' 메뉴를 통해 이전 주간에 완료한 미션 보상 중 하나를 선택")
+        m4, e4 = _note("G158", r"장비 공유 캐릭터 간에는 주간 레이드 보상의 미션 달성 횟수가 동기화")
+        claims.append({"claim_id": "weekly_raid_choice", "subject": "주간 레이드 미션 보상", "offered": intval(m.group(1)),
+                       "choose": intval(m.group(2)), "reset": f"목 {m2.group(1)}:00" if m2 else None,
+                       "claim_after_reset": "이전 주 완료분에서 선택" if m3 else "UNVERIFIED",
+                       "expire_unclaimed": "UNVERIFIED" if m3 else None,
+                       "share_group": "장비 공유 캐릭터(달성 횟수 동기화)" if m4 else None,
+                       "evidence": [x for x in (e, e2, e3, e4) if x]})
+    m, e = _note("G88", r"미션을 완료하셨다면 꼭! 초기화 전에 완료 보상을 받아")
+    if m:
+        m4, e4 = _note("G88", r"장비 공유 중인 캐릭터들은 \(전투\) 미션의 진행 상황과 보상 획득 상태가 공유")
+        m5, e5 = _note("G88", r"매일 부여되는 세 가지 미션을 모두 완료하면 ‘일일미션 완료 티켓’을 추가로 획득")
+        claims.append({"claim_id": "period_mission", "subject": "기간 미션(일일·주간·월간)", "offered": None, "choose": None,
+                       "reset": "mission_resets 참조", "claim_after_reset": "불가(초기화 전에 수령)",
+                       "expire_unclaimed": "초기화 시 소멸", "share_group": "장비 공유 캐릭터((전투) 미션 상태 공유)" if m4 else None,
+                       "daily_all_bonus": "일일미션 완료 티켓" if m5 else None,
+                       "evidence": [x for x in (e, e4, e5) if x]})
+    for cb in core_boost():
+        m = re.search(r"(일일|주간)\s*(\d+)회", cb["uses"])
+        if m:
+            lim(f"core_boost:{cb['target']}", f"코어 부스트 · {cb['target']}", "use_cap", int(m.group(2)),
+                {"일일": "day", "주간": "week"}[m.group(1)], cb["reset"], "장비 공유 캐릭터(횟수 동기화)", None,
+                {"doc": "G157", "para": None, "table": cb["evidence"]["table"], "row": cb["evidence"]["row"],
+                 "text": cb["uses"]})
+    m, e = _note("E67", r"진행 기간:\s*(\d{4})년\s*(\d+)월\s*(\d+)일.*?~\s*(\d{4})년\s*(\d+)월\s*(\d+)일.*?오전\s*(\d+)시")
+    if m:
+        y1, mo1, d1, y2, mo2, d2, h = (int(x) for x in m.groups())
+        m6, e6 = _note("P1251", r"영웅의 도약 종료 전 완료하고 수령하지 않은 미션 보상이 우편으로 지급되지 않는 문제를 수정")
+        claims.append({"claim_id": "leap_season", "subject": "영웅의 도약", "offered": None, "choose": None,
+                       "starts": f"{y1:04d}-{mo1:02d}-{d1:02d} 점검 이후", "ends": f"{y2:04d}-{mo2:02d}-{d2:02d}T{h:02d}:00+09:00",
+                       "reset": None, "claim_after_reset": None,
+                       "expire_unclaimed": "종료 전 완료·미수령 보상은 우편 지급(이전 시즌 수정 공지 근거)" if m6 else "UNVERIFIED",
+                       "share_group": None, "evidence": [x for x in (e, e6) if x]})
+    return limits, shops_, claims
+
+
+def sources():
+    from tools.heroes46.registry import documents as reg
+    regd = {d["id"]: d for d in reg()}
+    out = []
+    for d in X.documents().values():
+        r = regd.get(d["doc_id"], {})
+        out.append({"source_id": d["doc_id"], "url": d["url"], "title": d["title"],
+                    "source_type": r.get("source_type") or "OFFICIAL_NOTICE", "origin": r.get("origin", ""),
+                    "basis_date": d["basis_date"], "revision_dates": d["revision_dates"],
+                    "response_sha256": d["response_sha256"], "fetched_at": d["fetched_at"],
+                    "status": "FETCHED" if d["status"] == "200" else "ACCESS_FAILED",
+                    "tables": int(d["tables"] or 0), "images_in_tables": int(d["images_in_tables"] or 0)})
+    return out
+
+
+def backlog(D):
+    """미확인·판독 보류·추정 항목. 공식 값이 없는 칸은 여기로 모으고 계산에서 0·100%로 채우지 않는다."""
+    out = []
+
+    def b(bid, domain, subject, field, status, reason, blocks, nxt):
+        out.append({"backlog_id": bid, "domain": domain, "subject": subject, "field": field, "status": status,
+                    "reason": reason, "blocks": blocks, "next_step": nxt})
+
+    for t in D["level_transitions"]:
+        if t["exp_to_next"] is None:
+            b(f"xp:{t['level_from']}", "레벨", f"{t['level_from']}→{t['level_to']}", "exp_to_next", "UNVERIFIED",
+              t["reason"], "레벨업 시간(경험치 기반)", "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기")
+    for doc in sorted({l["doc"] for l in D["loot"]}):
+        n = sum(1 for l in D["loot"] if l["doc"] == doc)
+        b(f"loot:{doc}", "전리품", doc, "qty·prob", "UNVERIFIED",
+          f"가이드는 획득 가능 품목 목록({n}행)만 공개. 회당 수량·확률 미공개", "전리품 기반 시간별 생산량",
+          "확률 공지(PR) 추가 공개 확인. 실험은 SCENARIO 가정으로만")
+    b("mission:assign", "기간 미션", "G88 일일·주간·월간", "미션별 보상 배정·'/' 두 수량 조건", "UNVERIFIED",
+      "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지 미기재", "기간 미션 보상의 품목별 시간 생산",
+      "인게임 미션 창 수동 QA")
+    for t in D["tower_rewards"]:
+        if t["open_mode"] == "random_1":
+            b(f"tower:{t['floor']}", "미혹의 탑", f"{t['floor']}층 {t['reward']}", "구성품 확률", "UNVERIFIED",
+              "구성품·수량 범위만 공개, 확률 미공개", "상자 개봉 기대값", "확률 공지 확인")
+    for s in D["shops"]:
+        if s.get("qty_inferred"):
+            b(f"shop_qty:{s['evidence']['doc']}:{s['evidence']['row']}", "상점", f"{s['shop']} · {s['item']}",
+              "qty_per_purchase", "UNVERIFIED", "표에 획득 개수 열 없음(1개로 읽음)", "해당 상점 교환 수량",
+              "인게임 상점 수동 QA")
+        if s.get("limit_kind") in ("UNSTATED", "UNPARSED"):
+            b(f"shop_limit:{s['shop']}:{s['item']}", "상점", f"{s['shop']} · {s['item']}", "구매 한도", "UNVERIFIED",
+              "공지에 구매 한도 문구 없음(무제한으로 보지 않음)", "상점 구매 상한", "인게임 상점 수동 QA")
+    for t in D["prob_tables"]:
+        held = t["class_counts"].get("판독·검증 보류", 0)
+        if held:
+            b(f"pr_hold:{t['doc']}:{t['table']}", "확률표", f"{t['doc']} 표{t['table']} {t['title'][:40]}",
+              "적용 등급·대상", "READ_PENDING", f"{held}행: 대상 등급·레벨을 표에서 판별할 수 없음",
+              "해당 확률의 적용", "원문 제목·등급 대조")
+    for d in D["sources"]:
+        if d["images_in_tables"]:
+            b(f"image:{d['source_id']}", "원문 판독", d["source_id"], "이미지 표", "READ_PENDING",
+              f"표 안 이미지 {d['images_in_tables']}개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+              "이미지로만 제공되는 수치", "이미지 호스트 허용 후 수동 판독")
+    b("recipe:materials", "제작", "와드네 이상 장비·액세서리 제작 레시피", "재료 전체 목록", "UNVERIFIED",
+      "가이드·패치에는 변경분(부분 레시피)만 공개", "제작 경로 비용", "인게임 제작창 수동 QA")
+    for g in D["supply_gear"][:1]:
+        b("supply:applicability", "보급 장비", "G49 보급 장비", "2026 적용 여부", "UNVERIFIED",
+          g.get("note", ""), "보급 장비 지급", "현행 보급 상자 수동 QA")
+    for r in D["structured_tables"]:
+        if r["status"] != "CURRENT":
+            continue
+        miss = [m["raw"] for m in r["materials"] if m.get("item") is None or m["qty"] is None]
+        if miss:
+            b(f"st:{r['doc']}:{r['table']}:{r['row']}", "구조 표", f"{r['doc']} 표{r['table']} {r.get('subject') or ''}",
+              "재료·가격 수량/화폐", "UNVERIFIED", f"표 칸만으로 화폐·수량 확정 불가: {', '.join(miss)[:80]}",
+              "해당 행의 비용 계산", "원문 문맥 수동 확인")
+    for c in D["claim_rules"]:
+        if c.get("expire_unclaimed") == "UNVERIFIED":
+            b(f"claim:{c['claim_id']}", "수령", c["subject"], "미수령 보상 처리", "UNVERIFIED",
+              "공지에 미수령 보상 소멸·이월 문구 없음", "미수령 보상 이월", "공지 추가 확인")
+    return out
+
+
+def structured_tables():
+    """패치 노트·가이드의 구조 표(patchtables). 재료·산출 품목을 품목 사전에 등록하고 item_id를 붙인다."""
+    from tools.heroes46 import patchtables as PT
+    out = []
+    for r in PT.tables():
+        for key in ("materials", "outputs"):
+            for m in r.get(key) or []:
+                m["item_id"] = item(m["item"], origin=r["doc"]) if m.get("item") else None
+        if r["kind"] in ("upgrade", "recipe", "dismantle", "shop", "loot_list") and r.get("subject"):
+            r["subject_item_id"] = item(r["subject"], origin=r["doc"])
+        r.pop("cells", None)
+        if r["kind"] == "shop":
+            lim = _limit(r.get("limit_raw") or "")
+            if not (r.get("limit_raw") or "").strip():
+                lim = {"limit": None, "limit_kind": "UNSTATED"}
+            r.update({k: v for k, v in lim.items() if k != "limit_raw"})
+        out.append(r)
+    return out
+
+
 def levels():
     """분석 창 90~115: 상태 26개, 전이 25개. XP는 공식 공개표를 찾지 못해 미확인(NULL)."""
     states = [{"level": lv, "status": "OFFICIAL_RANGE"} for lv in range(90, 116)]
@@ -684,6 +865,12 @@ def build(out_dir=SEEDS):
         "profession_grades": profession_grades(), "supply_gear": supply_gear(),
         "level_states": st, "level_transitions": tr,
     }
+    domains["structured_tables"] = structured_tables()
+    lims, xshops, claims = note_rules()
+    domains["shops"] = domains["shops"] + xshops
+    domains["limits"], domains["claim_rules"] = lims, claims
+    domains["sources"] = sources()
+    domains["verification_backlog"] = backlog(domains)
     domains["items"] = sorted(ITEMS.values(), key=lambda x: x["item_id"])
     counts = {}
     for k, v in domains.items():

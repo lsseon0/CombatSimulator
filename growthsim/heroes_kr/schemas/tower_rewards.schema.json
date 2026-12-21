@@ -1,0 +1,41 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "items": {
+  "properties": {
+   "components": {
+    "type": "array"
+   },
+   "evidence": {
+    "type": "object"
+   },
+   "floor": {
+    "type": "integer"
+   },
+   "open_mode": {
+    "enum": [
+     "direct",
+     "choose_1",
+     "random_1"
+    ]
+   },
+   "qty": {
+    "type": "integer"
+   },
+   "reward_item_id": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "components",
+   "evidence",
+   "floor",
+   "open_mode",
+   "qty",
+   "reward_item_id"
+  ],
+  "type": "object"
+ },
+ "minItems": 6,
+ "title": "heroes_kr seed: tower_rewards",
+ "type": "array"
+}
