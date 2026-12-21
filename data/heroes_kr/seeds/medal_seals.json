@@ -1,0 +1,32 @@
+[
+ {
+  "evidence": {
+   "doc": "G143",
+   "row": 1,
+   "table": 1
+  },
+  "medal": "금메달",
+  "qty": 3,
+  "seal": "명예의 인장"
+ },
+ {
+  "evidence": {
+   "doc": "G143",
+   "row": 2,
+   "table": 1
+  },
+  "medal": "은메달",
+  "qty": 2,
+  "seal": "명예의 인장"
+ },
+ {
+  "evidence": {
+   "doc": "G143",
+   "row": 3,
+   "table": 1
+  },
+  "medal": "동메달",
+  "qty": 1,
+  "seal": "명예의 인장"
+ }
+]

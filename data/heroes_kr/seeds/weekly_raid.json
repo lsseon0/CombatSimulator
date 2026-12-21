@@ -1,0 +1,107 @@
+[
+ {
+  "battle_group": "오르나 레이드 전투",
+  "choose": 1,
+  "evidence": {
+   "col": 1,
+   "doc": "G158",
+   "row": 1,
+   "table": 1
+  },
+  "mission": "오르나 레이드 전투 10회 완료",
+  "qty": 2,
+  "required_runs": 10,
+  "reward_item": "고급 강화의 비약 10개 묶음 상자 (ID 공유 가능)",
+  "reward_item_id": "hk_9319e4b86b"
+ },
+ {
+  "battle_group": "와드네 레이드 전투",
+  "choose": 1,
+  "evidence": {
+   "col": 1,
+   "doc": "G158",
+   "row": 2,
+   "table": 1
+  },
+  "mission": "와드네 레이드 전투 10회 완료",
+  "qty": 1,
+  "required_runs": 10,
+  "reward_item": "와드네 정수 선택 상자 (ID 공유 가능)",
+  "reward_item_id": "hk_98f32c3525"
+ },
+ {
+  "battle_group": "정의를 망각한 대성당 전투",
+  "choose": 1,
+  "evidence": {
+   "col": 1,
+   "doc": "G158",
+   "row": 3,
+   "table": 1
+  },
+  "mission": "정의를 망각한 대성당 전투 7회 완료",
+  "qty": 1,
+  "required_runs": 7,
+  "reward_item": "루시안의 정수 상자 (ID 공유 가능)",
+  "reward_item_id": "hk_fe3dd253fe"
+ },
+ {
+  "battle_group": "풍요의 숲 전투",
+  "choose": 1,
+  "evidence": {
+   "col": 1,
+   "doc": "G158",
+   "row": 4,
+   "table": 1
+  },
+  "mission": "풍요의 숲 전투 7회 완료",
+  "qty": 1,
+  "required_runs": 7,
+  "reward_item": "세미아스의 정수 상자 (ID 공유 가능)",
+  "reward_item_id": "hk_7d55b006be"
+ },
+ {
+  "battle_group": "하늘과 땅이 만나는 곳",
+  "choose": 1,
+  "evidence": {
+   "col": 1,
+   "doc": "G158",
+   "row": 5,
+   "table": 1
+  },
+  "mission": "하늘과 땅이 만나는 곳 7회 완료",
+  "qty": 1,
+  "required_runs": 7,
+  "reward_item": "우스키아스의 정수 상자 (ID 공유 가능)",
+  "reward_item_id": "hk_c395ba53c2"
+ },
+ {
+  "battle_group": "황금 나무 언덕",
+  "choose": 1,
+  "evidence": {
+   "col": 1,
+   "doc": "G158",
+   "row": 6,
+   "table": 1
+  },
+  "mission": "황금 나무 언덕 7회 완료",
+  "qty": 1,
+  "required_runs": 7,
+  "reward_item": "에스라스의 정수 상자 (ID 공유 가능)",
+  "reward_item_id": "hk_62883ef9db"
+ },
+ {
+  "battle_group": "고대 신전 폐허",
+  "choose": 1,
+  "evidence": {
+   "col": 1,
+   "doc": "G158",
+   "row": 7,
+   "table": 1
+  },
+  "mission": "고대 신전 폐허 7회 완료",
+  "qty": 1,
+  "required_runs": 7,
+  "reward_item": "모르페서의 정수 상자 (ID 공유 가능)",
+  "reward_item_id": "hk_01d5ee19b5"
+ }
+]

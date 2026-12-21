@@ -1,0 +1,386 @@
+[
+ {
+  "colors": "",
+  "draw": "UNVERIFIED",
+  "evidence": {
+   "doc": "G88",
+   "row": 1,
+   "table": 2
+  },
+  "item": "최고급 생명력 포션",
+  "item_id": "hk_03ffb69e45",
+  "note": "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지와 '/'의 두 수량 조건은 표에 없음",
+  "period": "daily",
+  "qty": 5,
+  "qty_alt": null,
+  "status": "OFFICIAL"
+ },
+ {
+  "colors": "",
+  "draw": "UNVERIFIED",
+  "evidence": {
+   "doc": "G88",
+   "row": 2,
+   "table": 2
+  },
+  "item": "큐미의 회복 포션 (증정)",
+  "item_id": "hk_9d692d4c1b",
+  "note": "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지와 '/'의 두 수량 조건은 표에 없음",
+  "period": "daily",
+  "qty": 1,
+  "qty_alt": 3,
+  "status": "OFFICIAL"
+ },
+ {
+  "colors": "",
+  "draw": "UNVERIFIED",
+  "evidence": {
+   "doc": "G88",
+   "row": 3,
+   "table": 2
+  },
+  "item": "SP회복 포션",
+  "item_id": "hk_d2386187e7",
+  "note": "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지와 '/'의 두 수량 조건은 표에 없음",
+  "period": "daily",
+  "qty": 2,
+  "qty_alt": null,
+  "status": "OFFICIAL"
+ },
+ {
+  "colors": "",
+  "draw": "UNVERIFIED",
+  "evidence": {
+   "doc": "G88",
+   "row": 4,
+   "table": 2
+  },
+  "item": "로센리엔의 날개 (1회, 증정)",
+  "item_id": "hk_0eb9a6a745",
+  "note": "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지와 '/'의 두 수량 조건은 표에 없음",
+  "period": "daily",
+  "qty": 3,
+  "qty_alt": null,
+  "status": "OFFICIAL"
+ },
+ {
+  "colors": "",
+  "draw": "UNVERIFIED",
+  "evidence": {
+   "doc": "G88",
+   "row": 5,
+   "table": 2
+  },
+  "item": "마법가루",
+  "item_id": "hk_543af03e14",
+  "note": "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지와 '/'의 두 수량 조건은 표에 없음",
+  "period": "daily",
+  "qty": 5,
+  "qty_alt": null,
+  "status": "OFFICIAL"
+ },
+ {
+  "colors": "",
+  "draw": "UNVERIFIED",
+  "evidence": {
+   "doc": "G88",
+   "row": 6,
+   "table": 2
+  },
+  "item": "여신의 가호 (파티, 증정)",
+  "item_id": "hk_65934a75e6",
+  "note": "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지와 '/'의 두 수량 조건은 표에 없음",
+  "period": "daily",
+  "qty": 1,
+  "qty_alt": null,
+  "status": "OFFICIAL"
+ },
+ {
+  "colors": "",
+  "draw": "UNVERIFIED",
+  "evidence": {
+   "doc": "G88",
+   "row": 7,
+   "table": 2
+  },
+  "item": "AP 50 캡슐 (증정)",
+  "item_id": "hk_79524211c8",
+  "note": "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지와 '/'의 두 수량 조건은 표에 없음",
+  "period": "daily",
+  "qty": 1,
+  "qty_alt": null,
+  "status": "OFFICIAL"
+ },
+ {
+  "colors": "",
+  "draw": "UNVERIFIED",
+  "evidence": {
+   "doc": "G88",
+   "row": 8,
+   "table": 2
+  },
+  "item": "모험친구 일반 요리 (증정)",
+  "item_id": "hk_094f1cc214",
+  "note": "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지와 '/'의 두 수량 조건은 표에 없음",
+  "period": "daily",
+  "qty": 3,
+  "qty_alt": null,
+  "status": "OFFICIAL"
+ },
+ {
+  "colors": "",
+  "draw": "UNVERIFIED",
+  "evidence": {
+   "doc": "G88",
+   "row": 9,
+   "table": 2
+  },
+  "item": "축복받은 마법가루",
+  "item_id": "hk_2390aae9d4",
+  "note": "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지와 '/'의 두 수량 조건은 표에 없음",
+  "period": "daily",
+  "qty": 1,
+  "qty_alt": null,
+  "status": "OFFICIAL"
+ },
+ {
+  "colors": "var(--ds-text-accent-blue,#0055cc)",
+  "draw": "UNVERIFIED",
+  "evidence": {
+   "doc": "G88",
+   "row": 10,
+   "table": 2
+  },
+  "item": "케아라의 특별한 피로회복제 (증정)",
+  "item_id": "hk_ba4b676038",
+  "note": "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지와 '/'의 두 수량 조건은 표에 없음",
+  "period": "daily",
+  "qty": 1,
+  "qty_alt": null,
+  "status": "OFFICIAL"
+ },
+ {
+  "colors": "var(--ds-text-accent-blue,#0055cc)",
+  "draw": "UNVERIFIED",
+  "evidence": {
+   "doc": "G88",
+   "row": 11,
+   "table": 2
+  },
+  "item": "뉴에라 재료 선택 상자 (ID 공유 가능)",
+  "item_id": "hk_909e6e4635",
+  "note": "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지와 '/'의 두 수량 조건은 표에 없음",
+  "period": "daily",
+  "qty": 1,
+  "qty_alt": null,
+  "status": "OFFICIAL"
+ },
+ {
+  "colors": "var(--ds-text-accent-blue,#0055cc)",
+  "draw": "UNVERIFIED",
+  "evidence": {
+   "doc": "G88",
+   "row": 12,
+   "table": 2
+  },
+  "item": "힘이 주입된 뉴에라 재료 선택 상자 (ID 공유 가능)",
+  "item_id": "hk_8f978dae3c",
+  "note": "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지와 '/'의 두 수량 조건은 표에 없음",
+  "period": "daily",
+  "qty": 1,
+  "qty_alt": 2,
+  "status": "OFFICIAL"
+ },
+ {
+  "colors": "",
+  "draw": "UNVERIFIED",
+  "evidence": {
+   "doc": "G88",
+   "row": 1,
+   "table": 3
+  },
+  "item": "정령석 촉매제",
+  "item_id": "hk_f4642b554e",
+  "note": "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지와 '/'의 두 수량 조건은 표에 없음",
+  "period": "weekly",
+  "qty": 5,
+  "qty_alt": null,
+  "status": "OFFICIAL"
+ },
+ {
+  "colors": "var(--ds-text-accent-blue,#0055cc)",
+  "draw": "UNVERIFIED",
+  "evidence": {
+   "doc": "G88",
+   "row": 2,
+   "table": 3
+  },
+  "item": "여정의 인장",
+  "item_id": "hk_f61969e880",
+  "note": "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지와 '/'의 두 수량 조건은 표에 없음",
+  "period": "weekly",
+  "qty": 6,
+  "qty_alt": null,
+  "status": "OFFICIAL"
+ },
+ {
+  "colors": "var(--ds-text-accent-blue,#0055cc)",
+  "draw": "UNVERIFIED",
+  "evidence": {
+   "doc": "G88",
+   "row": 3,
+   "table": 3
+  },
+  "item": "여정의 인장",
+  "item_id": "hk_f61969e880",
+  "note": "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지와 '/'의 두 수량 조건은 표에 없음",
+  "period": "weekly",
+  "qty": 12,
+  "qty_alt": null,
+  "status": "OFFICIAL"
+ },
+ {
+  "colors": "var(--ds-text-accent-blue,#0055cc)",
+  "draw": "UNVERIFIED",
+  "evidence": {
+   "doc": "G88",
+   "row": 4,
+   "table": 3
+  },
+  "item": "와드네의 인장",
+  "item_id": "hk_69f1738ebb",
+  "note": "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지와 '/'의 두 수량 조건은 표에 없음",
+  "period": "weekly",
+  "qty": 1,
+  "qty_alt": null,
+  "status": "OFFICIAL"
+ },
+ {
+  "colors": "var(--ds-text-accent-blue,#0055cc)",
+  "draw": "UNVERIFIED",
+  "evidence": {
+   "doc": "G88",
+   "row": 5,
+   "table": 3
+  },
+  "item": "에리우의 인장",
+  "item_id": "hk_cb39ad2d22",
+  "note": "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지와 '/'의 두 수량 조건은 표에 없음",
+  "period": "weekly",
+  "qty": 1,
+  "qty_alt": null,
+  "status": "OFFICIAL"
+ },
+ {
+  "colors": "var(--ds-text-accent-blue,#0055cc)",
+  "draw": "UNVERIFIED",
+  "evidence": {
+   "doc": "G88",
+   "row": 6,
+   "table": 3
+  },
+  "item": "뉴에라 재료 선택 상자 (ID 공유 가능)",
+  "item_id": "hk_909e6e4635",
+  "note": "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지와 '/'의 두 수량 조건은 표에 없음",
+  "period": "weekly",
+  "qty": 1,
+  "qty_alt": null,
+  "status": "OFFICIAL"
+ },
+ {
+  "colors": "var(--ds-text-accent-blue,#0055cc)",
+  "draw": "UNVERIFIED",
+  "evidence": {
+   "doc": "G88",
+   "row": 7,
+   "table": 3
+  },
+  "item": "투쟁의 조각 3단계 (ID 공유 가능)",
+  "item_id": "hk_88bfd09670",
+  "note": "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지와 '/'의 두 수량 조건은 표에 없음",
+  "period": "weekly",
+  "qty": 1,
+  "qty_alt": null,
+  "status": "OFFICIAL"
+ },
+ {
+  "colors": "",
+  "draw": "UNVERIFIED",
+  "evidence": {
+   "doc": "G88",
+   "row": 1,
+   "table": 4
+  },
+  "item": "월간미션 완료 티켓",
+  "item_id": "hk_117bc118df",
+  "note": "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지와 '/'의 두 수량 조건은 표에 없음",
+  "period": "monthly",
+  "qty": 1,
+  "qty_alt": null,
+  "status": "OFFICIAL"
+ },
+ {
+  "colors": "var(--ds-text-accent-blue,#0055cc)",
+  "draw": "UNVERIFIED",
+  "evidence": {
+   "doc": "G88",
+   "row": 2,
+   "table": 4
+  },
+  "item": "여정의 인장",
+  "item_id": "hk_f61969e880",
+  "note": "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지와 '/'의 두 수량 조건은 표에 없음",
+  "period": "monthly",
+  "qty": 12,
+  "qty_alt": null,
+  "status": "OFFICIAL"
+ },
+ {
+  "colors": "var(--ds-text-accent-blue,#0055cc)",
+  "draw": "UNVERIFIED",
+  "evidence": {
+   "doc": "G88",
+   "row": 3,
+   "table": 4
+  },
+  "item": "와드네의 인장",
+  "item_id": "hk_69f1738ebb",
+  "note": "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지와 '/'의 두 수량 조건은 표에 없음",
+  "period": "monthly",
+  "qty": 2,
+  "qty_alt": null,
+  "status": "OFFICIAL"
+ },
+ {
+  "colors": "var(--ds-text-accent-blue,#0055cc)",
+  "draw": "UNVERIFIED",
+  "evidence": {
+   "doc": "G88",
+   "row": 4,
+   "table": 4
+  },
+  "item": "에리우의 인장",
+  "item_id": "hk_cb39ad2d22",
+  "note": "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지와 '/'의 두 수량 조건은 표에 없음",
+  "period": "monthly",
+  "qty": 2,
+  "qty_alt": null,
+  "status": "OFFICIAL"
+ },
+ {
+  "colors": "var(--ds-text-accent-blue,#0055cc)",
+  "draw": "UNVERIFIED",
+  "evidence": {
+   "doc": "G88",
+   "row": 5,
+   "table": 4
+  },
+  "item": "뉴에라 재료 선택 상자 (ID 공유 가능)",
+  "item_id": "hk_909e6e4635",
+  "note": "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지와 '/'의 두 수량 조건은 표에 없음",
+  "period": "monthly",
+  "qty": 2,
+  "qty_alt": null,
+  "status": "OFFICIAL"
+ }
+]

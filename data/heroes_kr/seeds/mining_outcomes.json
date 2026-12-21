@@ -1,0 +1,110 @@
+[
+ {
+  "dawn_ore": 0,
+  "evidence": {
+   "col": 2,
+   "doc": "PR23",
+   "row": 1,
+   "table": 1
+  },
+  "new_era_ore": 3,
+  "pct": "35.1300",
+  "total": 3
+ },
+ {
+  "dawn_ore": 1,
+  "evidence": {
+   "col": 2,
+   "doc": "PR23",
+   "row": 2,
+   "table": 1
+  },
+  "new_era_ore": 2,
+  "pct": "13.1600",
+  "total": 3
+ },
+ {
+  "dawn_ore": 2,
+  "evidence": {
+   "col": 2,
+   "doc": "PR23",
+   "row": 3,
+   "table": 1
+  },
+  "new_era_ore": 1,
+  "pct": "1.6400",
+  "total": 3
+ },
+ {
+  "dawn_ore": 3,
+  "evidence": {
+   "col": 2,
+   "doc": "PR23",
+   "row": 4,
+   "table": 1
+  },
+  "new_era_ore": 0,
+  "pct": "0.0700",
+  "total": 3
+ },
+ {
+  "dawn_ore": 0,
+  "evidence": {
+   "col": 2,
+   "doc": "PR23",
+   "row": 5,
+   "table": 1
+  },
+  "new_era_ore": 4,
+  "pct": "31.2300",
+  "total": 4
+ },
+ {
+  "dawn_ore": 1,
+  "evidence": {
+   "col": 2,
+   "doc": "PR23",
+   "row": 6,
+   "table": 1
+  },
+  "new_era_ore": 3,
+  "pct": "15.6000",
+  "total": 4
+ },
+ {
+  "dawn_ore": 2,
+  "evidence": {
+   "col": 2,
+   "doc": "PR23",
+   "row": 7,
+   "table": 1
+  },
+  "new_era_ore": 2,
+  "pct": "2.9200",
+  "total": 4
+ },
+ {
+  "dawn_ore": 3,
+  "evidence": {
+   "col": 2,
+   "doc": "PR23",
+   "row": 8,
+   "table": 1
+  },
+  "new_era_ore": 1,
+  "pct": "0.2400",
+  "total": 4
+ },
+ {
+  "dawn_ore": 4,
+  "evidence": {
+   "col": 2,
+   "doc": "PR23",
+   "row": 9,
+   "table": 1
+  },
+  "new_era_ore": 0,
+  "pct": "0.0100",
+  "total": 4
+ }
+]

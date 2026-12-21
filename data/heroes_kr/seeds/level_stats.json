@@ -1,0 +1,50 @@
+[
+ {
+  "attack_and_magic": null,
+  "balance": 5,
+  "critical": 3,
+  "evidence": {
+   "doc": "P1265",
+   "row": 1,
+   "table": 13
+  },
+  "level_max": 89,
+  "level_min": 1
+ },
+ {
+  "attack_and_magic": 2000,
+  "balance": 5,
+  "critical": 13,
+  "evidence": {
+   "doc": "P1265",
+   "row": 2,
+   "table": 13
+  },
+  "level_max": 99,
+  "level_min": 90
+ },
+ {
+  "attack_and_magic": 3000,
+  "balance": 5,
+  "critical": 18,
+  "evidence": {
+   "doc": "P1265",
+   "row": 3,
+   "table": 13
+  },
+  "level_max": 104,
+  "level_min": 100
+ },
+ {
+  "attack_and_magic": 4000,
+  "balance": 5,
+  "critical": 23,
+  "evidence": {
+   "doc": "P1265",
+   "row": 4,
+   "table": 13
+  },
+  "level_max": null,
+  "level_min": 105
+ }
+]
