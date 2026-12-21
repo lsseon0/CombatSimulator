@@ -4,7 +4,9 @@
 BROWSER 환경 변수로 기록 스크립트를 가리켜 센다(webbrowser 모듈 표준 동작).
 - 처음 실행: 서버가 준비된 뒤 브라우저가 한 번 열린다. 데이터는 설치 폴더의 webdata(기존 초안이 그대로 보인다).
 - 다시 실행(두 번 누름): 새 서버를 띄우지 않고 브라우저만 다시 연다. 거의 동시에 두 번 눌러도 서버는 하나.
-- 다른 프로그램이 포트를 쓰면 종료 코드 2와 원인, 다른 폴더의 사본이면 3.
+- 다른 프로그램이 포트를 쓰면 종료 코드 2와 원인, 다른 폴더의 사본이면 3(포트를 직접 지정한 경우).
+- 포트를 지정하지 않은 원클릭 실행(인자 없는 .cmd = --auto-port, 또는 --port 생략)은 기본 포트가 막혀 있으면
+  다음 빈 포트로 연다. 다시 누르면 그 포트의 이 폴더 서버를 찾아 브라우저만 연다.
 - pull로 코드가 바뀐 뒤 다시 누르면: 예전 서버(진행 중 실행 없음)를 끄고 새 코드로 띄운다(예전 서버는 새 화면의 API를 몰라 「없는 주소」).
 - .cmd: CRLF, 실행 파일 폴더로 이동, py -3 → python 순서, 127.0.0.1 · 8765 · --open.
 """
@@ -207,6 +209,58 @@ class OneClickLaunch(unittest.TestCase):
         self.assertIn("이미 실행 중", out)
         b.terminate()
         b.wait(10)
+
+    def test_7_default_port_busy_falls_back(self):
+        """재현: 다른 프로그램이 기본 포트 8765를 쓰는 PC에서 포트를 지정하지 않고 실행하면 멈췄다(종료 코드 2)."""
+        try:
+            s = socket.socket()
+            s.bind(("127.0.0.1", 8765))
+        except OSError:
+            s.close()
+            self.fail("시험 환경에서 8765를 이미 다른 프로그램이 쓰고 있어 재현 조건을 만들 수 없습니다")
+        with s:
+            s.listen()
+            start = len(self.opened())
+            p = subprocess.Popen([sys.executable, "-m", "growthsim", "serve", "--host", "127.0.0.1", "--open",
+                                  "--workers", "1"], cwd=self.inst, env=self.env, stdout=subprocess.PIPE,
+                                 stderr=subprocess.STDOUT, text=True, encoding="utf-8")
+            self.procs.append(p)
+            for _ in range(900):
+                if len(self.opened()) > start or p.poll() is not None:
+                    break
+                time.sleep(0.1)
+            self.assertIsNone(p.poll(), p.stdout.read() if p.poll() is not None else "")
+            url = self.wait_opened(start + 1)[-1]
+            port = int(url.rstrip("/").rsplit(":", 1)[1])
+            self.assertNotEqual(port, 8765)
+            self.assertEqual(health(port)["pid"], p.pid)
+            p.terminate()
+            p.wait(10)
+
+    def test_8_cmd_auto_port_reuses_running_server(self):
+        """.cmd(인자 없음)가 쓰는 --auto-port: 막힌 포트를 건너뛰어 열고, 다시 누르면 그 서버를 찾아 브라우저만 연다."""
+        port = free_port()
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", port))
+            s.listen()
+            start = len(self.opened())
+            a = subprocess.Popen([sys.executable, "-m", "growthsim", "serve", "--host", "127.0.0.1", "--port", str(port),
+                                  "--open", "--auto-port", "--workers", "1"], cwd=self.inst, env=self.env,
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8")
+            self.procs.append(a)
+            url = self.wait_opened(start + 1)[-1]
+            used = int(url.rstrip("/").rsplit(":", 1)[1])
+            self.assertGreater(used, port)
+            self.assertEqual(health(used)["pid"], a.pid)
+            b = subprocess.run([sys.executable, "-m", "growthsim", "serve", "--host", "127.0.0.1", "--port", str(port),
+                                "--open", "--auto-port", "--workers", "1"], cwd=self.inst, env=self.env,
+                               capture_output=True, text=True, encoding="utf-8", timeout=60)
+            self.assertEqual(b.returncode, 0, b.stdout + b.stderr)
+            self.assertIn("이미 실행 중", b.stdout)
+            self.assertEqual(self.opened()[-1], url)
+            self.assertEqual(health(used)["pid"], a.pid)
+        a.terminate()
+        a.wait(10)
 
 
 class CmdFile(unittest.TestCase):

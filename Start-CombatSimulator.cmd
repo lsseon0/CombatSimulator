@@ -2,7 +2,8 @@
 rem CombatSimulator - one-click start for Windows.
 rem Double-click: starts "python -m growthsim serve" on 127.0.0.1 and opens the default browser when ready.
 rem If this folder's simulator is already running, only the browser is opened again.
-rem Optional: Start-CombatSimulator.cmd 8766   (use another port)
+rem Without an argument: port 8765, or the next free port if another program uses 8765.
+rem Optional: Start-CombatSimulator.cmd 8766   (use exactly this port)
 setlocal EnableExtensions
 title CombatSimulator
 cd /d "%~dp0"
@@ -12,7 +13,9 @@ if errorlevel 1 (
 )
 
 set "PORT=8765"
+set "AUTO= --auto-port"
 if not "%~1"=="" set "PORT=%~1"
+if not "%~1"=="" set "AUTO="
 set "PYTHONUTF8=1"
 set "PYTHONIOENCODING=utf-8"
 set "PYTHONDONTWRITEBYTECODE=1"
@@ -31,7 +34,7 @@ echo CombatSimulator folder: "%CD%"
 echo Python: %PY%
 echo Starting web server on http://127.0.0.1:%PORT%/ ...
 echo.
-%PY% -m growthsim serve --host 127.0.0.1 --port %PORT% --open
+%PY% -m growthsim serve --host 127.0.0.1 --port %PORT% --open%AUTO%
 set "RC=%ERRORLEVEL%"
 if "%RC%"=="0" goto :eof
 echo.

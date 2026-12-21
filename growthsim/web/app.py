@@ -2307,11 +2307,47 @@ def _replace_stale(host, port, inst, info):
     return "stale_busy", info
 
 
-def serve(host="127.0.0.1", port=8765, data_dir="webdata", workers=1, open_browser=False, legacy=False):
+AUTO_PORT_SPAN = 20
+
+
+def _auto_port(host, port, inst):
+    """원클릭 실행에서 포트를 직접 정하지 않았을 때 쓸 포트: port부터 AUTO_PORT_SPAN개 중
+    이 폴더의 시뮬레이터가 이미 돌고 있는 포트(다시 누름) → 없으면 기본 포트가 비었거나 이 폴더 서버면 그대로 →
+    아니면 첫 빈 포트. 모두 막혀 있으면 None. 반환 (포트, 건너뛴 포트 [(포트, 종류)])."""
+    seen = []
+    for p in range(port, min(port + AUTO_PORT_SPAN, 65536)):
+        kind, _ = probe(host, p, inst, timeout=0.7)
+        if kind == "ours":
+            return p, [x for x in seen if x[1] != "free"]
+        seen.append((p, kind))
+    if seen and seen[0][1] == "free":
+        return port, []
+    if seen and seen[0][1] == "busy":                       # 같은 폴더 사본이 막 뜨는 중(두 번 누름)일 수 있다
+        for _ in range(6):
+            time.sleep(0.5)
+            if probe(host, port, inst)[0] != "busy":
+                return port, []
+    used = [x for x in seen if x[1] != "free"]
+    return next((p for p, k in seen if k == "free"), None), used
+
+
+def serve(host="127.0.0.1", port=8765, data_dir="webdata", workers=1, open_browser=False, legacy=False, auto_port=False):
     """서버 실행. open_browser=True면 준비된 뒤 기본 브라우저를 열고, 같은 폴더의 시뮬레이터가 이미 그 포트에서
     돌고 있으면 새로 띄우지 않고 브라우저만 연다. 단 그 서버가 예전 코드(pull 전)면 진행 중 실행이 없을 때 끄고 새로 띄운다.
+    auto_port=True(포트를 직접 정하지 않은 원클릭 실행)면 기본 포트를 다른 프로그램·다른 사본이 쓸 때 이어지는 빈 포트로 연다.
     반환값: 0 정상 · 2 다른 프로그램이 포트 사용 · 3 다른 사본이 포트 사용 · 4 서버 시작 실패 · 5 예전 서버를 끌 수 없음."""
     inst = instance_id(data_dir)
+    if open_browser and auto_port:
+        chosen, used = _auto_port(host, port, inst)
+        if chosen is None:
+            print(f"[오류] 포트 {port}~{port + AUTO_PORT_SPAN - 1}을 모두 다른 프로그램이 쓰고 있습니다.\n"
+                  f"       쓰지 않는 프로그램을 끄거나 다른 포트로 실행하세요(예: Start-CombatSimulator.cmd 9000).",
+                  file=sys.stderr, flush=True)
+            return 2
+        if chosen != port:
+            why = ", ".join(f"{p}({'다른 폴더의 CombatSimulator' if k == 'other_copy' else '다른 프로그램'})" for p, k in used)
+            print(f"[안내] 포트 {why}가 사용 중이라 포트 {chosen}로 엽니다. 주소: http://127.0.0.1:{chosen}/", flush=True)
+        port = chosen
     url = f"http://{'localhost' if host == '0.0.0.0' else host}:{port}/"
     if open_browser:
         kind, info = probe(host, port, inst)

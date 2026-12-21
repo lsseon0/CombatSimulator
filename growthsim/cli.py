@@ -222,8 +222,10 @@ def cmd_growth_replay(args, argv):
 
 def cmd_serve(args, argv):
     from .web.app import serve
-    return serve(args.host, args.port, args.data_dir, args.workers, open_browser=args.open,
-                 legacy=getattr(args, "legacy", False))
+    # 포트를 직접 정하지 않은 원클릭 실행(--port 생략 또는 --auto-port)은 기본 포트가 막혀 있으면 다음 빈 포트로 연다
+    auto = bool(args.open and (args.auto_port or args.port is None))
+    return serve(args.host, args.port or 8765, args.data_dir, args.workers, open_browser=args.open,
+                 legacy=getattr(args, "legacy", False), auto_port=auto)
 
 
 def cmd_growth_compare(args, argv):
@@ -374,12 +376,15 @@ def build_parser():
 
     w = sub.add_parser("serve", help="브라우저 분석 UI 서버(결과 조회·성장 설계·후보 비교 실행)")
     w.add_argument("--host", default="127.0.0.1", help="바인드 주소(다른 PC에서 접속하려면 0.0.0.0)")
-    w.add_argument("--port", type=positive_int, default=8765)
+    w.add_argument("--port", type=positive_int, default=None, help="포트(기본 8765)")
     w.add_argument("--data-dir", default="webdata", help="초안·실행 기록 저장 폴더")
     w.add_argument("--workers", type=positive_int, default=min(4, os.cpu_count() or 1), help="비교 실행 병렬 프로세스 수")
     w.add_argument("--open", action="store_true",
                    help="서버가 준비되면 기본 브라우저로 연다. 이 폴더의 시뮬레이터가 이미 그 포트에서 실행 중이면 브라우저만 다시 연다"
                         "(Windows 원클릭 실행 Start-CombatSimulator.cmd가 쓴다)")
+    w.add_argument("--auto-port", action="store_true",
+                   help="--open과 함께: 그 포트를 다른 프로그램·다른 폴더 사본이 쓰고 있으면 이어지는 빈 포트(최대 19개 뒤)로 연다. "
+                        "이 폴더의 서버가 그 범위에서 이미 돌고 있으면 그 서버를 연다(--port를 생략해도 같다)")
     w.add_argument("--legacy", action="store_true",
                    help="호환 모드: 이전 화면(legacy.html)을 첫 화면으로 열고 이전 화면의 쓰기를 허용한다(회귀 시험용). "
                         "기본은 원본·실험·결과 화면이고 이전 자료는 읽기 전용")
