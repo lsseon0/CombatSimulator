@@ -25,6 +25,58 @@ async function viewSource(sub, rest) {
   if (sub === 'time') { app().innerHTML = srcTime(); srcBindTime(); return; }
   if (sub === 'map') { app().innerHTML = srcMap(rest || []); srcBindMap(); return; }
   if (sub === 'policy') { await srcPolicy(rest || [], gone); }
+  if (sub === 'status') {
+    if (!EC.dstat || EC.dstat.for !== EC.src) {
+      app().innerHTML = '<p class="muted">자료 상태를 읽는 중…</p>';
+      const d = await api('GET', `/api/econ/status?source=${encodeURIComponent(EC.src)}`);
+      if (gone()) return;
+      EC.dstat = { for: EC.src, d, q: '', area: '', st: '', run: '' };
+    }
+    app().innerHTML = srcStatus(); srcBindStatus();
+  }
+}
+
+// ------------------------------------------------------------ 47차 자료 상태(조회 전용): 공식 DB 전체 행 · 상태 · 실행 여부 · 제외 사유
+const DS_MAX = 300;
+function srcStatus() {
+  const S = EC.dstat, d = S.d;
+  if (!d.available) return `<h1>자료 상태</h1><p class="muted" id="ds-none">${esc(d.reason || '자료 상태 목록이 없어요')}</p>`;
+  const L = d.labels, keys = Object.keys(L);
+  const sum = Object.entries(d.summary).map(([a, x]) => `<tr data-area="${esc(a)}"><td>${esc(a)}</td><td class="num">${x.total}</td><td class="num">${x.runnable}</td>${keys.map((k) => `<td class="num">${x[k]}</td>`).join('')}</tr>`).join('');
+  return `<h1>자료 상태 <span class="small muted">공식 DB 전체 · 조회 전용</span></h1>
+  <div class="small muted">공식 확인 = 공식 공개 자료 값 그대로 · 가정 적용 = 공식 값이 없어 실험 가정으로 채움 · 일부 확인 = 일부 공식 + 일부 가정. 공식 값은 덮어쓰지 않아요.</div>
+  ${tw(`<table id="ds-sum"><thead><tr><th>영역</th><th class="num">전체</th><th class="num">실행 가능</th>${keys.map((k) => `<th class="num">${esc(L[k])}</th>`).join('')}</tr></thead><tbody>${sum}</tbody></table>`)}
+  <div class="row">
+    <label class="f">찾기<input type="search" id="ds-q" placeholder="이름·사유 일부" value="${esc(S.q)}"></label>
+    <label class="f">영역<select id="ds-area"><option value="">전체</option>${Object.keys(d.summary).map((a) => `<option ${a === S.area ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></label>
+    <label class="f">상태<select id="ds-st"><option value="">전체</option>${keys.map((k) => `<option value="${k}" ${k === S.st ? 'selected' : ''}>${esc(L[k])}</option>`).join('')}</select></label>
+    <label class="f">실행<select id="ds-run"><option value="">전체</option><option value="y" ${S.run === 'y' ? 'selected' : ''}>실행 가능만</option><option value="n" ${S.run === 'n' ? 'selected' : ''}>실행에 안 쓰는 행만</option></select></label>
+  </div>
+  <div id="ds-rows">${srcStatusRows()}</div>
+  <h2>정규화 전후 <span class="small muted">${d.normalize.length}건 · 별칭·지급 단위·변환을 강제로 합치지 않고 전후를 남겨요</span></h2>
+  ${tw(`<table id="ds-norm"><thead><tr><th>종류</th><th>전</th><th>후</th><th>근거</th></tr></thead><tbody>${d.normalize.map((x) => `<tr><td>${esc(x.kind)}</td><td>${esc(x.before)}</td><td>${esc(x.after)}</td><td class="small">${esc(x.basis)}</td></tr>`).join('')}</tbody></table>`)}
+  <h2>실험 가정값 <span class="small muted">${d.assumptions.length}개 · 공식 값이 아님</span></h2>
+  ${tw(`<table id="ds-asm"><thead><tr><th>가정</th><th>낮음</th><th>기준</th><th>높음</th><th>근거</th></tr></thead><tbody>${d.assumptions.map((a) => `<tr><td>${esc(a.what)}</td><td>${esc(String(a.low))}</td><td><b>${esc(String(a.base))}</b></td><td>${esc(String(a.high))}</td><td class="small">${esc(a.why)}</td></tr>`).join('')}</tbody></table>`)}
+  <h2>원본에 넣지 않은 묶음 <span class="small muted">${d.excluded.length}건</span></h2>
+  ${tw(`<table id="ds-excl"><thead><tr><th>영역</th><th>대상</th><th>상태</th><th>사유</th><th>필요한 입력</th></tr></thead><tbody>${d.excluded.map((e) => `<tr><td>${esc(e.area)}</td><td>${esc(e.subject)}</td><td>${esc(L[e.status] || e.status)}</td><td class="small">${esc(e.reason)}</td><td class="small">${esc(e.need || '-')}</td></tr>`).join('')}</tbody></table>`)}`;
+}
+function srcStatusRows() {
+  const S = EC.dstat, d = S.d, L = d.labels;
+  const rows = d.rows.filter((r) => (!S.area || r.area === S.area) && (!S.st || r.status === S.st)
+    && (!S.run || (S.run === 'y') === !!r.runnable) && (!S.q || `${r.name} ${r.reason} ${r.need} ${r.group}`.includes(S.q)));
+  const shown = rows.slice(0, DS_MAX);
+  return `<div class="small" id="ds-count" data-n="${rows.length}">${rows.length}행${rows.length > DS_MAX ? ` · 앞 ${DS_MAX}행만 표시(찾기·필터로 좁히세요)` : ''}</div>
+  ${tw(`<table id="ds-table"><thead><tr><th>영역</th><th>이름</th><th>구분</th><th>상태</th><th>실행</th><th>사유</th><th>필요한 입력</th></tr></thead><tbody>
+  ${shown.map((r) => `<tr data-st="${esc(r.status)}" data-run="${r.runnable ? 1 : 0}"><td>${esc(r.area)}</td><td>${esc(r.name)}</td><td class="small">${esc(r.group || '')}</td><td><span class="badge ${r.status === 'official' ? 'v-pass' : r.runnable ? 'v-warn' : 'v-none'}">${esc(L[r.status])}</span></td><td>${r.runnable ? '예' : '아니오'}</td><td class="small">${esc(r.reason)}</td><td class="small">${esc(r.need || '-')}</td></tr>`).join('')}</tbody></table>`)}`;
+}
+function srcBindStatus() {
+  const S = EC.dstat;
+  if (!S.d.available) return;
+  const upd = () => { $('#ds-rows').innerHTML = srcStatusRows(); };
+  $('#ds-q').oninput = (e) => { S.q = e.target.value.trim(); upd(); };
+  $('#ds-area').onchange = (e) => { S.area = e.target.value; upd(); };
+  $('#ds-st').onchange = (e) => { S.st = e.target.value; upd(); };
+  $('#ds-run').onchange = (e) => { S.run = e.target.value; upd(); };
 }
 
 // ------------------------------------------------------------ 시간표(회차 · 누적 시간)

@@ -36,7 +36,7 @@ ACC_LEVELS = (90, 100, 105, 110, 115)
 # 나머지 레벨의 전체 비용·확률은 DB와 품질 엑셀에 그대로 있다.
 EQUIPPED = (100, 115)
 # 콘텐츠 1회 소요 분(가정)
-MINUTES = {"start": 1, "tower5": 10, "orna": 15}
+MINUTES = {"tower5": 10, "orna": 15}
 
 
 def combat_base():
@@ -61,6 +61,8 @@ def combat_base():
                    "note": "마영전 전투는 모델링하지 않는다. 콘텐츠 성공률 1(재생 모드)"},
         "observation": {"max_sessions": 10, "min_minutes": 60, "note": "재생 모드 관측(가정)"},
         "calendar": {"sessions_per_day": 1, "days_per_week": 7},
+        # 47차: 공급 부족·막힌 성장은 입력 오류가 아니라 실행 결과(정지 시각·품목·부족량)로 보고한다
+        "validation": {"shortage": "result"},
         "provenance": {"legend": {"official": "마영전 공식 공개 자료(문서·표·행 근거)",
                                   "scenario": "실험 가정(공식값 아님)", "fixture": "검산용 고정 입력",
                                   "replay_placeholder": "엔진 구조용 자리표시(전투 미모델)"},
@@ -99,7 +101,7 @@ def build():
                          "profiles", "rewards", "claims", "growth", "costs", "effects", "growth_systems",
                          "growth_targets", "growth_stages", "conditions", "gear", "levels", "cohorts", "settings",
                          "pol_types", "pol_stages", "pol_plans", "alloc", "exceptions", "invest_policies",
-                         "experiments", "exp_vars", "obs_times")}
+                         "experiments", "exp_vars", "obs_times", "start_stock")}
     T["regions"] = [{"key": "kr", "order": 1, "name": "콜헨 · 전투 출정"}]
     T["profiles"] = [{"key": "replay", "order": 1, "name": "재생(성공 고정)", "interrupt": 0, "rate:replay": 1,
                       "opp:incoming": 0}]
@@ -108,10 +110,8 @@ def build():
     T["cohorts"] = [{"key": k, "order": i, "label": f"재생·{m}분({k})", "profile": "replay", "session": m}
                     for i, (k, m) in enumerate((("novice_25", 25), ("expert_25", 25), ("novice_50", 50),
                                                 ("expert_50", 50)), 1)]
-    T["milestones"] = [{"key": "M0", "order": 1, "name": "시작 보유 확인", "region": "kr"},
-                       {"key": "M1", "order": 2, "name": "미혹의 탑 보통 5층 완료", "region": "kr"}]
+    T["milestones"] = [{"key": "M1", "order": 1, "name": "미혹의 탑 보통 5층 완료", "region": "kr"}]
     T["conditions"] += [
-        {"owner": "milestones", "owner_key": "M0", "field": "when", "seq": 1, "type": "cleared", "ref": "start"},
         {"owner": "milestones", "owner_key": "M1", "field": "when", "seq": 1, "type": "cleared", "ref": "tower5"},
         {"owner": "campaign", "owner_key": "campaign", "field": "complete_when", "seq": 1, "type": "cleared",
          "ref": "tower5"}]
@@ -127,9 +127,9 @@ def build():
                              "event": event, "n": n, "item": it(item), "qty": qty, "classify": "support",
                              "basis": basis})
 
-    content("start", "시작 보유(검산 시나리오)", "story", MINUTES["start"], FIXTURE, "지시서 예시 1의 시작 보유")
+    # 47차: 시작 보유는 콘텐츠가 아니라 시각 0의 기초 잔고(초기보유 표). 생산으로 세지 않는다
     for nm, q in (("골드", 60000), ("AP", 30), ("강화의 비약", 3), ("여명의 광석", 3), ("용사의 인장", 5)):
-        reward("R/start", "start", "first_success", nm, q, FIXTURE)
+        T["start_stock"].append({"item": it(nm), "qty": q, "status": "fixture", "basis": FIXTURE + " · 지시서 예시 1"})
     # 미혹의 탑 보통 5층: 용사의 인장 15(G136 표1 행1). 보통 모드 전용
     t5 = q1(conn, "SELECT l.qty, r.source_id, r.doc_table, r.doc_row FROM reward_rules r JOIN reward_lines l "
                   "USING(rev_id, rule_id) WHERE r.rev_id=? AND r.rule_id='tower:5'", rev)
@@ -181,7 +181,7 @@ def build():
 
     # ---------------- 액세서리 강화(성공 확률 100% 연속 단계만, 비용 공식 G70)
     # 팩 안에 공식 생산처(또는 검산 입력)가 있는 품목만으로 결제할 수 있는 단계만 넣는다. 나머지는 EXCLUDED에 사유와 함께.
-    produced = {r["item"] for r in T["rewards"]}
+    produced = {r["item"] for r in T["rewards"]} | {r["item"] for r in T["start_stock"]}
     T["growth_systems"].append({"key": "acc_enh", "order": 1, "name": "액세서리 강화", "cls": "enhance",
                                 "scope": "character", "enabled": True, "inv_order": 1, "carry": "keep",
                                 "effects_on": False, "desc": "공식 G70 비용·N7527 확률. 확률 100% 단계만(이후 단계는 원장 검산기)"})

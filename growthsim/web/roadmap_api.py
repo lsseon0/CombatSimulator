@@ -145,7 +145,8 @@ class RoadmapAPI:
             if (W.WB_DIR / fn).exists():
                 # 45차: 검산·오류 검증 전용 예시는 일반 선택지에서 뺀다(목록에는 표시만 남겨 이전 기록이 그대로 열린다)
                 out.append({"id": f"ex-{k}", "kind": "example", "name": fn, "label": label,
-                            "test_only": k in TEST_EXAMPLES, "representative": k == REPRESENTATIVE})
+                            "test_only": k in TEST_EXAMPLES, "representative": k == REPRESENTATIVE,
+                            "has_status": (W.WB_DIR / (fn[:-5] + ".status.json")).exists()})
         ups = []
         for m in self.src_dir.glob("u-*.json"):
             try:

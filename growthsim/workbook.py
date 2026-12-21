@@ -86,6 +86,15 @@ def table(tid, sheet, title, cols, key=None, help=""):
                    "help": help}
 
 
+# 47차: 자료 상태(공식 확인 / 가정 적용 / 일부 확인 / 추가 입력 필요 / 계산 불가 / 적용 범위 외)
+DATA_STATUS = OrderedDict([("official", "공식 확인"), ("assumed", "가정 적용"), ("partial", "일부 확인"),
+                           ("needs_input", "추가 입력 필요"), ("blocked", "계산 불가"), ("out_of_scope", "적용 범위 외"),
+                           ("fixture", "검산 입력")])
+CONV_KINDS = OrderedDict([("exchange", "교환"), ("craft", "제작"), ("dismantle", "분해"), ("open", "상자 개봉"),
+                          ("sell", "판매"), ("buy", "구매")])
+FAIL_RESULT = OrderedDict([("keep", "단계 유지"), ("down", "1단계 하락"), ("reset", "초기 단계로")])
+CONV_TRIGGER = OrderedDict([("need", "부족할 때"), ("always", "보유하면 바로"), ("off", "사용 안 함")])
+PERIODS = OrderedDict([("day", "매일"), ("week", "매주"), ("none", "기간 없음")])
 ORDER = C("order", "순서", "int", width=6, note="정렬·필터와 무관한 계산 순서(작은 수 먼저)")
 EXTRA = C("extra", "기타(JSON)", "json", width=18, note="표에 열이 없는 고급 설정(비우면 없음)")
 
@@ -202,7 +211,10 @@ table("growth_stages", "성장단계", "성장 단계 · 대상의 다음 단계
     C("label", "단계 이름", width=10), C("minutes", "투자 가능 분", "num", width=9,
                                          note="누적 플레이 분. 이 시각이 지난 뒤 첫 정산에서 비용을 확인하고 결제"),
     C("apply", "적용 조건", width=16), C("note", "메모", width=24),
-    C("free", "무료", "bool", width=5, note="Y = 비용 없이 결제하는 단계(명시적 무료). 비우면 성장비용 표의 비용이 필요")],
+    C("free", "무료", "bool", width=5, note="Y = 비용 없이 결제하는 단계(명시적 무료). 비우면 성장비용 표의 비용이 필요"),
+    C("rate", "성공 확률", "num", width=7, note="47차: 0~1. 비우면 1(항상 성공). 실패해도 비용은 쓴다"),
+    C("fail", "실패 결과", enum=FAIL_RESULT, width=9, note="47차: 비우면 단계 유지. 하락·초기화는 이미 오른 단계를 되돌린다"),
+    C("status", "자료 상태", enum=DATA_STATUS, width=10)],
     key=None, help="비용은 「성장비용」(성장 키=대상 키, 단계), 효과는 「성장효과」(성장 키=대상 키@단계), 추가 조건은 「조건」(growth_stages, 대상 키@단계, requires)")
 table("conditions", "조건", "조건 · 문장을 다시 파싱하지 않는 구조화 조건", [
     C("owner", "대상 표", width=10), C("owner_key", "대상 키", width=24), C("field", "칸", width=9),
@@ -267,6 +279,25 @@ table("exp_vars", "실험변수", "실험 변수 · 조건 키 × 변수", [
     C("stage", "단계", "int", width=6), C("value", "값", width=24)], key=None)
 table("obs_times", "관측시간", "관측 시간 · 결과를 읽는 누적 플레이 분", [
     C("minutes", "누적 분", "num", kind="key", width=8), C("label", "이름", width=14)], key="minutes")
+
+table("start_stock", "초기보유", "초기 보유 재고 · 시각 0의 기초 잔고(생산으로 세지 않는다)", [
+    C("item", "품목", kind="key", ref="items", width=16), C("qty", "수량", "int", width=9),
+    C("status", "자료 상태", enum=DATA_STATUS, width=10), C("basis", "근거", width=40)],
+    key="item", help="콘텐츠 지급이 아니라 시작 상태다. 결과의 「초기 보유량」으로 따로 보인다")
+table("conversions", "교환제작", "교환·제작·분해·상자 개봉 · 반복 가능한 변환(한 행 = 한 변환)", [
+    C("key", "변환 키", kind="key", width=22), ORDER, C("name", "이름", width=30),
+    C("kind", "종류", enum=CONV_KINDS, width=8), C("trigger", "실행 시점", enum=CONV_TRIGGER, width=9,
+                                                note="부족할 때 = 성장 비용이 모자랄 때만 / 보유하면 바로 = 상자 개봉처럼 즉시"),
+    C("limit_count", "한도 횟수", "int", width=7), C("limit_period", "한도 기간", enum=PERIODS, width=8),
+    C("rolls", "뽑기 횟수", "int", width=7, note="확률 결과를 한 번 실행에 몇 번 뽑는지(비우면 1)"),
+    C("status", "자료 상태", enum=DATA_STATUS, width=10), C("basis", "근거", width=36), EXTRA],
+    key="key", help="입력·출력·확률 결과는 「교환제작줄」 표. 출처가 바뀌어도 거래는 원장에 교환 유입·지출로 남는다")
+table("conv_lines", "교환제작줄", "교환·제작 줄 · 변환 × 입력/출력/확률 결과", [
+    C("conv", "변환 키", kind="key", ref="conversions", width=22), C("side", "구분", enum=OrderedDict(
+        [("in", "입력"), ("out", "출력"), ("draw", "확률 결과")]), width=8),
+    C("item", "품목", ref="items", width=16), C("qty", "수량", "int", width=8),
+    C("chance", "확률", "num", width=7, note="확률 결과 줄만: 0~1. 한 번 뽑을 때 결과 하나"),
+    C("basis", "근거", width=30)], key=None)
 
 
 # ---------------------------------------------------------------- 오류
@@ -1113,6 +1144,15 @@ def _system_order(gsys, ipol):
     return first + rest
 
 
+def _off_system(key, gen, gtgt, gsys):
+    """생성 성장 키가 꺼진 성장 시스템의 것인가."""
+    if key not in gen:
+        return False
+    tk = gen[key][0]
+    sk = (gtgt.get(tk) or {}).get("v", {}).get("system")
+    return bool(sk) and (gsys.get(sk) or {}).get("v", {}).get("enabled") is False
+
+
 def _gen_growth(gsys, gtgt, srows, gen, conds, costs, effects, ipol, errs):
     """활성 시스템의 대상·단계마다 투자 한 개. 순서 = 시스템(투자 정책) → 대상 → 단계. 기존 성장 뒤에 붙인다."""
     out = []
@@ -1169,6 +1209,18 @@ def _gen_growth(gsys, gtgt, srows, gen, conds, costs, effects, ipol, errs):
                 inv["effects"] = effs
                 if tv.get("slot"):
                     inv["design"] = {"slot": tv["slot"]}
+                rate = row.get("rate")
+                if rate is not None:
+                    if not 0 < float(rate) <= 1:
+                        errs.add(f"성공 확률은 0보다 크고 1 이하입니다: {key}", "growth_stages", None, key=key, value=rate,
+                                 fix="예: 0.35")
+                    elif float(rate) < 1:
+                        inv["chance"] = {"rate": float(rate)}
+                        fail = row.get("fail") or "keep"
+                        if fail != "keep":
+                            # 되돌릴 단계 목록(가까운 단계부터). 엔진은 키를 해석하지 않고 이 목록만 쓴다
+                            inv["chance"]["fail"] = fail
+                            inv["chance"]["chain"] = [stage_key(tk, x) for x in range(s - 1, st, -1)]
                 inv["category"] = sv.get("name") or sk
                 inv["growth_system"] = sk
                 inv["growth_target"] = tk
@@ -1180,7 +1232,7 @@ def _gen_growth(gsys, gtgt, srows, gen, conds, costs, effects, ipol, errs):
 # 42차: 대상 칸이 꼭 필요한 실험 변수(비우면 전체 적용으로 해석하지 않는다)
 NEED_TARGET = ("콘텐츠 활성", "콘텐츠 소요 분", "지급 수량", "지급 품목", "지급 확률", "지급 사건", "지급 한도",
                "성장 시스템 활성", "단계 비용", "비용 배율", "재료 비용 배율", "재화 비용 배율", "성장 가능 시점",
-               "최대 단계", "승계", "설정 변경")
+               "최대 단계", "승계", "설정 변경", "지급 배율", "시작 단계")
 
 
 def _check_experiments(T, gsys, errs):
@@ -1736,6 +1788,14 @@ def _compile(T, combat, errs):
             if v.get(x) is not None:
                 g[y] = v[x]
         g.update(ex)
+        off = [c["investment"] for c in (g["target"].get("all") or []) + [{"investment": x} for x in g["required_investments"]]
+               if isinstance(c, dict) and c.get("investment") and c["investment"] not in pinv
+               and _off_system(c["investment"], gen_keys, gtgt, gsys)]
+        if off:
+            # 47차: 꺼진 성장 시스템(조건 「성장 시스템 활성 N」)의 단계를 보는 목표는 오류가 아니라 「적용 범위 외」
+            errs.add(f"목표 {k}: 꺼진 성장 시스템의 단계({', '.join(off[:3])})를 보므로 이번 실행에서 제외(적용 범위 외)",
+                     owner, None, key=k, severity="warning")
+            continue
         for r2 in g["required_investments"]:
             if r2 not in inv_keys:
                 errs.add(f"목표의 필요 성장이 없습니다: {r2}", owner, r["ref"].get("required"), key=k)
@@ -1827,6 +1887,7 @@ def _compile(T, combat, errs):
     road = {"stages": [dict(r["v"], _ref=f"{TABLES['roadmap']['sheet']}!{r['ref'].get('key')}") for r in roadmap.values()],
             "alloc": [r["v"] for r in T.get("alloc") or []],
             "exceptions": [r["v"] for r in T.get("exceptions") or []], "reward_meta": meta}
+    _compile47(T, pack, errs)
     # 의미 검사(원산지·누적 지표·보유품 중복·금지)
     _semantic(pack, items, contents, rules, meta, cells, errs, T)
     # 40차 D: 지급 행별 정책 판정 재료(날짜 무관). 없는 정책 계획은 깨진 참조라 실행을 막는다
@@ -1858,6 +1919,102 @@ def _compile(T, combat, errs):
     out["pack_sha"] = _sha(out["pack"])
     out["summary"] = summarize(out["pack"], road)
     return out
+
+
+def _compile47(T, pack, errs):
+    """47차: 초기 보유(start_stock) · 변환(conversions) · 지급 확률 결과표(draws) 검사와 팩 반영."""
+    cur = pack["currencies"]
+    stock = OrderedDict()
+    for r in T.get("start_stock") or []:
+        v = r["v"]
+        k, q = v.get("item"), v.get("qty")
+        if k is None:
+            continue
+        if k not in cur:
+            errs.add(f"초기 보유의 품목이 없습니다: {k}", "start_stock", r["ref"].get("item"), key=k, value=k,
+                     fix="품목 표에 있는 재화·재료 키로 고치세요")
+            continue
+        if q is None or q < 0:
+            errs.add(f"초기 보유 수량은 0 이상의 정수: {k}", "start_stock", r["ref"].get("qty"), key=k, value=q)
+            continue
+        if k in stock:
+            errs.add(f"초기 보유에 같은 품목이 두 번 있습니다: {k}", "start_stock", r["ref"].get("item"), key=k)
+            continue
+        if q:
+            stock[k] = q
+    if stock:
+        pack["start_stock"] = stock
+    lines = {}
+    for r in T.get("conv_lines") or []:
+        lines.setdefault(r["v"].get("conv"), []).append(r)
+    convs = OrderedDict()
+    for r in sorted(T.get("conversions") or [], key=lambda r: (r["v"].get("order") or 0, r["row"])):
+        v = r["v"]
+        k = v.get("key")
+        if k is None:
+            continue
+        if k in convs:
+            errs.add(f"같은 변환 키가 두 번 있습니다: {k}", "conversions", r["ref"].get("key"), key=k)
+            continue
+        c = OrderedDict([("name", v.get("name") or k), ("kind", v.get("kind") or "exchange"),
+                         ("trigger", v.get("trigger") or "need"), ("inputs", OrderedDict()), ("outputs", OrderedDict())])
+        if v.get("status"):
+            c["status"] = v["status"]
+        if v.get("limit_count") is not None:
+            if v["limit_count"] <= 0:
+                errs.add(f"한도 횟수는 1 이상: {k}", "conversions", r["ref"].get("limit_count"), key=k)
+            c["limit"] = {"count": v["limit_count"], "period": v.get("limit_period") or "none"}
+        if v.get("rolls") is not None:
+            c["rolls"] = v["rolls"]
+        draws = []
+        for lr in lines.get(k, []):
+            lv = lr["v"]
+            it, q = lv.get("item"), lv.get("qty")
+            if it not in cur:
+                errs.add(f"변환 줄의 품목이 없습니다: {it}", "conv_lines", lr["ref"].get("item"), key=k, value=it,
+                         fix="품목 표의 재화·재료 키로 고치세요")
+                continue
+            if q is None or q <= 0:
+                errs.add(f"변환 줄 수량은 1 이상의 정수: {k} {it}", "conv_lines", lr["ref"].get("qty"), key=k, value=q)
+                continue
+            side = lv.get("side") or "in"
+            if side == "draw":
+                ch = lv.get("chance")
+                if ch is None or not 0 < ch <= 1:
+                    errs.add(f"확률 결과의 확률은 0~1: {k} {it}", "conv_lines", lr["ref"].get("chance"), key=k, value=ch)
+                    continue
+                draws.append({"p": ch, "grant": {it: q}})
+            else:
+                tgt = c["inputs"] if side == "in" else c["outputs"]
+                tgt[it] = tgt.get(it, 0) + q
+        if draws:
+            if sum(d["p"] for d in draws) > 1 + 1e-9:
+                errs.add(f"확률 결과의 합이 1을 넘습니다: {k} ({sum(d['p'] for d in draws):.4f})", "conv_lines", None, key=k)
+            c["draws"] = draws
+        if not c["inputs"]:
+            errs.add(f"변환에 입력이 없습니다: {k} (무료 무한 지급이 되지 않게)", "conversions", r["ref"].get("key"), key=k,
+                     fix="교환제작줄 표에 구분=입력 행을 적으세요")
+        if not c["outputs"] and not draws:
+            errs.add(f"변환에 출력이 없습니다: {k}", "conversions", r["ref"].get("key"), key=k)
+        c.update(v.get("extra") or {})
+        convs[k] = c
+    for k in lines:
+        if k not in convs:
+            errs.add(f"교환제작줄이 없는 변환을 가리킵니다: {k}", "conv_lines", None, key=k)
+    if convs:
+        pack["conversions"] = convs
+    for rid, rule in pack["reward_rules"].items():
+        ds = rule.get("draws")
+        if not ds:
+            continue
+        tot = 0.0
+        for d in ds:
+            tot += float(d.get("p") or 0)
+            for it in (d.get("grant") or {}):
+                if it not in cur:
+                    errs.add(f"지급 확률 결과표의 품목이 없습니다: {rid} {it}", "rewards", None, key=rid, value=it)
+        if tot > 1 + 1e-9:
+            errs.add(f"지급 확률 결과표의 합이 1을 넘습니다: {rid} ({tot:.4f})", "rewards", None, key=rid)
 
 
 def _semantic(pack, items, contents, rules, meta, cells, errs, T):
@@ -1898,14 +2055,29 @@ def _unsupplied(pack, errs, T):
     for inv in pack["investments"].values():          # 성장 효과 지급(투자 후 활동 성공·투자 후 수령)도 지급처
         for g in inv.get("grants_on") or []:
             supplied |= set(g.get("grant") or {})
+    for r in pack["reward_rules"].values():           # 47차: 확률 결과표
+        for d in r.get("draws") or []:
+            supplied |= set(d.get("grant") or {})
+    for c in (pack.get("conversions") or {}).values():  # 47차: 교환·제작·분해·개봉 출력
+        supplied |= set(c.get("outputs") or {})
+        for d in c.get("draws") or []:
+            supplied |= set(d.get("grant") or {})
+    supplied |= set(pack.get("start_stock") or {})    # 47차: 초기 보유도 공급(유한)
     users = {}
     for iid, inv in pack["investments"].items():
         for cur, q in (inv.get("cost") or {}).items():
             if q:
                 users.setdefault(cur, []).append(iid)
     cell = {r["v"].get("key"): r["ref"].get("key") for r in T.get("items") or []}
+    # 47차: 경제 실험 원본(전투 기반 validation.shortage=result)은 공급처 없는 품목을 실행 결과(부족)로 보인다
+    as_result = ((pack.get("validation") or {}).get("shortage") == "result")
     for cur, iids in users.items():
         if cur not in supplied and cur in pack["currencies"]:
+            if as_result:
+                errs.add(f"사용처가 {len(iids)}곳 있는데 지급처가 없습니다: {cur} — 부족은 실행 결과로 보고(경제 실험 원본)",
+                         "items", cell.get(cur), key=cur, severity="warning",
+                         fix="공급처 자료를 찾으면 지급표·교환제작에 추가하세요", affects=iids[:12])
+                continue
             errs.add(f"사용처가 {len(iids)}곳 있는데 지급처가 없습니다: {cur}", "items", cell.get(cur), key=cur,
                      fix="지급표에 이 품목을 주는 행을 추가하거나 성장비용에서 빼세요", affects=iids[:12])
 

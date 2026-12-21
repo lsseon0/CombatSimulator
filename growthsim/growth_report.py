@@ -93,7 +93,7 @@ def format_linked(res, pack):
     # 단계별 유입·지출·잔액
     out.append("")
     out.append("=== 단계별 재료: 1인 평균 유입 / 지출 / 기한 시점 잔액 (구간 = (앞 기한, 이 기한]) ===")
-    curs = [c for c in KEY_CURRENCIES if c in pack["currencies"]]
+    curs = [c for c in KEY_CURRENCIES if c in pack["currencies"]] or list(pack["currencies"])[:5]
     for r in rows:
         out.append(f"[{_variant_label(r)} · {r['cohort_label']}]")
         for st in r["stages"]:

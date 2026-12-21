@@ -2,9 +2,9 @@
 // 화면은 표시·입력만 한다. 변수 적용·실행·집계는 모두 서버(경제 실험 API, growthsim/econ.py). 결과 수치는 표본 원장에서만 계산한다.
 'use strict';
 
-const EC = { src: null, ov: null, job: null, jobState: 'idle', tab: 'table', item: 'hanner', t: null,
+const EC = { src: null, ov: null, job: null, jobState: 'idle', tab: 'table', item: null, t: null,
   sel: null, res: null, growth: null, road: null, ledger: null, cycle: 'all', mode: 'list', keys: null, axes: null,
-  run: null, plan: null, poll: null, ledCond: null, ledSample: 0, ledItem: '', sinkOpen: null, tok: 0,
+  run: null, plan: null, poll: null, ledCond: null, ledSample: 0, ledItem: '', sinkOpen: null, dstat: null, tok: 0,
   custom: null, pollJid: null, drill: null, loadNote: null };
 const EC_COLORS = ['#2f6db5', '#c2571a', '#2b8a3e', '#8f3fb3', '#b8860b', '#0f8a8a', '#a23b5a', '#5b6770'];
 const EC_STATE = { idle: '미실행', running: '실행 중', done: '완료', error: '오류', cancelled: '취소됨' };
@@ -23,7 +23,7 @@ function ecResetSource(id, noRoute) {
   clearTimeout(EC.poll); EC.pollJid = null; EC.tok += 1;
   Object.assign(EC, { src: id, ov: null, job: null, jobState: 'idle', res: null, growth: null, road: null, ledger: null,
     sel: null, t: null, keys: null, run: null, plan: null, custom: null, drill: null, loadNote: null, ledCond: null,
-    ledSample: 0, ledItem: '', sinkOpen: null, cycle: 'all', axes: null, mode: 'list' });
+    ledSample: 0, ledItem: '', sinkOpen: null, dstat: null, cycle: 'all', axes: null, mode: 'list', item: null });
   SH.pol = null; SH.polFor = null; SH.dirty = {}; SH.saveErr = null;
   localStorage.setItem('econ41:src', id);
   if (noRoute) return;
@@ -43,6 +43,8 @@ async function viewEcon(a, b) {
     if (gone()) return;
     EC.ov = ov;
     EC.keys = null; EC.run = null; EC.plan = null;
+    // 47차: 품목은 이 원본의 실제 품목에서만 고른다(이전 원본·다른 게임의 품목 키를 쓰지 않는다)
+    if (!EC.item || !ov.items.some((i) => i.key === EC.item)) { EC.item = ov.default_item || null; EC.res = null; EC.ledger = null; }
   }
   if (step === 'result') {
     const j = b || EC.job || localStorage.getItem(ecLS('job'));
@@ -103,6 +105,13 @@ function ecItems() {
 }
 
 // ------------------------------------------------------------ 3 성장
+// 47차: 단계마다 자료 상태(공식 확인·가정 적용)와 근거를 함께 보인다(상태가 있는 원본만 칸을 더한다)
+const EC_STATUS = { official: '공식 확인', assumed: '가정 적용', partial: '일부 확인', needs_input: '추가 입력 필요', no_calc: '계산 불가', out_of_scope: '적용 범위 외' };
+function ecStageTable(s) {
+  const st1 = s.stages.some((st) => st.status);
+  return tw(`<table class="ec-stage"><thead><tr><th>단계</th><th class="num">투자 가능 분</th><th>비용</th>${st1 ? '<th>자료 상태</th><th>근거</th>' : ''}</tr></thead><tbody>
+      ${s.stages.map((st) => `<tr><td>${esc(st.name || `${st.target} ${st.stage}단계`)}</td><td class="num">${st.minutes == null ? '-' : ecN(st.minutes, 0)}</td><td>${st.cost.map((c) => `${esc(c.name)} ${c.qty}`).join(' + ') || '<span class="muted">-</span>'}</td>${st1 ? `<td><span class="badge ${st.status === 'official' ? 'v-pass' : 'v-warn'}" data-status="${esc(st.status || '')}">${esc(EC_STATUS[st.status] || '-')}</span></td><td class="small">${esc(st.note || '')}</td>` : ''}</tr>`).join('')}</tbody></table>`);
+}
 function ecGrowth() {
   const o = EC.ov;
   const groups = {};
@@ -112,8 +121,7 @@ function ecGrowth() {
       <span class="small muted">${esc(s.cls || '')} · ${s.scope === 'account' ? '계정' : '캐릭터마다'} · 회차 진입 때 ${s.carry === 'reset' ? '초기화' : '유지'} · 성능 효과 ${s.effects_on ? '적용' : '없음(경제만)'}</span></div>
     ${s.desc ? `<div class="small">${esc(s.desc)}</div>` : ''}
     ${s.targets.map((t) => `<div class="small">대상: <b>${esc(t.name)}</b> (${esc(t.slot || '')}) · 단계 ${t.start}→${t.max}${t.swap ? ` · ${esc(t.swap)}` : ''}</div>`).join('')}
-    ${tw(`<table class="ec-stage"><thead><tr><th>단계</th><th class="num">투자 가능 분</th><th>비용</th></tr></thead><tbody>
-      ${s.stages.map((st) => `<tr><td>${esc(st.name || `${st.target} ${st.stage}단계`)}</td><td class="num">${st.minutes == null ? '-' : ecN(st.minutes, 0)}</td><td>${st.cost.map((c) => `${esc(c.name)} ${c.qty}`).join(' + ') || '<span class="muted">-</span>'}</td></tr>`).join('')}</tbody></table>`)}</div>`).join('');
+    ${ecStageTable(s)}</div>`).join('');
   const gl = (o.goals_list || []), pl = (o.play_goals || []);
   const goalT = (xs, id, cap) => `<details id="${id}"><summary class="small">${cap} ${xs.length}개</summary>${tw(`<table><thead><tr><th>이름</th><th>설명</th></tr></thead><tbody>${xs.map((g) => `<tr><td>${esc(g.name || g.key)}</td><td class="small">${esc(g.desc || '')}</td></tr>`).join('')}</tbody></table>`)}</details>`;
   return `<h1>성장</h1>
@@ -401,11 +409,13 @@ async function ecPoll(jid) {
 
 // ------------------------------------------------------------ 5 결과 비교
 async function ecLoadResult() {
-  const q = `job=${EC.job}&item=${encodeURIComponent(EC.item)}${EC.t ? `&t=${EC.t}` : ''}`;
+  const q = `job=${EC.job}${EC.item ? `&item=${encodeURIComponent(EC.item)}` : ''}${EC.t ? `&t=${EC.t}` : ''}`;
   const job = EC.job, src = EC.src;
   const res = await api('GET', `/api/econ/result?${q}`);
   if (EC.job !== job || EC.src !== src) return;               // 늦은 응답이 지금 결과를 바꾸지 않게
   EC.res = res;
+  EC.item = res.item;                                          // 서버가 고른 이 원본의 기본 품목
+  if (EC.selJob !== job) { EC.sel = null; EC.selJob = job; }   // 47차: 다른 실행의 조건 선택을 넘기지 않는다
   if (!EC.sel) EC.sel = EC.res.rows.slice(0, Math.min(2, EC.res.rows.length)).map((r) => r.key);
   EC.sel = EC.sel.filter((k) => EC.res.names[k]);
   if (EC.sel.length === 0) EC.sel = EC.res.rows.slice(0, 2).map((r) => r.key);
@@ -425,9 +435,10 @@ async function ecResult() {
   const banner = `<div class="card small" id="ec-runinfo" data-cur-src="${esc(EC.src || '')}"><b>이 결과의 입력</b> · 원본 ${esc((R.source && (R.source.label || R.source.name)) || '-')}${R.source && R.source.sha ? ` <span class="muted">(${esc(R.source.sha.slice(0, 10))})</span>` : ''}
     · 시드 ${R.run.seed} · 기본 ${ecN(R.run.minutes, 0)}분 · 표본 ${R.run.samples}명/유형·순서${R.old ? ` <span class="badge v-warn" id="ec-oldcalc">${esc(R.note)}</span>` : ''}
     ${other ? `<div class="warnbox" id="ec-othersrc">지금 고른 원본과 다른 원본에서 만든 결과예요. 값은 그 원본 기준이에요.</div>` : ''}</div>`;
-  const tabs = [['table', '비교표'], ['flow', '시간 흐름'], ['sink', '소비처'], ['growth', '성장 누적'], ['road', '시간 로드맵'], ['ledger', '원장']];
+  const tabs = [['table', '비교표'], ['flow', '시간 흐름'], ['sink', '소비처'], ['growth', '성장 누적'], ['stall', '성장 정지·부족'], ['road', '시간 로드맵'], ['ledger', '원장']];
   let inner = '';
-  if (EC.tab === 'table') inner = ecTable(R) + ecPolicyTable(R.policy, R.conds, 'ec-res-policy');
+  if (EC.tab === 'table') inner = ecTable(R) + ecEffects(R) + ecPolicyTable(R.policy, R.conds, 'ec-res-policy');
+  else if (EC.tab === 'stall') inner = await ecStallTab();
   else if (EC.tab === 'flow') inner = ecFlow(R);
   else if (EC.tab === 'sink') inner = ecSinks(R);
   else if (EC.tab === 'growth') inner = await ecGrowthTab();
@@ -461,17 +472,21 @@ function ecPick(R) {
 
 function ecChart(id, title, series, unit) {
   // series: [{name, color, pts:[[x,y]], dash}] — 한 축만(이중 축 없음)
-  const W = 520, H = 220, L = 46, B = 26, T = 18, Rr = 10;
+  const W = 520, H = 220, L = 58, B = 26, T = 18, Rr = 10;
   const xs = series.flatMap((s) => s.pts.map((p) => p[0])), ys = series.flatMap((s) => s.pts.map((p) => p[1])).filter((v) => v != null);
   if (!xs.length) return '';
   const x0 = 0, x1 = Math.max(...xs), y0 = Math.min(0, ...ys), y1 = Math.max(1, ...ys);
   const X = (v) => L + (v - x0) / (x1 - x0 || 1) * (W - L - Rr), Y = (v) => H - B - (v - y0) / (y1 - y0 || 1) * (H - B - T);
   const ticks = 4, grid = Array.from({ length: ticks + 1 }, (_, i) => y0 + (y1 - y0) * i / ticks);
+  const ux = [...new Set(xs)].sort((a, b) => a - b), step = Math.max(1, Math.ceil(ux.length / 8));
+  const xt = ux.filter((_, i) => (i % step === 0 && ux.length - 1 - i >= step / 2) || i === ux.length - 1);
+  const dots = ux.length <= 40;                                 // 점이 많으면 표식 없이 선만(겹침 방지), 값은 표·툴팁 대신 표 보기
+  const yl = (v) => { const a = Math.abs(v); return a >= 1e8 ? `${ecN(v / 1e8, 2)}억` : a >= 1e4 ? `${ecN(v / 1e4, 1)}만` : ecN(v, 1); };
   const lines = series.map((s) => `<polyline fill="none" stroke="${s.color}" stroke-width="2" ${s.dash ? 'stroke-dasharray="5 4"' : ''} points="${s.pts.filter((p) => p[1] != null).map((p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}"/>`
-    + s.pts.filter((p) => p[1] != null).map((p) => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="4" fill="${s.color}" stroke="#fff" stroke-width="2"><title>${esc(s.name)} · ${ecN(p[0], 0)}분: ${ecN(p[1])}${unit || ''}</title></circle>`).join('')).join('');
+    + (dots ? s.pts : []).filter((p) => p[1] != null).map((p) => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="4" fill="${s.color}" stroke="#fff" stroke-width="2"><title>${esc(s.name)} · ${ecN(p[0], 0)}분: ${ecN(p[1])}${unit || ''}</title></circle>`).join('')).join('');
   return `<figure class="ec-chart" id="${id}"><figcaption>${esc(title)}</figcaption><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(title)}">
-    ${grid.map((g) => `<line x1="${L}" x2="${W - Rr}" y1="${Y(g)}" y2="${Y(g)}" stroke="#e6e9ed"/><text x="${L - 6}" y="${Y(g) + 4}" text-anchor="end" font-size="10" fill="#57606a">${ecN(g, 1)}</text>`).join('')}
-    ${[...new Set(xs)].map((x) => `<text x="${X(x)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#57606a">${ecN(x, 0)}</text>`).join('')}
+    ${grid.map((g) => `<line x1="${L}" x2="${W - Rr}" y1="${Y(g)}" y2="${Y(g)}" stroke="#e6e9ed"/><text x="${L - 6}" y="${Y(g) + 4}" text-anchor="end" font-size="10" fill="#57606a">${yl(g)}</text>`).join('')}
+    ${xt.map((x) => `<text x="${X(x)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#57606a">${ecN(x, 0)}</text>`).join('')}
     ${lines}</svg>
     <div class="ec-legend small">${series.map((s) => `<span><i style="background:${s.color}${s.dash ? ';opacity:.6' : ''}"></i>${esc(s.name)}</span>`).join('')}</div></figure>`;
 }
@@ -516,6 +531,27 @@ function ecDrill() {
     ${tw(`<table id="ec-drill-rows"><thead><tr><th class="num">표본</th><th>플레이어 유형</th><th>조작 순서</th><th class="num">결제</th><th>결제 시각</th><th></th></tr></thead><tbody>
       ${D.rows.map((x) => `<tr><td class="num">${x.sample}</td><td>${esc(x.cohort_name)}</td><td>${esc(x.order_name)}</td><td class="num">${x.paid}</td><td class="small">${x.tx.map((t) => `${ecN(t.t, 1)}분`).join(', ') || '-'}</td>
         <td><button class="link" data-drill-led="${x.sample}">원장</button></td></tr>`).join('')}</tbody></table>`)}</div>`;
+}
+
+// 47차: 기준(첫 조건) 대비 효과 — 효과가 없으면 이유를 보인다. 자동 순위·추천은 없다
+function ecEffects(R) {
+  const ef = R.effects || {};
+  const none = R.conds.filter((c) => ef[c.key] && ef[c.key].changed === false);
+  if (!Object.keys(ef).length) return '';
+  return `<div class="card small" id="ec-effects"><b>기준(${esc(R.conds[0] ? R.conds[0].name : '')}) 대비</b> · 결과가 달라진 조건 ${R.conds.filter((c) => ef[c.key] && ef[c.key].changed).length}개 · 같은 조건 ${none.length}개
+    ${none.length ? `<ul>${none.map((c) => `<li data-cond="${esc(c.key)}"><b>${esc(c.name)}</b>: ${ef[c.key].why.map(esc).join(' / ')}</li>`).join('')}</ul>` : ''}
+    <div class="muted">비교 = 같은 표본 번호(같은 시드)의 최종 재고·성장 단계 평균. 순위는 매기지 않아요.</div></div>`;
+}
+
+// 47차: 성장 정지·부족 — 부족은 오류가 아니라 실행 결과(정지 시작·품목·부족량·다음 단계) [H47-STALL]
+async function ecStallTab() {
+  if (!EC.stalls || EC.stalls.job !== EC.job) EC.stalls = await api('GET', `/api/econ/stalls?job=${EC.job}`);
+  const S = EC.stalls;
+  return `<div class="small muted">${esc(S.basis)}</div>` + Object.entries(S.rows).map(([cid, rows]) => `<div class="card ec-stall" data-cond="${esc(cid)}"><b>${esc(S.names[cid])}</b>
+    ${rows.length ? tw(`<table><thead><tr><th>성장 대상</th><th class="num">평균 최종 단계</th><th class="num">최고</th><th class="num">다음 단계</th><th class="num">정지 시작(분, 중앙값)</th><th>상태</th><th>부족 품목 · 표본 비율 · 평균 부족량</th></tr></thead><tbody>
+      ${rows.map((r) => `<tr data-target="${esc(r.target)}"><td>${esc(r.name || r.target)}</td><td class="num">${ecN(r.avg_stage)}</td><td class="num">${r.max_stage ?? '-'}</td><td class="num">${r.next_stage ?? '-'}</td><td class="num">${ecN(r.stall_since_median, 0)}</td>
+        <td class="small">${Object.entries(r.status).map(([k, v]) => `${esc(k)} ${ecP(v)}`).join(' · ')}</td>
+        <td class="small">${r.short.map((x) => `${esc(x.item_name)} ${ecP(x.share)} · ${ecN(x.mean_qty)}`).join('<br>') || '-'}</td></tr>`).join('')}</tbody></table>`) : '<div class="small muted">켠 신규 성장이 없어요.</div>'}</div>`).join('');
 }
 
 async function ecGrowthTab() {
@@ -563,9 +599,9 @@ async function ecLedgerTab() {
     <label class="f">품목<select id="ec-led-item"><option value="">전체</option>${EC.res.items.map((i) => `<option value="${esc(i.key)}" ${i.key === EC.ledItem ? 'selected' : ''}>${esc(i.name)}</option>`).join('')}</select></label>
     <span class="small muted">${esc(L.cohort_name)} · ${esc(L.order_name)} · ${L.idx + 1}번 · 거래 ${L.total_rows}행</span>
     <a class="small" href="/api/econ/export.csv?job=${EC.job}&kind=ledger&cond=${encodeURIComponent(cond)}${EC.ledItem ? `&item=${encodeURIComponent(EC.ledItem)}` : ''}" id="ec-led-csv">원장 CSV</a></div>
-  <div class="card" id="ec-identity" data-ok="${L.identity_ok}"><b>${L.identity_ok === true ? '✓ 기초(엔진 기록) + 지급 + 환급 + 교환유입 − 성장소비 − 교환유출 − 소멸 = 엔진 기말' : L.identity_ok === false ? '✕ 수지 불일치(엔진 기말과 다름)' : '기초 기록이 없는 이전 결과라 검증할 수 없어요'}</b>
+  <div class="card" id="ec-identity" data-ok="${L.identity_ok}"><b>${L.identity_ok === true ? '✓ 최종 재고 = 초기 보유량 + 콘텐츠 생산량 + 교환 유입 − 교환 지출 − 성장 소비 − 기타 소비 − 만료·소실 (엔진 기말과 같음)' : L.identity_ok === false ? '✕ 수지 불일치(엔진 기말과 다름)' : '기초 기록이 없는 이전 결과라 검증할 수 없어요'}</b>
     <div class="small muted">종료 ${ecN(L.end, 0)}분${L.cut ? ` · 종료 뒤에 끝나 정산하지 않은 활동: ${esc(L.cut.content)}(${ecN(L.cut.start, 1)}~${ecN(L.cut.end, 1)}분)` : ''}</div>
-    ${tw(`<table><thead><tr><th>품목</th><th class="num">기초</th><th class="num">지급</th><th class="num">환급</th><th class="num">교환 유입</th><th class="num">성장 소비</th><th class="num">교환 유출</th><th class="num">소멸</th><th class="num">계산 기말</th><th class="num">엔진 기말</th><th class="num">넘침(별도)</th></tr></thead><tbody>${idn.map(([k, v]) => `<tr class="${v.ok === false ? 'ec-bad' : ''}"><td>${esc(ecIt(k).name)}</td>${['opening', 'received', 'refund', 'ex_in', 'spent', 'ex_out', 'expired', 'calc_closing', 'closing', 'overflow'].map((f) => `<td class="num">${v[f] == null ? '-' : v[f]}</td>`).join('')}</tr>`).join('')}</tbody></table>`)}
+    ${tw(`<table><thead><tr><th>품목</th><th class="num">초기 보유량</th><th class="num">콘텐츠 생산량</th><th class="num">교환 유입</th><th class="num">교환 지출</th><th class="num">성장 소비</th><th class="num">기타 소비</th><th class="num">만료·소실</th><th class="num">실험 조정 환급</th><th class="num">계산 최종</th><th class="num">최종 재고(엔진)</th><th class="num">넘침(별도)</th></tr></thead><tbody>${idn.map(([k, v]) => `<tr class="${v.ok === false ? 'ec-bad' : ''}"><td>${esc(ecIt(k).name)}</td>${['opening', 'received', 'ex_in', 'ex_out', 'spent', 'other_out', 'expired', 'refund', 'calc_closing', 'closing', 'overflow'].map((f) => `<td class="num">${v[f] == null ? '-' : v[f]}</td>`).join('')}</tr>`).join('')}</tbody></table>`)}
     <div class="small" id="ec-audit">${(L.audit || []).length ? `<b>원장 감사 문제 ${L.audit.length}건</b>: ${L.audit.slice(0, 10).map((a) => esc(`${a.type} ${a.src || a.item || ''} ${a.detail}`)).join(' · ')}` : '원장 감사: 음수 잔고·부분 차감·중복·누락 결제 없음'}</div></div>
   ${tw(`<table id="ec-ledger"><thead><tr><th>#</th><th>묶음</th><th>캐릭터</th><th class="num">회차</th><th class="num">누적 분</th><th class="num">회차 분</th><th>콘텐츠·대상</th><th>품목</th><th>사유</th><th class="num">유입</th><th class="num">지출</th><th class="num">이전</th><th class="num">이후</th></tr></thead><tbody>
     ${L.rows.map((x) => `<tr><td>${x.seq}</td><td class="small">${esc(x.group)}</td><td class="small">${esc(x.char || '')}</td><td class="num">${x.cycle}</td><td class="num">${ecN(x.t, 1)}</td><td class="num">${ecN(x.tc, 1)}</td><td>${esc(x.source_name)}</td><td>${esc(EC.ov.items.find((i) => i.key === x.item)?.name || x.item)}</td><td>${esc(x.reason)}${x.sink ? ` · ${esc(x.sink)}` : ''}</td><td class="num">${x.in || ''}</td><td class="num">${x.out || ''}</td><td class="num">${x.before}</td><td class="num">${x.after}</td></tr>`).join('')}</tbody></table>`)}`;
@@ -660,7 +696,7 @@ function ecBind(step) {
     $$('[data-led]').forEach((tr) => { tr.onclick = async () => {
       const [c, inv] = tr.dataset.led.split('|'); const job = EC.job, tok = EC.tok;
       try {
-        const d = await api('GET', `/api/econ/sink?job=${job}&cond=${encodeURIComponent(c)}&inv=${encodeURIComponent(inv)}&item=${encodeURIComponent(EC.item)}&t=${EC.res.t}`);
+        const d = await api('GET', `/api/econ/sink?job=${job}&cond=${encodeURIComponent(c)}&inv=${encodeURIComponent(inv)}&item=${encodeURIComponent(EC.item || '')}&t=${EC.res.t}`);
         if (EC.job !== job || EC.tok !== tok) return;
         EC.drill = { cond: c, inv, data: d };
         const first = d.rows.find((x) => x.paid > 0);

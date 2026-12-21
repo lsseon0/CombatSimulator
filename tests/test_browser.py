@@ -141,6 +141,14 @@ class BrowserRegression(unittest.TestCase):
         for tag in ("[T03]", "[T04]", "[T05]", "[T06]", "[T07]", "[T09]", "[T10]", "[T11]", "[T12]", "[T13]", "[T15]", "[T17]"):
             self.assertIn(tag, out)
 
+    def test_heroes47(self):
+        """47차 R27 실제 브라우저 전체 흐름(1366×768): 마영전 경제 원본 선택 → 시간표·콘텐츠·품목·성장·지도 → 자료 상태(전체 DB 검색·
+        실행 가능 필터·제외 사유) → 기준 실행 → 조건 바꿔 비교 실행 → 그래프 → 품목 바꾸기 → 원장 항등식 → 성장 정지·부족 →
+        전체 엑셀 받기 → 서버 재시작 → 같은 결과. 스크립트가 자기 서버를 띄우고 재시작한다."""
+        out = self._run("heroes47.js", "ALL OK")
+        for tag in ("[H47-FLOW]", "[H47-STATUS]", "[H47-RUN]", "[H47-LEDGER]", "[H47-STALL]", "[H47-EXPORT]", "[H47-RESTART]"):
+            self.assertIn(tag, out)
+
     # 45차: 이전 화면 시험(흐름 편집·플레이 실험·검토·보상 정책 문서·로드맵 실행)은 그 화면이 「이전 자료」로 옮겨져
     # 기본 서버에서 쓰기가 막히므로, 같은 단언 그대로 호환 모드(serve --legacy, legacy.html)에서 돌린다.
     # 기본 서버의 쓰기 차단과 새 화면은 econ41·econ42·econ45가 기본 모드에서 확인한다.

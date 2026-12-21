@@ -112,6 +112,8 @@ class GrowthSim:
         self.gear_track = {}                   # 장비 -> 주 캐릭터 첫 획득 시각
         self.level_times = {}                  # 레벨 -> 도달 시각
         self.enh = {}                          # 투자 ID -> {"attempts", "fails"}(주 캐릭터)
+        self.back_log = []                     # 47차: [(분, 실패한 투자, 되돌린 단계들, 캐릭터, 그 투자의 몇 번째 결제)] 강화 실패
+        self.pay_no = {}                       # 47차: (캐릭터, 투자) -> 결제 횟수(성공·실패 모두)
         self.enh_fails = Counter()             # (캐릭터, 투자 ID) -> 현재 연속 실패(실패 보정)
         self.switches = 0
         self.invs = pack["investments"]
@@ -129,6 +131,11 @@ class GrowthSim:
         self.growth_farming = self.settings.get("growth_farming") or pack["policies"].get("growth_farming") or "existing"
         # 41차: 시뮬레이션 시간(분)을 정하면 그 시각까지만 실행한다(목표 기한·관측 최소 시간과 무관)
         self.stop_minutes = self.settings.get("simulation_minutes") or pack["policies"].get("simulation_minutes")
+        # 47차: 달력 일수로 정하면(플레이 일수) 유형마다 하루 플레이 분 × 일수가 요청 시간이다(플레이 시간과 달력 시간 분리)
+        self.sim_days = self.settings.get("simulation_days") or pack["policies"].get("simulation_days")
+        if self.sim_days:
+            spd = int((pack.get("calendar") or {}).get("sessions_per_day") or 1)
+            self.stop_minutes = float(self.sim_days) * float(self.cohort["session_minutes"]) * spd
         # 42차: 시뮬레이션 시간을 정하면 종료 시각을 넘겨 끝나는 활동은 정산하지 않는다(보상·결제·로그 없음).
         # 관측 시각 T = T 이하에 정산된 거래만. 정산하지 않은 활동은 감사용으로 cut에 남긴다(end_cut: false면 41차 동작)
         ec = self.settings.get("end_cut", pack["policies"].get("end_cut", True))
@@ -137,7 +144,9 @@ class GrowthSim:
         self._lmeta = []                      # 41차: 거래 순서(_lseq)와 같은 줄 수 — (액터, 회차)
         self.record = record
         self.events = [] if record else None
-        # 계정 상태
+        # 계정 상태. 47차: 팩의 초기 보유(start_stock)는 시각 0의 기초 잔고다(생산·지급으로 세지 않는다)
+        if carryover is None and pack.get("start_stock"):
+            carryover = dict(pack["start_stock"])
         for cur in (carryover or {}):
             if cur not in pack["currencies"]:
                 raise PackError(f"이월 잔고: 정의되지 않은 재화 {cur}")
@@ -192,6 +201,16 @@ class GrowthSim:
         # 검토 기록: 목표 판정 시점의 상태(바뀐 값만)와 지급·소비의 실제 처리 순서(0 지급, 1 소비)
         self.tracer = Tracer() if trace else None
         self._lseq = []
+        # 47차: 변환(교환·제작·분해·개봉) — 반복 가능, 주기 한도, 확률 결과. 거래 출처 = 변환 키
+        self.convs = {k: c for k, c in (pack.get("conversions") or {}).items() if c.get("enabled", True) is not False}
+        self.conv_n = Counter()               # (변환, 주기 번호) -> 실행 수
+        self.conv_total = Counter()           # 변환 -> 실행 수
+        self.conv_draws = Counter()           # (변환, 결과 번호) -> 뽑힌 수
+        self.rule_draws = Counter()           # (규칙, 결과 번호) -> 뽑힌 수
+        self.rng_conv = random.Random(f"{seed}|{run_index}|convert")
+        self.skip_exhausted = bool((pack["policies"].get("choice") or {}).get("skip_exhausted"))
+        self.idle_log = []                    # [(접속 번호, 누적 분, 남은 분, 사유)] 할 활동이 없어 쉬는 시간
+        self.end_info = None
         self._init_extra()
         self._init_style()
         self._sync()
@@ -259,6 +278,10 @@ class GrowthSim:
     def _tracked(self, iid):
         """주 캐릭터 기준 기록 대상인지(계정 범위는 언제나)."""
         return self.invs[iid]["scope"] == "account" or self.on_main()
+
+    def _enh_tracked(self, iid):
+        """47차: 강화 시도·실패·되돌림 기록 대상(평가 캐릭터 또는 계정 범위). 캠페인 엔진도 같은 기준을 쓴다."""
+        return self.invs[iid]["scope"] == "account" or self.active == self.main
 
     # ------------------------------------------------------------ 장비
     def gear_power(self, g, ch=None):
@@ -376,7 +399,25 @@ class GrowthSim:
         return max(m["success"], m["fail"]) <= self.remaining() + NEG_EPS
 
     def open_contents(self):
-        return [c for c in self.order if c in self.unlocked and self.fits(c)]
+        out = [c for c in self.order if c in self.unlocked and self.fits(c)]
+        if self.skip_exhausted:
+            out = [c for c in out if not self._exhausted(c)]
+        return out
+
+    def _exhausted(self, c):
+        """47차(선택 정책 skip_exhausted): 이미 깬 콘텐츠인데 지금 다시 해도 줄 보상이 하나도 없으면(주기 한도·1회 보상 소진)
+        고르지 않는다. 할 것이 없으면 접속을 쉬고(대기 기록) 다음 초기화(다음 접속)를 기다린다."""
+        if c not in self.first_clear and self.success_n[c] == 0:
+            return False
+        n = self.success_n[c] + 1
+        for rid, r in self.rules_by_content[c]:
+            if r["when"] == "success_count_after":
+                if rid not in self.rule_once and check_all(r.get("after", []), self):
+                    return False
+                continue
+            if self._rule_grant(rid, r, n) is not None:
+                return False
+        return True
 
     def start_session(self):
         self.session += 1
@@ -555,12 +596,135 @@ class GrowthSim:
                     self.drop_miss = getattr(self, "drop_miss", Counter())
                     self.drop_miss[rid] += 1
                     got = None
+                    # 47차 limit.per=clear: 완수 보상 기회는 확률이 빗나가도 쓴 것으로 센다(보상 없는 반복 방지)
+                    if (r.get("limit") or {}).get("per") == "clear" and "limits" in self.options:
+                        self.limit_n[self._limit_key(rid, r["limit"])] += 1
+            if got is not None and r.get("draws"):
+                # 47차: 확률 결과표(한 번 뽑을 때 결과 하나, 결과 확률 합 ≤ 1). 정수 수량을 그대로 지급(기대값 지급 아님)
+                g2 = Counter(got[0])
+                g2.update(self._draw(r["draws"], int(r.get("rolls") or 1), self.rng_draw, self.rule_draws, rid))
+                got = (dict(g2), got[1])
             if got is not None:
                 if r.get("limit") and "limits" in self.options:
                     self.limit_n[self._limit_key(rid, r["limit"])] += 1
                 self._grant(rid, *got)
         if n == 1:
             self.first_clear[content] = self.play
+
+    @property
+    def rng_draw(self):
+        if not hasattr(self, "_rng_draw"):
+            self._rng_draw = random.Random(f"{self.seed}|{self.run_index}|draw")
+        return self._rng_draw
+
+    @staticmethod
+    def _draw(outcomes, rolls, rng, counter, key):
+        """결과표에서 rolls번 뽑는다(매번 난수 1개, 누적 확률 구간). 합이 1보다 작으면 남은 구간은 「없음」."""
+        out = Counter()
+        for _ in range(max(0, rolls)):
+            u, acc = rng.random(), 0.0
+            for i, o in enumerate(outcomes):
+                acc += float(o["p"])
+                if u < acc:
+                    counter[(key, i)] += 1
+                    for cur, n in (o.get("grant") or {}).items():
+                        if n:
+                            out[cur] += n
+                    break
+        return out
+
+    # ------------------------------------------------------------ 47차 변환(교환·제작·분해·개봉)
+    def _conv_key(self, k, c):
+        lim = c.get("limit")
+        if not lim:
+            return None
+        per = lim.get("period")
+        return (k, per, self.period(per) if per in ("day", "week") else 0)
+
+    def _conv_ok(self, k, c):
+        lim = c.get("limit")
+        if lim and self.conv_n[self._conv_key(k, c)] >= int(lim["count"]):
+            return False
+        if not check_all(c.get("requires", []), self):
+            return False
+        return all(self.bal[cur] >= n for cur, n in c["inputs"].items())
+
+    def _expand_need(self, need):
+        """47차: 부족 품목을 만드는 변환이 있으면 그 입력도 모을 대상이다(교환 재료를 주는 콘텐츠를 고르게)."""
+        need = Counter(need)
+        for _ in range(4):
+            add = Counter()
+            for k, c in self.convs.items():
+                if (c.get("trigger") or "need") == "off":
+                    continue
+                outs = c.get("outputs") or {}
+                hit = [cur for cur in outs if need[cur] > 0 and outs[cur] > 0]
+                drawn = any(need[cur] > 0 for o in c.get("draws") or [] for cur in o.get("grant", {}))
+                if not hit and not drawn:
+                    continue
+                # 확률 결과로만 나오는 품목은 기대값으로 횟수를 내다보지 않는다(한 번씩 실제로 뽑는다)
+                runs = max([-(-need[cur] // outs[cur]) for cur in hit] or [1])
+                for cur, n in c["inputs"].items():
+                    d = runs * n - self.bal[cur]
+                    if d > need[cur] + add[cur]:
+                        add[cur] = d - need[cur]
+            if not add:
+                break
+            need.update(add)
+        return {c: n for c, n in need.items() if n > 0}
+
+    def _conv_demand(self):
+        """지금 결제를 기다리는 성장(선행 충족·미완료)의 부족 재료를 변환 사슬로 거슬러 올라간 수요 {품목: 부족량}."""
+        need = Counter()
+        for iid in self.pending():
+            if not self.prereq_met(iid):
+                continue
+            for cur, n in (self.invs[iid].get("cost") or {}).items():
+                d = n - self.bal[cur]
+                if d > need[cur]:
+                    need[cur] = d
+        return Counter(self._expand_need(need)) if need else need
+
+    def _convert(self):
+        """변환 실행: trigger always(보유하면 바로, 예: 상자 개봉) / need(성장 비용 부족을 메울 때만) / off.
+        한 번 = 입력 결제(출처=변환 키) → 출력·확률 결과 지급(출처=변환 키). 주기 한도를 넘지 않는다."""
+        if not self.convs:
+            return
+        for _guard in range(5000):
+            demand = None
+            did = False
+            for k, c in self.convs.items():
+                trig = c.get("trigger") or "need"
+                if trig == "off" or not self._conv_ok(k, c):
+                    continue
+                if trig == "need":
+                    if demand is None:
+                        demand = self._conv_demand()
+                    outs = set(c.get("outputs") or {}) | {cur for o in c.get("draws") or [] for cur in o.get("grant", {})}
+                    if not any(demand[cur] > 0 for cur in outs):
+                        continue
+                self._do_convert(k, c)
+                did = True
+                break
+            if not did:
+                return
+        raise PackError("변환이 끝나지 않습니다(순환 교환 의심)")
+
+    def _do_convert(self, k, c):
+        t, s = self.now()
+        for cur, n in c["inputs"].items():
+            if n <= 0:
+                continue
+            self.bal[cur] -= n
+            self.ledger_out.append((t, s, k, cur, n))
+            self._lmark(1)
+        g = Counter(c.get("outputs") or {})
+        if c.get("draws"):
+            g.update(self._draw(c["draws"], int(c.get("rolls") or 1), self.rng_conv, self.conv_draws, k))
+        if c.get("limit"):
+            self.conv_n[self._conv_key(k, c)] += 1
+        self.conv_total[k] += 1
+        self._grant(k, dict(g), kind="claims")
 
     def _rule_grant_uncapped(self, rid, r, n):
         lim, r2 = r.get("limit"), dict(r)
@@ -587,6 +751,8 @@ class GrowthSim:
         if self.auto_claims:
             for cid in self.claims:
                 self.claim(cid)
+        # 2-1) 47차 변환(교환·제작·분해·개봉)
+        self._convert()
         # 3) 투자 가능 기록
         self._note_all()
         # 4) 투자
@@ -815,7 +981,10 @@ class GrowthSim:
             self.bal[c] -= n
             self.ledger_out.append((t, s, iid, c, n))
             self._lmark(1)
+        ak = (self.active, iid)
+        self.pay_no[ak] = self.pay_no.get(ak, 0) + 1
         if "chance" in inv and "chance" in self.options and not self._roll(iid, inv):
+            self._fail_back(iid, inv["chance"])
             return False
         ch = self.char[self.active]
         for e in inv.get("effects", []):
@@ -877,7 +1046,7 @@ class GrowthSim:
             boosted = True
         rate = min(1.0, rate)
         ok = self.rng_enh.random() < rate
-        if self._tracked(iid):
+        if self._enh_tracked(iid):
             e = self.enh.setdefault(iid, {"attempts": 0, "fails": 0, "boosted": 0})
             e["attempts"] += 1
             e["fails"] += 0 if ok else 1
@@ -887,6 +1056,40 @@ class GrowthSim:
             self._pending_event.setdefault("enhance", []).append(
                 {"id": iid, "rate": round(rate, 4), "success": ok, "boosted": boosted})
         return ok
+
+    def _fail_back(self, iid, ch_def):
+        """47차: 실패 결과 「1단계 하락」「초기 단계로」 — 이미 오른 단계를 되돌린다(비용은 돌려주지 않는다).
+        되돌린 단계의 효과도 뺀다. 처음 도달 시각(추적 기록)은 그대로 둔다."""
+        fail = ch_def.get("fail")
+        undo = []
+        if fail not in ("down", "reset"):
+            self.back_log.append((round(self.play, 4), iid, [], self.active, self.pay_no.get((self.active, iid), 0)))
+            return
+        for k in ch_def.get("chain") or []:
+            if k in self.done:
+                undo.append(k)
+                if fail == "down":
+                    break
+        ch = self.char[self.active]
+        for k in undo:
+            inv = self.invs[k]
+            for e in inv.get("effects", []):
+                if "gear" in e:
+                    ch["bonus"][(e["gear"], e["stat"], e["line"])] -= e["value"]
+                else:
+                    key = (e["stat"], e["line"], inv["scope"])
+                    self.lines[key] -= e["value"]
+                    (self.acc_lines if inv["scope"] == "account" else ch["lines"])[key] -= e["value"]
+            self.done.pop(k, None)
+            (self.acc_done if inv["scope"] == "account" else ch["done"]).pop(k, None)
+        if undo and self._enh_tracked(iid):
+            e = self.enh.setdefault(iid, {"attempts": 0, "fails": 0, "boosted": 0})
+            e["lost"] = e.get("lost", 0) + len(undo)
+        self.back_log.append((round(self.play, 4), iid, list(undo), self.active, self.pay_no.get((self.active, iid), 0)))
+        if undo and self._pending_event is not None:
+            self._pending_event.setdefault("enhance_back", []).append({"id": iid, "fail": fail, "undone": undo})
+        if undo:
+            self._note_all()
 
     # ------------------------------------------------------------ 목표
     def goal_value(self, gid):
@@ -975,6 +1178,8 @@ class GrowthSim:
         for i in bundle:
             cost.update(self.invs[i].get("cost", {}))
         need = {c: n - self.bal[c] for c, n in cost.items() if n - self.bal[c] > 0}
+        if self.convs and need:
+            need = self._expand_need(need)
         items, conds = set(), []
         for i in bundle:
             for c in self._primitive(unmet(self.invs[i].get("requires", []), self)):
@@ -1044,8 +1249,26 @@ class GrowthSim:
                 why = f"wait:{t}"
             if why:
                 break
+        if why is None:
+            # 47차: 비용 재화가 모자라고 그 재화를 주는 곳(콘텐츠 지급·변환·수령)이 팩 어디에도 없으면 모아도 소용없다
+            for cur, n in (self.invs[i].get("cost") or {}).items():
+                if n > 0 and self.bal[cur] < n and not self._cur_source(cur):
+                    why = f"no_source:{cur}"
+                    break
         memo[i] = why
         return why
+
+    def _cur_source(self, cur):
+        """재화를 주는 곳이 있는가: 콘텐츠 지급 규칙, 변환 출력·확률 결과, 수령."""
+        if self._providers(cur, "cur"):
+            return True
+        for c in (self.convs or {}).values():
+            if c.get("trigger") == "off":
+                continue
+            if (c.get("outputs") or {}).get(cur, 0) > 0 or any((o.get("grant") or {}).get(cur, 0) > 0
+                                                                for o in c.get("draws") or []):
+                return True
+        return any((cl.get("grant") or {}).get(cur, 0) > 0 for cl in (self.claims or {}).values())
 
     def _claim_providers(self, item):
         return [cid for cid, c in self.claims.items() if item in (c.get("items") or [])]
@@ -1220,12 +1443,65 @@ class GrowthSim:
         sess = [g["deadline"]["value"] for g in hg if (g.get("deadline") or {}).get("unit") == "sessions"]
         return (max(mins) if mins else None), (max(sess) if sess else None)
 
+    def _max_sessions(self):
+        """47차: 시뮬레이션 시간을 정하면 접속 수 상한(관측 기본값)으로 일찍 끊지 않는다. 시간을 다 쓰거나
+        할 수 있는 활동이 없을 때까지 접속을 만든다(안전 상한만 둔다)."""
+        if self.stop_minutes:
+            per = min([float(self.cohort.get("session_minutes") or 1)] or [1.0])
+            return int(float(self.stop_minutes) / max(per, 1.0)) * 8 + 64
+        return self.pack["observation"]["max_sessions"]
+
+    def _idle_limit(self):
+        cal = self.pack.get("calendar") or {}
+        return int(cal.get("sessions_per_day") or 1) * int(cal.get("days_per_week") or 7) + 1
+
+    def _session_end(self, before):
+        """접속 하나가 끝났다. 시도가 없었으면 대기(남은 분·사유)를 남긴다. 연속 대기가 한 주를 넘으면 True."""
+        if self.attempt_no != before:
+            self._idle_run = 0
+            return False
+        why = "열린 콘텐츠 없음" if not [c for c in self.order if c in self.unlocked] else \
+            "줄 보상이 남은 콘텐츠 없음(한도·1회 보상 소진)" if self.skip_exhausted else "들어갈 수 있는 콘텐츠 없음"
+        self.idle_log.append((self.session, round(self.play, 4), round(self.remaining(), 4), why))
+        self._idle_run = getattr(self, "_idle_run", 0) + 1
+        return bool(self.stop_minutes) and self._idle_run >= self._idle_limit()
+
+    def _days_cap(self):
+        """요청 시간이 정확히 하루 단위로 끝나면 마지막에 열린 빈 세션은 달력 일수에 넣지 않는다."""
+        if not self.stop_minutes:
+            return None
+        per = float(self.cohort.get("session_minutes") or 0)
+        if per <= 0:
+            return None
+        spd = int((self.pack.get("calendar") or {}).get("sessions_per_day") or 1)
+        return -(-float(self.stop_minutes) // (per * spd))
+
+    def _end(self, hm, hs, finished, reason=None):
+        cal = self.pack.get("calendar") or {}
+        spd = int(cal.get("sessions_per_day") or 1)
+        if reason is None:
+            if self.cut is not None or (hm is not None and self.play >= hm - NEG_EPS):
+                reason = "requested_time"
+            elif not finished:
+                reason = "session_cap"
+            else:
+                reason = "goal_or_session"
+        self.end_info = {"requested": None if hm is None else round(float(hm), 4), "actual": round(self.play, 4),
+                         "reason": reason, "sessions": self.session, "sessions_per_day": spd,
+                         "requested_days": self.sim_days,
+                         "days": round(min(self.session, max_days * spd) / spd, 4) if (max_days := self._days_cap()) else
+                         round(self.session / spd, 4), "idle_sessions": len(self.idle_log),
+                         "unobserved": (None if hm is None or self.play >= hm - NEG_EPS
+                                        else [round(self.play, 4), round(float(hm), 4)])}
+
     def run(self):
         hm, hs = self.horizon()
-        max_s = self.pack["observation"]["max_sessions"]
+        max_s = self._max_sessions()
         finished = False
+        reason = None
         while self.session < max_s and not finished:
             self.start_session()
+            before = self.attempt_no
             while True:
                 c = self.choose()
                 if c is None:
@@ -1237,9 +1513,13 @@ class GrowthSim:
                 if (hm is None or self.play >= hm) and (hs is None or self.session > hs):
                     finished = True
                     break
+            if not finished and self._session_end(before):
+                finished, reason = True, "no_activity"
+                break
             if (hm is None or self.play >= hm) and (hs is None or self.session >= hs):
                 finished = True
         self.finished = finished
+        self._end(hm, hs, finished, reason)
         return self
 
     # ------------------------------------------------------------ 판정

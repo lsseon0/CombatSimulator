@@ -1827,15 +1827,19 @@ def make_handler(app: App):
                         if path == "/api/econ/job":
                             return self._json(eca.job(g("id")))
                         if path == "/api/econ/result":
-                            return self._json(eca.result(g("job"), g("item") or "hanner", g("t"), g("conds")))
+                            return self._json(eca.result(g("job"), g("item") or None, g("t"), g("conds")))
                         if path == "/api/econ/growth":
                             return self._json(eca.growth(g("job"), g("t"), g("conds")))
+                        if path == "/api/econ/status":
+                            return self._json(eca.data_status(g("source")))
+                        if path == "/api/econ/stalls":
+                            return self._json(eca.stalls(g("job"), g("conds")))
                         if path == "/api/econ/roadmap":
                             return self._json(eca.roadmap(g("job"), g("conds"), g("items"), g("bins"), g("cycle")))
                         if path == "/api/econ/ledger":
                             return self._json(eca.ledger(g("job"), g("cond"), g("sample") or 0, g("item")))
                         if path == "/api/econ/sink":
-                            return self._json(eca.sink(g("job"), g("cond"), g("inv"), g("item") or "hanner", g("t"),
+                            return self._json(eca.sink(g("job"), g("cond"), g("inv"), g("item") or None, g("t"),
                                                        g("cycle")))
                         if path == "/api/econ/export.csv":
                             text, name = eca.export_csv(g("job"), g("kind") or "results", g("item"), g("cond"))

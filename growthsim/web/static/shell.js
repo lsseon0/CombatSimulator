@@ -14,6 +14,7 @@ const SH_GUIDE = {
   growth: '성장 시스템 → 대상 → 단계 → 비용, 그리고 성장목표·행동목표를 봐요.',
   time: '회차와 누적 시간 순서로 어떤 단계·콘텐츠가 열리는지 봐요(조회 전용).',
   map: '종류·지역을 펼쳐 한 경로만 봐요. 지도에서는 입력·저장·실행을 하지 않아요(조회 전용).',
+  status: '원본의 모든 자료(공식 DB 전체)를 상태별로 찾아봐요. 실행에 쓰지 않는 행은 제외 사유와 필요한 입력을 함께 보여요.',
   policy: '보상 정책을 웹에서 고치거나, 엑셀로 내려받아 고친 뒤 다시 올려 비교·반영해요. 고칠 때마다 새 판이 생겨요.',
   exp: '실험 조건을 고르거나 만들어 실행해요. 수량·비용 변경은 조건마다 가상으로만 적용되고 엑셀 지급표는 그대로예요.',
   result: '조건별 시간 흐름의 생산·소비·재고·부족을 같은 표본으로 비교해요. 자동 조정이나 순위는 없어요.',
@@ -134,7 +135,13 @@ async function route() {
   const sub = page === 'source' ? (parts[1] || 'overview') : null;
   $$('nav.mainnav a').forEach((x) => x.classList.toggle('on', x.dataset.main === page));
   const sn = $('#subnav');
-  sn.innerHTML = page === 'source' ? SOURCE_TABS.map(([k, l]) => `<a href="#/source/${k}" data-sub="${k}" class="${k === sub ? 'on' : ''}">${l}</a>`).join('') : '';
+  // 47차: 생성기가 만든 자료 상태 목록이 있는 원본에만 「자료 상태」 탭을 붙인다
+  const subnav = () => {
+    const cur = (SH.sources || []).find((s) => s.id === EC.src);
+    const tabs = SOURCE_TABS.concat(cur && cur.has_status ? [['status', '자료 상태']] : []);
+    sn.innerHTML = page === 'source' ? tabs.map(([k, l]) => `<a href="#/source/${k}" data-sub="${k}" class="${k === sub ? 'on' : ''}">${l}</a>`).join('') : '';
+  };
+  subnav();
   sn.hidden = page !== 'source';
   const gl = $('#guide'); if (gl) gl.textContent = SH_GUIDE[sub || page] || '';
   try {
@@ -142,11 +149,12 @@ async function route() {
       await shSources();
       if (!EC.src) EC.src = localStorage.getItem('econ41:src') || ((SH.sources.find((s) => s.representative) || SH.sources[0]) || {}).id;
       await shPolicy();
+      subnav();
     }
     shStatus();
     if (page === 'start') await shStart();
     else if (page === 'old') await viewArchive(parts.slice(1));
-    else if (page === 'source' && ['time', 'map', 'policy'].includes(sub)) await viewSource(sub, parts.slice(2));
+    else if (page === 'source' && ['time', 'map', 'policy', 'status'].includes(sub)) await viewSource(sub, parts.slice(2));
     else if (page === 'source') await viewEcon(sub === 'overview' ? 'home' : sub);
     else if (page === 'exp') await viewEcon('exp');
     else if (page === 'result') await viewEcon('result', parts[1]);

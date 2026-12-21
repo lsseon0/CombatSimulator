@@ -9,7 +9,9 @@
 """
 from __future__ import annotations
 
+import copy
 import random
+import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -72,6 +74,9 @@ class Ledger:
     counters: dict = field(default_factory=dict)        # (limit_key, owner, period_key) -> used
     requests: dict = field(default_factory=dict)        # request_id -> 결과
     gear: dict = field(default_factory=dict)            # gear_id -> {level, stage, fails}
+    claims: dict = field(default_factory=dict)          # 47차: (수령 묶음, 주체, 기간 키) -> 규칙 ID
+    progress: dict = field(default_factory=dict)        # 47차: (전투, 주체, 기간 키) -> 완료 횟수
+    share: dict = field(default_factory=dict)           # 47차: 캐릭터 -> 장비 공유 그룹(없으면 캐릭터 자신)
     _tx: int = 0
 
     def __post_init__(self):
@@ -110,13 +115,74 @@ class Ledger:
         self._tx += 1
         return f"{kind}-{self._tx:04d}"
 
+    def _snapshot(self):
+        return (copy.deepcopy(self.hold), copy.deepcopy(self.mail), copy.deepcopy(self.counters),
+                copy.deepcopy(self.claims), copy.deepcopy(self.progress), copy.deepcopy(self.gear),
+                len(self.entries), self._tx, self.rng.getstate())
+
+    def _restore(self, snap):
+        (self.hold, self.mail, self.counters, self.claims, self.progress, self.gear, n, self._tx, st) = snap
+        del self.entries[n:]
+        self.rng.setstate(st)
+
     def _once(self, request_id, fn):
+        """같은 요청 키는 한 번만. 47차: 거래 도중 막히면(한도·자격·보유 한도 처리 미확인 등) 그 거래가 바꾼
+        재고·지출·수령·구매 한도·진행·강화 상태를 모두 되돌린다(부분 변경 없음)."""
         if request_id is not None and request_id in self.requests:
             return {**self.requests[request_id], "duplicate": True}
-        out = fn()
+        snap = self._snapshot()
+        try:
+            out = fn()
+        except BaseException:
+            self._restore(snap)
+            raise
         if request_id is not None:
             self.requests[request_id] = out
         return out
+
+    # ------------------------------------------------------------ 47차 진행·수령 자격
+    def owner_group(self, char):
+        return self.share.get(char, char)
+
+    def record_battle(self, t_min, char, subject, n=1, request_id=None):
+        """전투 완료 n회를 기록한다(주간 레이드 미션 집계). 장비 공유 그룹이 같은 캐릭터는 횟수를 함께 센다."""
+        def run():
+            ts = self.now(t_min)
+            own = self.owner_group(char)
+            for per in ("day", "week", "lifetime"):
+                k = (subject, own, period_key(ts, per))
+                self.progress[k] = self.progress.get(k, 0) + n
+            return {"subject": subject, "owner": own, "week": self.progress[(subject, own, period_key(ts, "week"))]}
+        return self._once(request_id, run)
+
+    def _prev_week(self, ts):
+        return period_key(ts - timedelta(days=7), "week")
+
+    def _claim_slot(self, t_min, char, rule_id, kind, subject, period):
+        """이 수령이 들어갈 자리(수령 묶음, 주체, 기간 키). 자격이 없거나 이미 받았으면 Blocked."""
+        ts = self.now(t_min)
+        if kind == "weekly_raid_choice":
+            m = re.match(r"^(.*?)\s*(\d+)회 완료$", subject or "")
+            if not m:
+                raise Blocked(f"{rule_id}: 완료 조건을 읽을 수 없음({subject})")
+            battle, need = m.group(1).strip(), int(m.group(2))
+            own = self.owner_group(char)
+            weeks = [self._prev_week(ts), period_key(ts, "week")]     # 이전 주 완료분 → 초기화 뒤 선택, 이번 주 완료분
+            have = {w: self.progress.get((battle, own, w), 0) for w in weeks}
+            done = [w for w in weeks if have[w] >= need]
+            if not done:
+                raise Blocked(f"주간 레이드 보상 자격 없음: {battle} 이번 주 {have[weeks[1]]}/{need}회, "
+                              f"지난 주 {have[weeks[0]]}/{need}회", {battle: need - max(have.values())})
+            free = [w for w in done if ("weekly_raid_choice", own, w) not in self.claims]
+            if not free:
+                raise Blocked("주간 레이드 보상은 완료 주마다 7종 중 1종만 선택(이미 선택함)")
+            return ("weekly_raid_choice", own, free[0])
+        if period in ("season", "event") or kind in ("tower_floor", "hero_road_completion"):
+            return (rule_id, char, "first")                         # 첫 보상: 캐릭터당 한 번
+        if period in ("daily", "weekly", "monthly"):
+            per = {"daily": "day", "weekly": "week", "monthly": "month"}[period]
+            return (rule_id, self.owner_group(char), period_key(ts, per))
+        return None
 
     # ------------------------------------------------------------ 한도
     def _hold_cap(self, item_id):
@@ -220,12 +286,19 @@ class Ledger:
     def claim_rule(self, t_min, char, rule_id, times=1, request_id=None):
         """고정 묶음 보상(fixed_bundle)만 지급. 무작위·목록형은 확률 미공개이므로 Blocked."""
         def run():
-            mode = self.conn.execute("SELECT draw_mode, source_id FROM reward_rules WHERE rev_id=? AND rule_id=?",
-                                     (self.rev, rule_id)).fetchone()
+            mode = self.conn.execute("SELECT draw_mode, source_id, kind, subject, period FROM reward_rules "
+                                     "WHERE rev_id=? AND rule_id=?", (self.rev, rule_id)).fetchone()
             if not mode:
                 raise Blocked(f"보상 규칙 없음: {rule_id}")
+            if mode[2] in ("box_contents", "box_open"):
+                raise Blocked(f"{rule_id}: 상자 내용물은 상자를 보유하고 열 때만 받는다(open_box)")
             if mode[0] != "fixed_bundle":
                 raise Blocked(f"{rule_id}: 지급 방식 {mode[0]} — 품목별 수량·확률 미공개라 지급할 수 없음")
+            slot = self._claim_slot(t_min, char, rule_id, mode[2], mode[3], mode[4])
+            if slot is not None and slot in self.claims:
+                raise Blocked(f"{rule_id}: 이미 받은 보상({slot[2]})")
+            if slot is not None and times != 1:
+                raise Blocked(f"{rule_id}: 한 번에 한 번만 받는 보상")
             lines = self.conn.execute("SELECT item_id, qty, status FROM reward_lines WHERE rev_id=? AND rule_id=? "
                                       "ORDER BY line_no", (self.rev, rule_id)).fetchall()
             if any(q is None for _, q, _ in lines):
@@ -236,7 +309,9 @@ class Ledger:
                 loc = f"id:{self.account}" if self.items[item_id]["id_shareable"] else None
                 self.grant(t_min, char, name, q * times, f"보상 {mode[1]} {rule_id}", location=loc)
                 out.append((name, q * times))
-            return {"granted": out}
+            if slot is not None:
+                self.claims[slot] = rule_id
+            return {"granted": out, "slot": list(slot) if slot else None}
         return self._once(request_id, run)
 
     def open_box(self, t_min, char, box_name, contents, n=1, request_id=None, rule="상자 개봉"):

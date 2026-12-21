@@ -55,7 +55,8 @@ TIMINGS = ("immediate", "reserve", "hold")
 DEADLINE_UNITS = ("play_minutes", "sessions", "cycle_minutes")
 SCOPES = ("account", "character")
 TOP_KEYS = {"pack", "currencies", "items", "stats", "contents", "reward_rules", "claims", "investments", "goals",
-            "profiles", "cohorts", "combat", "observation", "policies", "reward_plans", "experiments", "validation"}
+            "profiles", "cohorts", "combat", "observation", "policies", "reward_plans", "experiments", "validation",
+            "start_stock", "conversions"}
 V2_KEYS = {"levels", "characters", "slots", "gear", "calendar", "provenance"}
 V3_KEYS = {"actors", "actions", "milestones", "regions", "campaign", "party", "builds", "opportunity_types"}
 PERIODS = ("day", "week")
@@ -307,7 +308,7 @@ def validate_pack(p):
     v3 = schema == "growth-pack/3"
     v2 = schema in ("growth-pack/2", "growth-pack/3")
     v.known(p, TOP_KEYS | (V2_KEYS if v2 else set()) | (V3_KEYS if v3 else set()), "")
-    for k in TOP_KEYS - {"experiments", "claims", "items", "validation"}:
+    for k in TOP_KEYS - {"experiments", "claims", "items", "validation", "start_stock", "conversions"}:
         if k not in p:
             v.err(k, "필수 항목이 없습니다")
     if v.errors:
@@ -393,15 +394,23 @@ def validate_pack(p):
         if not v.obj(r, path):
             continue
         v.known(r, {"content", "when", "grant", "items", "plans", "sequence", "then", "after", "at_count", "note",
-                    *v2keys("limit", "option", "basis", "chance")}, path)
+                    "draws", "rolls", *v2keys("limit", "option", "basis", "chance")}, path)
         if "chance" in r:
             v.prob(r["chance"], f"{path}.chance")
+        for i, d in enumerate(r.get("draws") or []):        # 47차 확률 결과표
+            if v.obj(d, f"{path}.draws[{i}]"):
+                v.prob(d.get("p"), f"{path}.draws[{i}].p")
+                for cu in (d.get("grant") or {}):
+                    if cu not in p["currencies"]:
+                        v.err(f"{path}.draws[{i}].grant.{cu}", "정의되지 않은 재화")
         if r.get("when") == "cycle_first_success" and not v3:
             v.err(f"{path}.when", "cycle_first_success는 growth-pack/3에서만 씁니다")
         if "limit" in r:
             lp = f"{path}.limit"
             if v.obj(r["limit"], lp):
-                v.known(r["limit"], {"period", "count", "scope"}, lp)
+                v.known(r["limit"], {"period", "count", "scope", "per"}, lp)
+                if r["limit"].get("per", "grant") not in ("grant", "clear"):
+                    v.err(f"{lp}.per", "grant(지급할 때 센다) 또는 clear(완수할 때 센다 — 확률 전리품이 빗나가도 한 번)")
                 if r["limit"].get("period") not in PERIODS:
                     v.err(f"{lp}.period", f"{', '.join(PERIODS)} 중 하나여야 합니다")
                 if r["limit"].get("scope", "account") not in LIMIT_SCOPES:
@@ -508,7 +517,12 @@ def validate_pack(p):
         if "chance" in inv:
             ch = inv["chance"]
             if v.obj(ch, f"{path}.chance"):
-                v.known(ch, {"rate", "pity_step", "boost", "option"}, f"{path}.chance")
+                v.known(ch, {"rate", "pity_step", "boost", "option", "fail", "chain"}, f"{path}.chance")
+                if ch.get("fail") not in (None, "keep", "down", "reset"):
+                    v.err(f"{path}.chance.fail", "keep·down·reset 중 하나")
+                for k in ch.get("chain") or []:
+                    if k not in p.get("investments", {}):
+                        v.err(f"{path}.chance.chain", f"없는 투자: {k}")
                 v.prob(ch.get("rate"), f"{path}.chance.rate")
                 if "pity_step" in ch:
                     v.prob(ch["pity_step"], f"{path}.chance.pity_step")
@@ -623,6 +637,37 @@ def validate_pack(p):
     for i, gid in enumerate(p.get("validation", {}).get("allow_unreachable_goals", [])):
         if gid not in p["goals"]:
             v.err(f"validation.allow_unreachable_goals[{i}]", "정의된 목표 ID여야 합니다")
+    # 47차: 초기 보유·변환
+    for cu, n in (p.get("start_stock") or {}).items():
+        if cu not in p["currencies"]:
+            v.err(f"start_stock.{cu}", "정의되지 않은 재화")
+        elif isinstance(n, bool) or not isinstance(n, int) or n < 0:
+            v.err(f"start_stock.{cu}", "0 이상의 정수")
+    for ck, c in (p.get("conversions") or {}).items():
+        path = f"conversions.{ck}"
+        if not v.obj(c, path):
+            continue
+        v.known(c, {"name", "kind", "trigger", "inputs", "outputs", "draws", "rolls", "limit", "requires", "status",
+                    "enabled", "basis", "note"}, path)
+        if not c.get("inputs"):
+            v.err(f"{path}.inputs", "입력이 없는 변환은 무한 지급이 된다")
+        for side in ("inputs", "outputs"):
+            for cu, n in (c.get(side) or {}).items():
+                if cu not in p["currencies"]:
+                    v.err(f"{path}.{side}.{cu}", "정의되지 않은 재화")
+                elif isinstance(n, bool) or not isinstance(n, int) or n <= 0:
+                    v.err(f"{path}.{side}.{cu}", "1 이상의 정수")
+        for i, d in enumerate(c.get("draws") or []):
+            v.prob(d.get("p"), f"{path}.draws[{i}].p")
+            for cu in (d.get("grant") or {}):
+                if cu not in p["currencies"]:
+                    v.err(f"{path}.draws[{i}].grant.{cu}", "정의되지 않은 재화")
+        if c.get("trigger", "need") not in ("need", "always", "off"):
+            v.err(f"{path}.trigger", "need / always / off")
+        lim = c.get("limit")
+        if lim is not None and (not isinstance(lim, dict) or not isinstance(lim.get("count"), int) or lim["count"] < 1
+                                or lim.get("period") not in ("day", "week", "none")):
+            v.err(f"{path}.limit", "{count: 1 이상 정수, period: day/week/none}")
     if v.errors:
         raise PackError("팩 검증 실패:\n  " + "\n  ".join(v.errors))
     errors, _warnings = supply_check(p)
@@ -695,7 +740,7 @@ def reachability(pack, plan, carryover=None, options=None):
     rules = {rid: r for rid, r in pack["reward_rules"].items() if ("plans" not in r or plan in r["plans"]) and on(r)}
     claims = {cid: c for cid, c in pack.get("claims", {}).items() if on(c)}
     invs = pack["investments"]
-    carry = Counter(carryover or {})
+    carry = Counter(carryover if carryover is not None else (pack.get("start_stock") or {}))
     st = {"contents": set(), "inf": set(), "fin": Counter(), "items": set(), "invs": set(), "used": set(),
           "providers": defaultdict(list), "gear": set(), "milestones": set(), "actors": set(), "learned": set(),
           "claims": set(), "cycle": 1}
@@ -814,6 +859,39 @@ def reachability(pack, plan, carryover=None, options=None):
                         st["providers"][cur].append(cid)
                 st["gear"].update(c.get("gear", []))
                 changed = True
+        for rid, r in rules.items():                   # 47차: 확률 결과표도 공급(반복이면 반복 공급)
+            if not r.get("draws") or not rule_active(r):
+                continue
+            for d in r["draws"]:
+                for cur, n in (d.get("grant") or {}).items():
+                    if n > 0 and float(d.get("p") or 0) > 0 and cur not in st["inf"]:
+                        if r["when"] == "success":
+                            st["inf"].add(cur)
+                        elif rid + "|draw" not in st["used"]:
+                            st["fin"][cur] += n
+                        st["providers"][cur].append(rid)
+                        changed = True
+                st["used"].add(rid + "|draw")
+        for ck, c in (pack.get("conversions") or {}).items():   # 47차: 교환·제작·분해·개봉
+            if c.get("trigger") == "off" or ck in st["used"]:
+                continue
+            if not all(sat(x) for x in c.get("requires", [])) or not all(have(cur, n) for cur, n in c["inputs"].items()):
+                continue
+            st["used"].add(ck)
+            rep = all(cur in st["inf"] for cur in c["inputs"])
+            outs = Counter(c.get("outputs") or {})
+            for d in c.get("draws") or []:
+                if float(d.get("p") or 0) > 0:
+                    outs.update(d.get("grant") or {})
+            for cur, n in outs.items():
+                if n <= 0:
+                    continue
+                if rep:
+                    st["inf"].add(cur)
+                else:
+                    st["fin"][cur] += n
+                st["providers"][cur].append(ck)
+            changed = True
         for iid, inv in invs.items():
             if iid in st["invs"]:
                 continue
@@ -1025,6 +1103,10 @@ def supply_check(pack, plans=None, carryover=None):
             sev = "warn" if miss and miss <= set(allowed) else "err"
             if sev == "warn":
                 why += " — 의도적 공급 부족 허용: " + ", ".join(f"{c}({allowed[c] or '사유 없음'})" for c in sorted(miss))
+            elif pack.get("validation", {}).get("shortage") == "result":
+                # 47차 경제 실험 원본: 공급이 모자라 막히는 것은 입력 오류가 아니라 실행 결과(정체·부족)로 보고한다
+                sev = "warn"
+                why += " — 부족은 실행 결과로 보고(경제 실험 원본)"
             elif goal in allowed_goals:
                 sev = "warn"
                 why += f" — 의도적 목표 도달 불가 허용: {goal}"

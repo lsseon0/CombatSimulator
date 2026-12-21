@@ -1386,10 +1386,12 @@ class CampaignSim(GrowthSim):
 
     def run(self):
         hm, hs = self.horizon()
-        max_s = self.pack["observation"]["max_sessions"]
+        max_s = self._max_sessions()
         finished = False
+        reason = None
         while self.session < max_s and not finished:
             self.start_session()
+            before = self.attempt_no
             while True:
                 if self.auto_next and self._ready_to_advance():
                     if self.cycle >= self.max_cycles:
@@ -1406,9 +1408,13 @@ class CampaignSim(GrowthSim):
                 if (hm is None or self.play >= hm) and (hs is None or self.session > hs):
                     finished = True
                     break
+            if not finished and self._session_end(before):
+                finished, reason = True, "no_activity"
+                break
             if (hm is None or self.play >= hm) and (hs is None or self.session >= hs):
                 finished = True
         self.finished = finished
+        self._end(hm, hs, finished, reason)
         return self
 
     def _cycle_goals_open(self):

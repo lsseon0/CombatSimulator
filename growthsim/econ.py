@@ -46,6 +46,15 @@ VARS = OrderedDict([
     ("회차 수", {"group": "플레이", "target": "", "value": "정수"}),
     ("승계", {"group": "플레이", "target": "품목 키 또는 성장 시스템 키", "value": "유지 / 초기화"}),
     ("설정 변경", {"group": "플레이", "target": "설정 키", "value": "JSON"}),
+    ("플레이 일수", {"group": "플레이", "target": "", "value": "달력 일수(유형마다 하루 플레이 분 × 일수)"}),
+    ("초기 보유", {"group": "생산", "target": "품목 키", "value": "시각 0 보유 수량(0 = 없음)"}),
+    ("변환 실행 시점", {"group": "생산", "target": "변환 키", "value": "부족할 때 / 보유하면 바로 / 사용 안 함"}),
+    ("변환 한도", {"group": "생산", "target": "변환 키", "value": "기간당 횟수(정수)"}),
+    ("확률 결과 횟수", {"group": "생산", "target": "변환 키 또는 지급 규칙 키", "value": "한 번에 뽑는 횟수(정수)"}),
+    ("지급 배율", {"group": "생산", "target": "품목 키",
+               "value": "배수(콘텐츠 지급 행의 그 품목 수량 × 배수, 정수 반올림(0.5 올림). 확률·한도는 그대로)"}),
+    ("시작 단계", {"group": "소비", "target": "성장 대상 키",
+               "value": "정수(그 단계까지 이미 도달한 상태로 시작. 그 단계 이하의 비용은 쓰지 않는다)"}),
     ("플레이어 유형", {"group": "표본", "target": "", "value": "플레이어 유형 키를 쉼표로"}),
     ("조작 순서", {"group": "표본", "target": "", "value": "gear_first / choice_first 쉼표로"}),
 ])
@@ -56,7 +65,7 @@ ORDER_NAMES = {"gear_first": "장비 우선", "choice_first": "선택 우선"}
 SINK_EXISTING = {"장비 제작": "기존 장비 제작", "장비 숙련·강화": "숙련", "기술 습득": "기술 습득"}
 SPECIAL = {EXPIRE_SRC: "만료", EXCHANGE_SRC: "교환", ADJUST_SRC: "실험 조정"}
 MAX_CONDITIONS = 200
-CALC = "econ-42"     # 42차 계산 규칙(종료 마감·독립 기초·소멸 분리·합산 부족량·단계 이력). 실행 키에 넣어 이전 캐시와 구분
+CALC = "econ-47"     # 47차 8개 흐름 수지·강화 되돌림 감사. 42차 계산 규칙(종료 마감·독립 기초·소멸 분리·합산 부족량·단계 이력). 실행 키에 넣어 이전 캐시와 구분
 MAX_RUNS = 20000
 
 
@@ -271,6 +280,14 @@ def resolve(tables, cond):
                 keys = [("choice", tgt or "type")]
             elif name in ("승계", "설정 변경"):
                 keys = [(name, tgt)]
+            elif name in ("지급 배율", "시작 단계"):
+                if tgt is None:
+                    raise EconError("대상이 비어 있습니다(비워 두면 전체에 적용하지 않습니다)")
+                keys = [(name, tgt)]
+            elif name in ("초기 보유", "변환 실행 시점", "변환 한도", "확률 결과 횟수"):
+                if tgt is None:
+                    raise EconError("대상이 비어 있습니다(비워 두면 전체에 적용하지 않습니다)")
+                keys = [(name, tgt)]
             else:
                 keys = [(name,)]
         except EconError as e:
@@ -340,9 +357,13 @@ def resolve(tables, cond):
                 on = _yn(val)
                 was = not any(c.get("owner") == "contents" and c.get("owner_key") == tgt and c.get("seq") == 9999
                               for c in T["conditions"])
-                if not on:
+                if not on and was:
                     T["conditions"].append({"owner": "contents", "owner_key": tgt, "field": "unlock", "seq": 9999,
                                             "type": "cycle", "value": 999})
+                elif on and not was:
+                    # 47차: 원본에서 꺼 둔 콘텐츠(신규 파밍 후보 등)를 켠다 — 끄기 표시 행만 지운다
+                    T["conditions"] = [c for c in T["conditions"] if not (
+                        c.get("owner") == "contents" and c.get("owner_key") == tgt and c.get("seq") == 9999)]
                 change(i, v, "활성", "Y" if was else "N", "Y" if on else "N")
             elif name == "콘텐츠 소요 분":
                 rows = [r for r in T["contents"] if r.get("key") == tgt]
@@ -570,6 +591,107 @@ def resolve(tables, cond):
                 b = _get_setting(T, tgt)
                 _setting(T, tgt, pv)
                 change(i, v, tgt, b, pv)
+            elif name == "플레이 일수":
+                n = _int(val)
+                if n < 1:
+                    raise EconError("1 이상")
+                run["days"] = n
+            elif name == "지급 배율":
+                if tgt not in items:
+                    raise EconError(f"없는 품목: {tgt}")
+                m = _num(val)
+                if m is None or m < 0:
+                    raise EconError("배수는 0 이상")
+                hit = [r for r in T["rewards"] if r.get("item") == tgt and (r.get("qty") or 0) > 0]
+                if not hit:
+                    raise EconError(f"이 품목을 주는 콘텐츠 지급 행이 없습니다: {tgt}")
+                b = [r["qty"] for r in hit]
+                for r in hit:
+                    r["qty"] = _mul(r["qty"], m)
+                change(i, v, f"지급 수량({len(hit)}행)", b, [r["qty"] for r in hit])
+            elif name == "시작 단계":
+                tr = next((r for r in T["growth_targets"] if r.get("key") == tgt), None)
+                if tr is None:
+                    raise EconError(f"없는 성장 대상: {tgt}")
+                n = _int(val)
+                if n < 0 or (tr.get("max") is not None and n >= int(tr["max"])):
+                    raise EconError("시작 단계는 0 이상, 최대 단계 미만")
+                b = tr.get("start")
+                tr["start"] = n
+                T["growth_stages"] = [r for r in T["growth_stages"] if not (r.get("target") == tgt
+                                                                            and (r.get("stage") or 0) <= n)]
+                T["costs"] = [r for r in T["costs"] if not (r.get("growth") == tgt and r.get("stage") is not None
+                                                            and r["stage"] <= n)]
+                change(i, v, "시작 단계", b, n)
+                # 시작 단계 이하에 도달하는 조건은 시각 0에 이미 충족 — 그 조건 행을 빼고, 남는 조건이 없는 목표는 관측에서 뺀다
+                from .workbook import stage_key
+                gone = {stage_key(tgt, x) for x in range(0, n + 1)}
+                hit = [c for c in T["conditions"] if c.get("type") == "invested" and c.get("ref") in gone]
+                if hit:
+                    T["conditions"] = [c for c in T["conditions"] if c not in hit]
+                    for own in ("goals", "play_goals"):
+                        keep = {c.get("owner_key") for c in T["conditions"] if c.get("owner") == own}
+                        drop = [g.get("key") for g in T.get(own) or [] if g.get("key") in
+                                {c.get("owner_key") for c in hit if c.get("owner") == own} and g.get("key") not in keep]
+                        if drop:
+                            T[own] = [g for g in T[own] if g.get("key") not in drop]
+                            if own == "goals":
+                                change(i, v, "관측 목표(시작 시 이미 도달 → 제외)", ", ".join(drop), None)
+            elif name == "초기 보유":
+                if tgt not in items:
+                    raise EconError(f"없는 품목: {tgt}")
+                q = _int(val)
+                if q < 0:
+                    raise EconError("수량은 0 이상")
+                T.setdefault("start_stock", [])
+                hit = [r for r in T["start_stock"] if r.get("item") == tgt]
+                b = hit[0].get("qty") if hit else 0
+                if hit:
+                    hit[0]["qty"] = q
+                else:
+                    T["start_stock"].append({"item": tgt, "qty": q, "status": "assumed", "basis": "실험 조건"})
+                change(i, v, "초기 보유", b, q)
+            elif name in ("변환 실행 시점", "변환 한도", "확률 결과 횟수"):
+                rows = [r for r in T.get("conversions") or [] if r.get("key") == tgt]
+                if name == "확률 결과 횟수" and not rows:
+                    rr = [r for r in T["rewards"] if r.get("rule") == tgt]
+                    if not rr:
+                        raise EconError(f"없는 변환·지급 규칙: {tgt}")
+                    n = _int(val)
+                    if n < 1:
+                        raise EconError("1 이상")
+                    ex = dict(rr[0].get("rule_extra") or {})
+                    if not ex.get("draws"):
+                        raise EconError(f"확률 결과표가 없는 지급 규칙입니다: {tgt}")
+                    b = ex.get("rolls", 1)
+                    ex["rolls"] = n
+                    rr[0]["rule_extra"] = ex
+                    change(i, v, "확률 결과 횟수", b, n)
+                    continue
+                if not rows:
+                    raise EconError(f"없는 변환: {tgt}")
+                r0 = rows[0]
+                if name == "변환 실행 시점":
+                    from .workbook import CONV_TRIGGER
+                    t = _enum(val, CONV_TRIGGER)
+                    b = r0.get("trigger") or "need"
+                    r0["trigger"] = t
+                    change(i, v, "실행 시점", CONV_TRIGGER.get(b, b), CONV_TRIGGER.get(t, t))
+                elif name == "변환 한도":
+                    n = _int(val)
+                    if n < 1:
+                        raise EconError("1 이상")
+                    b = r0.get("limit_count")
+                    r0["limit_count"] = n
+                    r0.setdefault("limit_period", "none")
+                    change(i, v, "한도 횟수", b, n)
+                else:
+                    n = _int(val)
+                    if n < 1:
+                        raise EconError("1 이상")
+                    b = r0.get("rolls") or 1
+                    r0["rolls"] = n
+                    change(i, v, "확률 결과 횟수", b, n)
             elif name == "플레이어 유형":
                 run["cohorts"] = _list(val)
             elif name == "조작 순서":
@@ -641,6 +763,8 @@ def run_of(cond, run):
         try:
             if name == "플레이 시간":
                 r["minutes"] = _num(v.get("value"))
+            elif name == "플레이 일수":
+                r["days"] = _int(v.get("value"))
             elif name == "플레이어 유형":
                 r["cohorts"] = _list(v.get("value"))
             elif name == "조작 순서":
@@ -652,7 +776,7 @@ def run_of(cond, run):
 
 # ---------------------------------------------------------------- 실험 조건 만들기
 def list_conditions(economy):
-    """엑셀 「실험조건」 표 → 조건 목록(명시 목록)."""
+    """엑셀 「실험조건」 표 → 조건 목록(명시 목록). 47차: 표가 비면 기준 조건 하나(자동)."""
     out = []
     for k, e in (economy.get("experiments") or {}).items():
         out.append({"key": k, "name": e.get("name") or k, "set": e.get("set"), "prod": e.get("prod"),
@@ -660,7 +784,7 @@ def list_conditions(economy):
                     # 42차: 추가 성장 고정(비우면 원본의 활성 설정 — 41차 파일 호환)
                     "growth": e.get("growth") or "source", "systems": list(e.get("systems") or []),
                     "cell": e.get("_cell")})
-    return out
+    return out or [baseline_condition()]
 
 
 def combine(axes):
@@ -698,7 +822,7 @@ def plan(conditions, run):
     for c in conditions:
         r = run_of(c, run)
         n = len(r["cohorts"]) * len(r["orders"]) * int(r["samples"])
-        rows.append({"key": c.get("key"), "name": c.get("name") or c.get("key"), "minutes": r["minutes"],
+        rows.append({"key": c.get("key"), "name": c.get("name") or c.get("key"), "minutes": r["minutes"], "days": r.get("days"),
                      "cohorts": list(r["cohorts"]), "orders": list(r["orders"]), "samples": int(r["samples"]), "runs": n})
     comps = {(tuple(x["cohorts"]), tuple(x["orders"]), x["samples"]) for x in rows}
     base = (tuple(run["cohorts"]), tuple(run["orders"]), int(run["samples"]))
@@ -717,7 +841,8 @@ def build(tables, combat, cond, run, detail=False):
     T = res["tables"]
     r = dict(run)
     r.update(res["run"])
-    for k, lab in (("minutes", "플레이 시간"), ("cohorts", "플레이어 유형"), ("orders", "조작 순서")):
+    for k, lab in (("minutes", "플레이 시간"), ("days", "플레이 일수"), ("cohorts", "플레이어 유형"),
+                   ("orders", "조작 순서")):
         if k in res["run"]:
             res["changes"].append({"index": None, "var": lab, "desc": lab, "field": lab, "before": run.get(k),
                                    "after": res["run"][k]})
@@ -736,6 +861,14 @@ def build(tables, combat, cond, run, detail=False):
                            "fix": e.get("fix")} for e in cres["errors"][:20]])
     pack = cres["pack"]
     pack["policies"]["simulation_minutes"] = r["minutes"]
+    if r.get("days"):
+        # 47차: 달력 일수 실험. 엔진이 유형마다 하루 플레이 분 × 일수로 요청 시간을 정한다
+        pack["policies"]["simulation_days"] = int(r["days"])
+        spd = int((pack.get("calendar") or {}).get("sessions_per_day") or 1)
+        ses = [float(pack["cohorts"][c]["session_minutes"]) for c in r["cohorts"] if c in pack["cohorts"]]
+        if ses:   # 관측 칸(그래프 가로축)은 가장 긴 유형의 요청 시간까지
+            r["minutes"] = int(r["days"]) * max(ses) * spd
+            pack["policies"]["simulation_minutes"] = r["minutes"]
     for c in r["cohorts"]:
         if c not in pack["cohorts"]:
             return out(None, [{"kind": "var", "message": f"없는 플레이어 유형: {c}"}])
@@ -760,7 +893,8 @@ def _task(args):
     return cid, trim(rec, cohort, order, idx)
 
 
-KEEP = ("tx", "gtr", "invo", "bal", "play", "cycles", "starts", "ovf", "gres", "first", "cfirst", "open", "cut")
+KEEP = ("tx", "gtr", "invo", "bal", "play", "cycles", "starts", "ovf", "gres", "first", "cfirst", "open", "cut",
+        "end", "idle", "conv", "draws", "rdraws", "enh", "att", "back")
 
 
 def trim(rec, cohort, order, idx):
@@ -809,10 +943,20 @@ def run_all(built, workers=1, progress=None, cancel=None):
 
 
 # ---------------------------------------------------------------- 원장 해석
+CONV_SINK = {"exchange": "교환", "craft": "제작", "dismantle": "분해", "open": "상자 개봉", "sell": "판매", "buy": "구매"}
+
+
+def is_conv(pack, src):
+    """47차: 변환(교환·제작·분해·개봉) 거래인가. 유입 = 교환 유입, 지출 = 교환 지출(성장 소비가 아니다)."""
+    return isinstance(src, str) and src in (pack.get("conversions") or {})
+
+
 def sink_of(pack, src):
     """소비 거래의 소비처 묶음. 신규 성장은 시스템 이름, 기존은 성장 종류에서."""
     if src in SPECIAL:
         return SPECIAL[src]
+    if is_conv(pack, src):
+        return CONV_SINK.get(pack["conversions"][src].get("kind"), "교환")
     inv = pack["investments"].get(src)
     if inv is None:
         return "기타"
@@ -828,11 +972,12 @@ def is_new(pack, src):
 
 def ledger_rows(pack, rec, item=None):
     """표본 하나의 원장 → 거래 행(잔고 전·후 포함). 회차 분 = 누적 분 − 그 회차 시작 분.
-    같은 시각·같은 교환 출처의 유입·지출은 한 거래 묶음(group)."""
-    bal = Counter()
+    같은 시각·같은 교환 출처의 유입·지출은 한 거래 묶음(group). 47차: 잔고는 초기 보유량(시각 0)에서 시작한다."""
+    bal = Counter(rec.get("open") or {})
     starts = {int(k): v for k, v in (rec.get("starts") or {}).items()}
     names = {**{k: v["name"] for k, v in pack["contents"].items()},
-             **{k: v["name"] for k, v in pack["investments"].items()}}
+             **{k: v["name"] for k, v in pack["investments"].items()},
+             **{k: v["name"] for k, v in (pack.get("conversions") or {}).items()}}
     out = []
     grp = 0
     last_ex = None
@@ -841,14 +986,17 @@ def ledger_rows(pack, rec, item=None):
         bal[cur] += q if k == 0 else -q
         if item is not None and cur != item:
             continue
-        if src == EXCHANGE_SRC:
-            if last_ex != t:
+        if src == EXCHANGE_SRC or is_conv(pack, src):
+            gk = (t, src) if is_conv(pack, src) else t
+            if last_ex != gk:
                 grp += 1
-                last_ex = t
+                last_ex = gk
             g = f"X{grp}"
         else:
             g = f"T{n + 1}"
-        if k == 0:
+        if is_conv(pack, src):
+            reason = ("교환 유입" if k == 0 else "교환 지출") + f"({sink_of(pack, src)})"
+        elif k == 0:
             reason = "교환 유입" if src == EXCHANGE_SRC else "조정" if src == ADJUST_SRC else "지급"
         else:
             reason = SPECIAL.get(src) or ("신규 성장" if is_new(pack, src) else "기존 성장")
@@ -872,17 +1020,28 @@ def end_of(pack):
 def _kind(pack, k, src):
     """거래 하나의 항목: received 지급 / refund 조정 환급 / ex_in 교환 유입 / spent_exist·spent_new 성장 소비 /
     ex_out 교환 유출 / expired 소멸."""
+    if is_conv(pack, src):
+        return "ex_in" if k == 0 else "ex_out"
     if k == 0:
         return "ex_in" if src == EXCHANGE_SRC else "refund" if src == ADJUST_SRC else "received"
     if src == EXPIRE_SRC:
         return "expired"
-    if src in SPECIAL:
+    if src == EXCHANGE_SRC:
         return "ex_out"
+    if src in SPECIAL:
+        return "other_out"
     return "spent_new" if is_new(pack, src) else "spent_exist"
 
 
+# 47차: 품목 수지의 8개 흐름(화면·내보내기 공통 이름). 최종 = 초기 + 생산 + 교환유입 − 교환지출 − 성장소비 − 기타소비 − 만료·소실
+FLOW = OrderedDict([("opening", "초기 보유량"), ("received", "콘텐츠 생산량"), ("ex_in", "교환 유입"),
+                    ("ex_out", "교환 지출"), ("spent", "성장 소비"), ("other_out", "기타 소비"),
+                    ("expired", "만료·소실"), ("closing", "최종 재고")])
+
+
 def identity(pack, rec):
-    """품목별 수지: 기말 = 기초 + 지급 + 환급 + 교환유입 − 성장소비 − 교환유출 − 소멸.
+    """품목별 수지(47차 8개 흐름 FLOW): 최종 = 초기 + 콘텐츠 생산 + 교환유입 − 교환지출 − 성장소비 − 기타소비 − 만료·소실
+    (+ 실험 조정 환급). 초기 보유량은 시각 0 상태(콘텐츠 생산이 아니다).
     기초는 엔진이 따로 남긴 실제 기초(rec["open"]), 기말은 엔진의 최종 잔고(bal). 원장으로 역산하지 않는다.
     ok = (계산한 기말 == 엔진 기말). 기초 기록이 없는 옛 결과는 ok = None(검증 불가). 넘침 손실은 별도(ovf)."""
     agg = defaultdict(Counter)
@@ -898,11 +1057,12 @@ def identity(pack, rec):
         closing = (rec.get("bal") or {}).get(cur, 0)
         opening = (rec.get("open") or {}).get(cur, 0) if has_open else None
         spent = a["spent_exist"] + a["spent_new"]
-        flow_ = a["received"] + a["refund"] + a["ex_in"] - spent - a["ex_out"] - a["expired"]
+        flow_ = a["received"] + a["refund"] + a["ex_in"] - spent - a["ex_out"] - a["other_out"] - a["expired"]
         calc = None if opening is None else opening + flow_
         out[cur] = {"opening": opening, "received": a["received"], "refund": a["refund"], "ex_in": a["ex_in"],
                     "spent": spent, "spent_exist": a["spent_exist"], "spent_new": a["spent_new"],
-                    "ex_out": a["ex_out"], "expired": a["expired"], "closing": closing, "calc_closing": calc,
+                    "ex_out": a["ex_out"], "other_out": a["other_out"], "expired": a["expired"],
+                    "closing": closing, "calc_closing": calc,
                     "overflow": ovf.get(cur, 0), "net": None if opening is None else closing - opening,
                     "ok": None if calc is None else calc == closing}
     return out
@@ -917,14 +1077,14 @@ def audit(pack, rec):
         bal[cur] += q if k == 0 else -q
         if bal[cur] < 0:
             probs.append({"type": "negative", "t": t, "item": cur, "src": src, "detail": f"잔고 {bal[cur]}"})
-    groups = OrderedDict()
-    for (t, k, src, cur, q, a, cy) in rec["tx"]:
-        if k == 1 and src in pack["investments"]:
-            groups.setdefault((t, src, a, cy), Counter())[cur] += q
+    groups = pay_groups(rec, pack["investments"])
+    fails = _fails(rec)
+    undone_by = {(b[3], b[1], int(b[4])): list(b[2]) for b in rec.get("back") or [] if len(b) >= 5}
+    backs = Counter()
     reset_sys = set((pack.get("campaign") or {}).get("reset_growth") or [])
     resets = sorted((float(t), int(c)) for (t, c, _n) in rec.get("gres") or [])
     seen = {}
-    for (t, src, a, cy), paid in groups.items():
+    for (t, src, a, cy, paid, nth) in groups:
         inv = pack["investments"][src]
         cost = Counter({k: v for k, v in (inv.get("cost") or {}).items() if v})
         if paid != cost:
@@ -933,13 +1093,18 @@ def audit(pack, rec):
         owner = "account" if inv.get("scope") == "account" else a
         epoch = sum(1 for (rt, rc) in resets if inv.get("growth_system") in reset_sys
                     and (rt, rc) <= (t, cy or 1)) if inv.get("growth_system") else 0
-        key = (src, owner, epoch)
+        # 47차: 확률 강화 실패(그 결제 자체)와 실패로 되돌린 단계의 재결제는 중복이 아니다
+        if (a, src, nth) in fails:
+            for u in undone_by[(a, src, nth)]:
+                backs[(u, owner)] += 1          # 원장 순서: 이 실패 뒤의 같은 단계 결제는 새 회차(되돌린 뒤 재도달)
+            continue
+        key = (src, owner, epoch, backs[(src, owner)])
         if key in seen:
             probs.append({"type": "duplicate", "t": t, "src": src, "item": None,
                           "detail": f"초기화 없이 같은 단계를 다시 결제(처음 {seen[key]}분)"})
         else:
             seen[key] = t
-    paid_at = {(src, round(t, 2)) for (t, src, a, cy) in groups}
+    paid_at = {(src, round(t, 2)) for (t, src, a, cy, _p, _n) in groups}
     for (t, owner, iid) in rec.get("invo") or []:
         cost = (pack["investments"].get(iid) or {}).get("cost") or {}
         if any(v for v in cost.values()) and (iid, round(float(t), 2)) not in paid_at:
@@ -1012,6 +1177,31 @@ def _new_targets(pack):
     return out
 
 
+def pay_groups(rec, srcs):
+    """47차: 성장 결제 묶음 [(t, src, 캐릭터, 회차, Counter 비용, 그 투자의 몇 번째 결제)]. 원장 순서대로,
+    같은 시각·투자·캐릭터·회차의 연속 줄이 한 결제다. 같은 품목이 다시 나오면 새 결제(같은 분에 확률 강화를 여러 번 시도)."""
+    out = []
+    cur_key, seen = None, set()
+    nth = Counter()
+    for (t, k, src, cur, q, a, cy) in rec["tx"]:
+        if k != 1 or src not in srcs:
+            cur_key = None
+            continue
+        key = (t, src, a, cy)
+        if key != cur_key or cur in seen:
+            nth[(a, src)] += 1
+            out.append([t, src, a, cy, Counter(), nth[(a, src)]])
+            cur_key, seen = key, set()
+        seen.add(cur)
+        out[-1][4][cur] += q
+    return out
+
+
+def _fails(rec):
+    """47차: 강화 실패 {(캐릭터, 투자, 몇 번째 결제): 되돌린 단계 수}."""
+    return {(b[3], b[1], int(b[4])): len(b[2]) for b in rec.get("back") or [] if len(b) >= 5}
+
+
 def _hist(rec, pack, targets):
     """42차: 대상별 단계 이력(결제·초기화)을 시간·회차 순서로. 결제 = 원장의 성장 결제 묶음(같은 시각·투자·캐릭터),
     초기화 = 회차 진입의 성장 초기화(gres, 회차 승계가 초기화인 시스템). 반환 {대상: [(t, cyc, 0 초기화|1 결제, 캐릭터, 단계)]}."""
@@ -1020,23 +1210,20 @@ def _hist(rec, pack, targets):
         for s, (iid, _c) in d["stages"].items():
             iid_of[iid] = (tk, s)
     ev = defaultdict(list)
-    seen = set()
-    for (t, k, src, cur, q, a, cy) in rec["tx"]:
-        if k == 1 and src in iid_of:
-            g = (t, src, a, cy)
-            if g in seen:
-                continue
-            seen.add(g)
-            tk, s = iid_of[src]
-            ev[tk].append((t, cy or 1, 1, a, s))
+    fails = _fails(rec)
+    for n, (t, src, a, cy, _paid, nth) in enumerate(pay_groups(rec, iid_of)):
+        tk, s = iid_of[src]
+        lost = fails.get((a, src, nth))
+        # 실패한 결제: 단계는 (s − 1)에서 되돌린 단계 수만큼 내려간다(유지 = 0). 성공: s
+        ev[tk].append((t, cy or 1, 1, a, s if lost is None else s - 1 - lost, n))
     reset_sys = set((pack.get("campaign") or {}).get("reset_growth") or [])
     for (t, c, _n) in rec.get("gres") or []:
         for tk, d in targets.items():
             if d["system"] in reset_sys:
-                ev[tk].append((float(t), int(c), 0, None, d["start"]))
+                ev[tk].append((float(t), int(c), 0, None, d["start"], -1))
     for tk in ev:
-        ev[tk].sort(key=lambda x: (x[0], x[1], x[2]))
-    return ev
+        ev[tk].sort(key=lambda x: (x[0], x[1], x[2], x[5]))
+    return {tk: [x[:5] for x in v] for tk, v in ev.items()}
 
 
 def _stage_at(rec, targets, T, pack=None, hist=None):
@@ -1150,6 +1337,112 @@ def summarize(results, packs, item, times, labels=None):
                                                     "short_all_mean", "short_all_rate", "short_all_den",
                                                     "short_all_num")})
         out[cid] = per_t
+    return out
+
+
+def stalls(results, packs):
+    """47차: 성장 정지·부족 보고(실행 끝 기준). 대상마다 표본별로 최종 단계, 마지막 변화 시각(정지 시작), 다음 단계,
+    다음 단계가 열렸는지, 다음 단계 비용 대비 최종 재고의 부족 품목·부족량을 원장에서 다시 센다.
+    상태: 최대 단계 도달 / 부족으로 정지 / 선행 조건으로 정지 / 진행 중(부족 없음) — 부족은 오류가 아니라 실행 결과다."""
+    out = OrderedDict()
+    for cid, recs in results.items():
+        pack = packs[cid]
+        targets = _new_targets(pack)
+        names = {k: v.get("name", k) for k, v in pack["currencies"].items()}
+        rows = []
+        for tk, d in targets.items():
+            fin, since, status, short_n, short_q, nxt_stage = [], [], Counter(), Counter(), Counter(), Counter()
+            for r in recs:
+                h = _hist(r, pack, {tk: d})
+                x = _stage_at(r, {tk: d}, float("inf"), pack, h)[tk]
+                ev = h.get(tk) or []
+                fin.append(x["stage"])
+                since.append(ev[-1][0] if ev else 0.0)
+                if x["next"] is None:
+                    status["최대 단계 도달"] += 1
+                    continue
+                nxt_stage[x["stage"] + 1] += 1
+                bal = (r.get("bal") or {})
+                miss = {cur: q - bal.get(cur, 0) for cur, q in x["next"][1].items() if bal.get(cur, 0) < q}
+                if not x["next_open"]:
+                    status["선행 조건으로 정지"] += 1
+                elif miss:
+                    status["부족으로 정지"] += 1
+                else:
+                    status["진행 중(부족 없음)"] += 1
+                for cur, q in miss.items():
+                    short_n[cur] += 1
+                    short_q[cur] += q
+            n = len(recs) or 1
+            srt = sorted(since)
+            rows.append({"target": tk, "name": d.get("name"), "system": d["system"], "start": d["start"], "max": d["max"],
+                         "samples": len(recs), "avg_stage": sum(fin) / n, "min_stage": min(fin) if fin else None,
+                         "max_stage": max(fin) if fin else None,
+                         "stall_since_median": srt[len(srt) // 2] if srt else None,
+                         "next_stage": nxt_stage.most_common(1)[0][0] if nxt_stage else None,
+                         "status": {k: v / n for k, v in status.items()},
+                         "short": [{"item": cur, "item_name": names.get(cur, cur), "share": short_n[cur] / n,
+                                    "mean_qty": short_q[cur] / short_n[cur]} for cur in sorted(short_n, key=lambda c: -short_n[c])]})
+        out[cid] = rows
+    return out
+
+
+def effects(conds, results, packs, base=None):
+    """47차: 기준 조건과 비교한 효과 여부와, 효과가 없을 때의 이유(자동 순위·추천 없음).
+    비교 = 표본별 최종 재고(모든 품목)·성장 대상 최종 단계의 평균. 같은 표본 번호끼리 같은 시드다.
+    이유: 바뀐 변환이 실행되지 않음 / 대상 성장이 공급처 없는 재료로 정지 / 정수 반올림으로 값이 그대로 / 기타 제약."""
+    keys = [c["key"] for c in conds if c["key"] in results]
+    if not keys:
+        return {}
+    base = base if base in results else keys[0]
+
+    def sig(cid):
+        recs, pack = results[cid], packs[cid]
+        tg = _new_targets(pack)
+        bal, st = Counter(), Counter()
+        for r in recs:
+            for k, v in (r.get("bal") or {}).items():
+                bal[k] += v
+            for t, x in _stage_at(r, tg, float("inf"), pack).items():
+                st[t] += x["stage"]
+        n = len(recs) or 1
+        return ({k: v / n for k, v in bal.items() if v}, {k: v / n for k, v in st.items()})
+
+    b = sig(base)
+    stall = {x["target"]: x for x in stalls({base: results[base]}, {base: packs[base]})[base]}
+    out = {}
+    for c in conds:
+        cid = c["key"]
+        if cid not in results:
+            continue
+        if cid == base:
+            out[cid] = {"base": True, "changed": None, "why": []}
+            continue
+        s = sig(cid)
+        same = s == b
+        why = []
+        if same:
+            pack = packs[cid]
+            ran = Counter()
+            for r in results[cid]:
+                ran.update(r.get("conv") or {})
+            for ch in c.get("changes") or []:
+                d = ch.get("desc") or ch.get("var") or ""
+                if ch.get("before") == ch.get("after"):
+                    why.append(f"{d}: 값이 그대로(정수 반올림 등)")
+                    continue
+                tgt = next((k for k in (pack.get("conversions") or {}) if k in d or
+                            pack["conversions"][k].get("name", "\0") in d), None)
+                if tgt is not None and not ran.get(tgt):
+                    why.append(f"{d}: 이 변환이 실행되지 않음(수요·입력 재료 없음)")
+            blocked = [x for x in stall.values() if x["status"].get("부족으로 정지") and x["short"]]
+            for x in blocked:
+                nos = [sh["item_name"] for sh in x["short"] if sh["share"] >= 1]
+                if nos:
+                    why.append(f"{x['name']}: {', '.join(nos)} 부족으로 기준에서도 정지 — 순서·비용 변화가 결과를 바꾸지 못함")
+            if not why:
+                why.append("바뀐 값이 이번 실행 결과를 바꿀 만큼 쓰이지 않음(한도·다른 재료 부족이 먼저 막음)")
+        out[cid] = {"base": False, "changed": not same, "why": why[:6]}
     return out
 
 
@@ -1438,6 +1731,27 @@ def econ_items(pack):
     return [k for k, v in pack["currencies"].items() if v.get("kind") != "progress"]
 
 
+def default_item(pack):
+    """47차: 결과·드릴·내보내기의 기본 품목 = 이 원본의 실제 품목에서 고른다(게임별 키를 코드에 두지 않는다).
+    원본 품목 순서에서 성장 비용에 쓰이는 첫 품목(원본 작성자가 정한 순서를 따른다), 쓰임이 없으면 첫 경제 품목.
+    품목이 없으면 None."""
+    items = econ_items(pack)
+    if not items:
+        return None
+    used = {k for inv in pack["investments"].values() for k, q in (inv.get("cost") or {}).items() if q}
+    return next((k for k in items if k in used), items[0])
+
+
+BASELINE_KEY = "BASE"
+
+
+def baseline_condition():
+    """47차: 원본에 실험 조건이 없을 때 자동으로 주는 기준 조건(변수 없음 = 원본 그대로)."""
+    return {"key": BASELINE_KEY, "name": "기준(원본 그대로)", "set": None, "prod": None, "cons": None,
+            "desc": "원본에 실험 조건이 없어 자동으로 만든 기준 조건", "vars": [], "growth": "source", "systems": [],
+            "cell": None, "auto": True}
+
+
 def by_source(recs, pack, item, T):
     """시각 T까지 공급처(콘텐츠·규칙)별 1인 평균 지급."""
     names = {k: v.get("name", k) for k, v in pack["contents"].items()}
@@ -1525,6 +1839,39 @@ def export_xlsx(conds, packs, results, items, times, run, title="경제 실험 �
                 rows.append([_v(r[k]) for k, _lab in TABLE_COLS])
             rows.append([])
         sheets.append(SheetSpec(_sheet_name(f"{unit(it)}({it})", used), rows, widths={i: 14 for i in range(len(TABLE_COLS))}))
+    # 47차: 품목 수지(8개 흐름) — 표본마다 엔진 원장으로 identity를 구해 평균. 최종 = 초기 + 생산 + 교환유입 − … − 만료·소실
+    rows = [[("품목 수지(실행 끝까지, 1인 평균)", "title")],
+            [("최종 재고 = 초기 보유량 + 콘텐츠 생산량 + 교환 유입 − 교환 지출 − 성장 소비 − 기타 소비 − 만료·소실. "
+              "초기 보유량은 시각 0 상태(생산 아님). 「항등식」 = 모든 표본에서 계산 최종 = 엔진 최종", "note")], [],
+            [(x, "header") for x in ["조건", "품목"] + list(FLOW.values()) + ["항등식"]]]
+    for c in conds:
+        pk, recs = packs[c["key"]], results[c["key"]]
+        per = [identity(pk, r) for r in recs]
+        for it in items:
+            ds = [d[it] for d in per if it in d]
+            if not ds:
+                continue
+            avg = lambda f: _v(sum((d.get(f) or 0) for d in ds) / len(recs))  # noqa: E731
+            oks = [d.get("ok") for d in ds]
+            rows.append([c["name"], unit(it)] + [avg(f) for f in FLOW] +
+                        ["확인" if all(o is True for o in oks) else "불일치" if any(o is False for o in oks) else "검증 불가"])
+    sheets.append(SheetSpec(_sheet_name("품목수지", used), rows, widths={0: 36, 1: 20, **{i: 12 for i in range(2, 11)}}))
+    rows = [[("성장 정지·부족(실행 끝)", "title")],
+            [("부족·막힌 성장은 입력 오류가 아니라 실행 결과. 정지 시작 = 그 대상의 마지막 단계 변화 시각(중앙값). "
+              "부족량 = 다음 단계 비용 − 최종 재고(부족한 표본 평균)", "note")], [],
+            [(x, "header") for x in ("조건", "성장 대상", "평균 최종 단계", "최고 단계", "다음 단계", "정지 시작(분)",
+                                     "상태", "부족 품목", "부족 표본 비율", "평균 부족량")]]
+    for cid, srows in stalls(results, packs).items():
+        for x in srows:
+            st = " · ".join(f"{k} {v:.0%}" for k, v in x["status"].items())
+            base = [names.get(cid, cid), x["name"], _v(x["avg_stage"]), x["max"], x["next_stage"],
+                    _v(x["stall_since_median"]), st]
+            if not x["short"]:
+                rows.append(base + [None, None, None])
+            for sh in x["short"]:
+                rows.append(base + [sh["item_name"], _v(sh["share"]), _v(sh["mean_qty"])])
+    sheets.append(SheetSpec(_sheet_name("성장정지부족", used), rows,
+                            widths={0: 30, 1: 24, 2: 10, 3: 8, 4: 8, 5: 10, 6: 40, 7: 20, 8: 10, 9: 10}))
     rows = [[("공급처별 생산(1인 평균, 관측 시각까지 누적)", "title")], [],
             [(x, "header") for x in ("조건", "품목", "관측 분", "공급처", "생산")]]
     for c in conds:
@@ -1577,10 +1924,12 @@ def results_csv(conds, packs, results, item, times):
     summ = summarize(results, packs, item, times)
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["관측 분", "품목"] + [lab for _k, lab in TABLE_COLS])
+    p0 = next(iter(packs.values()))
+    iname = (p0["currencies"].get(item) or {}).get("name", item)
+    w.writerow(["관측 분", "품목", "품목 이름"] + [lab for _k, lab in TABLE_COLS])
     for t in times:
         for r in table_rows(conds, summ, names, t):
-            w.writerow([f"{t:g}", item] + ["" if r[k] is None else (round(r[k], 4) if isinstance(r[k], float) else r[k])
+            w.writerow([f"{t:g}", item, iname] + ["" if r[k] is None else (round(r[k], 4) if isinstance(r[k], float) else r[k])
                                            for k, _lab in TABLE_COLS])
     return buf.getvalue()
 
@@ -1590,5 +1939,5 @@ def var_catalog():
 
 
 __all__ = ["VARS", "resolve", "run_of", "apply_vars", "combine", "plan", "build", "run_all", "summarize", "growth_summary", "flow",
-           "roadmap", "ledger_rows", "identity", "export_xlsx", "results_csv", "ledger_csv", "list_conditions",
+           "roadmap", "ledger_rows", "identity", "stalls", "effects", "pay_groups", "FLOW", "export_xlsx", "results_csv", "ledger_csv", "list_conditions",
            "run_config", "carry_info", "stage_key", "TABLES"]

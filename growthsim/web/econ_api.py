@@ -117,6 +117,18 @@ class EconAPI:
                    "cost": [{"item": k, "name": names.get(k, k), "qty": q} for k, q in inv.get("cost", {}).items()]}
             (new if inv.get("growth_system") else existing).append(row)
         systems = []
+        est = eco.get("stages") or {}
+        try:                                  # 47차: 꺼진 시스템도 원본 비용을 보인다(실행 수치 아님)
+            tcost = {}
+            for c in self._tables(sid)[0].get("costs") or []:
+                tcost.setdefault((c.get("growth"), c.get("stage")), []).append(
+                    {"item": c.get("item"), "name": names.get(c.get("item"), c.get("item")), "qty": c.get("qty")})
+        except ReviewError:
+            tcost = {}
+
+        def _st(tk, n):
+            x = est.get(f"{tk}@{n}") or {}
+            return {"status": x.get("status"), "note": x.get("note")}
         for sk, s in (eco.get("systems") or {}).items():
             tg = [dict(t, key=tk) for tk, t in (eco.get("targets") or {}).items() if t.get("system") == sk]
             stages = []
@@ -127,12 +139,14 @@ class EconAPI:
                         stages.append({"key": iid, "target": t["name"], "stage": inv["growth_stage"],
                                        "name": inv["name"], "minutes": pm,
                                        "cost": [{"item": k, "name": names.get(k, k), "qty": q}
-                                                for k, q in inv["cost"].items()]})
+                                                for k, q in inv["cost"].items()],
+                                       **_st(t["key"], inv["growth_stage"])})
             if s.get("enabled") is False:
                 for t in tg:
                     for st in range(int(t.get("start") or 0) + 1, int(t.get("max") or 0) + 1):
                         stages.append({"key": f"{t['key']}@{st}", "target": t.get("name"), "stage": st,
-                                       "name": None, "minutes": None, "cost": [], "disabled": True})
+                                       "name": None, "minutes": None, "cost": tcost.get((t["key"], st), []),
+                                       "disabled": True, **_st(t["key"], st)})
             systems.append({"key": sk, "name": s.get("name"), "cls": GROWTH_CLASS.get(s.get("cls"), s.get("cls")),
                             "enabled": s.get("enabled") is not False, "scope": s.get("scope"),
                             "carry": s.get("carry"), "effects_on": bool(s.get("effects_on")), "desc": s.get("desc"),
@@ -177,10 +191,26 @@ class EconAPI:
                 "invest_policies": list((eco.get("invest_policies") or {}).values()),
                 "invest_policy": eco.get("invest_policy"), "experiments": conds,
                 "obs_times": eco.get("obs_times") or [60, 120, 180, 240, 300, 360, 420],
-                "run": E.run_config(eco), "vars": E.var_catalog(),
+                "run": E.run_config(eco), "vars": E.var_catalog(), "default_item": E.default_item(pack),
                 "cohorts": [{"key": k, "name": COHORT_NAMES.get(k, c.get("label") or k)} for k, c in pack["cohorts"].items()],
                 "orders": [{"key": k, "name": v} for k, v in E.ORDER_NAMES.items()],
                 "carry": E.carry_info(pack), "goals": len(pack.get("goals") or {})}
+
+    def data_status(self, sid):
+        """47차 원본 「자료 상태」: 생성기가 원본과 함께 만든 전체 자료 상태(공식 DB 행마다 상태·실행 여부·제외 사유·
+        필요한 입력). 내장 예시 원본에만 있고, 원본 파일의 해시가 같을 때만 보인다(다른 판에 붙이지 않는다)."""
+        _res, meta = self._source(sid)
+        name = meta.get("name") or ""
+        known = {fn for _k, fn, _l in W.EXAMPLES}
+        if meta.get("kind") != "example" or name not in known:
+            return {"available": False, "reason": "이 원본에는 생성기가 만든 자료 상태 목록이 없어요(직접 올린 파일)"}
+        p = W.WB_DIR / (name[:-5] + ".status.json")
+        if not p.is_file():
+            return {"available": False, "reason": "이 원본에는 자료 상태 목록이 없어요"}
+        doc = json.loads(p.read_text(encoding="utf-8"))
+        if doc.get("source_sha") != meta.get("sha"):
+            return {"available": False, "reason": "자료 상태 목록이 이 원본 판과 다릅니다(생성기를 다시 실행해야 함)"}
+        return {"available": True, **doc}
 
     # ------------------------------------------------------------ 조건 · 계획
     def _conditions(self, b, eco):
@@ -212,8 +242,12 @@ class EconAPI:
                                 "vars": [self._var(v) for v in c.get("vars") or []]})
                 if len({c["key"] for c in out}) != len(out):
                     raise ReviewError(400, "같은 조건 키가 두 번 있습니다")
+                if not out:
+                    raise ReviewError(400, "실험 조건이 없습니다. 조건을 하나 이상 고르세요(빈 실행은 하지 않습니다)")
                 return out
             keys = b.get("keys") or list(allc)
+            if not keys:
+                raise ReviewError(400, "실험 조건이 없습니다")
             missing = [k for k in keys if k not in allc]
             if missing:
                 raise ReviewError(400, f"없는 실험 조건: {', '.join(map(str, missing))}")
@@ -395,6 +429,9 @@ class EconAPI:
         if problems:
             raise ReviewError(400, "실험 조건에 오류가 있어 실행하지 않았습니다", problems=problems[:30])
         pl = E.plan(conds, run)
+        if pl["total"] <= 0:
+            raise ReviewError(400, "실행할 표본이 없습니다(조건·플레이어 유형·조작 순서·표본 수를 확인하세요)",
+                              plan=pl)
         if pl["total"] > E.MAX_RUNS:
             raise ReviewError(400, f"실행 수가 너무 많습니다: {pl['total']}(최대 {E.MAX_RUNS})")
         spec = {"source_sha": meta["sha"],
@@ -433,6 +470,9 @@ class EconAPI:
             j.done = d
         try:
             results = E.run_all(built, workers=self.workers, progress=prog, cancel=lambda: j.cancel)
+            empty = [cid for cid, recs in results.items() if not recs]
+            if not results or empty:                 # 47차: 빈 결과를 완료로 두지 않는다
+                raise E.EconError(f"표본 결과가 없는 조건: {', '.join(empty) or '전체'}")
             doc = dict(meta_doc, packs={cid: p for cid, (p, _r) in built.items()}, results=results)
             tmp = self._file(j.id).with_suffix(".part")
             with gzip.open(tmp, "wt", encoding="utf-8") as f:
@@ -570,9 +610,16 @@ class EconAPI:
 
     @staticmethod
     def _item(doc, item):
+        """47차: 품목을 비우면 이 실행 원본의 기본 품목. 게임별 품목 키를 기본값으로 쓰지 않는다."""
+        if not doc.get("packs"):
+            raise ReviewError(409, "이 실행에는 표본 결과가 없습니다(빈 실행은 결과로 열지 않습니다)", state="empty")
         p = next(iter(doc["packs"].values()))
+        if item in (None, ""):
+            item = E.default_item(p)
+            if item is None:
+                raise ReviewError(400, "이 원본에는 경제 품목이 없습니다")
         if item not in p["currencies"]:
-            raise ReviewError(400, f"없는 품목(재화·재료): {item}")
+            raise ReviewError(400, f"없는 품목(재화·재료): {item}", items=E.econ_items(p)[:50])
         return item
 
     @staticmethod
@@ -602,9 +649,9 @@ class EconAPI:
         ends = self._ends(doc, packs)
         return sorted(set([float(x) for x in doc["obs_times"] if float(x) <= max(ends) + 1e-9] + ends + [T]))
 
-    def result(self, jid, item="hanner", t=None, conds=None):
+    def result(self, jid, item=None, t=None, conds=None):
         doc = self._doc(jid)
-        item = self._item(doc, item or "hanner")
+        item = self._item(doc, item)
         res, packs = self._sel(doc, conds)
         T = self._t(doc, t, packs)
         times = self._times(doc, packs, T)
@@ -643,6 +690,8 @@ class EconAPI:
                 "policy": doc.get("policy"),
                 "conds": [{k: c.get(k) for k in ("key", "name", "growth", "active", "changes", "run", "end")}
                           for c in conds_l], **self._calc(doc),
+                # 47차: 기준(첫 조건) 대비 효과 여부와 효과가 없을 때의 이유. 자동 순위·추천은 만들지 않는다
+                "effects": E.effects(conds_l, res, packs, conds_l[0]["key"] if conds_l else None),
                 "items": [{"key": k, "name": v.get("name", k)} for k, v in p0["currencies"].items()
                           if v.get("kind") != "progress"],
                 "basis": "1인(표본) 평균. 생산 = 지급 유입, 소비 = 성장 결제. 표본별 원장에서 계산"}
@@ -655,6 +704,14 @@ class EconAPI:
         names = {c["key"]: c["name"] for c in doc["conds"]}
         return {"job": jid, "t": T, "rows": g, "names": names,
                 "basis": "열린 단계 = 시간·선행 조건을 충족한 단계, 투자 단계 = 실제로 결제한 단계. 합산 전투력 점수는 만들지 않는다"}
+
+    def stalls(self, jid, conds=None):
+        """47차: 성장 정지·부족 보고(정지 시각·품목·부족량·단계). 부족은 실행 결과로 보인다."""
+        doc = self._doc(jid)
+        res, packs = self._sel(doc, conds)
+        names = {c["key"]: c["name"] for c in doc["conds"]}
+        return {"job": jid, "rows": E.stalls(res, packs), "names": names,
+                "basis": "실행 끝 기준. 정지 시작 = 마지막 단계 변화 시각(중앙값), 부족량 = 다음 단계 비용 − 최종 재고"}
 
     def roadmap(self, jid, cond=None, items=None, bins=None, cycle=None):
         doc = self._doc(jid)
@@ -698,7 +755,8 @@ class EconAPI:
                 for k in inv.get("cost", {}):
                     if k not in new_items:
                         new_items.append(k)
-        base = ["hanner"] if "hanner" in pack["currencies"] else []
+        d = E.default_item(pack)
+        base = [d] if d else []
         return base + [k for k in new_items if k not in base] or list(pack["currencies"])[:4]
 
     def ledger(self, jid, cond, sample=0, item=None, limit=2000):
@@ -730,14 +788,14 @@ class EconAPI:
                 "audit": aud, "end": E.end_of(packs[cid]), "cut": r.get("cut"), **self._calc(doc),
                 "samples": len(recs)}
 
-    def sink(self, jid, cond, inv, item="hanner", t=None, cycle=None):
+    def sink(self, jid, cond, inv, item=None, t=None, cycle=None):
         """42차 소비처 단계 드릴: 조건·단계·품목·시각까지, 전 표본(미결제 표본도 분모). 표본별 결제와 거래."""
         doc = self._doc(jid)
         res, packs = self._sel(doc, cond)
         if len(res) != 1:
             raise ReviewError(400, "조건 하나를 고르세요")
         cid = next(iter(res))
-        item = self._item(doc, item or "hanner")
+        item = self._item(doc, item)
         T = self._t(doc, t, packs)
         cyc = None
         if cycle not in (None, "", "all"):
@@ -760,12 +818,12 @@ class EconAPI:
                 "ended": end is not None and T > end + 1e-9, "sink": E.sink_of(p, inv), "cycle": cyc,
                 "basis": "선택 시각까지 이 단계에 이 품목으로 결제한 양. 1인 평균 = 합계 ÷ 전체 표본 수(결제하지 않은 표본 포함)"}
 
-    def export_csv(self, jid, kind="results", item="hanner", cond=None):
+    def export_csv(self, jid, kind="results", item=None, cond=None):
         doc = self._doc(jid)
         res, packs = self._sel(doc, cond)
         conds = [c for c in doc["conds"] if c["key"] in res]
         if kind == "results":
-            item = self._item(doc, item or "hanner")
+            item = self._item(doc, item)
             return E.results_csv(conds, packs, res, item, [float(x) for x in doc["obs_times"]]), f"econ_{item}.csv"
         if kind == "ledger":
             if len(res) != 1:
@@ -787,7 +845,7 @@ class EconAPI:
             raise ReviewError(400, "scope는 all 또는 view")
         view = None
         if scope == "view":
-            view = {"item": self._item(doc, item or "hanner"), "t": self._t(doc, t, packs)}
+            view = {"item": self._item(doc, item), "t": self._t(doc, t, packs)}
         times = self._times(doc, packs, self._t(doc, None, packs))
         return E.export_xlsx(conds, packs, res, items, times, doc["run"], scope=scope, view=view), \
             f"econ_{jid}_{'view' if scope == 'view' else 'all'}.xlsx"

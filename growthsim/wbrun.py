@@ -24,7 +24,7 @@ from .workbook import compile_book
 
 ROOT = Path(__file__).resolve().parents[1]
 WB_DIR = ROOT / "packs" / "workbook"
-ENGINE = "wbrun/6"          # 41차: 거래 원장(tx)·지급 확률·시뮬레이션 시간 기록 추가(행동은 그대로). 40차: 확률 실행 전승 결함 수정(3) + 장비 우선 비용 보호·마감 압박 선택(4) + 회차별 해금 이력(5). 이전 판 결과는 재사용하지 않는다
+ENGINE = "wbrun/8"          # 47차(8): 강화 실패 되돌림 기록(back)·결제 횟수. 47차: 초기 보유(기초 잔고)·변환(교환·제작·분해·개봉)·확률 결과표·확률 강화 단계·요청/실제 종료·대기 기록.          # 41차: 거래 원장(tx)·지급 확률·시뮬레이션 시간 기록 추가(행동은 그대로). 40차: 확률 실행 전승 결함 수정(3) + 장비 우선 비용 보호·마감 압박 선택(4) + 회차별 해금 이력(5). 이전 판 결과는 재사용하지 않는다
 SETTLE = "fixed_point"      # 같은 시각 고정점 정산(실행 식별에 넣는다)
 MODES = {"prob": "원본 확률", "fixed": "성공 고정(100%)"}
 EXAMPLES = [
@@ -36,7 +36,8 @@ EXAMPLES = [
     ("check_C", "last_light_check_C.xlsx", "검산판 C · 폐갱 구조 7분·기술점 2"),
     ("check_D", "last_light_check_D.xlsx", "검산판 D · 폐갱 구조 7분·기술점 1"),
     ("errors", "last_light_expansion_39_errors.xlsx", "오류 검증용 사본(일부러 틀린 셀)"),
-    ("heroes_kr", "heroes_kr_90_115.xlsx", "마영전 KR 90~115 · 공식 데이터 실행 팩(재생 모드, 가상 팩과 분리)"),
+    ("heroes_kr", "heroes_kr_econ_47.xlsx", "마영전 KR 90~115 · 경제 실험 원본(47차, 공식 값 + 근거를 단 가정)"),
+    ("heroes_kr_46", "heroes_kr_90_115.xlsx", "마영전 KR 90~115 · 46차 공식 검산 팩(경로 A·D 검산)"),
 ]
 COHORTS = ("novice_25", "expert_25", "novice_50", "expert_50")
 ORDERS = ("gear_first", "choice_first")
@@ -189,7 +190,15 @@ def sample_record(sim, pack):
             # 41차: 회차 진입 때 초기화한 신규 성장 [분, 회차, 항목 수]
             "gres": [[round(a, 2), c, n] for (a, c, n) in getattr(sim, "growth_resets", [])],
             # 41차: 신규 성장 단계의 [캐릭터, 항목, 조건 충족(열림) 분, 비용 충족 분, 투자 분]
-            "gtr": _growth_track(sim, pack)}
+            "gtr": _growth_track(sim, pack),
+            # 47차: 요청 시간과 실제 종료(사유·접속 수·달력 일수·관측 안 된 구간), 대기(할 활동 없음), 변환·확률 결과 횟수
+            "end": getattr(sim, "end_info", None),
+            "idle": [list(x) for x in getattr(sim, "idle_log", [])],
+            "conv": dict(getattr(sim, "conv_total", {}) or {}),
+            "draws": {f"{k}#{i}": n for (k, i), n in sorted((getattr(sim, "conv_draws", {}) or {}).items())},
+            "rdraws": {f"{k}#{i}": n for (k, i), n in sorted((getattr(sim, "rule_draws", {}) or {}).items())},
+            "enh": {k: dict(v) for k, v in (getattr(sim, "enh", {}) or {}).items()},
+            "back": [[t, i, list(u), a, n] for (t, i, u, a, n) in getattr(sim, "back_log", [])]}
 
 
 def _growth_track(sim, pack):
