@@ -123,6 +123,14 @@ async function shB64(file) {
   return btoa(bin);
 }
 
+// 바닥 안내: 지금 고른 원본의 「데이터 안내」를 그대로 보인다(공식 자료 원본에 가상 데이터라고 쓰지 않는다)
+function shNotice(page) {
+  const el = $('#data-notice'); if (!el) return;
+  const ov = page !== 'start' && page !== 'old' && EC.ov && EC.ov.source.id === EC.src ? EC.ov : null;
+  el.textContent = page === 'start' ? '원본마다 자료 출처가 달라요. 파일을 열면 여기에 그 원본의 데이터 안내가 보여요.'
+    : page === 'old' ? '이전 자료의 수치는 검토용 가상 게임 데이터예요(실제 출시 게임 수치 아님).' : ov ? (ov.notice || '이 원본에는 데이터 안내가 없어요.') : '';
+}
+
 // ------------------------------------------------------------ 라우팅
 async function route() {
   const parts = shParts();
@@ -161,6 +169,7 @@ async function route() {
   } catch (e) {
     app().innerHTML = `<div class="errbox" id="route-err"><b>${esc(e.message)}</b></div>`;
   }
+  shNotice(page);
 }
 window.addEventListener('hashchange', route);
 window.addEventListener('DOMContentLoaded', route);

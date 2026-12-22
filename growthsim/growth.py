@@ -136,6 +136,11 @@ class GrowthSim:
         if self.sim_days:
             spd = int((pack.get("calendar") or {}).get("sessions_per_day") or 1)
             self.stop_minutes = float(self.sim_days) * float(self.cohort["session_minutes"]) * spd
+        # 하루 단위 실행(일수 지정 또는 보상 소진 시 쉬는 정책): 남은 분에 할 것이 없어도 그날의 분은 지나간다.
+        # 그렇지 않으면 남은 분만큼 달력이 앞당겨져 요청 일수보다 하루·주 한도를 더 받는다
+        self.day_fill = bool(self.stop_minutes) and bool(
+            self.sim_days or (pack["policies"].get("choice") or {}).get("skip_exhausted"))
+        self.idle_minutes = 0.0
         # 42차: 시뮬레이션 시간을 정하면 종료 시각을 넘겨 끝나는 활동은 정산하지 않는다(보상·결제·로그 없음).
         # 관측 시각 T = T 이하에 정산된 거래만. 정산하지 않은 활동은 감사용으로 cut에 남긴다(end_cut: false면 41차 동작)
         ec = self.settings.get("end_cut", pack["policies"].get("end_cut", True))
@@ -602,7 +607,7 @@ class GrowthSim:
             if got is not None and r.get("draws"):
                 # 47차: 확률 결과표(한 번 뽑을 때 결과 하나, 결과 확률 합 ≤ 1). 정수 수량을 그대로 지급(기대값 지급 아님)
                 g2 = Counter(got[0])
-                g2.update(self._draw(r["draws"], int(r.get("rolls") or 1), self.rng_draw, self.rule_draws, rid))
+                g2.update(self._draw(r["draws"], int(r.get("rolls", 1)), self.rng_draw, self.rule_draws, rid))
                 got = (dict(g2), got[1])
             if got is not None:
                 if r.get("limit") and "limits" in self.options:
@@ -720,7 +725,7 @@ class GrowthSim:
             self._lmark(1)
         g = Counter(c.get("outputs") or {})
         if c.get("draws"):
-            g.update(self._draw(c["draws"], int(c.get("rolls") or 1), self.rng_conv, self.conv_draws, k))
+            g.update(self._draw(c["draws"], int(c.get("rolls", 1)), self.rng_conv, self.conv_draws, k))
         if c.get("limit"):
             self.conv_n[self._conv_key(k, c)] += 1
         self.conv_total[k] += 1
@@ -1456,15 +1461,22 @@ class GrowthSim:
         return int(cal.get("sessions_per_day") or 1) * int(cal.get("days_per_week") or 7) + 1
 
     def _session_end(self, before):
-        """접속 하나가 끝났다. 시도가 없었으면 대기(남은 분·사유)를 남긴다. 연속 대기가 한 주를 넘으면 True."""
+        """접속 하나가 끝났다. 시도가 없었으면 대기(남은 분·사유)를 남긴다. 연속 대기가 한 주를 넘으면 True.
+        하루 단위 실행이면 남은 분을 대기로 흘려보내고 요청 시간까지 계속한다."""
+        left = self.remaining()
+        if self.day_fill:
+            wait = max(0.0, min(left, float(self.stop_minutes) - self.play))
+            self.play += wait
+            self.session_used += wait
+            self.idle_minutes += wait
         if self.attempt_no != before:
             self._idle_run = 0
             return False
         why = "열린 콘텐츠 없음" if not [c for c in self.order if c in self.unlocked] else \
             "줄 보상이 남은 콘텐츠 없음(한도·1회 보상 소진)" if self.skip_exhausted else "들어갈 수 있는 콘텐츠 없음"
-        self.idle_log.append((self.session, round(self.play, 4), round(self.remaining(), 4), why))
+        self.idle_log.append((self.session, round(self.play, 4), round(left, 4), why))
         self._idle_run = getattr(self, "_idle_run", 0) + 1
-        return bool(self.stop_minutes) and self._idle_run >= self._idle_limit()
+        return bool(self.stop_minutes) and not self.day_fill and self._idle_run >= self._idle_limit()
 
     def _days_cap(self):
         """요청 시간이 정확히 하루 단위로 끝나면 마지막에 열린 빈 세션은 달력 일수에 넣지 않는다."""
@@ -1491,6 +1503,7 @@ class GrowthSim:
                          "requested_days": self.sim_days,
                          "days": round(min(self.session, max_days * spd) / spd, 4) if (max_days := self._days_cap()) else
                          round(self.session / spd, 4), "idle_sessions": len(self.idle_log),
+                         "idle_minutes": round(self.idle_minutes, 4),
                          "unobserved": (None if hm is None or self.play >= hm - NEG_EPS
                                         else [round(self.play, 4), round(float(hm), 4)])}
 

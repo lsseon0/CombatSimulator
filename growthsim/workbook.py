@@ -107,6 +107,10 @@ table("roadmap", "로드맵", "성장 로드맵 · 한 행 = 기획 단계", [
     C("region", "지역", ref="regions", width=10), C("minutes", "회차 내 목표 분", "num", width=9),
     C("event", "기준 사건", ref="milestones", width=9), C("intent", "의도", width=34),
     C("observe", "관찰 이유", width=30), C("choice", "달라지는 선택", width=30),
+    C("days", "예상 경과 일수", "num", width=8, note="가정(표시용). 실행에는 쓰지 않는다"),
+    C("repeat", "새 반복 콘텐츠", width=30), C("systems", "신규 성장 시스템", width=30),
+    C("invest", "투자 가능 단계", width=24), C("supply", "주요 공급 재화", width=36), C("sink", "주요 소비 재화", width=36),
+    C("policy", "콘텐츠 보상 정책", width=30), C("memo", "성장 메모", width=30),
     C("goals_view", "성장 목표(파생)", kind="calc", width=36), C("contents_view", "소개 콘텐츠(파생)", kind="calc", width=36)],
     key="key", help="기획 단계는 사건(P00~P11)·ACT와 분리한다. 소개 단계를 옮겨도 실제 진입 조건은 콘텐츠 표에서만 바뀐다")
 table("goals", "성장목표", "성장 목표 · 목표 키 × 단계 × 대상", [
@@ -298,6 +302,28 @@ table("conv_lines", "교환제작줄", "교환·제작 줄 · 변환 × 입력/�
     C("item", "품목", ref="items", width=16), C("qty", "수량", "int", width=8),
     C("chance", "확률", "num", width=7, note="확률 결과 줄만: 0~1. 한 번 뽑을 때 결과 하나"),
     C("basis", "근거", width=30)], key=None)
+
+
+# 공식 값이 없는 칸의 실험 가정. 「적용값」을 적으면 「가정적용위치」가 가리키는 칸이 모두 바뀌고, 비우면 기준값이다
+ASSUME_CALC = OrderedDict([("value", "값 그대로"), ("cap_div", "상한 ÷ 값(내림, 최소 1)"), ("item", "품목 이름")])
+table("assumptions", "가정값", "실험 가정값 · 공식 값이 아닌 칸(적용값을 비우면 기준값으로 되돌아간다)", [
+    C("key", "가정 키", kind="key", width=22), ORDER, C("name", "가정", width=46), C("unit", "단위", width=8),
+    C("value", "적용값", width=14, note="바꿀 때만 적는다. 비우면 기준값"), C("base", "기준값", width=14), C("low", "낮음", width=12),
+    C("high", "높음", width=12), C("why", "근거", width=60), C("scope", "적용 범위", width=36),
+    C("editable", "변경 가능", "bool", width=8)],
+    key="key", help="공식 값은 이 표에 없다. 웹 실험에서는 변수 「가정값」으로 같은 칸들을 바꾼다")
+table("assumption_links", "가정적용위치", "가정 적용 위치 · 가정 키 × 바뀌는 칸", [
+    C("assume", "가정 키", kind="key", ref="assumptions", width=22), C("var", "변수", width=16), C("target", "대상", width=24),
+    C("item", "품목", width=16), C("stage", "단계", "int", width=6), C("calc", "계산", enum=ASSUME_CALC, width=20),
+    C("cap", "상한", "num", width=8)], key=None)
+table("loot", "전리품", "전리품 · 공식 목록에는 있으나 수량·확률이 공개되지 않은 획득처", [
+    C("content", "콘텐츠", kind="key", ref="contents", width=16), C("group", "공식 구분", width=26),
+    C("item", "품목", width=16), C("item_name", "품목 이름", width=30),
+    C("qty", "가정 수량", "int", width=8, note="수량과 확률을 모두 적으면 지급에 쓴다"),
+    C("chance", "가정 확률", "num", width=8, note="0~1"),
+    C("limit_count", "한도 횟수", "int", width=8, note="비우면 그 콘텐츠의 완수 보상 한도와 같다"),
+    C("limit_period", "한도 기간", enum=PERIODS, width=8), C("basis", "근거", width=36)],
+    key=None, help="비워 두면 지급하지 않는다(값을 지어내지 않음). 웹 실험에서는 변수 「전리품 가정」으로 적는다")
 
 
 # ---------------------------------------------------------------- 오류
@@ -923,7 +949,100 @@ def load_rows(book, combat):
             T[tid] = read_rows(book, tid, errs)
         finally:
             TABLES[tid]["cols"] = save
+    _apply_assumptions(T, errs)
     return T, errs
+
+
+def same_value(a, b):
+    """가정값 비교: 숫자면 숫자로, 아니면 글자로."""
+    try:
+        return float(str(a).replace(",", "")) == float(str(b).replace(",", ""))
+    except ValueError:
+        return str(a).strip() == str(b).strip()
+
+
+def _apply_assumptions(T, errs):
+    """「가정값」 표의 적용값을 가리키는 칸에 넣는다. 실험 변수 「가정값」과 같은 해석(econ.resolve)을 써서 두 경로가 갈리지 않는다."""
+    rows = [r for r in T.get("assumptions") or [] if r["v"].get("value") is not None
+            and not same_value(r["v"]["value"], r["v"].get("base"))]
+    if not rows or errs.errors():
+        return
+    from .econ import resolve
+    tabs = {tid: [dict(r["v"], _src=i) for i, r in enumerate(rs)] for tid, rs in T.items() if rs is not None}
+    res = resolve(tabs, {"vars": [{"var": "가정값", "target": r["v"].get("key"), "value": r["v"]["value"],
+                                   "_cell": f"{r['sheet']}!{r['ref'].get('value') or ''}"} for r in rows]})
+    if res["errors"]:
+        for e in res["errors"]:
+            r = rows[e["index"]] if e.get("index") is not None else rows[0]
+            errs.add(f"가정값 「{r['v'].get('name') or r['v'].get('key')}」: {e['message']}", "assumptions",
+                     r["ref"].get("value"), key=r["v"].get("key"), col="적용값", value=r["v"]["value"],
+                     fix="낮음·높음 사이의 값으로 고치거나, 비워서 기준값으로 되돌리세요")
+        return
+    for tid, rs in res["tables"].items():
+        if tid not in T or T[tid] is None:
+            if rs:
+                T[tid] = []
+            else:
+                continue
+        old = T[tid]
+        last = max([r["row"] for r in old], default=5)
+        new = []
+        for d in rs:
+            i = d.pop("_src", None)
+            v = {k: x for k, x in d.items() if x is not None}
+            if i is not None and i < len(old):
+                new.append(dict(old[i], v=v))
+            else:
+                last += 1
+                new.append({"v": v, "ref": {}, "row": last, "sheet": TABLES[tid]["sheet"]})
+        T[tid] = new
+
+
+def _loot_rules(T, errs):
+    """수량과 확률을 모두 적은 전리품 행 → 지급 규칙(콘텐츠 완수마다 확률 지급). 비운 행은 지급하지 않는다."""
+    act = [r for r in T.get("loot") or [] if r["v"].get("qty") is not None or r["v"].get("chance") is not None]
+    if not act:
+        return
+    lim_of = {}
+    for r in T.get("rewards") or []:
+        lim = (r["v"].get("rule_extra") or {}).get("limit") if isinstance(r["v"].get("rule_extra"), dict) else None
+        if lim and r["v"].get("event") == "success":
+            lim_of.setdefault(r["v"].get("source_key"), lim)
+    items = {r["v"].get("key") for r in T["items"]}
+    regions = [r["v"].get("key") for r in T["regions"]]
+    seen = set()
+    for r in act:
+        v = r["v"]
+        k = (v.get("content"), v.get("item"))
+        cell = r["ref"].get("qty") or r["ref"].get("chance")
+        if v.get("qty") is None or v.get("chance") is None:
+            errs.add(f"전리품 가정은 수량과 확률을 함께 적어야 합니다: {v.get('item_name') or v.get('item')}", "loot", cell,
+                     key=str(k[0]), fix="둘 다 적거나 둘 다 비우세요")
+            continue
+        if v["qty"] < 1 or not 0 < v["chance"] <= 1:
+            errs.add("전리품 가정: 수량은 1 이상, 확률은 0 초과 1 이하", "loot", cell, key=str(k[0]), value=v.get("qty"))
+            continue
+        if k in seen:
+            errs.add(f"같은 콘텐츠·품목의 전리품 가정이 두 번 있습니다: {v.get('item_name') or k[1]}", "loot", cell, key=str(k[0]))
+            continue
+        seen.add(k)
+        lim = {"count": v["limit_count"], "period": v.get("limit_period") or "day"} if v.get("limit_count") else \
+            lim_of.get(k[0])
+        if not lim:
+            errs.add("이 콘텐츠에는 완수 보상 한도가 없어 전리품 한도 횟수가 필요합니다", "loot", cell, key=str(k[0]),
+                     fix="한도 횟수·기간을 적으세요(무제한 지급 방지)")
+            continue
+        base = {"row": r["row"], "sheet": r["sheet"], "ref": {}}
+        if k[1] not in items:
+            items.add(k[1])
+            T["items"].append(dict(base, v={"key": k[1], "order": 90000 + len(items), "name": v.get("item_name") or k[1],
+                                            "cls": "material", "origin": regions[0] if regions else None, "unit": "개",
+                                            "role": "전리품(실험 가정)", "spendable": True, "scope": "character"}))
+        T["rewards"].append(dict(base, v={
+            "rule": f"L/{k[0]}/{k[1]}", "order": 90000 + r["row"], "source": "content", "source_key": k[0],
+            "event": "success", "item": k[1], "qty": v["qty"], "chance": v["chance"] if v["chance"] < 1 else None,
+            "classify": "support", "basis": f"전리품 가정 · {v.get('basis') or ''}",
+            "rule_extra": {"limit": dict(lim, per="clear")}}))
 
 
 REQUIRED_TABLES = ("info", "items", "contents", "profiles", "rewards", "growth", "costs", "conditions", "cohorts",
@@ -1232,7 +1351,8 @@ def _gen_growth(gsys, gtgt, srows, gen, conds, costs, effects, ipol, errs):
 # 42차: 대상 칸이 꼭 필요한 실험 변수(비우면 전체 적용으로 해석하지 않는다)
 NEED_TARGET = ("콘텐츠 활성", "콘텐츠 소요 분", "지급 수량", "지급 품목", "지급 확률", "지급 사건", "지급 한도",
                "성장 시스템 활성", "단계 비용", "비용 배율", "재료 비용 배율", "재화 비용 배율", "성장 가능 시점",
-               "최대 단계", "승계", "설정 변경", "지급 배율", "시작 단계")
+               "최대 단계", "승계", "설정 변경", "지급 배율", "시작 단계", "가정값", "기간 보상 횟수", "변환 수량",
+               "실패 결과", "전리품 가정")
 
 
 def _check_experiments(T, gsys, errs):
@@ -1302,12 +1422,14 @@ def _economy_meta(T, gsys, gtgt, srows, ipol, ipols, settings=None):
             "targets": OrderedDict((k, dict(r["v"])) for k, r in gtgt.items()),
             "stages": {k: dict(r["v"]) for k, r in srows.items()},
             "invest_policy": ipol, "invest_policies": OrderedDict((k, dict(r["v"])) for k, r in ipols.items()),
+            "assumptions": rows("assumptions"), "assumption_links": rows("assumption_links"), "loot": rows("loot"),
             "experiments": exps, "obs_times": obs, "run": (settings or {}).get("econ.run"),
             "obs_labels": {f"{float(r['minutes']):g}": r.get("label") for r in rows("obs_times") if r.get("minutes") is not None}}
 
 
 def _compile(T, combat, errs):
     cells = {}
+    _loot_rules(T, errs)
     info = {r["v"]["field"]: r["v"].get("value") for r in T["info"] if r["v"].get("field")}
     if info.get("format") != FORMAT:
         errs.add(f"서식 버전이 다릅니다: {info.get('format')} (지원: {FORMAT})", "info", fix="예시 엑셀 서식으로 옮기세요")

@@ -146,10 +146,10 @@ function plCyclesHtml(res, co) {
   const ids = Object.keys(cyc);
   if (!ids.length) return '';
   const cn = (c) => (res.currency_names || {})[c] || c;
-  // 47차: 게임별 품목 키를 고정하지 않는다. 결과에 이름이 있는 품목(원본 순서)에서 다섯 개
-  const have = Object.keys(res.currency_names || {});
-  const pref = ['hanner', 'ore', 'alloy_chip', 'frostcore', 'ap'].filter((c) => have.includes(c));
-  const show = pref.length ? pref : have.slice(0, 5);
+  // 게임별 품목 키를 고정하지 않는다. 이 결과에서 회차 끝에 남은 품목을 원본 순서로 다섯 개까지
+  const kept = new Set(res.keys.flatMap((k) => Object.values(res.cells[k][co].cycles || {}).flatMap((v) => Object.keys(v.end_mean || {}))));
+  const have = Object.keys(res.currency_names || {}).filter((c) => kept.has(c));
+  const show = (have.length ? have : [...kept]).slice(0, 5);
   return `<h2>회차별 끝 재고 <span class="small muted">회차가 끝날 때 평균 보유량 · 넘친 양</span></h2>
   <div class="tw"><table id="pl-cycles"><thead><tr><th>조건</th><th>회차</th><th class="num">진입</th>${show.map((c) => `<th class="num">${esc(cn(c))}</th>`).join('')}<th>넘친 양</th></tr></thead><tbody>
   ${res.keys.map((k) => Object.entries(res.cells[k][co].cycles || {}).map(([i, v], j) => `<tr><td>${j ? '' : esc(res.labels[k] || k)}</td><td>${i}회차</td><td class="num">${v.entrants}</td>${show.map((c) => `<td class="num">${v.end_mean?.[c] ?? '-'}</td>`).join('')}<td class="small">${Object.entries(v.overflow_mean || {}).map(([c, n]) => `${esc(cn(c))} ${n}`).join(', ') || '없음'}</td></tr>`).join('')).join('')}</tbody></table></div>`;

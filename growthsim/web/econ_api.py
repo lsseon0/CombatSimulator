@@ -28,7 +28,13 @@ JOB_RE = re.compile(r"^e-[a-f0-9]{16}$")
 KEY_RE = re.compile(r"^[\w\-@/.:]{1,80}$")
 COHORT_NAMES = {"novice_25": "초보 · 25분 접속", "expert_25": "숙련 · 25분 접속",
                 "novice_50": "초보 · 50분 접속", "expert_50": "숙련 · 50분 접속"}
+CONV_KINDS = {"exchange": "교환", "buy": "상점 구매", "open": "상자·캡슐 열기", "dismantle": "분해", "craft": "제작"}
 STATE_NAMES = {"idle": "미실행", "running": "실행 중", "done": "완료", "error": "오류", "cancelled": "취소됨"}
+
+
+def _gives(x, key, item):
+    """지급 규칙·변환이 이 품목을 주는가(확정 수량 또는 확률표)."""
+    return (x.get(key) or {}).get(item, 0) > 0 or any((d.get("grant") or {}).get(item, 0) > 0 for d in x.get("draws") or [])
 
 
 def _sha(obj):
@@ -86,6 +92,20 @@ class EconAPI:
         res, meta = self._source(sid)
         pack, eco = res["pack"], res.get("economy") or {}
         names = self._names(pack)
+        try:
+            T0 = self._tables(sid)[0]
+        except ReviewError:
+            T0 = {}
+
+        def draws(x):
+            return [{"p": d["p"], "grant": [{"item": k, "name": names.get(k, k), "qty": q}
+                                            for k, q in (d.get("grant") or {}).items()]} for d in x.get("draws") or []]
+        convs = [{"key": k, "name": c.get("name") or k, "kind": CONV_KINDS.get(c.get("kind"), c.get("kind")),
+                  "status": c.get("status"), "basis": c.get("basis"), "limit": c.get("limit"),
+                  "inputs": [{"item": i, "name": names.get(i, i), "qty": q} for i, q in (c.get("inputs") or {}).items()],
+                  "outputs": [{"item": i, "name": names.get(i, i), "qty": q} for i, q in (c.get("outputs") or {}).items()],
+                  "draws": draws(c), "rolls": c.get("rolls", 1) if c.get("draws") else None}
+                 for k, c in (pack.get("conversions") or {}).items()]
         contents = []
         for cid, c in pack["contents"].items():
             rules = [(rid, r) for rid, r in pack["reward_rules"].items() if r["content"] == cid]
@@ -96,15 +116,26 @@ class EconAPI:
                              "rewards": [{"rule": rid, "when": r["when"], "chance": r.get("chance", 1),
                                           "grant": [{"item": k, "name": names.get(k, k), "qty": q}
                                                     for k, q in r.get("grant", {}).items()],
+                                          "draws": draws(r), "rolls": r.get("rolls", 1) if r.get("draws") else None,
+                                          "limit": r.get("limit"),
                                           "items": [names.get(x, x) for x in r.get("items", [])]}
                                          for rid, r in rules]})
         cls_name = dict(ITEM_CLASS)
+        off_sys = {k for k, s in (eco.get("systems") or {}).items() if s.get("enabled") is False}
+        off_tg = {k for k, t in (eco.get("targets") or {}).items() if t.get("system") in off_sys}
+        off_uses = {}
+        for c in T0.get("costs") or []:
+            if c.get("growth") in off_tg and c.get("qty"):
+                off_uses[c["item"]] = off_uses.get(c["item"], 0) + 1
         items = []
         for k, c in pack["currencies"].items():
-            prod = sum(1 for r in pack["reward_rules"].values() if k in r.get("grant", {}))
-            uses = sum(1 for inv in pack["investments"].values() if k in inv.get("cost", {}))
+            # 얻는 곳 = 지급 규칙(확정·확률표) + 교환·개봉·분해. 쓰는 곳 = 켜진 성장 항목 + 교환. 꺼 둔 성장은 따로 센다
+            prod = sum(1 for r in pack["reward_rules"].values() if _gives(r, "grant", k)) + \
+                sum(1 for c2 in (pack.get("conversions") or {}).values() if _gives(c2, "outputs", k))
+            uses = sum(1 for inv in pack["investments"].values() if k in inv.get("cost", {})) + \
+                sum(1 for c2 in (pack.get("conversions") or {}).values() if k in (c2.get("inputs") or {}))
             items.append({"key": k, "name": c.get("name", k), "cls": c.get("kind"),
-                          "cls_name": cls_name.get(c.get("kind"), c.get("kind")), "sources": prod, "uses": uses,
+                          "cls_name": cls_name.get(c.get("kind"), c.get("kind")), "sources": prod, "uses": uses, "uses_off": off_uses.get(k, 0),
                           "origin": c.get("origin"),
                           "region_name": (pack.get("regions") or {}).get(c.get("origin"), {}).get("name"),
                           "cap": (pack.get("campaign") or {}).get("inventory_caps", {}).get(k)})
@@ -118,13 +149,10 @@ class EconAPI:
             (new if inv.get("growth_system") else existing).append(row)
         systems = []
         est = eco.get("stages") or {}
-        try:                                  # 47차: 꺼진 시스템도 원본 비용을 보인다(실행 수치 아님)
-            tcost = {}
-            for c in self._tables(sid)[0].get("costs") or []:
-                tcost.setdefault((c.get("growth"), c.get("stage")), []).append(
-                    {"item": c.get("item"), "name": names.get(c.get("item"), c.get("item")), "qty": c.get("qty")})
-        except ReviewError:
-            tcost = {}
+        tcost = {}                            # 47차: 꺼진 시스템도 원본 비용을 보인다(실행 수치 아님)
+        for c in T0.get("costs") or []:
+            tcost.setdefault((c.get("growth"), c.get("stage")), []).append(
+                {"item": c.get("item"), "name": names.get(c.get("item"), c.get("item")), "qty": c.get("qty")})
 
         def _st(tk, n):
             x = est.get(f"{tk}@{n}") or {}
@@ -172,21 +200,31 @@ class EconAPI:
                       "level": st.get("level"), "name": st.get("name"), "act": st.get("act"),
                       "region_name": (regions.get(st.get("region")) or {}).get("name") or st.get("region"),
                       "intent": st.get("intent"), "choice": st.get("choice"), "cell": st.get("_ref"),
-                      "contents": by_stage.get(st.get("key"), [])}
+                      "contents": by_stage.get(st.get("key"), []),
+                      **{k: st.get(k) for k in ("days", "repeat", "systems", "invest", "supply", "sink", "policy", "memo")
+                         if st.get(k) is not None}}
                      for st in (res.get("roadmap") or {}).get("stages") or []]
         inv_name = {k: v.get("name", k) for k, v in pack["investments"].items()}
         goals = [{"key": gk, "name": g.get("name"), "purpose": g.get("purpose"), "stage": g.get("roadmap_stage"),
                   "deadline": (g.get("deadline") or {}).get("value"), "deadline_unit": (g.get("deadline") or {}).get("unit"),
                   "needs": [inv_name.get(i, i) for i in g.get("required_investments") or []]}
                  for gk, g in (pack.get("goals") or {}).items()]
-        try:
-            ptab = self._tables(sid)[0].get("play_goals") or []
-        except ReviewError:
-            ptab = []
+        ptab = T0.get("play_goals") or []
+        linked = {}
+        for x in T0.get("assumption_links") or []:
+            linked[x.get("assume")] = linked.get(x.get("assume"), 0) + 1
+        assumptions = [{**{k: a.get(k) for k in ("key", "name", "unit", "value", "base", "low", "high", "why", "scope")},
+                        "links": linked.get(a.get("key"), 0),
+                        "editable": a.get("editable") is not False and bool(linked.get(a.get("key")))}
+                       for a in T0.get("assumptions") or []]
+        loot = [{"content": r.get("content"), "content_name": names.get(r.get("content"), r.get("content")),
+                 "group": r.get("group"), "item": r.get("item"), "name": r.get("item_name") or names.get(r.get("item")),
+                 "qty": r.get("qty"), "chance": r.get("chance"), "basis": r.get("basis")} for r in T0.get("loot") or []]
         play_goals = [{"key": r.get("key"), "name": r.get("name") or r.get("label"), "stage": r.get("stage")}
                       for r in ptab]
         return {"source": meta, "timetable": timetable, "goals_list": goals, "play_goals": play_goals, "title": res["info"].get("title") or meta.get("label"), "counts": cnt,
                 "notice": res["info"].get("notice"), "contents": contents, "items": items,
+                "conversions": convs, "assumptions": assumptions, "loot": loot,
                 "existing_growth": existing, "systems": systems,
                 "invest_policies": list((eco.get("invest_policies") or {}).values()),
                 "invest_policy": eco.get("invest_policy"), "experiments": conds,
@@ -305,6 +343,14 @@ class EconAPI:
                 if not lo <= x <= hi:
                     raise ReviewError(400, f"{k}: {lo}~{hi}")
                 out[k] = int(x) if k != "minutes" else x
+        if "days" in r or "minutes" in out:       # 일수를 비우고 분을 보내면 누적 분으로 실행한다(분 입력을 조용히 무시하지 않음)
+            d = r.get("days")
+            try:
+                out["days"] = None if d in (None, "") else int(d)
+            except (TypeError, ValueError):
+                raise ReviewError(400, "days: 정수") from None
+            if out["days"] is not None and not 1 <= out["days"] <= 365:
+                raise ReviewError(400, "days: 1~365")
         for k in ("cohorts", "orders"):
             if r.get(k) is not None:
                 if not isinstance(r[k], list) or not r[k] or not all(isinstance(x, str) for x in r[k]):
@@ -333,7 +379,7 @@ class EconAPI:
                 warnings.append({"cond": c["key"], "name": c["name"], **w})
             r = E.run_of(c, run)
             ch = list(rs["changes"])
-            for k, lab in (("minutes", "플레이 시간"), ("cohorts", "플레이어 유형"), ("orders", "조작 순서")):
+            for k, lab in (("minutes", "플레이 시간"), ("days", "플레이 일수"), ("cohorts", "플레이어 유형"), ("orders", "조작 순서")):
                 if r.get(k) != run.get(k):
                     ch.append({"var": lab, "desc": lab, "field": lab, "before": run.get(k), "after": r.get(k)})
             applied.append({"key": c["key"], "name": c["name"], "growth": rs.get("growth"), "active": rs.get("active"),
@@ -618,7 +664,7 @@ class EconAPI:
             item = E.default_item(p)
             if item is None:
                 raise ReviewError(400, "이 원본에는 경제 품목이 없습니다")
-        if item not in p["currencies"]:
+        if item not in E.currencies_of(doc["packs"]):
             raise ReviewError(400, f"없는 품목(재화·재료): {item}", items=E.econ_items(p)[:50])
         return item
 
@@ -682,8 +728,8 @@ class EconAPI:
                                                                       key=lambda d: -d["amount"])}
                                                     for k, v in sorted(x["sinks"].items(), key=lambda kv: -kv[1])],
                           "cons_total": x["cons_total"]}
-        p0 = next(iter(packs.values()))
-        return {"job": jid, "item": item, "item_name": p0["currencies"][item].get("name", item), "t": T,
+        defs = E.currencies_of(doc["packs"])
+        return {"job": jid, "item": item, "item_name": defs[item].get("name", item), "t": T,
                 "times": times, "rows": rows, "columns": [{"key": k, "label": lab} for k, lab in E.TABLE_COLS],
                 "flow": fl, "sinks": sinks, "names": names, "plan": doc["plan"], "run": doc["run"],
                 "ends": {cid: E.end_of(p) for cid, p in packs.items()}, "source": doc.get("source"),
@@ -692,7 +738,7 @@ class EconAPI:
                           for c in conds_l], **self._calc(doc),
                 # 47차: 기준(첫 조건) 대비 효과 여부와 효과가 없을 때의 이유. 자동 순위·추천은 만들지 않는다
                 "effects": E.effects(conds_l, res, packs, conds_l[0]["key"] if conds_l else None),
-                "items": [{"key": k, "name": v.get("name", k)} for k, v in p0["currencies"].items()
+                "items": [{"key": k, "name": v.get("name", k)} for k, v in defs.items()
                           if v.get("kind") != "progress"],
                 "basis": "1인(표본) 평균. 생산 = 지급 유입, 소비 = 성장 결제. 표본별 원장에서 계산"}
 
@@ -727,6 +773,7 @@ class EconAPI:
         its = [x for x in str(items or "").split(",") if x] or self._main_items(p0)
         for it in its:
             self._item(doc, it)
+        defs = E.currencies_of(doc["packs"])
         cyc = None
         if cycle not in (None, "", "all"):
             try:
@@ -743,7 +790,7 @@ class EconAPI:
         carry.update(keep_names=[nm.get(k, k) for k in carry["keep_items"]],
                      reset_names=[nm.get(k, k) for k in carry["reset_items"]],
                      reset_growth_names=[sysn.get(k, k) for k in carry["reset_growth"]])
-        return {"job": jid, "rows": rm, "items": [{"key": k, "name": p0["currencies"][k].get("name", k)} for k in its],
+        return {"job": jid, "rows": rm, "items": [{"key": k, "name": defs[k].get("name", k)} for k in its],
                 "names": names, "cycle": cyc, "carry": carry,
                 "cycles": max((r.get("cycles") or 1) for rs in res.values() for r in rs)}
 
@@ -813,7 +860,7 @@ class EconAPI:
             r["cohort_name"] = COHORT_NAMES.get(r["cohort"], r["cohort"])
             r["order_name"] = E.ORDER_NAMES.get(r["order"], r["order"])
         return {"job": jid, "cond": cid, "cond_name": names.get(cid, cid), "stage": d["name"], "inv": inv,
-                "item": item, "item_name": p["currencies"][item].get("name", item), "t": T, "n": d["n"],
+                "item": item, "item_name": E.currencies_of(doc["packs"])[item].get("name", item), "t": T, "n": d["n"],
                 "total": d["total"], "mean": d["mean"], "payers": d["payers"], "rows": d["rows"],
                 "ended": end is not None and T > end + 1e-9, "sink": E.sink_of(p, inv), "cycle": cyc,
                 "basis": "선택 시각까지 이 단계에 이 품목으로 결제한 양. 1인 평균 = 합계 ÷ 전체 표본 수(결제하지 않은 표본 포함)"}
@@ -840,7 +887,7 @@ class EconAPI:
         doc = self._doc(jid)
         res, packs = self._sel(doc, cond)
         conds = [c for c in doc["conds"] if c["key"] in res]
-        items = E.econ_items(next(iter(packs.values())))
+        items = E.econ_items({"currencies": E.currencies_of(packs)})
         if scope not in ("all", "view"):
             raise ReviewError(400, "scope는 all 또는 view")
         view = None

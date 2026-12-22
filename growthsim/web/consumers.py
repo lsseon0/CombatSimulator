@@ -143,7 +143,7 @@ OTHER = {
     "/api/roadmap/job": "실행 진행률", "/api/roadmap/cancel": "실행 취소", "/api/roadmap/run": "실행 요청(입력 고정·요청 키)",
     "/api/roadmap/bundles": "검토 묶음 목록(이름·시각만)",
     "/api/roadmap/diff": "두 엑셀 원본의 입력 차이(표·행·칸, 시뮬레이션 수치 없음)",
-    "/api/econ/status": "원본 자료 상태(생성기가 만든 공식 DB 행별 상태·실행 여부·제외 사유, 시뮬레이션 수치 없음)",
+    "/api/econ/status": "원본 자료 상태(생성기가 만든 공식 DB 행별 상태·실행 여부·제외 사유·성장 시스템 검토·공식 비용 검산, 시뮬레이션 수치 없음)",
     "/api/econ/overview": "경제 구조(엑셀 원본 입력: 콘텐츠·품목·성장 단계·비용, 시뮬레이션 수치 없음)",
     "/api/econ/run": "실험 실행 요청(입력 고정·요청 키)",
     "/api/srcpolicy/history": "원본 정책 판 목록·상태·기록(수치 없음)",

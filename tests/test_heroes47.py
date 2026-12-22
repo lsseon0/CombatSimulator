@@ -94,11 +94,18 @@ class P0Run(unittest.TestCase):
                          - d["expired"] + d["refund"], d["closing"])
 
     def test_stalls_report_time_item_qty_stage(self):
-        """부족은 실행 결과: 무기 115는 강화의 비약(90~115 공급처 없음)으로 정지 — 정지 시각·품목·부족량·단계를 보인다."""
-        j = self.api.run({"source": SRC, "conditions": [{"key": "U03", "name": "기준 사본", "vars": []}],
+        """부족은 실행 결과: 정지 시각·품목·부족량·단계를 보인다.
+        공식 수량만 쓰면(가정 수량 0) 무기 115는 강화의 비약(90~115 공식 공급처 없음)으로 정지한다.
+        가정 공급을 넣은 기준 조건에서는 비약이 아니라 뉴에라의 강화석(공식 상자 확률표뿐)으로 정지한다."""
+        off = next(c for c in self.api.overview(SRC)["experiments"] if c["key"] == "C19")["vars"]
+        j = self.api.run({"source": SRC, "conditions": [{"key": "U03", "name": "공식 수량만", "vars": off},
+                                                        {"key": "U04", "name": "기준 사본", "vars": []}],
                           "run": {"samples": 2}})
         self.assertEqual(wait(self.api, j["job"])["state"], "done")
         st = self.api.stalls(j["job"])
+        b = next(x for x in st["rows"]["U04"] if x["target"] == "weapon115_t")
+        self.assertEqual(b["status"].get("부족으로 정지"), 1.0)
+        self.assertEqual({x["item_name"] for x in b["short"]} & {"강화의 비약", "뉴에라의 강화석"}, {"뉴에라의 강화석"})
         w = next(x for x in st["rows"]["U03"] if x["target"] == "weapon115_t")
         self.assertEqual(w["samples"], 2)
         self.assertEqual(w["status"].get("부족으로 정지"), 1.0)

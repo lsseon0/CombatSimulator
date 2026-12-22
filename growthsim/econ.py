@@ -22,6 +22,7 @@ from .workbook import (CARRY, FARMING, TABLES, WHENS, compile_rows, stage_key)
 # ---------------------------------------------------------------- 변수 사전(엑셀 「실험변수」의 변수 이름)
 # group: 생산·소비·플레이·표본. target: 대상 칸에 쓰는 키의 종류. value: 값 칸의 형식
 VARS = OrderedDict([
+    ("가정값", {"group": "생산", "target": "가정 키(가정값 표)", "value": "낮음 / 기준 / 높음 또는 직접 값(가리키는 칸을 모두 바꾼다)"}),
     ("콘텐츠 활성", {"group": "생산", "target": "콘텐츠 키", "value": "Y/N"}),
     ("콘텐츠 소요 분", {"group": "생산", "target": "콘텐츠 키", "value": "분(품목 칸에 「실패」면 실패 분)"}),
     ("지급 수량", {"group": "생산", "target": "지급 규칙 키", "value": "정수(품목 칸 필수)"}),
@@ -52,7 +53,11 @@ VARS = OrderedDict([
     ("변환 한도", {"group": "생산", "target": "변환 키", "value": "기간당 횟수(정수)"}),
     ("확률 결과 횟수", {"group": "생산", "target": "변환 키 또는 지급 규칙 키", "value": "한 번에 뽑는 횟수(정수)"}),
     ("지급 배율", {"group": "생산", "target": "품목 키",
-               "value": "배수(콘텐츠 지급 행의 그 품목 수량 × 배수, 정수 반올림(0.5 올림). 확률·한도는 그대로)"}),
+               "value": "배수(콘텐츠 지급 행의 그 품목 최종 수량 × 배수, 정수 반올림(0.5 올림). 확률·한도는 그대로)"}),
+    ("기간 보상 횟수", {"group": "생산", "target": "지급 규칙 키", "value": "하루·주 등 정해진 기간에 보상을 받는 횟수(정수)"}),
+    ("변환 수량", {"group": "생산", "target": "변환 키", "value": "한 번 실행해 받는 수량(정수, 품목 칸 필수)"}),
+    ("전리품 가정", {"group": "생산", "target": "콘텐츠 키", "value": "수량@확률(예: 1@0.05, 품목 칸 필수). 공개되지 않은 전리품의 실험 가정"}),
+    ("실패 결과", {"group": "소비", "target": "성장 대상 키", "value": "단계 유지 / 1단계 하락 / 초기 단계로(단계 칸 필수)"}),
     ("시작 단계", {"group": "소비", "target": "성장 대상 키",
                "value": "정수(그 단계까지 이미 도달한 상태로 시작. 그 단계 이하의 비용은 쓰지 않는다)"}),
     ("플레이어 유형", {"group": "표본", "target": "", "value": "플레이어 유형 키를 쉼표로"}),
@@ -65,7 +70,7 @@ ORDER_NAMES = {"gear_first": "장비 우선", "choice_first": "선택 우선"}
 SINK_EXISTING = {"장비 제작": "기존 장비 제작", "장비 숙련·강화": "숙련", "기술 습득": "기술 습득"}
 SPECIAL = {EXPIRE_SRC: "만료", EXCHANGE_SRC: "교환", ADJUST_SRC: "실험 조정"}
 MAX_CONDITIONS = 200
-CALC = "econ-47"     # 47차 8개 흐름 수지·강화 되돌림 감사. 42차 계산 규칙(종료 마감·독립 기초·소멸 분리·합산 부족량·단계 이력). 실행 키에 넣어 이전 캐시와 구분
+CALC = "econ-47b"    # 47차 8개 흐름 수지·강화 되돌림 감사. 42차 계산 규칙(종료 마감·독립 기초·소멸 분리·합산 부족량·단계 이력). 실행 키에 넣어 이전 캐시와 구분
 MAX_RUNS = 20000
 
 
@@ -155,11 +160,12 @@ def _cost_scope(T, scope):
     return lambda r: r.get("growth") == scope
 
 
-PH_SET, PH_BASE, PH_EDIT, PH_SCALE = 0, 1, 2, 3
+PH_SET, PH_BASE, PH_EDIT, PH_SCALE, PH_LIMIT = 0, 1, 2, 3, 4
 PHASE = {"설정 변경": PH_SET,
          "성장 시스템 활성": PH_EDIT, "투자 순서": PH_EDIT, "파밍 정책": PH_EDIT, "지급 수량": PH_EDIT,
          "단계 비용": PH_EDIT, "성장 가능 시점": PH_EDIT,
-         "비용 배율": PH_SCALE, "재료 비용 배율": PH_SCALE, "재화 비용 배율": PH_SCALE, "지급 한도": PH_SCALE}
+         "비용 배율": PH_SCALE, "재료 비용 배율": PH_SCALE, "재화 비용 배율": PH_SCALE, "지급 배율": PH_SCALE,
+         "변환 수량": PH_EDIT, "실패 결과": PH_EDIT, "지급 한도": PH_LIMIT}
 MULS = ("비용 배율", "재료 비용 배율", "재화 비용 배율")
 
 
@@ -169,7 +175,7 @@ def _namer(tables):
     names = {}
     region = {str(r.get("key")): r.get("name") for r in tables.get("regions") or [] if r.get("key")}
     for tid in ("contents", "items", "growth_systems", "growth_targets", "growth", "regions", "invest_policies",
-                "cohorts", "claims"):
+                "cohorts", "claims", "conversions"):
         rows = [r for r in tables.get(tid) or [] if r.get("key") not in (None, "") and r.get("name")]
         dup = Counter(r["name"] for r in rows)
         for i, r in enumerate(rows, 1):
@@ -178,6 +184,9 @@ def _namer(tables):
                 where = region.get(str(r.get("region"))) if tid == "contents" else None
                 nm = f"{nm}({where})" if where else f"{nm}({r.get('order') or i}번)"
             names.setdefault(str(r["key"]), nm)
+    for r in tables.get("loot") or []:        # 품목 표에 아직 없는 전리품도 이름으로 보인다
+        if r.get("item") and r.get("item_name"):
+            names.setdefault(str(r["item"]), r["item_name"])
     rule = {}
     for r in tables.get("rewards") or []:
         if r.get("rule") and r["rule"] not in rule:
@@ -188,7 +197,7 @@ def _namer(tables):
 
 def _vdesc(v, nm=None):
     nm = nm or (lambda k: k)
-    bits = [str(v.get("var") or "")]
+    bits = ([f"가정 「{v['_assume_name']}」"] if v.get("_assume_name") else []) + [str(v.get("var") or "")]
     for k in ("target", "item"):
         if v.get(k) not in (None, ""):
             bits.append(str(nm(v[k])))
@@ -202,6 +211,42 @@ def _stage_of(v):
     if s is None or str(s).strip() == "":
         return None
     return _int(s)
+
+
+LEVELS = {"낮음": "low", "기준": "base", "높음": "high"}
+
+
+def _assume(tables, v):
+    """변수 「가정값」 하나 → 가정이 가리키는 칸들의 보통 변수 목록. 충돌·형식 검사는 보통 변수와 같은 길을 탄다."""
+    key = str(v.get("target") or "").strip()
+    row = next((r for r in tables.get("assumptions") or [] if r.get("key") == key), None)
+    if row is None:
+        raise EconError(f"없는 가정입니다: {key or '(비어 있음)'}")
+    if row.get("editable") is False:
+        raise EconError(f"실행에 쓰지 않는 표시용 가정입니다: {row.get('name')}")
+    val = str("" if v.get("value") is None else v["value"]).strip()
+    if not val:
+        raise EconError("값이 비어 있습니다")
+    if val in LEVELS:
+        val = str(row.get(LEVELS[val]))
+    links = [x for x in tables.get("assumption_links") or [] if x.get("assume") == key]
+    if not links:
+        raise EconError(f"적용 위치가 없는 가정입니다: {row.get('name')}")
+    out = []
+    for x in links:
+        calc, y = x.get("calc") or "value", val
+        if calc == "cap_div":
+            d = _num(val)
+            if d < 0:
+                raise EconError(f"0 이상의 수여야 합니다: {val}")
+            y = str(max(1, int(float(x.get("cap") or 1) // d)) if d else 1)
+        elif calc == "item":
+            y = next((r["key"] for r in tables["items"] if r.get("name") == val), None)
+            if y is None:
+                raise EconError(f"없는 품목 이름입니다: {val}")
+        out.append({"var": x.get("var"), "target": x.get("target"), "item": x.get("item"), "stage": x.get("stage"),
+                    "value": y, "_cell": v.get("_cell"), "_assume": key, "_assume_name": row.get("name") or key})
+    return out
 
 
 def resolve(tables, cond):
@@ -226,9 +271,16 @@ def resolve(tables, cond):
                      "cell": v.get("_cell"), "desc": _vdesc(v, nm)})
 
     def change(i, v, field, before, after):
+        if v.get("_assume") and before == after:     # 가정값 = 현재 값인 칸은 바뀐 값이 아니다(전부 같으면 아래에서 한 번만 알린다)
+            touched.setdefault(i, False)
+            return
         changes.append({"index": i, "var": v.get("var"), "desc": _vdesc(v, nm), "field": field, "before": before,
                         "after": after, "cell": v.get("_cell")})
-        if before == after:
+        if v.get("var") == "지급 품목":      # 값이 품목 키인 변수: 보이는 곳은 이름을 쓴다(키는 before/after에 그대로)
+            changes[-1].update(before_name=nm(before), after_name=nm(after))
+        if v.get("_assume"):
+            touched[i] = True
+        elif before == after:
             warns.append({"index": i, "var": v.get("var"), "desc": _vdesc(v, nm), "cell": v.get("_cell"),
                           "message": f"현재 값과 같아 바뀌지 않습니다: {_vdesc(v, nm)} = {after}",
                           "fix": "값을 바꾸거나 이 변수 행을 지우세요"})
@@ -236,7 +288,17 @@ def resolve(tables, cond):
     # ---- 1) 해석: 변수 → (필드 키들, 단계). 형식 오류는 여기서
     parsed = []
     owners = {}
+    touched = {}
+    todo = []
     for i, v in enumerate(variables):
+        if (v.get("var") or "").strip() != "가정값":
+            todo.append((i, v))
+            continue
+        try:
+            todo += [(i, x) for x in _assume(tables, v)]
+        except EconError as e:
+            err(i, v, str(e))
+    for i, v in todo:
         name = (v.get("var") or "").strip()
         tgt = v.get("target")
         tgt = str(tgt).strip() if tgt is not None and str(tgt).strip() != "" else None
@@ -260,8 +322,16 @@ def resolve(tables, cond):
                 if not item:
                     raise EconError("품목 칸이 필요합니다")
                 keys = [("reward", tgt, item, name)]
-            elif name in ("지급 확률", "지급 사건", "지급 한도"):
+            elif name in ("지급 확률", "지급 사건", "지급 한도", "기간 보상 횟수"):
                 keys = [("reward", tgt, name)]
+            elif name in ("변환 수량", "전리품 가정"):
+                if not item:
+                    raise EconError("품목 칸이 필요합니다")
+                keys = [(name, tgt, item)]
+            elif name == "실패 결과":
+                if st is None:
+                    raise EconError("단계 칸이 필요합니다")
+                keys = [(name, tgt, st)]
             elif name == "성장 시스템 활성":
                 keys = [("system", tgt)]
             elif name == "단계 비용":
@@ -538,6 +608,7 @@ def resolve(tables, cond):
                 if x <= 0:
                     raise EconError("분은 양수")
                 run["minutes"] = x
+                run.setdefault("days", None)        # 원본 기본 실행이 일수여도 이 조건은 누적 분으로 실행한다
             elif name in ("세션 길이", "숙련도"):
                 rows = [r for r in T["cohorts"] if not tgt or r.get("key") == tgt]
                 if not rows:
@@ -637,6 +708,51 @@ def resolve(tables, cond):
                             T[own] = [g for g in T[own] if g.get("key") not in drop]
                             if own == "goals":
                                 change(i, v, "관측 목표(시작 시 이미 도달 → 제외)", ", ".join(drop), None)
+            elif name == "기간 보상 횟수":
+                n = _int(val)
+                if n < 1:
+                    raise EconError("1 이상")
+                rows = [r for r in T["rewards"] if r.get("rule") == tgt]
+                if not rows:
+                    raise EconError(f"없는 지급 규칙: {tgt}")
+                hit = [r for r in rows if (r.get("rule_extra") or {}).get("limit")]
+                if not hit:
+                    raise EconError(f"기간 한도가 없는 지급 규칙입니다: {tgt}")
+                b = hit[0]["rule_extra"]["limit"].get("count")
+                for r in hit:
+                    r["rule_extra"] = dict(r["rule_extra"], limit=dict(r["rule_extra"]["limit"], count=n))
+                change(i, v, "기간 보상 횟수", b, n)
+            elif name == "변환 수량":
+                q = _int(val)
+                if q < 1:
+                    raise EconError("1 이상(받지 않게 하려면 「변환 실행 시점」을 「사용 안 함」으로)")
+                hit = [r for r in T.get("conv_lines") or [] if r.get("conv") == tgt and r.get("item") == item
+                       and r.get("side") == "out"]
+                if not hit:
+                    raise EconError(f"변환 {tgt}에 받는 품목 {item}이 없습니다")
+                b = hit[0].get("qty")
+                hit[0]["qty"] = q
+                change(i, v, "받는 수량", b, q)
+            elif name == "전리품 가정":
+                hit = [r for r in T.get("loot") or [] if r.get("content") == tgt and r.get("item") == item]
+                if not hit:
+                    raise EconError(f"전리품 표에 없는 콘텐츠·품목입니다: {tgt} {item}")
+                q, _, p = str(val).partition("@")
+                q, p = _int(q), _num(p or "1")
+                if q < 1 or not 0 < p <= 1:
+                    raise EconError("수량은 1 이상, 확률은 0 초과 1 이하(예: 1@0.05)")
+                b = None if hit[0].get("qty") is None else f"{hit[0]['qty']}@{hit[0].get('chance')}"
+                hit[0]["qty"], hit[0]["chance"] = q, p
+                change(i, v, "수량@확률(가정)", b, f"{q}@{p:g}")
+            elif name == "실패 결과":
+                from .workbook import FAIL_RESULT
+                f = _enum(val, FAIL_RESULT)
+                hit = [r for r in T["growth_stages"] if r.get("target") == tgt and r.get("stage") == _stage_of(v)]
+                if not hit:
+                    raise EconError(f"단계 정의가 없습니다: {tgt} {v.get('stage')}단계")
+                b = hit[0].get("fail") or "keep"
+                hit[0]["fail"] = f
+                change(i, v, "실패 결과", FAIL_RESULT.get(b, b), FAIL_RESULT[f])
             elif name == "초기 보유":
                 if tgt not in items:
                     raise EconError(f"없는 품목: {tgt}")
@@ -658,8 +774,8 @@ def resolve(tables, cond):
                     if not rr:
                         raise EconError(f"없는 변환·지급 규칙: {tgt}")
                     n = _int(val)
-                    if n < 1:
-                        raise EconError("1 이상")
+                    if n < 0:
+                        raise EconError("0 이상")
                     ex = dict(rr[0].get("rule_extra") or {})
                     if not ex.get("draws"):
                         raise EconError(f"확률 결과표가 없는 지급 규칙입니다: {tgt}")
@@ -687,9 +803,9 @@ def resolve(tables, cond):
                     change(i, v, "한도 횟수", b, n)
                 else:
                     n = _int(val)
-                    if n < 1:
-                        raise EconError("1 이상")
-                    b = r0.get("rolls") or 1
+                    if n < 0:
+                        raise EconError("0 이상")
+                    b = 1 if r0.get("rolls") is None else r0["rolls"]
                     r0["rolls"] = n
                     change(i, v, "확률 결과 횟수", b, n)
             elif name == "플레이어 유형":
@@ -743,6 +859,14 @@ def resolve(tables, cond):
                     warns.append({"index": i, "var": v["var"], "desc": _vdesc(v, nm), "cell": v.get("_cell"),
                                   "message": f"현재 값과 같아 바뀌지 않습니다: {_vdesc(v, nm)} ×{v.get('value')}",
                                   "fix": "배율을 바꾸거나 이 변수 행을 지우세요"})
+    if not errs:
+        for i, hit in touched.items():
+            if not hit:
+                v = variables[i]
+                a = next((r for r in tables.get("assumptions") or [] if r.get("key") == str(v.get("target")).strip()), {})
+                warns.append({"index": i, "var": "가정값", "desc": f"가정값 · {a.get('name')}", "cell": v.get("_cell"),
+                              "message": f"현재 값과 같아 바뀌지 않습니다: 가정 「{a.get('name')}」 = {v.get('value')}",
+                              "fix": "값을 바꾸거나 이 변수 행을 지우세요"})
     active = [{"key": r.get("key"), "name": r.get("name") or r.get("key")} for r in T["growth_systems"]
               if r.get("enabled") is not False]
     return {"tables": T, "run": run, "errors": errs, "warnings": warns, "changes": changes, "active": active,
@@ -763,6 +887,8 @@ def run_of(cond, run):
         try:
             if name == "플레이 시간":
                 r["minutes"] = _num(v.get("value"))
+                if not any((x.get("var") or "").strip() == "플레이 일수" for x in cond.get("vars") or []):
+                    r["days"] = None
             elif name == "플레이 일수":
                 r["days"] = _int(v.get("value"))
             elif name == "플레이어 유형":
@@ -843,7 +969,7 @@ def build(tables, combat, cond, run, detail=False):
     r.update(res["run"])
     for k, lab in (("minutes", "플레이 시간"), ("days", "플레이 일수"), ("cohorts", "플레이어 유형"),
                    ("orders", "조작 순서")):
-        if k in res["run"]:
+        if k in res["run"] and not (k == "days" and res["run"][k] is None and run.get(k) is None):
             res["changes"].append({"index": None, "var": lab, "desc": lab, "field": lab, "before": run.get(k),
                                    "after": res["run"][k]})
             if run.get(k) == res["run"][k]:
@@ -1731,6 +1857,16 @@ def econ_items(pack):
     return [k for k, v in pack["currencies"].items() if v.get("kind") != "progress"]
 
 
+def currencies_of(packs):
+    """비교하는 조건들의 품목 정의 합집합(첫 조건 순서 + 다른 조건에만 있는 품목). 첫 조건의 품목만 보면 어떤 조건에서만 생기는
+    품목(전리품 가정 등)이 결과에서 사라진다."""
+    out = OrderedDict()
+    for p in packs.values():
+        for k, v in p["currencies"].items():
+            out.setdefault(k, v)
+    return out
+
+
 def default_item(pack):
     """47차: 결과·드릴·내보내기의 기본 품목 = 이 원본의 실제 품목에서 고른다(게임별 키를 코드에 두지 않는다).
     원본 품목 순서에서 성장 비용에 쓰이는 첫 품목(원본 작성자가 정한 순서를 따른다), 쓰임이 없으면 첫 경제 품목.
@@ -1789,9 +1925,9 @@ def export_xlsx(conds, packs, results, items, times, run, title="경제 실험 �
     scope = all(전체 내보내기: 원본의 경제 품목 전부) / view(현재 보기: view = {item, t}의 품목·시각만).
     시트: 실행정보, 실험조건(적용 값·변경 전→후·활성 성장), 품목별 비교표, 공급처별 생산, 소비처별 결제, 성장 누적."""
     from .xlsx import SheetSpec, write_book
-    p0 = next(iter(packs.values()))
+    defs = currencies_of(packs)
     names = {c["key"]: c["name"] for c in conds}
-    unit = lambda it: p0["currencies"].get(it, {}).get("name", it)  # noqa: E731
+    unit = lambda it: defs.get(it, {}).get("name", it)  # noqa: E731
     if scope == "view" and view:
         items = [view["item"]]
         times = [float(view["t"])]
@@ -1823,9 +1959,9 @@ def export_xlsx(conds, packs, results, items, times, run, title="경제 실험 �
         for ch in chs:
             rows.append([c["key"], c["name"], gname, act, ch.get("desc"), ch.get("field"),
                          json.dumps(ch.get("before"), ensure_ascii=False) if isinstance(ch.get("before"), (dict, list))
-                         else ch.get("before"),
+                         else ch.get("before_name") or ch.get("before"),
                          json.dumps(ch.get("after"), ensure_ascii=False) if isinstance(ch.get("after"), (dict, list))
-                         else ch.get("after"), ch.get("cell")])
+                         else ch.get("after_name") or ch.get("after"), ch.get("cell")])
     sheets.append(SheetSpec(_sheet_name("실험조건", used), rows,
                             widths={0: 10, 1: 36, 2: 16, 3: 30, 4: 30, 5: 18, 6: 14, 7: 14, 8: 16}))
     for it in items:
@@ -1924,8 +2060,7 @@ def results_csv(conds, packs, results, item, times):
     summ = summarize(results, packs, item, times)
     buf = io.StringIO()
     w = csv.writer(buf)
-    p0 = next(iter(packs.values()))
-    iname = (p0["currencies"].get(item) or {}).get("name", item)
+    iname = (currencies_of(packs).get(item) or {}).get("name", item)
     w.writerow(["관측 분", "품목", "품목 이름"] + [lab for _k, lab in TABLE_COLS])
     for t in times:
         for r in table_rows(conds, summ, names, t):

@@ -9,8 +9,10 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from collections import Counter, OrderedDict
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -30,10 +32,10 @@ V46 = OrderedDict([
     ("전체 품목 수", "8"), ("웹 조회 가능한 품목 수", "8"), ("실제 생산되는 품목 수", "6(시작 보유 콘텐츠 지급 포함)"),
     ("실제 소비되는 품목 수", "6"), ("생산과 소비가 모두 발생한 품목 수", "6"),
     ("실제 플레이 가능한 콘텐츠 수", "3(시작 보유 가상 콘텐츠 1 포함)"), ("성장 시스템 수", "1"), ("성장 대상 수", "1"),
-    ("성장 단계 수", "3"), ("실제 투자 가능한 성장 단계 수", "3"), ("교환 및 제작 경로 수", "0"), ("로드맵 행 수", "4"),
-    ("보상 정책 수", "4"), ("기본 실험 조건 수", "0")])
+    ("성장 단계 수", "3"), ("실제 투자 가능한 성장 단계 수", "3"), ("교환 및 제작 경로 수", "0"), ("로드맵 행 수", "0"),
+    ("보상 지급 규칙 수", "4"), ("보상 정책(허용 범위) 수", "0"), ("기본 실험 조건 수", "0")])
 CORE = ("골드", "AP", "뉴에라의 강화석", "낙원의 강화석", "강화의 비약", "고급 강화의 비약", "봉인의 힘: 파편",
-        "여명의 광석", "여명의 가죽", "뉴에라의 광석", "뉴에라의 가죽", "뉴에라의 옷감")
+        "여명의 광석", "여명의 가죽", "여명의 옷감", "뉴에라의 광석", "뉴에라의 가죽", "뉴에라의 옷감")
 
 
 def _f(x, d=0):
@@ -59,8 +61,10 @@ def main():
     conds = E.list_conditions(eco["economy"])
     status = json.loads(STATUS.read_text(encoding="utf-8"))
     packs, results = OrderedDict(), OrderedDict()
-    for c in conds:
-        packs[c["key"]], results[c["key"]] = run_cond(T, combat, c, run)
+    # 조건은 서로 독립(같은 원본·같은 시드)이라 나눠 돌리고, 결과는 조건 순서로 모은다
+    with ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as ex:
+        for c, (pk, rs) in zip(conds, ex.map(run_cond, *zip(*[(T, combat, c, run) for c in conds]))):
+            packs[c["key"]], results[c["key"]] = pk, rs
     base = conds[0]["key"]
     pack, recs = packs[base], results[base]
     n = len(recs)
@@ -91,7 +95,8 @@ def main():
     eco_st0 = (eco.get("economy") or {}).get("stages") or {}
     invested = {k for r in recs for k in (r.get("inv") or {})}
     pb = read_book(PLANNER.read_bytes()).sheets["02 콘텐츠 로드맵"]
-    road = sum(1 for row in range(1, pb.max_row() + 1) if isinstance(getattr(pb.get(row, 0), "value", None), (int, float)))
+    pbr = sum(1 for row in range(5, pb.max_row() + 1) if getattr(pb.get(row, 3), "value", None))
+    road = len(T["roadmap"])
     sm = status["summary"]
     dash = ("-", "-", "-")
     t1 = [("전체 품목 수", str(sm["품목"]["total"]), split("품목", False)),
@@ -106,8 +111,9 @@ def main():
            split("성장 단계", True)),
           ("교환 및 제작 경로 수", f"{len(pack.get('conversions') or {})}(공식 DB 교환·제작 행 {sm['교환·제작']['total']})",
            split("교환·제작", True)),
-          ("로드맵 행 수", str(road), ("-", "레벨 구간 일수(가정 roadmap_days)", "-")),
-          ("보상 정책 수", str(len(pack["reward_rules"])), dash), ("기본 실험 조건 수", str(len(conds)), dash)]
+          ("로드맵 행 수", f"{road}(실행 원본·웹 시간표) · 기획자용 엑셀 {pbr}(실제 도달 행 포함)", ("-", "레벨 구간 일수(가정 roadmap_days)", "-")),
+          ("보상 지급 규칙 수", str(len(pack["reward_rules"])), dash),
+          ("보상 정책(허용 범위) 수", str(len(T.get("pol_plans") or [])), dash), ("기본 실험 조건 수", str(len(conds)), dash)]
     L += ["## 표 1. 46차 대비", "",
           "공식 확인·가정 적용·미해결은 자료 상태 판정(packs/workbook/heroes_kr_econ_47.status.json) 기준이다. "
           "가정 적용 열의 괄호는 공식 값과 가정이 섞인 「일부 확인」 수, 미해결은 「추가 입력 필요」+「계산 불가」. "
@@ -131,22 +137,43 @@ def main():
             for cur in d.get("grant", {}):
                 sources.setdefault(cur, set()).add(cname.get(r["content"], r["content"]) + "(확률)")
     for k, c in (pack.get("conversions") or {}).items():
-        for cur in (c.get("out") or {}):
+        for cur in (c.get("outputs") or {}):
             sources.setdefault(cur, set()).add(c.get("name", k))
         for d in c.get("draws") or []:
             for cur in d.get("grant", {}):
                 sources.setdefault(cur, set()).add(c.get("name", k) + "(확률)")
-        for cur in (c.get("in") or {}):
+        for cur in (c.get("inputs") or {}):
             sinks.setdefault(cur, set()).add(c.get("name", k))
     systems = (eco.get("economy") or {}).get("systems") or {}
     for iid, inv in pack["investments"].items():
         sysname = (systems.get(inv.get("growth_system")) or {}).get("name") or inv.get("name")
         for cur in inv.get("cost", {}):
             sinks.setdefault(cur, set()).add(sysname)
-    asm = {"골드": "레이드·결사대·지역 전투 소요 분·횟수(가정)", "AP": "시작 보유 500(가정) · 탑 20층 선택(가정)",
-           "강화의 비약": "없음 — 90~115 공급처 미확인(추가 입력 필요)", "고급 강화의 비약": "레이드 전리품 확률(가정)",
-           "뉴에라의 광석": "채광 횟수(가정) · 결과표 공식 PR23", "뉴에라의 가죽": "선택 상자 수량(가정)",
-           "뉴에라의 옷감": "선택 상자 수량(가정)", "봉인의 힘: 파편": "일일 제한 전투 인장 수량(가정)"}
+    off_sinks = {}                      # 기준 조건에서 꺼 둔 성장의 소비처(없음과 구분)
+    tsys = {k: t.get("system") for k, t in ((eco.get("economy") or {}).get("targets") or {}).items()}
+    for c in T["costs"]:
+        s = systems.get(tsys.get(c["growth"])) or {}
+        if s.get("enabled") is False and c["qty"]:
+            off_sinks.setdefault(c["item"], OrderedDict())[s["name"]] = 1
+
+    def sink_text(cur):
+        on, off = sorted(sinks.get(cur, [])), list(off_sinks.get(cur, []))
+        txt = ", ".join(on[:3]) + (" 외" if len(on) > 3 else "")
+        if off:
+            txt += (" · " if txt else "기준에서는 없음 · ") + f"꺼 둔 성장 {len(off)}개({', '.join(off[:2])}{' 외' if len(off) > 2 else ''})"
+        return txt or "없음"
+
+    # 적용 가정: 원본 「가정적용위치」 표에서 이 품목의 수량·확률·횟수를 정하는 가정을 센다(손으로 적지 않음)
+    aname = {a["key"]: a["name"] for a in T["assumptions"]}
+    asm = {}
+    gives = {}
+    for rid, r in pack["reward_rules"].items():
+        gives[rid] = set(r.get("grant", {})) | {c for d in r.get("draws") or [] for c in d.get("grant", {})}
+    for x in T["assumption_links"]:
+        its = {x["item"]} if x.get("item") else {x["target"]} if x["target"] in names else gives.get(x["target"], set())
+        if x["var"] in ("지급 수량", "지급 확률", "확률 결과 횟수", "초기 보유", "변환 수량"):
+            for i in its:
+                asm.setdefault(i, OrderedDict())[aname[x["assume"]]] = 1
     L += ["## 표 2. 핵심 재료(기준 조건)", "",
           "| 품목 | 공급처 | 소비처 | 초기 재고 | 누적 생산 | 누적 소비 | 최종 재고 | 부족 발생 시점(분) | 적용 가정 |",
           "|---|---|---|---:|---:|---:|---:|---:|---|"]
@@ -159,9 +186,9 @@ def main():
         prod = g("received") + g("ex_in")
         cons = g("spent") + g("ex_out") + g("other_out")
         L.append(f"| {nm} | {', '.join(sorted(sources.get(cur, []))[:4]) or '없음'}{' 외' if len(sources.get(cur, [])) > 4 else ''} | "
-                 f"{', '.join(sorted(sinks.get(cur, []))[:3]) or '없음'}{' 외' if len(sinks.get(cur, [])) > 3 else ''} | "
+                 f"{sink_text(cur)} | "
                  f"{_f(g('opening'))} | {_f(prod, 1)} | {_f(cons, 1)} | {_f(g('closing'), 1)} | "
-                 f"{_f(short_t.get(cur))} | {asm.get(nm, '-')} |")
+                 f"{_f(short_t.get(cur))} | {'; '.join(asm.get(cur, [])) or '없음(소요 분·보상 횟수 가정만 영향)'} |")
     # ---------------------------------------------------------------- 표 3 성장 시스템
     eco_st = (eco.get("economy") or {}).get("stages") or {}
     targets = (eco.get("economy") or {}).get("targets") or {}

@@ -56,9 +56,22 @@ function srcStatus() {
   <h2>정규화 전후 <span class="small muted">${d.normalize.length}건 · 별칭·지급 단위·변환을 강제로 합치지 않고 전후를 남겨요</span></h2>
   ${tw(`<table id="ds-norm"><thead><tr><th>종류</th><th>전</th><th>후</th><th>근거</th></tr></thead><tbody>${d.normalize.map((x) => `<tr><td>${esc(x.kind)}</td><td>${esc(x.before)}</td><td>${esc(x.after)}</td><td class="small">${esc(x.basis)}</td></tr>`).join('')}</tbody></table>`)}
   <h2>실험 가정값 <span class="small muted">${d.assumptions.length}개 · 공식 값이 아님</span></h2>
-  ${tw(`<table id="ds-asm"><thead><tr><th>가정</th><th>낮음</th><th>기준</th><th>높음</th><th>근거</th></tr></thead><tbody>${d.assumptions.map((a) => `<tr><td>${esc(a.what)}</td><td>${esc(String(a.low))}</td><td><b>${esc(String(a.base))}</b></td><td>${esc(String(a.high))}</td><td class="small">${esc(a.why)}</td></tr>`).join('')}</tbody></table>`)}
+  ${tw(`<table id="ds-asm"><thead><tr><th>가정</th><th>낮음</th><th>기준</th><th>높음</th><th>근거</th><th>적용 범위</th><th></th></tr></thead><tbody>${d.assumptions.map((a) => `<tr><td>${esc(a.what)}</td><td>${esc(String(a.low))}</td><td><b>${esc(String(a.base))}</b></td><td>${esc(String(a.high))}</td><td class="small">${esc(a.why)}</td><td class="small">${esc(a.scope || '')}</td><td>${a.editable ? `<button class="link" data-asm-exp="${esc(a.key)}">이 가정을 바꿔 실험</button>` : '<span class="small muted">표시용</span>'}</td></tr>`).join('')}</tbody></table>`)}
+  <div class="small muted">엑셀에서 바꾸려면 원본 엑셀의 「가정값」 시트 「적용값」에 적어 올리세요. 비우면 기준값으로 되돌아가요.</div>
+  ${srcReview(d)}
   <h2>원본에 넣지 않은 묶음 <span class="small muted">${d.excluded.length}건</span></h2>
   ${tw(`<table id="ds-excl"><thead><tr><th>영역</th><th>대상</th><th>상태</th><th>사유</th><th>필요한 입력</th></tr></thead><tbody>${d.excluded.map((e) => `<tr><td>${esc(e.area)}</td><td>${esc(e.subject)}</td><td>${esc(L[e.status] || e.status)}</td><td class="small">${esc(e.reason)}</td><td class="small">${esc(e.need || '-')}</td></tr>`).join('')}</tbody></table>`)}`;
+}
+// 성장 시스템 검토 · 공식 검산(가정 없음). 둘 다 생성기가 만든 결과를 그대로 보인다
+const srcQty = (m) => Object.entries(m || {}).map(([k, v]) => `${k} ${v >= 1 ? ecN(v, 1) : ecExp2(v)}`).join(', ');
+function srcReview(d) {
+  const L = d.labels, G = d.growth_review || [], O = d.official;
+  return `${G.length ? `<h2>성장 시스템 검토 <span class="small muted">${G.length}개</span></h2>
+  ${tw(`<table id="ds-growth"><thead><tr><th>성장 시스템</th><th>상태</th><th>실행</th><th>계산하는 범위와 이유</th><th>더 필요한 입력</th></tr></thead><tbody>${G.map((g) => `<tr data-st="${esc(g.status)}"><td>${esc(g.name)}</td><td><span class="badge ${g.status === 'official' ? 'v-pass' : g.status === 'needs_input' || g.status === 'out_of_scope' ? 'v-none' : 'v-warn'}">${esc(L[g.status])}</span></td><td class="small">${esc(g.mode)}</td><td class="small">${esc(g.reason)}</td><td class="small">${esc(g.need || '-')}</td></tr>`).join('')}</tbody></table>`)}` : ''}
+  ${O ? `<h2>공식 검산 <span class="small muted">공식 확인값만 · 실험 가정을 쓰지 않아요 · 같은 내용의 엑셀: packs/workbook/heroes_kr_official_47.xlsx</span></h2>
+  <div class="small">${Object.entries(O.scope).map(([k, [a, n]]) => `${esc(k)} ${a}/${n}`).join(' · ')}</div>
+  <details id="ds-official"><summary class="small">단계별 기대 비용 ${O.stages.length}개 보기</summary>${tw(`<table><thead><tr><th>단계</th><th class="num">성공 확률</th><th class="num">기대 시도</th><th>기대 비용(한 단계)</th><th>+0부터 누적 기대 비용</th></tr></thead><tbody>${O.stages.map((s) => `<tr><td>${esc(s.name)}</td><td class="num">${s.rate == null ? '-' : ecP(s.rate)}</td><td class="num">${s.tries == null ? '-' : ecN(s.tries, 2)}</td><td class="small">${s.expected ? esc(srcQty(s.expected)) : `<span class="muted">보류: ${esc(s.hold)}</span>`}</td><td class="small">${s.total ? esc(srcQty(s.total)) : s.total_hold ? `<span class="muted">보류: ${esc(s.total_hold)}</span>` : '-'}</td></tr>`).join('')}</tbody></table>`)}</details>
+  ${tw(`<table id="ds-held"><thead><tr><th>계산을 보류한 것</th><th>이유</th><th>필요한 입력</th></tr></thead><tbody>${O.held.map((h) => `<tr><td>${esc(h.what)}</td><td class="small">${esc(h.reason)}</td><td class="small">${esc(h.need)}</td></tr>`).join('')}</tbody></table>`)}` : ''}`;
 }
 function srcStatusRows() {
   const S = EC.dstat, d = S.d, L = d.labels;
@@ -67,7 +80,7 @@ function srcStatusRows() {
   const shown = rows.slice(0, DS_MAX);
   return `<div class="small" id="ds-count" data-n="${rows.length}">${rows.length}행${rows.length > DS_MAX ? ` · 앞 ${DS_MAX}행만 표시(찾기·필터로 좁히세요)` : ''}</div>
   ${tw(`<table id="ds-table"><thead><tr><th>영역</th><th>이름</th><th>구분</th><th>상태</th><th>실행</th><th>사유</th><th>필요한 입력</th></tr></thead><tbody>
-  ${shown.map((r) => `<tr data-st="${esc(r.status)}" data-run="${r.runnable ? 1 : 0}"><td>${esc(r.area)}</td><td>${esc(r.name)}</td><td class="small">${esc(r.group || '')}</td><td><span class="badge ${r.status === 'official' ? 'v-pass' : r.runnable ? 'v-warn' : 'v-none'}">${esc(L[r.status])}</span></td><td>${r.runnable ? '예' : '아니오'}</td><td class="small">${esc(r.reason)}</td><td class="small">${esc(r.need || '-')}</td></tr>`).join('')}</tbody></table>`)}`;
+  ${shown.map((r) => `<tr data-st="${esc(r.status)}" data-run="${r.runnable ? 1 : 0}"><td class="nowrap">${esc(r.area)}</td><td>${esc(r.name)}</td><td class="small">${esc(r.group || '')}</td><td><span class="badge ${r.status === 'official' ? 'v-pass' : r.runnable ? 'v-warn' : 'v-none'}">${esc(L[r.status])}</span></td><td class="nowrap">${r.runnable ? '예' : '아니오'}</td><td class="small">${esc(r.reason)}</td><td class="small">${esc(r.need || '-')}</td></tr>`).join('')}</tbody></table>`)}`;
 }
 function srcBindStatus() {
   const S = EC.dstat;
@@ -76,6 +89,7 @@ function srcBindStatus() {
   $('#ds-q').oninput = (e) => { S.q = e.target.value.trim(); upd(); };
   $('#ds-area').onchange = (e) => { S.area = e.target.value; upd(); };
   $('#ds-st').onchange = (e) => { S.st = e.target.value; upd(); };
+  $$('[data-asm-exp]').forEach((b) => { b.onclick = () => { sessionStorage.setItem('ec:prefill', JSON.stringify({ src: EC.src, assume: b.dataset.asmExp })); location.hash = '#/exp'; }; });
   $('#ds-run').onchange = (e) => { S.run = e.target.value; upd(); };
 }
 
@@ -88,10 +102,10 @@ function srcTime() {
   return `<h1>시간표 <span class="small muted">${rows.length}단계 · 회차 ${Object.keys(cyc).length}개 · 조회 전용</span></h1>
   <div class="row"><label class="f">콘텐츠·단계 찾기<input type="search" id="src-time-q" placeholder="이름 일부"></label></div>
   ${Object.entries(cyc).map(([c, rs]) => `<h2>${esc(c)}회차 <span class="small muted">${rs.length}단계 · 누적 ${ecN(rs[0].minutes, 0)}~${ecN(rs[rs.length - 1].minutes, 0)}분</span></h2>
-    ${tw(`<table class="src-time" data-cycle="${esc(c)}"><thead><tr><th class="num">누적 분</th><th>단계</th><th>이름</th><th>지역</th><th>의도</th><th>선택</th><th>열리는 콘텐츠</th><th>칸</th></tr></thead><tbody>
+    ${tw(`<table class="src-time" data-cycle="${esc(c)}"><thead><tr><th class="num">누적 분</th><th>단계</th><th>이름</th><th>지역</th><th>의도</th><th>선택</th><th>열리는 콘텐츠</th>${rs.some((r) => r.supply) ? '<th class="num">예상 일수(가정)</th><th>반복 콘텐츠</th><th>신규 성장 · 투자 가능</th><th>주요 공급</th><th>주요 소비</th><th>보상 정책</th>' : ''}<th>칸</th></tr></thead><tbody>
     ${rs.map((r) => `<tr data-step="${esc(r.key)}"><td class="num">${ecN(r.minutes, 0)}</td><td class="small">${esc(r.level || '')}</td><td>${esc(r.name || '')}</td><td class="small">${esc(r.region_name || '')}</td>
       <td class="small">${esc(r.intent || '')}</td><td class="small">${esc(r.choice || '')}</td>
-      <td class="small">${(r.contents || []).map((c2) => `<a href="#/source/map/${encodeURIComponent(c2.key)}">${esc(c2.name)}</a>`).join(', ') || '-'}</td><td class="small muted">${esc(r.cell || '')}</td></tr>`).join('')}</tbody></table>`)}`).join('')}`;
+      <td class="small">${(r.contents || []).map((c2) => `<a href="#/source/map/${encodeURIComponent(c2.key)}">${esc(c2.name)}</a>`).join(', ') || '-'}</td>${rs.some((x) => x.supply) ? `<td class="num">${r.days ?? '-'}</td><td class="small">${esc(r.repeat || '')}</td><td class="small">${esc([r.systems, r.invest].filter(Boolean).join(' · '))}</td><td class="small">${esc(r.supply || '')}</td><td class="small">${esc(r.sink || '')}</td><td class="small">${esc(r.policy || '')}</td>` : ''}<td class="small muted">${esc(r.cell || '')}</td></tr>`).join('')}</tbody></table>`)}`).join('')}`;
 }
 function srcBindTime() {
   const q = $('#src-time-q'); if (q) q.oninput = () => { const v = q.value.trim(); $$('.src-time tbody tr').forEach((tr) => { tr.style.display = !v || tr.textContent.includes(v) ? '' : 'none'; }); };
@@ -102,13 +116,21 @@ function srcConsumers(item) {
   const o = EC.ov, out = [];
   o.existing_growth.forEach((g) => g.cost.forEach((c) => { if (c.item === item) out.push({ kind: '기존 성장', group: g.group, name: g.name, qty: c.qty }); }));
   o.systems.forEach((s) => s.stages.forEach((st) => st.cost.forEach((c) => { if (c.item === item) out.push({ kind: '성장 시스템', group: s.name, name: st.name || `${st.target} ${st.stage}단계`, qty: c.qty, minutes: st.minutes }); })));
+  (o.conversions || []).forEach((c) => c.inputs.forEach((x) => { if (x.item === item) out.push({ kind: c.kind || '교환', group: '교환 · 개봉', name: c.name, qty: x.qty }); }));
   return out;
 }
 function srcSources(item) {
   const out = [];
   EC.ov.contents.forEach((c) => c.rewards.forEach((r) => r.grant.forEach((g) => { if (g.item === item) out.push({ content: c, r, g }); })));
+  // 확률표(채광 등)와 교환·상자 개봉·분해도 얻는 곳이다. 확률표는 한 번 실행의 평균 수량
+  EC.ov.contents.forEach((c) => c.rewards.forEach((r) => ecDraws(r).forEach((d) => { if (d.item === item) out.push({ content: c, r, avg: d.exp }); })));
+  (EC.ov.conversions || []).forEach((c) => {
+    c.outputs.forEach((x) => { if (x.item === item) out.push({ conv: c, qty: x.qty }); });
+    ecDraws(c).forEach((d) => { if (d.item === item) out.push({ conv: c, avg: d.exp }); });
+  });
   return out;
 }
+const srcConvIn = (c) => c.inputs.map((x) => `${x.name} ${x.qty}`).join(' + ');
 const SRC_WHEN = EC_WHEN;
 
 function srcMap(rest) {
@@ -126,19 +148,20 @@ function srcMap(rest) {
   }).join('');
   let path = '<p class="muted" id="src-map-hint">왼쪽에서 종류 → 지역 → 콘텐츠를 고르면 그 경로만 펼쳐요.</p>';
   if (sel) {
-    const rws = sel.rewards.filter((r) => r.grant.length || r.items.length);
+    const rws = sel.rewards.filter((r) => r.grant.length || r.items.length || (r.draws || []).length);
     path = `<div class="card" id="src-map-path" data-content="${esc(sel.key)}"><h3>${esc(sel.name)} <span class="small muted">${esc(sel.kind || '')} · ${esc(sel.region_name || '')} · 성공 ${ecN(sel.minutes, 1)}분</span></h3>
       ${rws.map((r) => `<div class="src-rule" data-rule="${esc(r.rule)}"><div class="small"><b>${esc(SRC_WHEN[r.when] || r.when)}</b>${r.chance < 1 ? ` · 확률 ${ecP(r.chance)}` : ''}</div>
         ${r.grant.map((g) => `<div class="row src-grant ${ik === g.item ? 'on' : ''}" data-grant="${esc(r.rule)}|${esc(g.item)}"><a href="#/source/map/${encodeURIComponent(sel.key)}/${encodeURIComponent(g.item)}">${esc(ecItLabel(g.item))}</a> <b>${g.qty}</b></div>`).join('')}
+        ${ecDraws(r).map((d) => `<div class="row src-grant ${ik === d.item ? 'on' : ''}" data-draw="${esc(r.rule)}|${esc(d.item)}"><a href="#/source/map/${encodeURIComponent(sel.key)}/${encodeURIComponent(d.item)}">${esc(ecItLabel(d.item))}</a> <b>평균 ${ecExp2(d.exp)}</b> <span class="small muted">확률표 ${r.rolls}번</span></div>`).join('')}
         ${r.items.length ? `<div class="small muted">보유품: ${r.items.map(esc).join(', ')}</div>` : ''}</div>`).join('') || '<div class="muted">지급 없음</div>'}</div>`;
     if (ik) {
       const it = ecIt(ik);
       const uses = srcConsumers(ik), srcs = srcSources(ik);
       const g = sel.rewards.flatMap((r) => r.grant.map((x) => ({ r, x }))).find((y) => y.x.item === ik);
       path += `<div class="card" id="src-map-item" data-item="${esc(ik)}"><h3>${esc(ecItLabel(ik))}</h3>
-        <div class="small">이 콘텐츠: ${g ? `${esc(SRC_WHEN[g.r.when] || g.r.when)} <b id="src-map-qty">${g.x.qty}</b>` : '-'} · 얻는 곳 ${srcs.length} · 쓰는 곳 ${uses.length}${it.cap != null ? ` · 보유 한도 ${it.cap}` : ''}</div>
+        <div class="small">이 콘텐츠: ${g ? `${esc(SRC_WHEN[g.r.when] || g.r.when)} <b id="src-map-qty">${g.x.qty}</b>` : srcs.some((s) => s.content === sel) ? `확률표 평균 <b>${ecExp2(srcs.find((s) => s.content === sel).avg)}</b>` : '-'} · 얻는 곳 ${srcs.length} · 쓰는 곳 ${uses.length}${it.cap != null ? ` · 보유 한도 ${it.cap}` : ''}</div>
         <h4>쓰는 곳</h4>${uses.length ? tw(`<table id="src-map-uses"><thead><tr><th>종류</th><th>묶음</th><th>이름</th><th class="num">개수</th></tr></thead><tbody>${uses.map((u) => `<tr><td class="small">${esc(u.kind)}</td><td class="small">${esc(u.group)}</td><td>${esc(u.name)}</td><td class="num">${u.qty}</td></tr>`).join('')}</tbody></table>`) : '<div class="muted">쓰는 곳 없음</div>'}
-        <details><summary class="small">얻는 곳 ${srcs.length}개</summary>${tw(`<table><tbody>${srcs.map((s) => `<tr><td><a href="#/source/map/${encodeURIComponent(s.content.key)}/${encodeURIComponent(ik)}">${esc(s.content.name)}</a></td><td class="small">${esc(SRC_WHEN[s.r.when] || s.r.when)}</td><td class="num">${s.g.qty}</td></tr>`).join('')}</tbody></table>`)}</details>
+        <details><summary class="small">얻는 곳 ${srcs.length}개</summary>${tw(`<table><tbody>${srcs.map((s) => (s.conv ? `<tr data-src-conv="${esc(s.conv.key)}"><td>${esc(s.conv.name)}</td><td class="small">${esc(s.conv.kind || '교환')} · ${esc(srcConvIn(s.conv))}</td><td class="num">${s.avg != null ? `평균 ${ecExp2(s.avg)}` : s.qty}</td></tr>` : `<tr><td><a href="#/source/map/${encodeURIComponent(s.content.key)}/${encodeURIComponent(ik)}">${esc(s.content.name)}</a></td><td class="small">${esc(SRC_WHEN[s.r.when] || s.r.when)}</td><td class="num">${s.avg != null ? `평균 ${ecExp2(s.avg)}` : s.g.qty}</td></tr>`)).join('')}</tbody></table>`)}</details>
         ${g ? `<div class="row"><button class="primary" id="src-map-exp" data-pre="${esc(sel.key)}|${esc(g.r.rule)}|${esc(ik)}">이 보상으로 실험 조건 만들기</button>
           <a class="btnlink" id="src-map-pol" href="#/source/policy/rule/${encodeURIComponent(g.r.rule)}/${encodeURIComponent(ik)}">보상 정책에서 보기</a></div>
           <div class="small muted">지도에서는 바꾸지 않아요. 수량은 실험 조건에서 가상으로 바꾸고, 정책 범위는 보상 정책에서 고쳐요.</div>` : ''}</div>`;

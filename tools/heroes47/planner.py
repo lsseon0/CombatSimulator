@@ -11,11 +11,12 @@ from __future__ import annotations
 import json
 from collections import Counter, OrderedDict
 
+from tools.heroes47.official import official_doc
 from growthsim.xlsx import SheetSpec, write_book
 
 LABEL = OrderedDict([("official", "공식 확인"), ("assumed", "가정 적용"), ("partial", "일부 확인"),
                      ("needs_input", "추가 입력 필요"), ("no_calc", "계산 불가"), ("out_of_scope", "적용 범위 외")])
-AREAS = ("품목", "콘텐츠", "성장 단계", "교환·제작")
+AREAS = ("품목", "콘텐츠", "성장 단계", "교환·제작", "레시피", "전리품")
 
 
 def _basis_status(text):
@@ -92,6 +93,9 @@ def status_rows(b):
                 rows.append(dict(row, status="needs_input", runnable=True,
                                  reason="90~115 공급처가 공식 자료에 없음 → 실행하면 이 재료에서 성장이 멈춘다(결과)",
                                  need="90~115 획득처와 회당 수량"))
+            elif not cons[iid] and not prod[iid]:
+                rows.append(dict(row, status="assumed", runnable=False,
+                                 reason="가정의 선택지로만 있음(기준 조건에서는 고르지 않음)", need=""))
             else:
                 rows.append(dict(row, status=st, runnable=True,
                                  reason="원본에 연결됨" + (" (정규화 품목)" if iid.startswith("n47_") else ""), need=""))
@@ -179,7 +183,58 @@ def status_rows(b):
         rows.append({"area": "교환·제작", "key": "pack:" + k, "name": c["name"], "group": "원본 변환",
                      "producers": None, "consumers": None, "status": c["status"], "runnable": True,
                      "reason": c["basis"], "need": ""})
+    # 레시피(DB 전부) · 전리품(공식 목록 전부)
+    for rid, kind, prod_nm, bt in q("SELECT recipe_id, kind, product, before_text FROM master_recipes WHERE rev_id=? "
+                                    "ORDER BY rowid"):
+        st, run, why, need = b.recipe_state[rid]
+        g = RECIPE_KIND.get(kind, kind)
+        rows.append({"area": "레시피", "key": rid, "name": f"{g}: {' '.join((prod_nm or bt or '이름 없음').split())}", "group": g,
+                     "producers": None, "consumers": None, "status": st, "runnable": run, "reason": why, "need": need})
+    for k, (nm, subj, (st, run, why, need)) in b.loot_state.items():
+        rows.append({"area": "전리품", "key": k, "name": nm, "group": " ".join(subj.split())[:80], "producers": None,
+                     "consumers": None, "status": st, "runnable": run, "reason": why, "need": need})
     return rows
+
+
+RECIPE_KIND = {"upgrade": "장비 승급", "polish_cost": "연마 비용", "polish_stat": "연마 능력치", "recipe": "장비 제작",
+               "material_list": "장비 제작", "material_matrix": "전설 승급", "required_material": "주입·교환 재료",
+               "commission_material_change": "제작 의뢰 재료 변경", "accessory_material_change": "액세서리 재료 변경",
+               "new_material_source": "새 재료 획득", "recipe_proficiency_change": "제작 숙련도 변경"}
+
+
+def growth_review(b):
+    """47차 9절에서 검토하라고 한 성장 시스템마다: 어디까지 계산하는가, 왜, 무엇이 더 필요한가."""
+    n = Counter(b.T_sys(t["target"]) for t in b.T["growth_stages"])
+    cnt = lambda pre: sum(v for k, v in n.items() if k.startswith(pre))  # noqa: E731
+    loot = lambda w: sum(1 for x in b.T["loot"] if w in x["item_name"] or w in (x["group"] or ""))  # noqa: E731
+    on, opt, no = "기준 조건에서 실행", "조건으로 켜서 실행", "비용·지급을 계산하지 않음"
+    R = [
+        ("무기 강화", "partial", on, f"공식 비용·확률 {cnt('weapon')}단계. '영혼을 되살린 상태' 단계 처리만 가정", "실패 뒤 단계"),
+        ("방어구 강화", "partial", on, f"공식 비용·확률 {cnt('armor')}단계. '영혼을 되살린 상태' 단계 처리만 가정", "실패 뒤 단계"),
+        ("액세서리 강화", "official", on, f"공식 비용·확률 {cnt('acc')}단계", ""),
+        ("장비 연마", "partial", opt, f"공식 연마 1회 비용 {cnt('ext_polish')}종(120·125레벨 장비). 능력치 효과는 미확인", "능력치 효과, 재료 획득처"),
+        ("장비 승급", "partial", opt, f"공식 승급 재료 {cnt('ext_upgrade')}단계(120·125레벨 장비)", "승급석·정수·결정의 획득처와 수량"),
+        ("인챈트", "partial", opt, f"인챈트 스크롤 교환 비용 {cnt('ext_enchant')}종. 인챈트 성공 확률·실패 결과·효과는 원본에 없음",
+         "인챈트 성공 확률과 실패 결과"),
+        ("인챈트 복원", "official", opt, f"공식 AP 비용 {cnt('restore')}종(복원 1회 비용)", "인챈트 실패 빈도"),
+        ("정령 합성", "needs_input", no, f"능력치 변경 확률(PR27)·정령 장비 분해 확률(PR26)은 있으나 합성 1회 비용이 공개되지 않음. 정령석 재료는 "
+         f"전리품 표 {loot('정령')}줄에 가정을 적어 쌓아 볼 수 있음", "정령 합성 1회 골드·정령석 수"),
+        ("아티팩트·팔찌·휘장 마력 주입", "partial", opt, f"공식 주입 재료 {cnt('ext_infuse')}종(120레벨 이상)", "마력 획득 수량"),
+        ("팔찌 보석", "partial", opt, f"팔찌 보석 교환 재료 {cnt('ext_gem')}종. 보석함은 전리품 표 {loot('팔찌 보석')}줄(수량·확률 미공개)",
+         "보석함 획득 확률과 내용물"),
+        ("어빌리티", "needs_input", no, "어빌리티 결과 확률(PR28)은 있으나 부여 1회 비용이 공개되지 않음", "어빌리티 부여 1회 재료·골드"),
+        ("전문기술 제작 및 장비 생산", "partial", opt, f"공식 제작 재료 {cnt('ext_craft')}종(125레벨·전설 승급). 90~115 장비의 전체 제작 재료표는 "
+         "공개 자료에 없음(재료 변경 안내만)", "90~115 장비 제작 재료 전체 목록"),
+        ("결사대", "partial", on, "완수 골드는 공식, 소요 분·주간 횟수·강화석은 가정. 강림의 상자 내용물은 90~115 재료가 아님", "결사대 보상 제한"),
+        ("아인라허", "needs_input", no, "공식 자료에서 특별 출입증 이름만 확인(보상·비용 표 없음)", "아인라허 보상표와 입장 조건"),
+        ("파르홀른 원정단", "needs_input", no, "공식 가이드(G86)는 있으나 90~115 재료의 회당 수량을 확인하지 못함", "원정단 보상 수량"),
+        ("레벨별 보급 장비", "partial", opt, "보급 장비 +12(2025-12-18 가이드 G49)를 조건 03 「보급 장비 지원」으로 시작 단계에 반영. 2026 적용성은 "
+         "확인 필요", "2026년 보급 장비 적용 여부"),
+        ("영웅의 길 지원", "out_of_scope", no, "영웅의 길 시즌3 보상은 120레벨 완료 보상이라 90~115 공급에 넣지 않음", ""),
+        ("성장 이벤트", "assumed", opt, "공지는 있으나 수치 미수집 → 조건 04에서 골드 1.5배 가정으로만 비교", "이벤트 배율·기간"),
+        ("장비 교체와 기존 투자 자산 처리", "needs_input", no, "장비 레벨을 바꿀 때 강화 단계 이전·회수 규칙이 공개 자료에 없음. 원본은 레벨별 "
+         "대표 장비를 +0에서 따로 강화한다", "강화 이전·회수 규칙과 비용")]
+    return [{"name": a, "status": s, "mode": m, "reason": r, "need": nd} for a, s, m, r, nd in R]
 
 
 def _conv_row(key, name, group, i, o, st, pairs, in_pack):
@@ -214,7 +269,7 @@ def status_doc(b, pack):
     keys = [(r["area"], r["key"]) for r in rows]
     assert len(keys) == len(set(keys)), "자료 상태 행 중복"
     return {"format": "heroes-status/47", "labels": LABEL, "summary": summary(rows), "rows": rows,
-            "normalize": b.normalize, "excluded": b.excluded,
+            "growth_review": growth_review(b), "official": official_doc(b), "normalize": b.normalize, "excluded": b.excluded,
             "assumptions": [{"key": k, **v} for k, v in b.assumptions.items()]}
 
 
@@ -273,41 +328,42 @@ def planner_book(b, pack, status, achieved, created=None):
         ["계산 불가", "공식 자료에 생산·소비 연결이 없어 계산할 수 없음"],
         ["적용 범위 외", "90~115 경제 밖(120레벨 이상·장비 본체·보정 대상 목록 등)"],
     ], widths={0: 26, 1: 110}))
-    # 02 로드맵: 레벨 구간(가정 일수) + 115 이후 파밍(실행 30일). 예상 = 가정, 달성 = 기준 조건 실행
-    rows = [[_t("02 콘텐츠 로드맵(시간 기준 가정)")],
-            [_n("누적 플레이 시간 = 경과 일수 × 하루 120분(보통 이용). 레벨 구간 일수는 가정 roadmap_days(공식 값 없음). "
-                "115 이후 파밍 구간의 달성 시점은 기준 조건(01) 실행 표본의 첫 도달 시각 중앙값")], [],
-            _h(["누적 플레이 시간(분)", "경과 일수", "레벨 구간", "주요 진행 콘텐츠", "새 반복 콘텐츠", "신규 성장 시스템",
-                "투자 가능 단계", "주요 공급/소비 재화", "보상 정책", "예상 개방 시점(가정)", "실제 달성 시점(기준 조건 실행)",
-                "메모"])]
-    days = b.assumptions["roadmap_days"]["base_map"]
-    lvs = sorted(days)
-    for i, lv in enumerate(lvs):
-        d0 = days[lv]
-        new = [cname[k] for k, l in lv_of.items() if k in cname and l is not None and
-               (l <= lv and (i == 0 or l > lvs[i - 1]))]
-        syss = [s["name"] for s in T["growth_systems"] if s["key"] in (f"acc{lv}", f"weapon{lv}", f"armor{lv}",
-                                                                          f"restore{lv}")]
-        stages = sum(1 for s in T["growth_stages"] if tname.get(s["target"], "").startswith(f"{lv}레벨"))
-        rows.append([d0 * 120, d0, f"{lv}레벨", ", ".join(new[:4]) or "이전 구간 콘텐츠", ", ".join(new[4:8]) or "",
-                     ", ".join(syss), stages, "골드 · AP · 강화석 · 강화의 비약",
-                     "레이드 하루 1회 · 결사대 주 1회(가정)", f"{d0}일차(가정)",
-                     "실행 범위 밖(레벨업 미모델)" if lv != 115 else "0분(실행 시작)",
-                     "레벨 진행은 전투·경험치 미모델 — 예상 시점만" if lv != 115 else "115레벨 대표 장비 +0으로 실행 시작"])
-    base = days[115]
+    # 02 로드맵: 원본 「로드맵」 표 그대로(예상 = 가정) + 기준 조건 실행에서 실제로 도달한 단계(결과)
+    ROAD = ["누적 플레이 시간(분)", "경과 일수", "레벨 구간", "단계", "주요 진행 콘텐츠", "새로 열리는 반복 콘텐츠", "신규 성장 시스템",
+            "투자 가능한 성장 단계", "주요 공급 재화", "주요 소비 재화", "콘텐츠 보상 정책", "성장 관련 메모", "시점 구분"]
+    rows = [[_t("02 콘텐츠 로드맵(시간 기준)")],
+            [_n("「예상」 행의 경과 일수는 가정(roadmap_days), 누적 플레이 시간 = 경과 일수 × 하루 120분. 「달성」 행은 기준 조건(01) 실행 표본의 "
+                "첫 도달 시각(중앙값). 예상과 달성을 같은 값으로 맞추지 않는다")], [], _h(ROAD)]
+    intro = {}
+    for c in T["contents"]:
+        if c.get("stage"):
+            intro.setdefault(c["stage"], []).append(c["name"])
+    for r in T["roadmap"]:
+        d = r["days"]
+        rows.append([None if d is None else d * 120, d, r["level"] + ("레벨" if r["level"].isdigit() else ""), r["name"],
+                     ", ".join(intro.get(r["key"], [])) or r["intent"], r["repeat"], r["systems"], r["invest"], r["supply"],
+                     r["sink"], r["policy"], r["memo"], "예상(가정)" if d is not None else "실행 결과로 확인"])
+    base = b.assumptions["roadmap_days"]["base_map"][115]
+    cost_of, key_of = {}, {t["name"]: t["key"] for t in T["growth_targets"]}
+    for c in T["costs"]:
+        cost_of.setdefault((c["growth"], c["stage"]), []).append(nm[c["item"]])
+    sup = _suppliers(T, nm, cname)
     for (tn, st), v in sorted(achieved.items(), key=lambda kv: (kv[1]["median"], kv[0])):
-        rows.append([base * 120 + int(v["median"]), base + int(v["median"] // 120), "115 이후 파밍",
-                     "오르나 레이드 · 결사대 · 붉은 달의 기운", "", "", f"{tn} +{st}", "골드 · AP · 강화석",
-                     "주간 레이드 미션 선택(오르나)", "실행 전에는 알 수 없음",
-                     f"{int(v['median'])}분(도달 표본 {v['share'] * 100:.0f}%)", "기준 조건 실행 결과"])
-    sheets.append(SheetSpec("02 콘텐츠 로드맵", rows, widths={0: 14, 1: 10, 2: 14, 3: 40, 4: 30, 5: 30, 6: 22, 7: 26,
-                                                             8: 30, 9: 18, 10: 28, 11: 34}))
+        sink = cost_of.get((key_of[tn], st), [])
+        rows.append([base * 120 + int(v["median"]), base + int(v["median"] // 120), "115 이후", f"{tn} +{st} 도달", "115 이후 파밍", "",
+                     sname[next(t["system"] for t in T["growth_targets"] if t["name"] == tn)], f"{tn} +{st}",
+                     " · ".join(f"{x}: {', '.join(list(sup.get(x, {}))[:2]) or '공급처 없음'}" for x in sink), ", ".join(sink), "",
+                     f"표본 {v['share'] * 100:.0f}%가 도달", "달성(기준 조건 실행)"])
+    sheets.append(SheetSpec("02 콘텐츠 로드맵", rows, widths={0: 12, 1: 8, 2: 11, 3: 26, 4: 50, 5: 50, 6: 40, 7: 24, 8: 60, 9: 50,
+                                                             10: 50, 11: 34, 12: 18}, freeze=(5, 4)))
     rows = [[_t("03 성장 시스템 목록")], [], _h(["성장 시스템", "분류", "기준 조건", "대상", "전체 단계", "설명"])]
     for s in T["growth_systems"]:
         for t in (t for t in T["growth_targets"] if t["system"] == s["key"]):
             rows.append([s["name"], "강화" if s["cls"] == "enhance" else s["cls"], "켜짐" if s["enabled"] else "꺼짐(조건으로 켬)",
                          t["name"], t["max"], s["desc"]])
-    sheets.append(SheetSpec("03 성장 시스템 목록", rows, widths={0: 26, 1: 8, 2: 16, 3: 26, 4: 10, 5: 80}))
+    rows += [[], [_t("성장 시스템별 검토 결과")], _h(["성장 시스템", "자료 상태", "실행", "계산하는 범위와 이유", "", "더 필요한 입력"])]
+    rows += [[r["name"], LABEL[r["status"]], r["mode"], r["reason"], "", r["need"]] for r in status["growth_review"]]
+    sheets.append(SheetSpec("03 성장 시스템 목록", rows, widths={0: 34, 1: 14, 2: 22, 3: 60, 4: 10, 5: 80}))
     rows = [[_t("04 성장 단계별 비용")], [], _h(["대상", "단계", "비용", "성공 확률", "실패 결과", "자료 상태", "근거"])]
     costs = {}
     for c in T["costs"]:
@@ -318,12 +374,10 @@ def planner_book(b, pack, status, achieved, created=None):
                      1 if s["rate"] is None else s["rate"], fail.get(s["fail"], s["fail"]), LABEL[s["status"]], s["note"]])
     sheets.append(SheetSpec("04 성장 단계별 비용", rows, widths={0: 22, 1: 6, 2: 60, 3: 10, 4: 10, 5: 12, 6: 60}))
     st_item = {r["key"]: r for r in status["rows"] if r["area"] == "품목"}
-    rows = [[_t("05 재화 및 재료 목록")], [], _h(["품목", "분류", "역할", "공급 행 수", "사용 행 수", "자료 상태", "메모"])]
-    for it in T["items"]:
-        r = st_item.get(it["key"], {})
-        rows.append([it["name"], "재화" if it["cls"] == "currency" else "재료", it["role"], r.get("producers"),
-                     r.get("consumers"), LABEL.get(r.get("status"), ""), r.get("reason", "")])
-    sheets.append(SheetSpec("05 재화 및 재료 목록", rows, widths={0: 30, 1: 6, 2: 40, 3: 10, 4: 10, 5: 14, 6: 60}))
+    rows = _items_sheet(b, st_item, nm, cname, tname)
+    sheets.append(SheetSpec("05 재화 및 재료 목록", rows, widths={0: 28, 1: 16, 2: 8, 3: 26, 4: 14, 5: 46, 6: 40, 7: 40, 8: 14, 9: 24,
+                                                               10: 18, 11: 24, 12: 24, 13: 40, 14: 34, 15: 34, 16: 40, 17: 60,
+                                                               18: 16, 19: 12, 20: 40, 21: 30, 22: 34, 23: 14}, freeze=(4, 1)))
     rows = [[_t("06 생산 콘텐츠")], [], _h(["콘텐츠", "분류", "1회 소요 분", "기준 조건", "목적", "자료 상태·근거"])]
     off = {c["owner_key"] for c in T["conditions"] if c["owner"] == "contents" and c.get("seq") == 9999}
     kinds = {"boss": "레이드", "endgame": "결사대", "field": "지역 전투", "story": "탑", "mission": "미션"}
@@ -385,10 +439,12 @@ def planner_book(b, pack, status, achieved, created=None):
         rows.append([c["label"], c["session"], 30, c["session"] * 30])
     rows += [[], _h(["관측 시각(분)", "설명"])] + [[o["minutes"], o["label"]] for o in T["obs_times"]]
     sheets.append(SheetSpec("12 플레이 일정", rows, widths={0: 24, 1: 14, 2: 14, 3: 14}))
-    rows = [[_t("13 실험 가정값")], [_n("공식 값이 아닌 칸. 기준값만 원본에 들어가고 낮음·높음은 실험 조건이 바꾼다")], [],
-            _h(["가정", "단위", "낮음", "기준", "높음", "근거"])]
+    rows = [[_t("13 실험 가정값")], [_n("공식 값이 아닌 칸. 바꾸려면 실험 원본 엑셀(heroes_kr_econ_47.xlsx)의 「가정값」 시트 「적용값」에 적고, 비우면 "
+                                       "기준값으로 되돌아간다. 웹에서는 실험 → 조건 → 「가정값 바꾸기」")], [],
+            _h(["가정", "단위", "낮음", "기준", "높음", "근거", "적용 범위", "변경 가능"])]
     for k, v in b.assumptions.items():
-        rows.append([v["what"], v["unit"], _s(v["low"]), _s(v["base"]), _s(v["high"]), v["why"]])
+        rows.append([v["what"], v["unit"], _s(v["low"]), _s(v["base"]), _s(v["high"]), v["why"], v["scope"],
+                     "예" if v["editable"] else "아니오(표시용)"])
     sheets.append(SheetSpec("13 실험 가정값", rows, widths={0: 50, 1: 8, 2: 18, 3: 22, 4: 22, 5: 80}))
     rows = [[_t("14 실험 조건")], [_n("각 조건은 기준 원본에서 독립 파생. 자동 순위·자동 조정 없음")], [],
             _h(["조건", "묶음", "기준 대비 바꾸는 것", "변수 수"])]
@@ -418,6 +474,93 @@ def planner_book(b, pack, status, achieved, created=None):
     sheets.append(SheetSpec("16 데이터 검증 결과", rows, widths={0: 22, 1: 40, 2: 30, 3: 60, 4: 12, 5: 12, 6: 12,
                                                               7: 12, 8: 12}))
     return write_book(sheets, title="마영전 KR 90~115 경제 실험 — 기획자용 정리(47차)", created=created)
+
+
+def _suppliers(T, nm, cname):
+    """품목 이름 → {공급처 이름: 수량 표시}. 콘텐츠 지급·확률표·교환·개봉을 모두 센다."""
+    out = {}
+    for r in T["rewards"]:
+        if r["qty"]:
+            out.setdefault(nm[r["item"]], OrderedDict())[cname[r["source_key"]]] = r["qty"]
+        for d in ((r.get("rule_extra") or {}).get("draws") or []):
+            for i in d["grant"]:
+                out.setdefault(nm[i], OrderedDict()).setdefault(cname[r["source_key"]] + "(채광 확률표)", "확률")
+    name = {c["key"]: c["name"] for c in T["conversions"]}
+    for ln in T["conv_lines"]:
+        if ln["side"] != "in":
+            out.setdefault(nm[ln["item"]], OrderedDict()).setdefault(
+                name[ln["conv"]] + ("(확률표)" if ln["side"] == "draw" else ""), ln["qty"] if ln["side"] == "out" else "확률")
+    return out
+
+
+ITEM_COLS = ["품목", "품목 번호(원본 「품목」 표 순번)", "분류", "용도", "적용 장비 레벨", "주요 획득 콘텐츠(1회 수량)", "부가 획득 콘텐츠(1회 수량)", "교환·개봉으로 얻는 곳",
+             "확정·확률", "획득 확률", "1회 소요 분", "하루·주 제한", "초기 보유", "상점 교환", "분해·제작으로 얻는 곳", "상자", "사용처(성장)",
+             "단계별 사용량", "교환으로 쓰는 곳", "보유 한도", "귀속·계정 공유", "출처", "미확인 항목·필요한 입력", "적용한 가정", "자료 상태"]
+
+
+def _items_sheet(b, st_item, nm, cname, tname):
+    """품목마다 한 행: 47차 7절이 요구한 속성. 공개 자료에 없는 칸은 비우지 않고 「미공개」로 적는다."""
+    T = b.T
+    rows = [[_t("05 재화 및 재료 목록")], [_n("「미공개」 = 공식 자료에서 확인하지 못함. 획득이 많은 콘텐츠를 주요, 나머지를 부가로 나눴다(1회 수량 순)")],
+            [], _h(ITEM_COLS)]
+    mins = {c["key"]: c["success_min"] for c in T["contents"]}
+    conv = {c["key"]: c for c in T["conversions"]}
+    shared = {i: (bind, share) for i, bind, share in _bind(b)}
+    cost = {}
+    for c in T["costs"]:
+        cost.setdefault(c["item"], OrderedDict()).setdefault(c["growth"], []).append((c["stage"], c["qty"]))
+    links = {}
+    for x in b.links:
+        links.setdefault((x["var"], x["target"]), set()).add(x["assume"])
+    for no, it in enumerate(T["items"], 1):
+        k = it["key"]
+        rs = sorted([r for r in T["rewards"] if r["item"] == k and r["qty"]], key=lambda r: -r["qty"])
+        dr = [r for r in T["rewards"] if any(k in d["grant"] for d in ((r.get("rule_extra") or {}).get("draws") or []))]
+        ins = [ln for ln in T["conv_lines"] if ln["item"] == k and ln["side"] == "in"]
+        outs = [ln for ln in T["conv_lines"] if ln["item"] == k and ln["side"] != "in"]
+        uniq = OrderedDict()
+        for r in rs:
+            uniq.setdefault(r["source_key"], r)
+        cs = [f"{cname[c]} {r['qty']:,}" for c, r in uniq.items()] + [f"{cname[r['source_key']]} 채광(확률표)" for r in dr]
+        lim = list(OrderedDict((_lim((r.get("rule_extra") or {}).get("limit")), 1) for r in rs + dr if r.get("rule_extra")))
+        ps = [r["chance"] for r in rs if r["chance"] is not None]
+        via = lambda *kinds: ", ".join(OrderedDict((conv[o["conv"]]["name"], 1) for o in outs  # noqa: E731
+                                                   if conv[o["conv"]]["kind"] in kinds))
+        asm = set()
+        for r in rs + dr:
+            for v in ("지급 수량", "지급 확률", "지급 품목", "확률 결과 횟수"):
+                asm |= links.get((v, r["rule"]), set())
+        for o in outs:
+            asm |= links.get(("변환 수량", o["conv"]), set())
+        asm |= links.get(("초기 보유", k), set())
+        st = st_item.get(k, {})
+        lv = sorted({int(x) for g in cost.get(k, {}) for x in ["".join(ch for ch in g.split("_")[0] if ch.isdigit())] if x})
+        ext = any(g.startswith("ext_") for g in cost.get(k, {}))
+        kinds = (["확정"] if any(r["chance"] is None for r in rs) or any(o["side"] == "out" for o in outs) else []) + \
+                (["확률"] if ps or dr or any(o["side"] == "draw" for o in outs) else [])
+        use = [f"{tname[g]}: " + (f"+{ss[0][0]}~+{ss[-1][0]} 1회 {min(q for _s, q in ss):,}~{max(q for _s, q in ss):,}"
+                                  if len(ss) > 1 else f"1회 {ss[0][1]:,}") for g, ss in cost.get(k, {}).items()]
+        stock = next((s["qty"] for s in T["start_stock"] if s["item"] == k), 0)
+        rows.append([
+            it["name"], no, "재화" if it["cls"] == "currency" else "재료", it["role"],
+            ", ".join(map(str, lv)) + (" · " if lv and ext else "") + ("120·125(확장)" if ext else "") or "장비 레벨과 무관",
+            ", ".join(cs[:3]) or "없음", ", ".join(cs[3:]) or "없음", via("exchange", "open", "buy") or "없음",
+            "·".join(kinds) or "획득처 없음", ", ".join(f"{p * 100:g}%" for p in sorted(set(ps))) or ("확률표(09)" if "확률" in kinds else ""),
+            ", ".join(f"{mins[c]:g}분" for c in list(uniq)[:3]), " / ".join(x for x in lim if x) or "없음", stock,
+            via("exchange", "buy") or "없음", via("dismantle", "craft") or "없음", via("open") or "없음",
+            ", ".join(list(OrderedDict((tname[g], 1) for g in cost.get(k, {})))[:8]) or "없음",
+            " / ".join(use[:4]) + (f" 외 {len(use) - 4}개" if len(use) > 4 else ""),
+            ", ".join(OrderedDict((conv[i["conv"]]["name"], 1) for i in ins)) or "없음", "미공개", shared.get(k, ("미공개", ""))[0],
+            "; ".join(OrderedDict((r["basis"].split(" · ")[0], 1) for r in rs[:2] + dr)) or st.get("reason", ""),
+            st.get("need") or "보유 한도·귀속 여부", ", ".join(sorted(asm)) or "없음", LABEL.get(st.get("status"), "")])
+    return rows
+
+
+def _bind(b):
+    """귀속·공유: 품목명에 적힌 표기만 쓴다(따로 공개된 표가 없음)."""
+    for nm, iid in b.used.items():
+        t = "계정 안에서 옮길 수 있음(ID 공유 가능 표기)" if "ID 공유 가능" in nm else "귀속(품목명 표기)" if "귀속" in nm or "증정" in nm else "미공개"
+        yield iid, t, ""
 
 
 def _role(x):

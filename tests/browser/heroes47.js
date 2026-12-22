@@ -69,8 +69,10 @@ async function waitDone(p) {
   check((await p.$eval('#ec-src', (e) => e.value)) === 'ex-heroes_kr', '[H47-FLOW] 원본 = 마영전 KR 90~115 경제 실험');
   const subs = await p.$$eval('#subnav a', (els) => els.map((e) => e.textContent.trim()));
   check(subs.includes('자료 상태'), '[H47-STATUS] 원본 탭에 자료 상태', subs.join(','));
-  const home = await txt('#app');
-  check(!/가설 데이터|가상 데이터/.test(home), '[H47-FLOW] 마영전 원본에 「가상 데이터」 안내 없음');
+  // 47차 결함 3: 본문만 보던 검사가 바닥 안내의 「가상 게임 데이터」를 놓쳤다 → 보이는 화면 전체에서 찾는다
+  const noVirtual = async (where) => { const all = await p.evaluate(() => document.body.innerText.replace(/\s+/g, ' ')); check(!/가설 데이터|가상 데이터|가상 게임|출시 게임 수치 아님/.test(all), `[H47-FLOW] 마영전 원본에 「가상 데이터」 안내 없음: ${where}`, (all.match(/.{20}가상.{20}/) || [''])[0]); };
+  await p.waitForFunction(() => document.querySelector('#data-notice').textContent.includes('공식'));
+  await noVirtual('개요');
   await noErrBox('개요'); await shot('01_home');
 
   // 2 시간표(로드맵) · 콘텐츠 · 품목 · 성장 · 지도
@@ -83,12 +85,21 @@ async function waitDone(p) {
   const it = await txt('#ec-body');
   check(['골드', 'AP', '뉴에라의 강화석', '고급 강화의 비약', '봉인의 힘: 파편'].every((k) => it.includes(k)), '[H47-FLOW] 품목: 핵심 재료');
   check(!/hk_[0-9a-f]{6}|n47_/.test(it), '[H47-FLOW] 품목 화면에 내부 키 없음');
+  const src0 = await p.$$eval('.ec-items tr[data-item-name]', (trs) => Object.fromEntries(trs.map((t) => [t.dataset.itemName, Number(t.cells[1].textContent)])));
+  check(['AP', '봉인의 힘: 파편', '뉴에라의 강화석', '여명의 광석', '강화의 비약', '낙원의 강화석'].every((k) => src0[k] > 0), '[H47-FLOW] 교환·개봉·확률표로 얻는 재료도 얻는 곳이 0이 아님', JSON.stringify(src0).slice(0, 160));
+  await noVirtual('품목');
   await p.click('#subnav a[data-sub=growth]'); await p.waitForSelector('.ec-sys');
   const st = await p.$$eval('.ec-stage [data-status]', (xs) => xs.map((x) => x.dataset.status));
   check(st.includes('official') && st.includes('assumed'), '[H47-FLOW] 성장 단계마다 공식 확인·가정 적용 구분', `${st.filter((x) => x === 'official').length}/${st.filter((x) => x === 'assumed').length}`);
   await shot('02_growth');
   await p.click('#subnav a[data-sub=map]'); await p.waitForSelector('#src-map-tree');
   check((await p.$$('#app input, #app select, #app textarea')).length === 0, '[H47-FLOW] 지도 = 조회 전용');
+  await p.evaluate(() => { location.hash = '#/source/map/redmoon'; }); await p.waitForSelector('#src-map-path [data-draw]');
+  const drawT = await p.$$eval('#src-map-path [data-draw] b', (xs) => xs.map((x) => x.textContent));
+  check(drawT.length >= 2 && drawT.every((x) => /평균 0\.\d*[1-9]|평균 [1-9]/.test(x)), '[H47-FLOW] 채광 확률표가 수량 0이 아니라 평균 수량으로 보임', drawT.slice(0, 3).join(' / '));
+  const shard = await p.evaluate(async () => (await (await fetch('/api/econ/overview?source=ex-heroes_kr')).json()).items.find((i) => i.name === '봉인의 힘: 파편').key);
+  await p.evaluate((k) => { location.hash = `#/source/map/redmoon/${k}`; }, shard); await p.waitForSelector('#src-map-item');
+  check((await p.$$('#src-map-item [data-src-conv]')).length > 0, '[H47-FLOW] 지도에 교환으로 얻는 곳 표시');
   await noErrBox('지도');
 
   // 3 자료 상태: 전체 DB 검색 · 실행 가능 필터 · 제외 사유
@@ -108,7 +119,28 @@ async function waitDone(p) {
   const unused = await p.$$eval('#ds-table tbody tr', (trs) => trs.map((t) => t.cells[5].textContent.trim()));
   check(unused.length > 0 && unused.every((x) => x.length > 0), '[H47-STATUS] 실행에 안 쓰는 행마다 제외 사유');
   check((await p.$$('#ds-norm tbody tr')).length >= 5, '[H47-STATUS] 정규화 전후 표');
+  check(sum.summary['레시피'].total === 338 && sum.summary['전리품'].total === 486, '[H47-STATUS] 레시피 338 · 전리품 486줄', JSON.stringify([sum.summary['레시피'], sum.summary['전리품']]));
+  check((await p.$$('#ds-growth tbody tr')).length >= 17 && (await p.$$('#ds-official tbody tr')).length === 286 && (await p.$$('#ds-held tbody tr')).length > 0, '[H47-STATUS] 성장 시스템 검토 · 공식 검산 · 보류 사유');
   await shot('03_status'); await noErrBox('자료 상태');
+
+  // 3-1 가정값 바꾸기: 자료 상태 → 새 조건 → 직접 값 → 실행 전 확인 → 기준값으로 되돌리기 → 전리품 가정
+  await p.click('[data-asm-exp="clear_per_day_raid"]'); await p.waitForSelector('.ec-chg[data-kind="assume"]');
+  await p.selectOption('.ec-chg [data-c="level"]', '직접'); await p.waitForSelector('.ec-chg [data-c="value"]');
+  await p.fill('.ec-chg [data-c="value"]', '2');
+  await p.click('#ec-preview'); await p.waitForSelector('#ec-custom .ec-applied');
+  const asmT = await txt('#ec-custom .ec-applied');
+  check(/1 → 2/.test(asmT), '[H47-RUN] 가정값을 직접 바꾸면 연결된 보상 횟수가 1 → 2', asmT.slice(0, 160));
+  await p.click('[data-reset-asm]'); await p.waitForFunction(() => document.querySelector('.ec-chg [data-c="level"]').value === '기준');
+  await p.click('#ec-preview'); await p.waitForSelector('#ec-custom .ec-applied');
+  check((await txt('#ec-custom .ec-applied')).includes('바뀌는 값 없음'), '[H47-RUN] 기준값으로 되돌리면 바뀌는 값 없음');
+  await p.click('[data-add-chg$="|loot"]'); await p.waitForSelector('.ec-chg[data-kind="loot"]');
+  await p.fill('.ec-chg [data-c="qty"]', '2'); await p.fill('.ec-chg [data-c="chance"]', '0.5');
+  await p.click('#ec-preview'); await p.waitForSelector('#ec-custom .ec-applied');
+  check((await txt('#ec-custom .ec-applied')).includes('2@0.5'), '[H47-RUN] 전리품 수량·확률 가정 입력');
+  const ik = (await txt('#ec-body')).match(/.{0,40}(hk_[0-9a-f]{6}|n47_).{0,20}/g) || []; check(!ik.length, '[H47-RUN] 실험 화면(조건·실행 전 확인)에 내부 키 없음', JSON.stringify(ik.slice(0, 6)));
+  const gw = await p.$eval('#ec-explist .ec-cgrow', (e) => e.getBoundingClientRect().width); check(gw >= 90, '[H47-RUN] 추가 성장 칸이 세로로 눌리지 않음', String(gw));
+  await shot('03b_assume');
+  await p.click('[data-del-cust]'); await p.waitForFunction(() => !document.querySelector('.ec-cust'));
 
   // 4 실험: 기준 조건 실행 → 조건 바꿔 비교 실행
   await p.click('nav.mainnav a[data-main=exp]'); await p.waitForSelector('#ec-explist');
@@ -152,7 +184,7 @@ async function waitDone(p) {
   await shot('06_ledger');
   await p.click('[data-tab=stall]'); await p.waitForSelector('.ec-stall');
   const stall = await txt('#ec-tab');
-  check(stall.includes('부족으로 정지') && stall.includes('강화의 비약'), '[H47-STALL] 성장 정지·부족: 상태·품목·부족량');
+  check(stall.includes('부족으로 정지') && stall.includes('뉴에라의 강화석'), '[H47-STALL] 성장 정지·부족: 상태·품목·부족량');
   await shot('07_stall');
 
   // 6 전체 엑셀 받기
