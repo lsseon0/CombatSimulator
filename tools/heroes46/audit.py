@@ -576,7 +576,7 @@ _ACC_ITEMS = ("SELECT DISTINCT item_id FROM cost_lines WHERE rev_id=? AND status
 AREAS = [
     ("레벨 성장·보급 장비", [], "SELECT (SELECT COUNT(*) FROM level_stat_bonuses WHERE rev_id=?1) + "
      "(SELECT COUNT(*) FROM table_facts WHERE rev_id=?1 AND kind='supply_gear')", None,
-     "레벨별 필요 경험치 표 미공개(25전이 NULL) · 보급표는 2025-12-18 가이드 기준"),
+     "레벨별 필요 경험치 표를 모은 문서에서 못 찾음(25전이 NULL, README 「정정」) · 보급표는 2025-12-18 가이드 기준"),
     ("전투별 전리품", [], "SELECT COUNT(*) FROM reward_lines l JOIN reward_rules r USING(rev_id, rule_id) WHERE r.rev_id=?1 "
      "AND r.kind IN ('battle_loot','loot_list') AND r.status='OFFICIAL'",
      "SELECT DISTINCT l.item_id FROM reward_lines l JOIN reward_rules r USING(rev_id, rule_id) WHERE r.rev_id=?1 "
@@ -588,7 +588,7 @@ AREAS = [
      "AND r.kind IN ('period_mission','weekly_raid_choice','tower_floor','grade_reward','reward_change') AND r.status='OFFICIAL'",
      "SELECT DISTINCT l.item_id FROM reward_lines l JOIN reward_rules r USING(rev_id, rule_id) WHERE r.rev_id=?1 "
      "AND r.kind IN ('period_mission','weekly_raid_choice','tower_floor','grade_reward','reward_change')",
-     "콘텐츠 소요 시간·입장 횟수 미공개(분은 SCENARIO)"),
+     "콘텐츠 소요 시간 미공개(분은 SCENARIO) · 입장 횟수는 모은 문서에서 못 찾음(README 「정정」)"),
     ("인장 획득·교환상점", [], "SELECT (SELECT COUNT(*) FROM master_seals_shops WHERE rev_id=?1 AND status='OFFICIAL') + "
      "(SELECT COUNT(*) FROM conversions WHERE rev_id=?1 AND status='OFFICIAL')",
      "SELECT item_id FROM master_seals_shops WHERE rev_id=?1 UNION SELECT price_item_id FROM master_seals_shops WHERE rev_id=?1 "

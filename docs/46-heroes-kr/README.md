@@ -2,6 +2,22 @@
 
 기준: 2026-12-20 KST, 한국 정식 서버, 레벨 90~115(상태 26 · 전이 25). 원게임 완전 재현이 아니다. 공개된 공식 자료만 정형화했고, 공개되지 않은 수치는 비워 두고 사유를 붙였다. 결과 보고는 [audit_report.md](audit_report.md)에 있다.
 
+## 정정(2026-12-24, 49차 조사)
+
+이 판은 패치 노트를 [P1145](https://heroes.nexon.com/news/update/View?page=1&postno=1145)(2024-11-15)부터만 모았다. 그래서 아래 공식 사실이 빠졌고, 「레벨별 필요 경험치 공식 표 미공개」 「입장 횟수 미공개」라고 쓴 것은 틀렸다. 이 판의 DB·실행 팩은 당시 수집 기록으로 그대로 두고, 48차 첫 회차 원본(48.1)에만 넣었다(`tools/heroes48/official.py`).
+
+| 빠진 사실 | 공식 값 | 근거 |
+|---|---|---|
+| 레벨별 필요 경험치 | 105→106 85,529,930 … 114→115 90,848,983(전이 10개) | [P971](https://heroes.nexon.com/news/update/View?page=1&postno=971) · [P1055](https://heroes.nexon.com/news/update/View?page=1&postno=1055) |
+| 전투 1회 경험치 | 붉은 달의 기운 16,000,000 · 결사대 4종 21,400,000 | [P1144](https://heroes.nexon.com/news/update/View?page=1&postno=1144) · [P1114](https://heroes.nexon.com/news/update/View?page=1&postno=1114) |
+| 입장 레벨 | 붉은 달의 기운 110 · 미혹의 탑 100 | [P1114](https://heroes.nexon.com/news/update/View?page=1&postno=1114) · [P931](https://heroes.nexon.com/news/update/View?page=1&postno=931) |
+| 완수 한도 | 110·115레벨 레이드 9종 각각 하루 1회 · 결사대 주 2회 | [P971](https://heroes.nexon.com/news/update/View?page=1&postno=971) 등 9건 · [P1001](https://heroes.nexon.com/news/update/View?page=1&postno=1001) |
+| 붉은 달의 기운 완수 한도 | 하루 1회(모은 문서 안에 있었지만 표가 아니라 문장이라 빠졌다) | [P1181](https://heroes.nexon.com/news/update/View?page=1&postno=1181) |
+| 레벨 달성 보상 | 95·100·105·110레벨 | [P1144](https://heroes.nexon.com/news/update/View?page=1&postno=1144) |
+| 액세서리 제작 재료 | 어둠의 허리띠 · 어둠 속 달빛 등 | [P998](https://heroes.nexon.com/news/update/View?page=1&postno=998) · [P1097](https://heroes.nexon.com/news/update/View?page=1&postno=1097) 등 |
+
+90→105 필요 경험치와 레이드 1회 경험치는 더 넓힌 조사(패치 노트 953건)에서도 찾지 못했다.
+
 ## 무엇이 어디에 있나
 
 | 구분 | 위치 | 직접 고치나 |

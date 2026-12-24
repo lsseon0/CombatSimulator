@@ -366,6 +366,142 @@ class FirstCycle(unittest.TestCase):
                 self.assertEqual(sum(c["state"].values()), 6)
 
 
+class Official49(unittest.TestCase):
+    """49차: 48차 원본이 공식 공지와 어긋났던 곳(기대값은 마영전 패치 노트 P<번호>·가이드 G<번호>에서 손으로 옮겨 적었다).
+
+    고치기 전 원본에서는 붉은 달을 90레벨부터 하루 3회, 미혹의 탑을 90레벨부터, 결사대를 주 1회 이용했고 경험치·레벨 보상은 가정이거나 없었다."""
+
+    RAIDS = {f"raid110_{i}" for i in range(1, 6)} | {f"raid115_{i}" for i in range(1, 5)}
+    SQUADS = {f"squad_{i}" for i in range(1, 5)}
+    LEVEL_NEED = {106: 85529930, 107: 86104796, 108: 86684205, 109: 87267172, 110: 87854231,        # P971(2021-06-10)
+                  111: 88445153, 112: 89040093, 113: 89639013, 114: 90241973, 115: 90848983}        # P1055(2023-03-16)
+    LEVEL_GIFT = {95: {"AP": 300}, 100: {"AP": 300},                                                 # P1144(2024-11-14)
+                  110: {"AP": 2500, "강화의 비약": 300, "뉴에라의 강화석": 100},
+                  115: {"AP": 2500, "고급 강화의 비약": 5, "뉴에라의 강화석": 100, "자르딘 강철": 20}}  # P1181(2025-07-17)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.data = (W.WB_DIR / FIRST).read_bytes()
+        cls.res = compiled()
+        cls.pack = cls.res["pack"]
+        cls.recs = R.simulate(cls.pack, "base_120", "gear_first", 4801, 0, 4) + R.simulate(cls.pack, "heavy_240", "gear_first", 4801, 0, 4)
+        cls.name = {k: c["name"] for k, c in cls.pack["currencies"].items()}
+        cls.xp = cls.pack["levels"]["currency"]
+        cls.tables = WB.source_tables(cls.data, W.combat_for(W.read_info(cls.data)))
+
+    def level_at(self, r):
+        """레벨별 도달 분(거래 원장의 경험치 줄만 더해서 따로 센다)."""
+        th, base = self.pack["levels"]["thresholds"], self.pack["levels"]["base"]
+        got, out = 0, {}
+        for t, kind, _why, item, q, _w, _c in r["tx"]:
+            if item == self.xp and kind == 0:
+                got += q
+                for i, x in enumerate(th):
+                    if got >= x:
+                        out.setdefault(base + 1 + i, t)
+        return out
+
+    def plays(self, r, keys):
+        """(시작 분, 날 번호, 콘텐츠). 날 = 그 활동을 시작한 접속(하루 1회 접속)."""
+        out = []
+        for a in r["acts"]:
+            if a[2] in keys and a[3]:
+                out.append((a[0], sum(1 for s in r["ses"] if s <= a[0] + 1e-6) - 1, a[2]))
+        return out
+
+    def test_entry_levels(self):
+        """붉은 달의 기운은 110레벨(P1114), 미혹의 탑은 100레벨(P931)부터만 이용한다."""
+        seen = set()
+        for r in self.recs:
+            lv = self.level_at(r)
+            for keys, need in (({"redmoon"}, 110), ({"tower5", "tower20"}, 100)):
+                for at, _d, k in self.plays(r, keys):
+                    seen.add(k)
+                    self.assertGreaterEqual(at + 1e-6, lv[need], (k, at, lv[need]))
+        self.assertLessEqual({"redmoon", "tower5"}, seen)                       # 아예 이용하지 않아서 통과하는 일이 없게
+
+    def test_daily_and_weekly_limits(self):
+        """붉은 달 하루 1회(P1181), 레이드 전투마다 하루 1회(P971~P1097), 결사대 전투마다 주 2회(P1001)를 넘기지 않고, 결사대는 2회를 실제로 쓴다."""
+        week = self.pack["calendar"]["days_per_week"]
+        top = 0
+        for r in self.recs:
+            day, wk = {}, {}
+            for _at, d, k in self.plays(r, self.RAIDS | {"redmoon"}):
+                day[(d, k)] = day.get((d, k), 0) + 1
+            for _at, d, k in self.plays(r, self.SQUADS):
+                wk[(d // week, k)] = wk.get((d // week, k), 0) + 1
+            self.assertLessEqual(max(day.values()), 1)
+            self.assertLessEqual(max(wk.values()), 2)
+            top = max(top, max(wk.values()))
+        self.assertEqual(top, 2)
+
+    def test_level_experience(self):
+        """105→115 레벨별 필요 경험치와 붉은 달·결사대 1회 경험치(P1144·P1114)."""
+        th, base = self.pack["levels"]["thresholds"], self.pack["levels"]["base"]
+        need = {base + 1 + i: x - (th[i - 1] if i else 0) for i, x in enumerate(th)}
+        self.assertEqual({k: need[k] for k in self.LEVEL_NEED}, self.LEVEL_NEED)
+        got = {}
+        for r in self.pack["reward_rules"].values():
+            if self.xp in r["grant"]:
+                got.setdefault(r["content"], set()).add(r["grant"][self.xp])
+        self.assertEqual(got["redmoon"], {16000000})
+        for k in self.SQUADS:
+            self.assertEqual(got[k], {21400000}, k)
+
+    def test_level_gifts_once(self):
+        """레벨 달성 보상(P1144·P1181)을 그 레벨에 닿은 분에 한 번만 받는다."""
+        claims = self.pack["claims"]
+        for r in self.recs:
+            lv, got = self.level_at(r), {}
+            for t, kind, why, item, q, _w, _c in r["tx"]:
+                if kind == 0 and why in claims:
+                    got.setdefault(why, []).append((t, self.name[item], q))
+            for need, want in self.LEVEL_GIFT.items():
+                hit = [v for v in got.values() if {n: q for _t, n, q in v} == want and abs(v[0][0] - lv[need]) < 1e-6]
+                self.assertEqual(len(hit), 1, (need, got))
+                self.assertEqual(len(hit[0]), len(want))
+
+    BOX = {"뉴에라의 옷감": 10, "뉴에라의 가죽": 10, "뉴에라의 광석": 10, "뉴에라의 강화석": 10, "뉴에라의 오브": 10}   # P1181(2025-07-17)
+    SHOP = [({"여정의 인장": 1}, BOX, 50), ({"여정의 인장": 1}, {"AP": 1000}, 5),                                 # P1254(2026-10-15)
+            ({"여정의 인장": 3}, {"매끈한 계승 원석": 1}, 20), ({"여정의 인장": 6}, {"단단한 계승 원석": 1}, 20)]
+    RECIPE = {"craft_c110_t": {"골드": 350000, "밀레드의 봉인된 힘": 1, "매끈한 계승석 조각": 3, "단단한 계승석 조각": 1,          # P998(2022-01-06)
+                               "뉴에라의 오브": 30, "뉴에라의 옷감": 20, "뉴에라의 광석": 40},
+              "craft_c115_t": {"골드": 350000, "브레스의 달빛 봉인된 힘": 1, "매끈한 계승 원석": 3, "단단한 계승 원석": 1,         # P1097(2024-01-18)
+                               "뉴에라의 옷감": 50, "뉴에라의 광석": 50, "뉴에라의 오브": 35}}
+
+    def test_journey_seal(self):
+        """레이드·붉은 달을 완수할 때마다 여정의 인장 1개, 상점에서 재료 상자·AP·계승 원석으로 주간 한도까지 바꾼다(P1254)."""
+        clears = self.RAIDS | {"redmoon"}
+        wins = seals = boxes = 0
+        for r in self.recs:
+            wins += sum(1 for a in r["acts"] if a[2] in clears and a[3])
+            seals += sum(t[4] for t in r["tx"] if t[1] == 0 and self.name[t[3]] == "여정의 인장")
+            boxes += sum(1 for t in r["tx"] if t[1] == 0 and self.name[t[3]] == "뉴에라의 오브" and t[4] == 10)
+        self.assertGreater(wins, 0)
+        self.assertEqual(seals, wins)
+        self.assertGreater(boxes, 0)
+        got = [({self.name[k]: q for k, q in c["inputs"].items()}, {self.name[k]: q for k, q in (c.get("outputs") or {}).items()}, c.get("limit"))
+               for c in self.pack["conversions"].values() if any(self.name[k] == "여정의 인장" for k in c["inputs"])]
+        self.assertEqual(got, [(i, o, {"count": n, "period": "week"}) for i, o, n in self.SHOP])
+
+    def test_accessory_recipes(self):
+        """110·115 액세서리는 공식 제작 재료(어둠의 허리띠 P998, 어둠 속 달빛 P1097)를 그대로 쓴다."""
+        inv = {i: x for i, x in self.pack["investments"].items() if i.startswith("craft_c11")}
+        self.assertEqual({i.split("@")[0]: {self.name[k]: q for k, q in x["cost"].items()} for i, x in inv.items()}, self.RECIPE)
+
+    def test_no_false_missing_claims(self):
+        """공식 자료가 있는 것을 없다고 적지 않는다. 쓰지 않은 공식 보급 장비(+12, G49)는 뺐다고 밝힌다."""
+        text = "\n".join(str(v) for rows in self.tables.values() for r in rows for v in r.values() if v is not None)
+        for bad in ("공식 경험치 미공개", "공식 레벨 경험치 미공개", "공식 획득처 미공개", "가정 clear_per_week_squad", "가정 clear_per_day_raid"):
+            self.assertNotIn(bad, text)
+        gear = next(r for r in self.tables["claims"] if r["key"] == "start_gear")["extra"]["basis"]
+        self.assertIn("+12", gear)
+        self.assertNotIn("공개 자료 없음", gear)
+        a = {r["key"]: r for r in self.tables["assumptions"]}
+        self.assertIn("+12", a["supply_gear"]["why"])
+        self.assertFalse({"clear_per_week_squad", "clear_per_day_raid"} & set(a))       # 공식 값은 가정 표에 두지 않는다
+
+
 class CriteriaOnly(unittest.TestCase):
     """평가 기준과 플레이 행동은 따로다."""
 
