@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from . import tempo as T
-from .xlsx import SheetSpec, write_book
+from .xlsx import SheetSpec, saved_stamp, write_book
 
 H = "header"
 PACE = {"fast": "빠름", "in": "범위 안", "slow": "지연", "miss": "미달", "unobs": "미관측", "unset": "미설정"}
@@ -206,7 +206,7 @@ def export_xlsx(meta, cells, pairs):
             for i, q in enumerate(x["questions"]):
                 rows.append([x["name"] if i == 0 else None, x["gap_p90"] if i == 0 else None, x["repeat"] if i == 0 else None, q])
     sheet("실플레이질문", "실제 플레이 테스트에서 대조할 질문", "수치만으로 재미·체감을 판정하지 않는다. 공백이 긴 구간부터 확인한다", ["구간", "최장 공백 P90 분", "반복 파밍 비중", "질문"], rows, {0: 26, 1: 16, 2: 14, 3: 90})
-    return write_book(out, title="첫 회차 성장 템포 결과")
+    return write_book(out, title="첫 회차 성장 템포 결과", created=saved_stamp(meta.get("finished")))
 
 
 def _plain(v):

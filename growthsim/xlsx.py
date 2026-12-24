@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import io
 import re
+import time
 import zipfile
 from datetime import datetime, timezone
 from xml.etree import ElementTree as ET
@@ -345,6 +346,12 @@ class _StampedZip:
         zi = zipfile.ZipInfo(name, date_time=self.stamp)
         zi.compress_type = zipfile.ZIP_DEFLATED
         self.zf.writestr(zi, data)
+
+
+def saved_stamp(text):
+    """저장 기록의 시각(「YYYY-MM-DD HH:MM:SS」, 이 컴퓨터 시간) → write_book의 created. 결과 엑셀은 받은 시각이 아니라
+    결과가 만들어진 시각을 넣어, 언제 받아도 같은 결과면 같은 파일이 되게 한다."""
+    return datetime.fromtimestamp(time.mktime(time.strptime(text, "%Y-%m-%d %H:%M:%S")), timezone.utc) if text else None
 
 
 def write_book(sheets, defined_names=None, title="", created=None) -> bytes:

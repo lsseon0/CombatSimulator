@@ -21,6 +21,7 @@ from pathlib import Path
 from .. import econ as E
 from .. import wbrun as W
 from ..workbook import GROWTH_CLASS, ITEM_CLASS, KINDS, source_tables
+from ..xlsx import saved_stamp
 from .. import reward_policy as RP
 from .review_api import ReviewError
 
@@ -552,6 +553,14 @@ class EconAPI:
         tmp.write_text(json.dumps(m, ensure_ascii=False), encoding="utf-8")
         tmp.replace(self._meta_path(jid))
 
+    def _saved_at(self, jid):
+        """이 결과를 저장한 시각(요약 파일, 없으면 결과 파일의 수정 시각). 서버를 다시 켜도 같다."""
+        try:
+            return json.loads(self._meta_path(jid).read_text(encoding="utf-8")).get("saved")
+        except (OSError, ValueError):
+            p = self._file(jid)
+            return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(p.stat().st_mtime)) if p.exists() else None
+
     def history(self):
         """완료·실패·취소한 경제 실험 목록. 저장 폴더의 결과 파일에서 만든다(서버를 다시 켜도 같다, 읽기만 하고 다시 실행하지 않는다).
         요약 파일이 없는 예전 결과는 한 번 읽어 메모리에만 둔다(사용자 저장 폴더를 고치지 않는다)."""
@@ -894,5 +903,5 @@ class EconAPI:
         if scope == "view":
             view = {"item": self._item(doc, item), "t": self._t(doc, t, packs)}
         times = self._times(doc, packs, self._t(doc, None, packs))
-        return E.export_xlsx(conds, packs, res, items, times, doc["run"], scope=scope, view=view), \
+        return E.export_xlsx(conds, packs, res, items, times, doc["run"], scope=scope, view=view, created=saved_stamp(self._saved_at(jid))), \
             f"econ_{jid}_{'view' if scope == 'view' else 'all'}.xlsx"

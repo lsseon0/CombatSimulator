@@ -3,11 +3,14 @@
 단위 사례의 기대값은 이 파일에 손으로 적은 값이다(제품 함수로 다시 계산하지 않는다)."""
 import base64
 import copy
+import hashlib
 import json
 import tempfile
 import time
 import unittest
+from datetime import datetime, timedelta
 from pathlib import Path
+from unittest import mock
 
 from growthsim import econ as E
 from growthsim import tempo as T
@@ -791,6 +794,18 @@ class TempoWeb(unittest.TestCase):
         self.assertEqual(len(rows), 2 * len(a["summary"]["chapters"]))
         first = a["summary"]["chapters"][0]
         self.assertEqual((rows[0][4], rows[0][8], rows[0][13]), (first["name"], self.N, first["time"]["play"]["p50"]))
+
+    def test_same_result_gives_the_same_file_whenever_it_is_downloaded(self):
+        """받는 시각이 달라도(1시간 뒤) 같은 결과면 같은 파일이다. 받은 순간의 초가 파일에 들어가면 다른 결과로 보인다."""
+        x1, _n = self.t.export(self.rid)
+
+        class Later(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return datetime.now(tz) + timedelta(hours=1)
+        with mock.patch("growthsim.xlsx.datetime", Later):
+            x2, _n = self.t.export(self.rid)
+        self.assertEqual(hashlib.sha256(x1).hexdigest(), hashlib.sha256(x2).hexdigest())
 
     def test_busy_until_done(self):
         """본 실행 중에는 전역 실행 상태에 보인다(같은 원본을 두고 다른 화면이 「쉬는 중」으로 보지 않게)."""

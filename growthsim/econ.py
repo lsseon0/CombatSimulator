@@ -1921,7 +1921,7 @@ def _v(x):
     return None if x is None else (round(x, 4) if isinstance(x, float) else x)
 
 
-def export_xlsx(conds, packs, results, items, times, run, title="경제 실험 결과", scope="all", view=None):
+def export_xlsx(conds, packs, results, items, times, run, title="경제 실험 결과", scope="all", view=None, created=None):
     """조건·결과를 엑셀로(원본은 덮어쓰지 않는 별도 파일).
     scope = all(전체 내보내기: 원본의 경제 품목 전부) / view(현재 보기: view = {item, t}의 품목·시각만).
     시트: 실행정보, 실험조건(적용 값·변경 전→후·활성 성장), 품목별 비교표, 공급처별 생산, 소비처별 결제, 성장 누적."""
@@ -2051,7 +2051,7 @@ def export_xlsx(conds, packs, results, items, times, run, title="경제 실험 �
                          json.dumps({k: round(v, 3) for k, v in r["short_items"].items()}, ensure_ascii=False)])
     sheets.append(SheetSpec(_sheet_name("성장누적", used), rows,
                             widths={0: 36, 1: 8, 2: 12, 3: 16, 4: 10, 5: 10, 6: 10, 7: 10, 8: 30, 9: 30}))
-    return write_book(sheets, title=title)
+    return write_book(sheets, title=title, created=created)
 
 
 def results_csv(conds, packs, results, item, times):

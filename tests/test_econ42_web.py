@@ -6,6 +6,7 @@
 - 재시작: 같은 저장 폴더의 새 App이 같은 드릴 값을 연다
 """
 import base64
+import hashlib
 import io
 import json
 import shutil
@@ -14,7 +15,9 @@ import tempfile
 import time
 import unittest
 import zipfile
+from datetime import datetime, timedelta
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -119,6 +122,19 @@ class EconWeb42(unittest.TestCase):
         sheet1 = z.read("xl/worksheets/sheet1.xml").decode()
         strings = z.read("xl/sharedStrings.xml").decode() if "xl/sharedStrings.xml" in z.namelist() else ""
         self.assertIn("novice_25", sheet1 + strings)
+
+    def test_same_result_gives_the_same_file_whenever_it_is_downloaded(self):
+        """받는 시각이 달라도(1시간 뒤), 서버를 다시 켜도 같은 결과면 같은 파일(48차에서 찾은 결함)."""
+        a, _n = self.api.export_xlsx(self.jid)
+
+        class Later(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return datetime.now(tz) + timedelta(hours=1)
+        with mock.patch("growthsim.xlsx.datetime", Later):
+            b, _n = self.api.export_xlsx(self.jid)
+            c, _n = App(Path(self.dir), workers=1).econ.export_xlsx(self.jid)
+        self.assertEqual({hashlib.sha256(x).hexdigest() for x in (a, b, c)}, {hashlib.sha256(a).hexdigest()})
 
     def test_export_all_vs_view(self):
         a, na = self.api.export_xlsx(self.jid)
