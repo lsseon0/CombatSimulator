@@ -1040,7 +1040,7 @@ class CampaignSim(GrowthSim):
                     grant.update(cg["grant"])
         site_open = [cid for cid, c in self.claims.items() if c.get("site") and content in c["site"].get("earn_on", [])
                      and self.claim_open(cid) and (cid, self.cycle) not in self.site_ok
-                     and check_all(c.get("requires", []), self)]
+                     and check_all(c.get("requires", []), self) and self.mission_done(c)]
         for cid in site_open:                  # 이미 조건을 채운 현지 수령: 자격 활동 성공으로 바로 받는다
             grant.update(self.claims[cid].get("grant", {}))
         return grant, items

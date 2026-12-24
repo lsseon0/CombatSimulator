@@ -538,11 +538,16 @@ class TempoAPI:
                 if lim.get("period") in ("day", "week") and (g.get(it) or any(it in x["grant"] for x in r.get("draws") or [])):
                     rw.append({"kind": "limit", "target": rid, "item": None, "via": None, "name": nm, "when": r["when"], "period": lim["period"],
                                "qty": lim["count"], "mean": src.get(nm)})
+            for cid, c in (pack.get("claims") or {}).items():               # 49차: 미션·레벨 보상도 같은 재료의 지급처다
+                for k in [it] + sorted(boxes - {it}):
+                    if (c.get("grant") or {}).get(k):
+                        rw.append({"kind": "qty", "target": cid, "item": k, "via": None if k == it else names[k], "name": c["name"], "when": "claim",
+                                   "qty": c["grant"][k], "mean": src.get(c["name"]) if k == it else None})
             cs = [{"target": v["growth_target"], "stage": v["growth_stage"], "name": v["name"], "qty": v["cost"][it], "mean": snk.get(v["name"])}
                   for v in pack["investments"].values() if v.get("growth_target") and (v.get("cost") or {}).get(it)]
             rw.sort(key=lambda x: -(x["mean"] or 0))
             cs.sort(key=lambda x: -(x["mean"] or 0))
-            out.append({"item": it, "name": names[it], "rewards": rw[:12], "costs": cs[:12]})
+            out.append({"item": it, "name": names[it], "rewards": rw[:30], "costs": cs[:12]})
         return out
 
     def ledger(self, rid, cond=None, cohort=None, order=None, idx=0, ch=None, item=None):

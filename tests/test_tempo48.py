@@ -248,6 +248,25 @@ class Cases(unittest.TestCase):
         self.assertEqual(why.get("supply"), "광석")
         self.assertIn("장신구 강화", why.get("compete", ""))
 
+    def test_period_limit_looks_through_exchanges(self):
+        """광석을 주는 전투는 하루 1회를 다 했다. 인장으로 바꾸는 길이 남아 보여도 인장을 더 얻을 수 없으면 기간 한도에 걸린 것이고,
+        인장을 주는 전투가 남아 있으면 아직 한도에 걸린 것이 아니다."""
+        def codes(seal_rule):
+            pack = small_pack()
+            pack["currencies"]["seal"] = {"name": "인장"}
+            pack["contents"]["c2"] = {"name": "인장 전투", "kind": "battle", "unlock": []}
+            pack["reward_rules"]["r1"]["limit"] = {"count": 1, "period": "day"}
+            pack["reward_rules"].update(seal_rule)
+            pack["conversions"] = {"shop": {"name": "인장 상점", "trigger": "need", "inputs": {"seal": 1}, "outputs": {"ore": 10}, "limit": {"count": 50, "period": "week"}}}
+            r = rec(0, [(10, "ok", "acc@1", None), (55, "event", "E1", None)], 55)
+            r["open"] = {"ore": 2}                                      # 장신구 +1에 2개를 쓰고 +2에 4개가 모자란다
+            _a, _s, sm = run_eval([r], tempo([crit("K1", "C1", "acc", 2, 30)]), pack)
+            return {t["code"] for t in sm["criteria"][0]["why"]["top"]}
+        lim = {"count": 1, "period": "day"}
+        self.assertIn("limit", codes({}))
+        self.assertIn("limit", codes({"r2": {"content": "c1", "when": "success", "grant": {"seal": 1}, "limit": lim}}))
+        self.assertNotIn("limit", codes({"r2": {"content": "c2", "when": "success", "grant": {"seal": 1}, "limit": lim}}))
+
     def test_optional_spend_delay_is_an_estimate_from_the_ledger(self):
         """10·20·30분에 광석 3개씩. 필수 장신구 +2(2+4개)보다 먼저 선택 무기 +1(1개)을 샀다 → 1개 ÷ (9개/30분) = 3.33분."""
         tx = [[10, 0, "r1", "ore", 3, "a1", 1], [10, 1, "acc@1", "ore", 2, "a1", 1], [10, 1, "wa@1", "ore", 1, "a1", 1], [20, 0, "r1", "ore", 3, "a1", 1],
@@ -384,7 +403,7 @@ class Official49(unittest.TestCase):
         cls.data = (W.WB_DIR / FIRST).read_bytes()
         cls.res = compiled()
         cls.pack = cls.res["pack"]
-        cls.recs = R.simulate(cls.pack, "base_120", "gear_first", 4801, 0, 4) + R.simulate(cls.pack, "heavy_240", "gear_first", 4801, 0, 4)
+        cls.recs = [r for co in ("base_120", "heavy_240") for r in R.simulate(cls.pack, co, "gear_first", 4801, 0, 4)]
         cls.name = {k: c["name"] for k, c in cls.pack["currencies"].items()}
         cls.xp = cls.pack["levels"]["currency"]
         cls.tables = WB.source_tables(cls.data, W.combat_for(W.read_info(cls.data)))
@@ -469,12 +488,49 @@ class Official49(unittest.TestCase):
               "craft_c115_t": {"골드": 350000, "브레스의 달빛 봉인된 힘": 1, "매끈한 계승 원석": 3, "단단한 계승 원석": 1,         # P1097(2024-01-18)
                                "뉴에라의 옷감": 50, "뉴에라의 광석": 50, "뉴에라의 오브": 35}}
 
+    def missions(self, r):
+        """전투 완수 기록만으로 센 기간 미션 보상(P1114·P1115·P1134·P1181·P1254). 돌려주는 값: 선택 상자로 받을 재료 {날: 개수}, 인장 {주: 개수}.
+        일일: 전날 오르나(115) 완수 이력이 있으면 「오르나 2회」 20개, 없고 아르드리(110) 이력이 있으면 「아르드리 2회」 10개.
+        주간: 붉은 달 5회 20개. 지난주 오르나 이력이 있으면 「오르나 10회」 인장 12개, 없으면 「아르드리 10회」 인장 6개."""
+        week, day, wk = self.pack["calendar"]["days_per_week"], {}, {}
+        mats, seals = {}, {}
+        for _at, d, k in self.plays(r, self.RAIDS | {"redmoon"}):
+            f = "orna" if k.startswith("raid115") else "ardri" if k.startswith("raid110") else k
+            day[(d, f)] = day.get((d, f), 0) + 1
+            wk[(d // week, f)] = wk.get((d // week, f), 0) + 1
+            if f == "redmoon" and wk[(d // week, f)] == 5:
+                mats[d] = mats.get(d, 0) + 20
+        for (d, f), n in day.items():
+            if n >= 2 and f == "orna" and day.get((d - 1, "orna")):
+                mats[d] = mats.get(d, 0) + 20
+            if n >= 2 and f == "ardri" and day.get((d - 1, "ardri")) and not day.get((d - 1, "orna")):
+                mats[d] = mats.get(d, 0) + 10
+        for (w, f), n in wk.items():
+            if n >= 10 and f == ("orna" if wk.get((w - 1, "orna")) else "ardri"):
+                seals[w] = seals.get(w, 0) + (12 if f == "orna" else 6)
+        return mats, seals
+
+    def test_period_missions(self):
+        """뉴에라 재료 선택 상자는 정해진 레이드·붉은 달을 정해진 횟수만큼 완수한 날에만 받고, 상자 하나에서 10개 또는 20개를 고른다."""
+        size = {k: max(c["outputs"].values()) for c in self.pack["conversions"].values() for k in c["inputs"] if "재료 선택 상자" in self.name[k]}
+        total = 0
+        for r in self.recs:
+            got = {}
+            for t, kind, _why, item, q, _w, _c in r["tx"]:
+                if kind == 0 and item in size:
+                    d = sum(1 for s in r["ses"] if s <= t - 1e-6) - 1
+                    got[d] = got.get(d, 0) + q * size[item]
+            want = self.missions(r)[0]
+            self.assertEqual(got, want, (r["cohort"], r["idx"]))
+            total += sum(want.values())
+        self.assertGreater(total, 0)
+
     def test_journey_seal(self):
-        """레이드·붉은 달을 완수할 때마다 여정의 인장 1개, 상점에서 재료 상자·AP·계승 원석으로 주간 한도까지 바꾼다(P1254)."""
+        """레이드·붉은 달을 완수할 때마다 여정의 인장 1개와 주간 미션 인장, 상점에서 재료 상자·AP·계승 원석으로 주간 한도까지 바꾼다(P1254)."""
         clears = self.RAIDS | {"redmoon"}
         wins = seals = boxes = 0
         for r in self.recs:
-            wins += sum(1 for a in r["acts"] if a[2] in clears and a[3])
+            wins += sum(1 for a in r["acts"] if a[2] in clears and a[3]) + sum(self.missions(r)[1].values())
             seals += sum(t[4] for t in r["tx"] if t[1] == 0 and self.name[t[3]] == "여정의 인장")
             boxes += sum(1 for t in r["tx"] if t[1] == 0 and self.name[t[3]] == "뉴에라의 오브" and t[4] == 10)
         self.assertGreater(wins, 0)
@@ -492,7 +548,8 @@ class Official49(unittest.TestCase):
     def test_no_false_missing_claims(self):
         """공식 자료가 있는 것을 없다고 적지 않는다. 쓰지 않은 공식 보급 장비(+12, G49)는 뺐다고 밝힌다."""
         text = "\n".join(str(v) for rows in self.tables.values() for r in rows for v in r.values() if v is not None)
-        for bad in ("공식 경험치 미공개", "공식 레벨 경험치 미공개", "공식 획득처 미공개", "가정 clear_per_week_squad", "가정 clear_per_day_raid"):
+        for bad in ("공식 경험치 미공개", "공식 레벨 경험치 미공개", "공식 획득처 미공개", "가정 clear_per_week_squad", "가정 clear_per_day_raid",
+                    "미공개", "공개 자료 없음", "newera_select_qty"):
             self.assertNotIn(bad, text)
         gear = next(r for r in self.tables["claims"] if r["key"] == "start_gear")["extra"]["basis"]
         self.assertIn("+12", gear)
@@ -710,6 +767,21 @@ class Engine48(unittest.TestCase):
         with self.assertRaises(PackError):
             validate_pack(p)
 
+    def test_period_mission_rules_are_checked(self):
+        """기간 미션 정의의 오류를 실행 전에 막는다: 기간 한도가 아닌 수령, 0회, 없는 콘텐츠, 빈 목록, 모르는 칸."""
+        from growthsim.pack import PackError, validate_pack
+        base = compiled()["pack"]
+        key = next(k for k, c in base["claims"].items() if c.get("mission"))
+        validate_pack(copy.deepcopy(base))
+        for edit in (lambda c: c.update(limit="account_once"), lambda c: c["mission"].update(count=0), lambda c: c["mission"].update(count=True),
+                     lambda c: c["mission"].update(contents=["없는 전투"]), lambda c: c["mission"].update(contents=[]),
+                     lambda c: c["mission"].update(prev={"any": []}), lambda c: c["mission"].update(prev={"before": ["redmoon"]}),
+                     lambda c: c.update(mission="2회")):
+            p = copy.deepcopy(base)
+            edit(p["claims"][key])
+            with self.assertRaises(PackError):
+                validate_pack(p)
+
     def test_bulk_run_keeps_first_reach_and_transitions(self):
         """47차 경로(econ)의 저장 표본에도 목표 최초 달성·상태 전이·활동이 남는다."""
         for k in ("goals", "glog", "acts", "ses", "end"):
@@ -846,6 +918,21 @@ class TempoWeb(unittest.TestCase):
         self.assertTrue(led["identity_ok"] and led["rows"])
         lo, hi = led["enter"][1], led["exit"][1]
         self.assertTrue(all(lo <= x["t"] <= hi for x in led["rows"]))
+
+    def test_levers_cover_every_direct_supplier(self):
+        """「한 값만 바꿔 비교하기」 목록에 이 구간에서 실제로 재료를 준 곳이 빠지지 않는다. 레벨 보상·기간 미션을 고르면 그 값만 바뀐다."""
+        convs = {c["name"] for c in self.app.roadmap.compiled(SRC)[0]["pack"]["conversions"].values()}
+        claim = None
+        for ch in [c["key"] for c in self.ov["chapters"]]:
+            s = self.t.segment(self.rid, ch, self.ov["conds"][0]["key"])
+            led = {r["item"]: {x["name"] for x in r["src"]} - convs for r in s["main"]["ledger"]["rows"]}
+            for lv in s["levers"]:
+                self.assertLessEqual(led.get(lv["item"], set()), {r["name"] for r in lv["rewards"]}, (ch, lv["name"]))
+                claim = claim or next((r for r in lv["rewards"] if r["when"] == "claim" and r["item"] == lv["item"]), None)
+        self.assertIsNotNone(claim)
+        var = {"var": "지급 수량", "target": claim["target"], "stage": None, "item": claim["item"], "value": str(claim["qty"] + 1)}
+        ch = self.t.plan(dict(self.body, conditions=[dict(self.change, vars=[var])]))["conds"][1]["changes"]
+        self.assertEqual([(x["before"], x["after"]) for x in ch], [(claim["qty"], claim["qty"] + 1)])
 
     def test_same_request_key_runs_once(self):
         a = self.t.run(dict(self.body, request_key="same-1"))

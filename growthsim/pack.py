@@ -454,7 +454,7 @@ def validate_pack(p):
         if not v.obj(c, path):
             continue
         v.known(c, {"name", "limit", "requires", "grant", "note",
-                    *v2keys("gear", "choose", "period", "scope", "option", "basis"), *v3keys("site")}, path)
+                    *v2keys("gear", "choose", "period", "scope", "option", "basis"), *v3keys("site", "mission")}, path)
         lims = CLAIM_LIMITS if v3 else CLAIM_LIMITS[:3] if v2 else ("account_once",)
         if c.get("limit") not in lims:
             v.err(f"{path}.limit", f"{', '.join(lims)}만 지원합니다")
@@ -465,6 +465,8 @@ def validate_pack(p):
                 v.err(f"{path}.scope", f"{', '.join(LIMIT_SCOPES)} 중 하나여야 합니다")
             if not p.get("calendar"):
                 v.err(path, "주기 수령에는 calendar 정의가 필요합니다")
+        if "mission" in c:
+            _check_mission(c, f"{path}.mission", contents, v)
         conds(c.get("requires", []), f"{path}.requires")
         grant(c.get("grant", {}), f"{path}.grant")
         if "choose" in c:
@@ -681,6 +683,30 @@ def validate_pack(p):
         raise PackError("팩 검증 실패(해금·공급 도달성):\n  " + "\n  ".join(errors))
 
 
+def _check_mission(c, path, contents, v):
+    """49차 기간 미션: {contents: 세는 콘텐츠, count: 이번 기간 성공 횟수, prev: {any·none: 바로 앞 기간 성공 이력}}."""
+    m = c["mission"]
+    if not v.obj(m, path):
+        return
+    v.known(m, {"contents", "count", "prev"}, path)
+    if c.get("limit") != "period":
+        v.err(path, "기간 미션은 한도가 「기간」(period)인 수령에만 둘 수 있습니다")
+    if isinstance(m.get("count"), bool) or not isinstance(m.get("count"), int) or m["count"] < 1:
+        v.err(f"{path}.count", "1 이상의 정수여야 합니다")
+    prev = m.get("prev", {})
+    lists = [("contents", m.get("contents"))]
+    if v.obj(prev, f"{path}.prev"):
+        v.known(prev, {"any", "none"}, f"{path}.prev")
+        lists += [(f"prev.{k}", x) for k, x in prev.items()]
+    for f, xs in lists:
+        if not isinstance(xs, list) or not xs:
+            v.err(f"{path}.{f}", "콘텐츠 1개 이상의 목록이어야 합니다")
+            continue
+        for x in xs:
+            if x not in contents:
+                v.err(f"{path}.{f}", f"정의되지 않은 콘텐츠: {x}")
+
+
 def _level_conditions(p):
     """level 조건 (경로, 조건) 목록(콘텐츠 해금·투자·수령·이정표·회차 완료, OR 안쪽 포함)."""
     out = []
@@ -877,6 +903,9 @@ def reachability(pack, plan, carryover=None, options=None):
                     changed = True
         for cid, c in claims.items():
             site = c.get("site") or {}
+            mis = c.get("mission") or {}
+            if not all(any(x in st["contents"] for x in xs) for xs in (mis.get("contents"), (mis.get("prev") or {}).get("any")) if xs):
+                continue                               # 49차 기간 미션: 세는 콘텐츠·부여 기준 콘텐츠에 닿아야 받을 수 있다
             if cid not in st["used"] and all(sat(x) for x in c.get("requires", [])) \
                     and all(x in st["contents"] for x in site.get("earn_on", [])):
                 st["used"].add(cid)

@@ -108,6 +108,8 @@ class GrowthSim:
         self.capped = Counter()                # 규칙 ID -> 상한으로 지급하지 않은 성공 수
         self.claim_keys = set()                # 캐릭터·주기 수령 키
         self.claim_n = Counter()
+        self.missions = any(c.get("mission") for c in self.claims.values())
+        self.clear_n = Counter()               # 49차 기간 미션: (기간, 기간 번호, 콘텐츠) -> 성공 횟수(미션이 있는 팩만 센다)
         self.equip_track = {}                  # 장비 -> 주 캐릭터 첫 장착 시각
         self.gear_track = {}                   # 장비 -> 주 캐릭터 첫 획득 시각
         self.level_times = {}                  # 레벨 -> 도달 시각
@@ -589,6 +591,9 @@ class GrowthSim:
                    if r["when"] == "success_count_after" and rid not in self.rule_once
                    and check_all(r.get("after", []), self)]
         self.success_n[content] += 1
+        if self.missions:
+            for per in ("day", "week"):
+                self.clear_n[(per, self.period(per), content)] += 1
         n = self.success_n[content]
         for rid, r in self.rules_by_content[content]:
             if r["when"] == "success_count_after":
@@ -802,7 +807,20 @@ class GrowthSim:
 
     def claimable(self, cid):
         c = self.claims[cid]
-        return self.claim_open(cid) and check_all(c.get("requires", []), self)
+        return self.claim_open(cid) and check_all(c.get("requires", []), self) and self.mission_done(c)
+
+    def mission_done(self, c, extra=None):
+        """49차 기간 미션: 이번 기간(하루·주)에 정해진 콘텐츠를 count번 성공했는가. prev.any = 바로 앞 기간에 하나라도 성공,
+        prev.none = 바로 앞 기간에 하나도 성공하지 않음(미션 부여 기준). extra = 이번에 성공할 콘텐츠(미리보기)."""
+        m = c.get("mission")
+        if not m:
+            return True
+        per, now = c["period"], self.period(c["period"])
+        if sum(self.clear_n[(per, now, x)] for x in m["contents"]) + (extra in m["contents"]) < m["count"]:
+            return False
+        prev = m.get("prev") or {}
+        won = {k: any(self.clear_n[(per, now - 1, x)] for x in prev.get(k) or []) for k in ("any", "none")}
+        return (won["any"] or not prev.get("any")) and not won["none"]
 
     def _choose_grant(self, c):
         """선택 수령: 지금 부족한 재화를 가장 많이 메우는 묶음(같으면 앞의 것)."""
@@ -1168,7 +1186,8 @@ class GrowthSim:
             view = _HypoView(self, content, grant, items)
             for cid, c in self.claims.items():
                 if self.claim_open(cid) and self._claim_preview_ok(cid, content) \
-                        and not check_all(c.get("requires", []), self) and check_all(c.get("requires", []), view):
+                        and not (check_all(c.get("requires", []), self) and self.mission_done(c)) \
+                        and check_all(c.get("requires", []), view) and self.mission_done(c, content):
                     grant.update(c.get("grant", {}))
         return grant, items
 

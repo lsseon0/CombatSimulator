@@ -19,7 +19,7 @@ function ecDraws(x) {
   return Object.values(m);
 }
 const ecExp2 = (v) => (v >= 0.1 ? ecN(v, 2) : v.toFixed(4));
-const EC_WHEN = { success: '매 성공', first_success: '계정 첫 성공', cycle_first_success: '회차 첫 성공', success_count_after: '조건부 1회' };
+const EC_WHEN = { success: '매 성공', first_success: '계정 첫 성공', cycle_first_success: '회차 첫 성공', success_count_after: '조건부 1회', claim: '조건을 채우면 수령' };
 const EC_GROWTH = { none: '추가 성장 없음', selected: '선택한 성장만', source: '원본의 활성 설정 사용' };
 // 원본 품목 → 전리품 목록(품목 표에 아직 없는 것) → 키 순서로 이름을 찾는다
 const ecIt = (k) => (EC.ov && EC.ov.items.find((i) => i.key === k)) || { key: k, name: ((EC.ov && EC.ov.loot) || []).find((l) => l.item === k)?.name || k };

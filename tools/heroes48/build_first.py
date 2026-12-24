@@ -7,7 +7,7 @@
 원칙(48차 지시)
 - 47차 원본(heroes_kr_econ_47.xlsx)과 공식 자료는 그대로 둔다. 47차의 콘텐츠·지급·비용·변환을 그대로 이어받고 빈 구간만 채운다.
 - 공식 공지로 확인한 값(tools/heroes48/official.py: 입장 레벨·완수 한도·105→115 경험치·레벨 달성 보상·여정의 인장·
-  액세서리 제작 재료)은 공식으로 적고,
+  기간 미션·액세서리 제작 재료)은 공식으로 적고,
   나머지 새로 채운 값은 모두 「기획 가정」이다(근거·낮음/기준/높음). 가정을 공개 수치라고 부르지 않는다.
 - 챕터의 시작·종료는 실제 사건(이야기 전투 성공·레벨 도달·장비 제작)으로만 판정한다. 예상 시각에 레벨을 올리지 않는다.
 - 평가 기준(성장목표 표) · 실제 입장 제한(조건 표) · 플레이어 행동 목표(성장대상 「행동 목표 단계」)를 따로 둔다.
@@ -39,6 +39,7 @@ COMBAT = WB / "combat_heroes_kr_first_48.json"
 STAMP = datetime(2026, 12, 24, tzinfo=timezone.utc)
 TITLE = "마영전 KR 90~115 첫 회차 전체(48차 가설)"
 XP = "경험치"
+OLD_BOX = "뉴에라 재료 선택 상자 (ID 공유 가능)"      # 47차 품목 이름. 48차 원본은 고르는 수량이 다른 두 상자(OF.SELECT_BOX)로 나눈다
 
 # ---------------------------------------------------------------- 레벨: 105→115는 공식(P971·P1055), 90→105는 공식 표를 찾지 못해 가정
 LEVEL_BASE = 90
@@ -122,7 +123,7 @@ UNLOCK.update({f"raid110_{i}": [("level", None, 110), ("cleared", "s5", None)] f
 UNLOCK.update({f"raid115_{i}": [("level", None, 115), ("cleared", "s6", None)] for i in range(1, 5)})
 STAGE_OF = {"squad_1": "CH2", "squad_2": "CH2", "squad_3": "CH3", "squad_4": "CH5", "outpost": "CH3", "tower5": "CH3",
             "tower20": "CH3", "seal_battle": "CH2", "prof_ore": "CH2", "redmoon": "CH6", "niflheim": "CH1",
-            "daily_mission": "CH1", "weekly_mission": "CH2"}
+            "daily_mission": "CH1"}
 STAGE_OF.update({f"raid110_{i}": "CH6" for i in range(1, 6)})
 STAGE_OF.update({f"raid115_{i}": "CH8" for i in range(1, 5)})
 
@@ -209,7 +210,8 @@ NEW = OrderedDict([
                             why="110레벨 전 구간에서 전투 1회 공식 획득 수량을 찾지 못함(붉은 달 일반 난이도는 110레벨부터, P1114·P1181). "
                                 "105레벨 장비 +0→+1의 공식 비용(2개, G68)을 전투 1회분으로 봄")),
     ("newera_squad", dict(what="100·105레벨 결사대 1회 뉴에라의 강화석", low=3, base=5, high=8, unit="개",
-                          why="공식 획득 여부 미확인. 47차 stone100_squad(결사대 낙원의 강화석 5개)와 같은 규모")),
+                          why="공식 결사대 보상 상자 목록(G91)에는 이 품목이 없다. 110레벨 전 강화 재료의 공식 획득처를 찾지 못해 공급처로 정한 기획 가정. "
+                              "수량은 47차 stone100_squad(결사대 낙원의 강화석 5개)와 같은 규모")),
     ("box105_qty", dict(what="105레벨 달성 뉴에라 재료 상자의 뉴에라의 옷감·가죽·광석·강화석·오브(각각)", low=5, base=OF.SHOP_BOX_QTY, high=20, unit="개",
                         why="상자 1개 지급은 공식(P1144)이나 내용물이 공지에 없다. 인장 상점 「뉴에라 재료 상자」의 공식 내용물(다섯 품목 10개씩, P1181)을 준용")),
     ("loot_craft", dict(what="제작용 레이드 전리품 1회 수량(봉인된 힘·계승석 조각·계승 원석)", low=1, base=1, high=2, unit="개",
@@ -228,8 +230,11 @@ NOTE_ONLY = OrderedDict([
                          scope="엑셀 「별도수령」 표의 start_gear 행")),
     ("seal_use", dict(what="여정의 인장을 쓰는 곳", low="-", base="다음 투자에 모자란 재료가 있을 때 뉴에라 재료 상자 → AP → 계승 원석 차례로 교환", high="-", unit="규칙",
                       why="인장 획득(완수 1회 1개)과 상점 가격·주간 구매 제한은 공식(P1254, 상자 내용물 P1181)이고, 어디에 쓸지는 플레이어 선택이라 규칙을 정했다. "
-                          "상점의 봉인된 힘 선택 상자·강화 쿠폰·인챈트·정령석과 주간 레이드 미션의 인장(6·12개)은 넣지 않아 공급이 공식보다 적다",
+                          "상점의 봉인된 힘 선택 상자·강화 쿠폰·인챈트·정령석과 월간 미션의 인장(24개)은 넣지 않아 공급이 공식보다 적다",
                       scope="엑셀 「변환」 표의 seal_ 행(실행 시점·순서)")),
+    ("select_use", dict(what="뉴에라 재료 선택 상자에서 고르는 재료", low="-", base="뉴에라의 가죽·광석·옷감 가운데 다음 투자에 모자란 재료", high="-", unit="규칙",
+                        why="받는 조건(P1114·P1115·P1181)과 고르는 수량(10개·20개, P1181)은 공식이고, 고를 수 있는 재료 목록은 공지에 없다. "
+                            "강화석·오브도 고를 수 있는지 확인하지 못해 뺐다", scope="엑셀 「변환」 표의 select 행")),
     ("repeat_xp", dict(what="보상 횟수를 다 쓴 뒤의 반복 전투 경험치", low="-", base="니플헤임·인장·전문기술·전초전은 계속 받음", high="-", unit="규칙",
                        why="반복해서 레벨을 올릴 전투가 하나는 있어야 하루 한도 뒤에도 진행할 수 있다. 니플헤임에 출정 횟수 제한이 있다는 사실은 공식이나(P1048) "
                            "횟수를 찾지 못했다. 붉은 달·레이드·결사대는 공식 한도 뒤에 들어갈 수 없어 경험치도 주지 않는다", scope="엑셀 「지급」 표의 경험치 행(기간 한도)")),
@@ -247,6 +252,21 @@ NOTE_ONLY = OrderedDict([
 def retext(t):
     """47차 글의 「공식 획득처 미공개」는 틀린 말이었다: 레벨 달성 보상 같은 공식 획득처가 있고, 없는 것은 전투 1회 수량이다."""
     return t.replace("90~115 공식 획득처 미공개", "전투 1회 공식 획득 수량 미확인").replace("공식 획득처 미공개", "전투 1회 공식 획득 수량 미확인")
+
+
+# 46·47차가 「미공개」로 적은 것은 모은 문서에서 찾지 못했다는 뜻이다. 공개되지 않았다고 단정하지 않는 말로 바꾼다(48차 원본에서만)
+NOT_FOUND = [("미션별 배정 미공개", "AP 50 캡슐을 주는 미션 이름은 찾지 못해 매일 받는다고 봄. 뉴에라 재료 선택 상자는 「별도수령」 표의 공식 미션 조건으로 옮김"),
+             ("수량·확률 미공개", "목록에 수량·확률 없음"), ("공식 소요 시간 미공개", "공식 소요 시간을 찾지 못함"),
+             ("몇 번 하는지는 미공개", "몇 번 하는지는 찾지 못함"), ("보유 공개 자료 없음", "보유량의 공식 자료를 찾지 못함")]
+
+
+def not_found(rows):
+    for r in rows:
+        for k, v in r.items():
+            if isinstance(v, str):
+                for a, b in NOT_FOUND:
+                    v = v.replace(a, b)
+                r[k] = v
 
 
 def _round(x, step):
@@ -278,11 +298,16 @@ def derived():
 
 
 # 47차 가정 가운데 공식 값을 찾은 것: 가정 표에서 빼고 공식 값으로 쓴다(가정 키 → 값)
-NOW_OFFICIAL = {"clear_per_day_raid": OF.RAID_PER_DAY, "clear_per_week_squad": OF.SQUAD_PER_WEEK}
+NOW_OFFICIAL = {"clear_per_day_raid": OF.RAID_PER_DAY, "clear_per_week_squad": OF.SQUAD_PER_WEEK, "newera_select_qty": min(OF.SELECT_BOX)}
+# 공식 전리품 목록에 없는 공급. 90~110레벨 강화 재료의 공식 획득처를 찾지 못해, 실행할 수 있게 붙인 기획 가정임을 그대로 적는다
+NO_LOOT_SQUAD = "공식 결사대 보상 상자 목록(G91)에는 이 품목이 없다. 110레벨 전 강화 재료의 공식 획득처를 찾지 못해 공급처로 정한 기획 가정."
+NO_LOOT_FIELD = "공식 니플헤임 전리품 목록(P1114)에는 이 품목이 없다. 110레벨 전 강화 재료의 공식 획득처를 찾지 못해 공급처로 정한 기획 가정."
 # 47차 가정 가운데 범위나 근거 글이 달라진 것
 RETEXT = {
     "clear_per_day_field": dict(what="니플헤임 전투의 하루 완수 보상 횟수", why="출정 횟수 제한이 있다는 사실은 공식(P1048)이나 횟수를 찾지 못했다. 붉은 달은 공식 하루 1회(P1181)라 여기서 뺐다"),
-    "stone100_squad": dict(why="전투 1회 공식 획득 수량 미확인. 90레벨 장비 +8~+9 강화 1회 비용(5개, G68) 규모로 둠"),
+    "stone100_squad": dict(why=NO_LOOT_SQUAD + " 수량은 90레벨 장비 +8~+9 강화 1회 비용(5개, G68) 규모"),
+    "stone100_field": dict(why=NO_LOOT_FIELD + " 수량은 90레벨 장비 +0→+1 강화 1회 비용(2개, G68) 규모"),
+    "elixir_field": dict(why=NO_LOOT_FIELD + " 붉은 달의 기운도 비약을 준다는 공지는 찾지 못했다. 수량은 115레벨 장비 +0→+1의 공식 비용(1개, G68)"),
 }
 
 
@@ -339,6 +364,9 @@ class First(E47.Builder):
                 r["rule_extra"] = dict(r["rule_extra"], limit={"count": OF.REDMOON_PER_DAY, "period": "day"})
                 b = b.replace("가정 clear_per_day_field", f"공식 하루 {OF.REDMOON_PER_DAY}회 {OF.REDMOON_DOC}")
             b = b.replace("가정 clear_per_day_raid", f"공식 하루 {OF.RAID_PER_DAY}회 {raid.get(s)}")
+            for head, doc in (("squad_", "결사대 보상 상자 목록(G91)"), ("niflheim", "니플헤임 전리품 목록(P1114)")):
+                if s.startswith(head):
+                    b = b.replace("전투 1회 공식 획득 수량 미확인", f"공식 {doc}에 없는 품목")
             r["basis"] = b.replace("가정 clear_per_week_squad", f"공식 주 {OF.SQUAD_PER_WEEK}회 {OF.SQUAD_DOC}")
         for c in T["contents"]:
             x = c["reward_role"]
@@ -356,10 +384,28 @@ class First(E47.Builder):
     def official_xp(self, src, xp, doc, limit):
         self.reward(f"R/{src}/xp", src, "success", XP, xp, f"공식 {doc} · 완수 한도 뒤에는 들어갈 수 없어 경험치도 없다", extra={"limit": limit})
 
+    def missions(self):
+        """기간 미션(공식): 정해진 전투를 정해진 횟수만큼 이긴 자리에서 받는다. 부여 기준(전날·지난주 이력)도 공식 그대로."""
+        T = self.T
+        keys = [c["key"] for c in T["contents"]]
+
+        def of(head):
+            return [k for k in keys if k.startswith(head)] if head else []
+        for key, nm, per, head, count, had, had_not, item, q, doc in OF.MISSION:
+            mission = {"contents": of(head), "count": count}
+            prev = {k: of(h) for k, h in (("any", had), ("none", had_not)) if h}
+            if prev:
+                mission["prev"] = prev
+            T["claims"].append({"key": key, "order": len(T["claims"]) + 1, "name": nm, "limit": "period", "site_region": "kr", "earn_on": of(head),
+                                "extra": {"period": per, "mission": mission, "basis": f"공식 {doc}. 이긴 자리에서 바로 받는다고 봄"}})
+            T["rewards"].append({"rule": key, "order": len(T["rewards"]) + 1, "source": "claim", "source_key": key, "event": "claim", "item": self.it(item),
+                                 "qty": q, "classify": "support", "basis": f"공식 {doc}"})
+
     def level_gifts(self):
         """레벨 달성 보상(공식). 장비 지원품 상자는 가정 supply_gear에 따라 넣지 않는다."""
         T = self.T
         xp = self.it(XP)
+        self.missions()
         need = {}                                        # 콘텐츠 → 입장 레벨
         for c in T["conditions"]:
             if c["owner"] == "contents" and c["type"] == "level":
@@ -399,6 +445,10 @@ class First(E47.Builder):
     # ---- 콘텐츠
     def build_first_contents(self):
         T, A = self.T, E47.A
+        box = self.used.pop(OLD_BOX)                     # 47차의 「일일·주간 미션을 받으면 상자 1개」는 공식 미션 조건(OF.MISSION)으로 바꾼다
+        T["rewards"] = [r for r in T["rewards"] if r["item"] != box]
+        T["contents"] = [c for c in T["contents"] if c["key"] != "weekly_mission"]
+        self.links = [x for x in self.links if x["target"] != "weekly_mission"]
         self.it(XP, basis="캐릭터 경험치. 105→115 필요량과 붉은 달·결사대 1회 획득량은 공식, 나머지는 가정(가정값 표)")
         self.official_limits()
         for sk, nm, minutes, ch, gate, rw in STORY:
@@ -438,7 +488,7 @@ class First(E47.Builder):
             self.reward(f"R/{s}/seal", s, "success", OF.SEAL, OF.SEAL_QTY, f"공식 {OF.SEAL_DOC} 완수마다 1개", extra=lim["day"])
         for s in ("squad_3", "squad_4"):
             self.add_reward(f"R/{s}/newera", s, "success", "뉴에라의 강화석", "newera_squad",
-                            "가정 newera_squad: 공식 획득 여부 미확인 · 주 2회 공식 P1001", lim["week"])
+                            "가정 newera_squad: 공식 결사대 보상 상자 목록(G91)에 없는 품목 · 주 2회 공식 P1001", lim["week"])
         for s in STEEL:
             self.add_reward(f"R/{s}/steel", s, "success", "자르딘 강철", "loot_steel",
                             "공식 전리품 목록(G94·G154)에 이름만 있음 · 수량은 가정 loot_steel · 확률을 지어내지 않고 고정", lim["day"])
@@ -450,6 +500,15 @@ class First(E47.Builder):
 
     def build_conversions(self, week_token):
         super().build_conversions(week_token)
+        self.used.pop(OLD_BOX)
+        old = [c["key"] for c in self.T["conversions"] if c["key"].startswith("newera_select_")]
+        for t, f in (("conversions", "key"), ("conv_lines", "conv")):
+            self.T[t] = [r for r in self.T[t] if r[f] not in old]
+        for q, box in OF.SELECT_BOX.items():
+            self.it(box, basis=f"공식 기간 미션 보상 「뉴에라 재료 선택 상자」, 상자 하나에서 {q}개 선택(P1181)")
+            for nm, tag in (("뉴에라의 가죽", "leather"), ("뉴에라의 광석", "ore"), ("뉴에라의 옷감", "cloth")):
+                self.conv(f"select{q}_{tag}", f"뉴에라 재료 선택 상자 → {nm} {q}개", "open", "need", [(box, 1)], [(nm, q)],
+                          basis=f"공식 P1181 상자 하나에서 {q}개 · 고를 수 있는 재료와 고르는 차례는 가정 select_use")
         for key, nm, price, outs, cap in OF.SEAL_SHOP:
             self.conv(key, f"여정의 인장 상점: {nm}", "exchange", "need", [(OF.SEAL, price)], outs, limit=(cap, "week"),
                       basis=f"공식 {OF.SEAL_DOC} 인장 {price}개, 주 {cap}회" + (f" · 내용물 공식 {OF.SHOP_BOX_DOC}" if key == "seal_box" else "")
@@ -585,7 +644,7 @@ class First(E47.Builder):
         super().build_info(combat)
         T = self.T
         new = {"title": TITLE, "version": "48.1", "combat_base": "packs/workbook/" + COMBAT.name, "parent_version": "47.0",
-               "reason": "49차 정정: 공식 입장 레벨·완수 한도·경험치·레벨 달성 보상·여정의 인장·액세서리 제작 재료 반영", "policy_id": "heroes_kr_first_48",
+               "reason": "49차 정정: 공식 입장 레벨·완수 한도·경험치·레벨 달성 보상·기간 미션·여정의 인장·액세서리 제작 재료 반영", "policy_id": "heroes_kr_first_48",
                "notice": "「첫 회차 가설」: 마비노기 영웅전 KR 공개 자료(기준일 2026-12-24)로 90레벨부터 115레벨 첫 주력 장비 완성까지를 "
                          "한 회차로 놓았다. 실제 상용 게임의 회차 정의가 아니다. 공식으로 무료 지급하는 +12 보급 장비는 쓰지 않고 직접 제작·강화하는 경우다. "
                          "공식 값과 기획 가정을 행마다 구분한다. 전투 미모델(재생 모드)"}
@@ -637,6 +696,8 @@ def build():
         b.build_experiments()
         combat = combat_base()
         b.build_info(combat)
+        for rows in b.T.values():
+            not_found(rows)
         b.assumptions = copy.deepcopy(E47.ASSUMPTIONS)
     return b, combat
 

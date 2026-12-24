@@ -18,7 +18,7 @@ from collections import Counter, OrderedDict, defaultdict
 from . import econ as E
 from .pack import describe, level_need
 
-CALC = "tempo-2"
+CALC = "tempo-3"
 EPS = 1e-6
 BASES = OrderedDict([("play", "누적 플레이 분"), ("clock", "누적 접속 분(대기 포함)"), ("day", "경과일")])
 QS = (("p50", 0.5), ("p90", 0.9), ("p95", 0.95))
@@ -534,34 +534,42 @@ def _spend_since(snap, since, required):
 
 def _exhausted(snap, cur):
     """그 품목을 주는 열린 활동·변환이 모두 이번 기간 한도(하루·주)를 다 썼는가."""
+    return _source_state(snap, cur, frozenset()) == "capped"
+
+
+def _source_state(snap, cur, seen):
+    """그 품목을 지금 더 얻을 수 있는가: open 이번 기간에 더 얻을 길이 있음 / capped 열린 길이 모두 기간 한도를 다 씀 / none 열린 길이 없음.
+    49차: 변환(교환·개봉)은 넣을 재료까지 거슬러 본다. 재료를 더 얻을 수 없으면 교환 횟수가 남아도 열린 길이 아니다."""
     line, pack, ix = snap.line, snap.line.pack, snap.line.ix
-    day = snap.day - 1
-    wk = ix["days_per_week"]
-    srcs, any_open = [], False
+    day, wk, out = snap.day - 1, ix["days_per_week"], "none"
     for (rid, c, lim) in ix["rules"].get(cur, ()):
         if c in ix["off_content"] or any(not snap.met(u) for u in pack["contents"][c].get("unlock") or []):
             continue
-        when = pack["reward_rules"][rid].get("when")
-        if when in ("first_success", "cycle_first_success"):
+        if pack["reward_rules"][rid].get("when") in ("first_success", "cycle_first_success"):
             if c not in snap.cleared:
-                return False
+                return "open"
             continue
-        any_open = True
         if not lim or lim.get("period") not in ("day", "week"):
-            return False
-        srcs.append((c, lim))
-    for ck, lim in ix["convs"].get(cur, ()):
-        if not lim or lim.get("period") not in ("day", "week"):
-            continue
-        any_open = True
-        n = sum(1 for (t, k, s, _cur, _q, _a, _cy) in line.rec["tx"][:snap.pos] if s == ck and k == 1 and _in(line, t, day, lim, wk))
-        if n < lim["count"]:
-            return False
-    for c, lim in srcs:
+            return "open"
         n = sum(1 for a, e in zip(line.acts, line.a_end) if a[2] == c and a[3] and e <= snap.clock + 1e-4 and _in(line, e, day, lim, wk))
         if n < lim["count"]:
-            return False
-    return any_open
+            return "open"
+        out = "capped"
+    for ck, lim in ix["convs"].get(cur, ()):
+        if ck in seen:
+            continue
+        if lim and lim.get("period") in ("day", "week"):
+            one = next(iter(pack["conversions"][ck]["inputs"]))         # 실행 1회 = 첫 재료의 지출 거래 한 줄
+            n = sum(1 for (t, k, s, x, _q, _a, _cy) in line.rec["tx"][:snap.pos] if s == ck and k == 1 and x == one and _in(line, t, day, lim, wk))
+            if n >= lim["count"]:
+                out = "capped"
+                continue
+        st = {_source_state(snap, x, seen | {ck}) for x, q in pack["conversions"][ck]["inputs"].items() if snap.bal[x] < q}
+        if not st - {"open"}:
+            return "open"
+        if "none" not in st:
+            out = "capped"
+    return out
 
 
 def _in(line, clock, day, lim, wk):
