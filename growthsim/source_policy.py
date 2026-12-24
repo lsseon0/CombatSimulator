@@ -521,3 +521,75 @@ def zip_diff(a: bytes, b: bytes):
 
 __all__ = ["POLICY_TABLES", "PolicyFileError", "read_policy", "read_props", "diff3", "apply_choices", "write_policy",
            "zip_diff", "references", "norm", "fields", "labels", "col_letter"]
+
+
+# ------------------------------------------------------------------ 48차: 표의 칸 고치기(성장 기준·챕터 계획)
+def patch_table_cells(data: bytes, changes):
+    """원본 xlsx의 표 칸만 고친 새 바이트. changes = [{table, key, field, value}].
+    바뀐 시트 외의 zip 항목은 바이트 그대로 복사한다. 반환 (새 바이트, 바뀐 칸 목록, 문제 목록). 문제가 있으면 바이트는 원본 그대로."""
+    book = read_book(data)
+    edits, changed, problems = {}, [], []
+    lay = {}
+    for ch in changes:
+        tid = ch["table"]
+        tdef = WB.TABLES[tid]
+        if tid not in lay:
+            found = WB._find_table(book, tdef)
+            if found is None:
+                problems.append({"table": tid, "reason": "missing_sheet", "message": f"「{tdef['sheet']}」 시트를 찾을 수 없습니다"})
+                lay[tid] = None
+                continue
+            sh, hr, c0, c1 = found
+            by = {c.label: c.key for c in tdef["cols"]}
+            by.update({c.key: c.key for c in tdef["cols"]})
+            cols = {}
+            for ci in range(c0, c1 + 1):
+                x = sh.get(hr, ci)
+                h = "" if x is None or x.value is None else str(x.value).strip()
+                k = by.get(h) or by.get(re.sub(r"\s*\(.*\)$", "", h))
+                if k and k not in cols:
+                    cols[k] = ci
+            rows = {}
+            for r in range(hr + 1, sh.max_row() + 1):
+                x = sh.get(r, cols[tdef["key"]]) if tdef["key"] in cols else None
+                if x is not None and x.value not in (None, ""):
+                    rows.setdefault(str(x.value).strip(), r)
+            lay[tid] = {"sheet": sh, "cols": cols, "rows": rows}
+        L = lay[tid]
+        if L is None:
+            continue
+        col = next(c for c in tdef["cols"] if c.key == ch["field"])
+        if ch["key"] not in L["rows"]:
+            problems.append({"table": tid, "key": ch["key"], "reason": "missing_row", "message": f"「{tdef['sheet']}」에 {ch['key']} 행이 없습니다"})
+            continue
+        if ch["field"] not in L["cols"]:
+            problems.append({"table": tid, "key": ch["key"], "field": ch["field"], "reason": "missing_column",
+                             "message": f"「{tdef['sheet']}」 시트에 「{col.label}」 열이 없습니다. 엑셀의 머리글 행에 「{col.label}」 열을 더한 뒤 다시 올리세요"})
+            continue
+        r, c = L["rows"][ch["key"]], L["cols"][ch["field"]]
+        old = L["sheet"].get(r, c)
+        before = None if old is None else old.value
+        edits.setdefault(L["sheet"].name, {})[(r, c)] = (ch["value"], col.enum or None)
+        changed.append({"table": tid, "key": ch["key"], "field": ch["field"], "label": col.label, "cell": f"{L['sheet'].name}!{cell_ref(c, r)}",
+                        "before": before, "after": ch["value"]})
+    if problems or not edits:
+        return data, changed, problems
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        infos = z.infolist()
+        files = {i.filename: z.read(i.filename) for i in infos}
+        rels = _rels(z, "xl/workbook.xml")
+    paths = {}
+    for m in re.finditer(r'<sheet\b[^>]*/>', files["xl/workbook.xml"].decode("utf-8")):
+        nm, rid = re.search(r'\bname="([^"]+)"', m.group(0)), re.search(r'\br:id="([^"]+)"', m.group(0))
+        if nm and rid and rid.group(1) in rels:
+            paths[_unesc(nm.group(1))] = rels[rid.group(1)][1]
+    for sheet, ed in edits.items():
+        p = paths[sheet]
+        files[p] = patch_sheet(files[p].decode("utf-8"), ed, problems, sheet).encode("utf-8")
+    if problems:
+        return data, changed, problems
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zo:
+        for i in infos:
+            zo.writestr(i, files[i.filename])
+    return buf.getvalue(), changed, problems

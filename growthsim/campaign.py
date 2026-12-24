@@ -413,7 +413,7 @@ class CampaignSim(GrowthSim):
 
     def pending(self):
         # 다음 회차에야 열리는 투자는 이번 회차 목표 묶음(needs)에 넣지 않는다(얻을 수 없는 재화를 좇지 않게).
-        return [i for i in self.priority if i not in self.done and self._owner_here(self.invs[i])
+        return [i for i in self.priority if i not in self.done and i not in self.stops and self._owner_here(self.invs[i])
                 and not self._future_cycle(self.invs[i]) and not self._sibling_done(i)]
 
     def _sibling_done(self, iid):
@@ -721,6 +721,7 @@ class CampaignSim(GrowthSim):
         for m in self.pack["milestones"]:
             if m["id"] not in cur and check_all(m.get("when", []), self._view()):
                 cur[m["id"]] = self.play
+                self._mark("event", m["id"], self.cycle)
                 changed = True
                 self._event({"type": "milestone", "milestone": m["id"], "cycle": self.cycle})
         return changed
@@ -731,6 +732,7 @@ class CampaignSim(GrowthSim):
         self._apply_plan()
         if self.cycle not in self.cycle_ready and check_all(self.camp["complete_when"], self._view()):
             self.cycle_ready[self.cycle] = self.play
+            self._mark("done", "cycle", self.cycle)
 
     def _settle_sig(self):
         return (len(self.unlocked), sum(len(v) for v in self.ms.values()), len(self.ledger_in), len(self.ledger_out),
@@ -859,6 +861,7 @@ class CampaignSim(GrowthSim):
             for ch in self.char.values():
                 ch["done"].pop(i, None)
         self.growth_resets = getattr(self, "growth_resets", []) + [(self.play, self.cycle, len(drop))]
+        self._mark("reset", "growth", sorted(drop))
         self._sync()
 
     def _exchange(self):
@@ -1396,6 +1399,7 @@ class CampaignSim(GrowthSim):
                 if self.auto_next and self._ready_to_advance():
                     if self.cycle >= self.max_cycles:
                         finished = True            # 마지막 회차까지 끝냈다(관측 종료)
+                        reason = "cycle_complete"  # 48차: 시간이 다 된 것과 구분한다(첫 회차 종료)
                         break
                     self.start_next_cycle()
                 c = self.choose()

@@ -190,16 +190,19 @@ def check(cond, view):
 
 
 def level_of(pack, earned):
-    """누적 획득량 → 여정 레벨(1부터). thresholds[i]는 레벨 i+2에 필요한 누적량."""
+    """누적 획득량 → 여정 레벨(기본 1부터). thresholds[i]는 레벨 base+1+i에 필요한 누적량(48차: base = 시작 레벨, 기본 1)."""
     lv = pack.get("levels")
     if not lv:
         return 1
-    return 1 + sum(1 for t in lv["thresholds"] if earned >= t)
+    return lv.get("base", 1) + sum(1 for t in lv["thresholds"] if earned >= t)
 
 
 def level_need(pack, level):
     """레벨 level에 필요한 누적 획득량."""
-    return 0 if level <= 1 else pack["levels"]["thresholds"][level - 2]
+    base, th = pack["levels"].get("base", 1), pack["levels"]["thresholds"]
+    if level <= base:
+        return 0
+    return th[level - base - 1]
 
 
 def options_of(pack, settings=None):
@@ -637,6 +640,9 @@ def validate_pack(p):
     for i, gid in enumerate(p.get("validation", {}).get("allow_unreachable_goals", [])):
         if gid not in p["goals"]:
             v.err(f"validation.allow_unreachable_goals[{i}]", "정의된 목표 ID여야 합니다")
+    st = pol.get("invest_stops")            # 48차: 행동 목표 단계 밖(플레이어가 투자하지 않는 단계)
+    if st is not None and (not isinstance(st, list) or any(i not in invs for i in st)):
+        v.err("policies.invest_stops", "정의된 투자 ID 목록이어야 합니다")
     # 47차: 초기 보유·변환
     for cu, n in (p.get("start_stock") or {}).items():
         if cu not in p["currencies"]:
@@ -675,6 +681,27 @@ def validate_pack(p):
         raise PackError("팩 검증 실패(해금·공급 도달성):\n  " + "\n  ".join(errors))
 
 
+def _level_conditions(p):
+    """level 조건 (경로, 조건) 목록(콘텐츠 해금·투자·수령·이정표·회차 완료, OR 안쪽 포함)."""
+    out = []
+
+    def walk(cs, path):
+        for i, c in enumerate(cs or []):
+            if isinstance(c, dict):
+                if c.get("type") == "level":
+                    out.append((f"{path}[{i}]", c))
+                walk(c.get("of"), f"{path}[{i}].of")
+    for k, d in (("contents", "unlock"), ("investments", "requires"), ("claims", "requires")):
+        for i, x in (p.get(k) or {}).items():
+            if isinstance(x, dict):
+                walk(x.get(d), f"{k}.{i}.{d}")
+    for m in p.get("milestones") or []:
+        if isinstance(m, dict):
+            walk(m.get("when"), f"milestones.{m.get('id')}.when")
+    walk((p.get("campaign") or {}).get("complete_when"), "campaign.complete_when")
+    return out
+
+
 def _validate_v2(p, v):
     cur, stats = p["currencies"], p["stats"]
     lv = p.get("levels")
@@ -685,6 +712,13 @@ def _validate_v2(p, v):
         if not isinstance(th, list) or any(isinstance(x, bool) or not isinstance(x, int) or x <= 0 for x in th) \
                 or th != sorted(set(th)):
             v.err("levels.thresholds", "증가하는 양의 정수 목록이어야 합니다")
+        elif isinstance(lv.get("base", 1), bool) or not isinstance(lv.get("base", 1), int) or lv.get("base", 1) < 1:
+            v.err("levels.base", "시작 레벨은 1 이상의 정수")
+        else:
+            top = lv.get("base", 1) + len(th)
+            for path, c in _level_conditions(p):
+                if isinstance(c.get("min"), int) and c["min"] > top:
+                    v.err(path, f"레벨 표에 없는 레벨입니다: {c['min']}(최고 {top})")
     slots = p.get("slots", {})
     for sid, s in slots.items():
         if not isinstance(s, dict) or not isinstance(s.get("name"), str):

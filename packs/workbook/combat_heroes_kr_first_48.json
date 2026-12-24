@@ -1,0 +1,125 @@
+{
+ "_priorities": [
+  "official_order"
+ ],
+ "_profiles": {
+  "replay": {
+   "name": "재생(성공 고정)"
+  }
+ },
+ "actions": {
+  "mercenary.none": {
+   "actor": "mercenary",
+   "basis": "replay_placeholder",
+   "category": "attack",
+   "effect": "none",
+   "initial": true,
+   "kind": "signature",
+   "name": "전투 미모델",
+   "produces": [],
+   "trigger": "incoming"
+  }
+ },
+ "actors": {
+  "mercenary": {
+   "archetype": {
+    "representative": "전투 미모델",
+    "style": "재생 모드"
+   },
+   "basis": "replay_placeholder",
+   "group": "start",
+   "name": "용병(전투 미모델)",
+   "resources": {},
+   "start_choice": true,
+   "unlock": []
+  }
+ },
+ "builds": {
+  "mercenary.b0": {
+   "actives": [],
+   "actor": "mercenary",
+   "default": true,
+   "equip": {},
+   "name": "전투 미모델",
+   "practical": [],
+   "variants": []
+  }
+ },
+ "calendar": {
+  "days_per_week": 7,
+  "sessions_per_day": 1
+ },
+ "combat": {
+  "max_rate": 1.0,
+  "min_rate": 1.0,
+  "note": "마영전 전투는 모델링하지 않는다. 콘텐츠 성공률 1(재생 모드)",
+  "stat_bonus_per_point": 0
+ },
+ "format": "combat-base/1",
+ "observation": {
+  "max_sessions": 30,
+  "min_minutes": 60,
+  "note": "1세션 = 하루. 실행 시간은 실험 조건이 정한다"
+ },
+ "opportunity_types": {
+  "incoming": {
+   "name": "미모델",
+   "side": "player"
+  }
+ },
+ "party": {
+  "active_slots": 1,
+  "companion_requires": [],
+  "companion_slots": 0,
+  "companion_weight": 0,
+  "note": "전투 미모델(재생 모드)"
+ },
+ "provenance": {
+  "legend": {
+   "assumed": "실험 가정(공식값 아님, 근거·범위는 가정 표)",
+   "official": "마영전 공식 공개 자료(문서·표·행 근거)",
+   "replay_placeholder": "엔진 구조용 자리표시(전투 미모델)"
+  },
+  "official_rules": [],
+  "requested_structure": [
+   "마영전 KR 라이브 90~115, 기준일 2026-12-20 KST"
+  ],
+  "unsupported": [
+   "전투 미모델(콘텐츠 성공률 1 고정). 장비·액션 성장은 다음 전투의 입장 조건으로만 진행에 쓰인다",
+   "인챈트 실패 미모델(복원은 조건으로만 켠다)",
+   "90레벨 이전 구간 자료 없음"
+  ]
+ },
+ "slots": {
+  "accessory": {
+   "name": "액세서리"
+  },
+  "armor": {
+   "name": "방어구"
+  },
+  "weapon": {
+   "name": "무기"
+  }
+ },
+ "source": {
+  "pack": "heroes_kr_first_48",
+  "version": "48.0.0"
+ },
+ "stats": {
+  "attack": {
+   "lines": {
+    "none": "미모델"
+   },
+   "name": "공격"
+  },
+  "survival": {
+   "lines": {
+    "none": "미모델"
+   },
+   "name": "생존"
+  }
+ },
+ "validation": {
+  "shortage": "result"
+ }
+}

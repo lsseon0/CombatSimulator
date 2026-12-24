@@ -1,0 +1,806 @@
+"""48차 첫 회차 성장 템포: 계산 계약 · 평가/행동 분리 · 분할 합치기 · 첫 회차 원본 · 웹 API 시험.
+
+단위 사례의 기대값은 이 파일에 손으로 적은 값이다(제품 함수로 다시 계산하지 않는다)."""
+import base64
+import copy
+import json
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+from growthsim import econ as E
+from growthsim import tempo as T
+from growthsim import tempo_run as R
+from growthsim import wbrun as W
+from growthsim import workbook as WB
+from growthsim.web.app import App
+from growthsim.web.review_api import ReviewError
+
+FIRST = "heroes_kr_first_48.xlsx"
+SRC = "ex-heroes_kr_first"
+
+
+# ------------------------------------------------------------------ 손으로 만든 작은 게임(사례 시험 전용)
+def small_pack():
+    inv = {
+        "make_a": {"name": "A 제작", "cost": {"gold": 10}, "makes_gear": "wA", "requires": []},
+        "make_b": {"name": "B 제작", "cost": {"gold": 20}, "makes_gear": "wB", "consumes_gear": "wA", "requires": [{"type": "gear", "gear": "wA"}]},
+        "skill": {"name": "기술", "cost": {"gold": 5}, "requires": []},
+        "gift": {"name": "0원 투자", "cost": {}, "requires": []},
+    }
+    for s in range(1, 11):
+        inv[f"wa@{s}"] = {"name": f"A +{s}", "cost": {"ore": s}, "growth_target": "wa", "growth_stage": s, "category": "무기 강화",
+                          "requires": [{"type": "gear", "gear": "wA"}] + ([{"type": "invested", "investment": f"wa@{s - 1}"}] if s > 1 else [])}
+    for s in range(1, 4):
+        inv[f"wb@{s}"] = {"name": f"B +{s}", "cost": {"ore": s}, "growth_target": "wb", "growth_stage": s, "category": "무기 강화",
+                          "requires": [{"type": "gear", "gear": "wB"}] + ([{"type": "invested", "investment": f"wb@{s - 1}"}] if s > 1 else [])}
+        inv[f"acc@{s}"] = {"name": f"장신구 +{s}", "cost": {"ore": 2 * s}, "growth_target": "acc", "growth_stage": s, "category": "장신구 강화",
+                           "requires": [{"type": "invested", "investment": f"acc@{s - 1}"}] if s > 1 else []}
+    return {"actors": {"a1": {"name": "가"}, "a2": {"name": "나"}}, "investments": inv,
+            "currencies": {"gold": {"name": "골드"}, "ore": {"name": "광석"}},
+            "contents": {"c1": {"name": "전투", "kind": "battle", "unlock": []}},
+            "reward_rules": {"r1": {"content": "c1", "when": "success", "grant": {"ore": 3}}},
+            "conversions": {}, "milestones": [{"id": k, "name": k, "when": []} for k in ("E1", "E2", "E3")],
+            "gear": {"wA": {"name": "A"}, "wB": {"name": "B"}}, "policies": {}, "calendar": {}}
+
+
+def crit(key, ch, measure, value, plan, kind="target", need="required", actor="a1", **kw):
+    return dict({"key": key, "order": int(key[1:]), "name": key, "chapter": ch, "scope": "character", "actor": actor, "axis": None, "need": need,
+                 "measure": measure, "kind": kind, "unit": "단계", "op": "ge", "value": value, "bundle": None, "plan": plan, "rate": None,
+                 "p90_max": None, "p95_max": None, "basis": None, "cell": "성장목표!X1", "target_name": measure, "gear": None, "off": False}, **kw)
+
+
+def tempo(crits, chapters=None):
+    chs = chapters or [("C1", None, "E1", 30)]
+    return {"chapters": [{"key": k, "order": i + 1, "name": k, "act": 1, "act_name": "1막", "enter": en, "exit": ex, "plan": pl, "win_from": None, "win_to": None}
+                         for i, (k, en, ex, pl) in enumerate(chs)], "criteria": crits}
+
+
+def rec(idx, evs, end, reason="time", tx=None):
+    """evs = [(분, 종류, 대상, 부가[, 캐릭터])] 시간순. 거래는 투자마다 한 줄씩 만든다(같은 분도 순번이 다르다)."""
+    txs, glog = list(tx or []), []
+    pack = small_pack()
+    for e in evs:
+        t, kind, key, ex = e[:4]
+        who = e[4] if len(e) > 4 else "a1"
+        if kind in ("ok", "fail"):
+            for cur, q in (pack["investments"][key].get("cost") or {}).items():
+                txs.append([t, 1, key, cur, q, who, 1])
+        glog.append([len(txs), t, who, kind, key, ex])
+    acts, t = [], 0.0
+    marks = sorted({float(e[0]) for e in evs if e[0] > 0} | {float(end)})
+    for m in marks:                                         # 활동이 끝나는 분마다 활동 하나(대기 없음 → 플레이 분 = 접속 분)
+        if m > t:
+            acts.append([t, m - t, "c1", True, sum(1 for x in txs if x[0] < m), 1])
+            t = m
+    return {"idx": idx, "tx": txs, "glog": glog, "acts": acts, "ses": [0.0], "open": {"gold": 1000, "ore": 1000},
+            "end": {"actual": float(end), "reason": reason}}
+
+
+def run_eval(recs, tm, pack=None, grid=()):
+    pack = pack or small_pack()
+    spec = T.spec_of(tm, pack)
+    acc = T.evaluate(recs, spec, pack, grid)
+    return acc, spec, T.summarize(acc, spec, pack)
+
+
+class Counting(unittest.TestCase):
+    """§10 N=100: 50명 20분, 39명 30분, 5명 50분, 6명 60분까지 미달. 목표 30분."""
+
+    def recs(self, extra=None, reason="cycle_complete"):
+        out = []
+        for i in range(100):
+            t = 20 if i < 50 else 30 if i < 89 else 50 if i < 94 else (extra if extra and i == 94 else None)
+            evs = ([(t, "ok", "skill", None)] if t else []) + [(60, "event", "E1", None)]
+            out.append(rec(i, evs, 60, reason))
+        return out
+
+    def test_hundred_players_fixed_answers(self):
+        _a, _s, sm = run_eval(self.recs(), tempo([crit("K1", "C1", "skill", 1, 30, kind="once")]))
+        c = sm["criteria"][0]
+        t = c["time"]["play"]
+        self.assertEqual((c["n"], c["by_plan"], t["achieved"]), (100, 89, 94))
+        self.assertEqual((t["p50"], t["p90"], t["p95"]), (20.0, 50.0, None))
+        self.assertFalse(t["full"])
+        self.assertAlmostEqual(t["mean"], 25.74468085, places=6)          # 2,420 / 94
+        self.assertEqual(c["state"], {"in_time": 89, "late": 5, "cycle_end": 6, "window": 0, "tech": 0})
+
+    def test_one_more_at_55_moves_only_p95(self):
+        _a, _s, sm = run_eval(self.recs(extra=55), tempo([crit("K1", "C1", "skill", 1, 30, kind="once")]))
+        t = sm["criteria"][0]["time"]["play"]
+        self.assertEqual((t["p50"], t["p90"], t["p95"], t["achieved"]), (20.0, 50.0, 55.0, 95))
+
+    def test_technical_stop_stays_in_the_denominator(self):
+        recs = self.recs()
+        recs[0] = {"idx": 0, "error": "RuntimeError: x"}
+        _a, _s, sm = run_eval(recs, tempo([crit("K1", "C1", "skill", 1, 30, kind="once")]))
+        c = sm["criteria"][0]
+        self.assertEqual((c["n"], c["by_plan"], c["state"]["tech"]), (100, 88, 1))
+
+    def test_lost_before_percentile_is_held(self):
+        """관측이 25분에 끝난 표본이 12명이면 88명만으로 P90을 확정하지 않는다."""
+        out = [rec(i, [(20 if i < 50 else 30, "ok", "skill", None), (60, "event", "E1", None)], 60, "cycle_complete") for i in range(92)]
+        out += [rec(92 + i, [(10, "event", "E2", None)], 25) for i in range(8)]
+        _a, _s, sm = run_eval(out, tempo([crit("K1", "C1", "skill", 1, 30, kind="once")]))
+        t = sm["criteria"][0]["time"]["play"]
+        self.assertEqual((t["p50"], t["p90"], t["p95"]), (20.0, 30.0, None))
+        self.assertTrue(t["p50_held"] is False and t["lost"] == 8)
+
+    def test_result_is_the_same_however_samples_are_split(self):
+        recs = self.recs()
+        tm = tempo([crit("K1", "C1", "skill", 1, 30, kind="once")])
+        pack = small_pack()
+        spec = T.spec_of(tm, pack)
+        grid = [0, 20, 40, 60]
+        whole = T.cell_doc(T.evaluate(recs, spec, pack, grid), spec, pack, grid)
+        acc = T.new_acc()
+        for part in (recs[70:], recs[:33], recs[33:70]):                  # 순서도 바꿔 합친다
+            T.merge(acc, T.evaluate(part, spec, pack, grid))
+        split = T.cell_doc(acc, spec, pack, grid)
+        self.assertEqual(json.dumps(whole, sort_keys=True), json.dumps(split, sort_keys=True))
+
+
+class Cases(unittest.TestCase):
+    """§10 한 표본 사례. 기대 시각·판정은 손으로 정한 값."""
+
+    def one(self, evs, crits, end=60, chapters=None, **kw):
+        _a, _s, sm = run_eval([rec(0, evs, end, **kw)], tempo(crits, chapters))
+        return sm
+
+    def test_met_from_the_start_is_minute_zero(self):
+        sm = self.one([(0, "ok", "gift", None), (40, "event", "E1", None)], [crit("K1", "C1", "gift", 1, 30, kind="once")])
+        self.assertEqual(sm["criteria"][0]["time"]["play"]["p50"], 0.0)
+        self.assertEqual(sm["criteria"][0]["by_plan"], 1)
+        self.assertEqual(sm["growth"]["0"]["free"]["mean"], 1)             # 0원 투자는 직접 성장 횟수가 아니다
+        self.assertEqual(sm["growth"]["0"]["steps"]["mean"], 0)
+
+    def test_reaching_exactly_at_the_deadline_counts(self):
+        sm = self.one([(30, "ok", "skill", None), (40, "event", "E1", None)], [crit("K1", "C1", "skill", 1, 30, kind="once")])
+        c = sm["criteria"][0]
+        self.assertEqual((c["by_plan"], c["state"]["in_time"], c["at_plan"]["hold"]), (1, 1, 1))
+
+    def test_drop_and_recover_keep_first_and_current_apart(self):
+        """10분 +2 → 20분 실패로 +1 → 50분 +2 회복. 최초 달성 10분, 30분 시점 보유는 +1(미충족)."""
+        evs = [(5, "ok", "make_a", None), (5, "gear", "wA", "make_a"), (8, "ok", "wa@1", None), (10, "ok", "wa@2", None),
+               (20, "fail", "wa@3", ["wa@2"]), (50, "ok", "wa@2", None), (55, "event", "E1", None)]
+        sm = self.one(evs, [crit("K1", "C1", "wa", 2, 30)])
+        c = sm["criteria"][0]
+        self.assertEqual(c["time"]["play"]["p50"], 10.0)
+        self.assertEqual((c["by_plan"], c["at_plan"]["hold"], c["at_plan"]["p50"]), (1, 0, 1.0))
+        self.assertEqual((c["at_exit"]["hold"], c["at_exit"]["p50"]), (1, 2.0))
+        g = sm["growth"]["0"]
+        self.assertEqual((g["recover"]["mean"], g["fail"]["mean"], g["direct"]["mean"]), (1, 1, 3))
+
+    def test_same_minute_drop_uses_ledger_order(self):
+        """같은 10분에 +2 성공 뒤 실패로 하락: 최초 달성은 10분, 그 분의 보유는 +1."""
+        evs = [(5, "ok", "make_a", None), (5, "gear", "wA", "make_a"), (8, "ok", "wa@1", None), (10, "ok", "wa@2", None),
+               (10, "fail", "wa@3", ["wa@2"]), (55, "event", "E1", None)]
+        c = self.one(evs, [crit("K1", "C1", "wa", 2, 10)])["criteria"][0]
+        self.assertEqual((c["time"]["play"]["p50"], c["by_plan"], c["at_plan"]["hold"], c["at_plan"]["p50"]), (10.0, 1, 0, 1.0))
+
+    def test_chapter_never_entered_stays_in_n(self):
+        chs = [("C1", None, "E1", 30), ("C2", "E1", "E2", 60)]
+        recs = [rec(0, [(20, "event", "E1", None), (40, "ok", "skill", None), (50, "event", "E2", None)], 50, "cycle_complete"),
+                rec(1, [(10, "ok", "gift", None)], 80)]
+        _a, _s, sm = run_eval(recs, tempo([crit("K1", "C2", "skill", 1, 60, kind="once")], chs))
+        c, ch = sm["criteria"][0], sm["chapters"][1]
+        self.assertEqual((ch["n"], ch["entered"], ch["exited"]), (2, 1, 1))
+        self.assertEqual((c["n"], c["by_plan"], c["time"]["play"]["achieved"]), (2, 1, 1))
+        self.assertEqual(c["time"]["play"]["p90"], None)                   # 2명 중 1명만 달성 → 90%에 닿지 못함
+        self.assertEqual(c["state"]["window"], 1)                           # 첫 회차가 끝나지 않은 채 관측이 끝난 표본
+
+    def test_one_actor_does_not_satisfy_the_other(self):
+        sm = self.one([(10, "ok", "skill", "a1", "a1"), (40, "event", "E1", None)],
+                      [crit("K1", "C1", "skill", 1, 30, kind="once"), crit("K2", "C1", "skill", 1, 30, kind="once", actor="a2")])
+        self.assertEqual([c["by_plan"] for c in sm["criteria"]], [1, 0])
+        self.assertEqual(sm["comps"][0]["by_plan"], 0)
+
+    def test_joint_target_needs_the_same_moment(self):
+        """무기 +2는 10~20분, 장신구 +1은 30분부터. 무기는 50분에 회복 → 동시에 충족한 첫 시각은 50분."""
+        evs = [(5, "ok", "make_a", None), (5, "gear", "wA", "make_a"), (8, "ok", "wa@1", None), (10, "ok", "wa@2", None),
+               (20, "fail", "wa@3", ["wa@2"]), (30, "ok", "acc@1", None), (50, "ok", "wa@2", None), (55, "event", "E1", None)]
+        sm = self.one(evs, [crit("K1", "C1", "wa", 2, 40), crit("K2", "C1", "acc", 1, 40)])
+        self.assertEqual([c["time"]["play"]["p50"] for c in sm["criteria"]], [10.0, 30.0])
+        self.assertEqual((sm["comps"][0]["time"]["play"]["p50"], sm["comps"][0]["by_plan"]), (50.0, 0))
+
+    def test_replaced_gear_is_not_reported_as_kept(self):
+        """A +2를 만든 뒤 B로 교체: A 기준의 최초 달성은 남고 챕터 끝의 보유는 「상위 교체」, B는 +0."""
+        evs = [(5, "ok", "make_a", None), (5, "gear", "wA", "make_a"), (8, "ok", "wa@1", None), (10, "ok", "wa@2", None),
+               (20, "ok", "make_b", None), (20, "ungear", "wA", "make_b"), (20, "gear", "wB", "make_b"), (40, "event", "E1", None)]
+        sm = self.one(evs, [crit("K1", "C1", "wa", 2, 30), crit("K2", "C1", "wb", 1, 30)])
+        a, b = sm["criteria"]
+        self.assertEqual((a["time"]["play"]["p50"], a["at_exit"]["gone"], a["at_exit"]["hold"]), (10.0, 1, 0))
+        self.assertEqual((b["at_exit"]["p50"], b["time"]["play"]["achieved"]), (0.0, 0))      # A의 +2가 B의 +2가 되지 않는다
+        self.assertEqual(sm["growth"]["0"]["swap"]["mean"], 1)
+
+    def test_several_steps_in_one_minute_are_one_growth_moment(self):
+        evs = [(12, "ok", "acc@1", None), (12, "ok", "acc@2", None), (12, "ok", "acc@3", None), (40, "event", "E1", None)]
+        g = self.one(evs, [crit("K1", "C1", "acc", 3, 30)])["growth"]["0"]
+        self.assertEqual((g["steps"]["mean"], g["moments"]["mean"], g["burst"]["mean"]), (3, 1, 3))
+        self.assertEqual((g["first"]["p50"], g["gap"]["p50"]), (12.0, 28.0))            # 최장 공백 12→40분
+
+    def test_growth_after_first_cycle_is_not_counted(self):
+        evs = [(40, "event", "E1", None), (50, "ok", "skill", None)]
+        c = self.one(evs, [crit("K1", "C1", "skill", 1, 30, kind="once")])["criteria"][0]
+        self.assertEqual((c["time"]["play"]["achieved"], c["state"]["cycle_end"]), (0, 1))
+
+    def test_unset_criterion_is_not_judged(self):
+        sm = self.one([(10, "ok", "skill", None), (40, "event", "E1", None)], [crit("K1", "C1", "skill", None, 30, kind="once")])
+        self.assertTrue(sm["criteria"][0]["skip"])
+
+    def test_already_met_before_chapter_is_marked_not_zero_length(self):
+        chs = [("C1", None, "E1", 30), ("C2", "E1", "E2", 60)]
+        c = self.one([(10, "ok", "skill", None), (20, "event", "E1", None), (50, "event", "E2", None)],
+                     [crit("K1", "C2", "skill", 1, 60, kind="once")], chapters=chs)["criteria"][0]
+        self.assertEqual((c["pre"], c["seg"]["pre"]), (1, 1))
+
+    def test_shortage_names_the_competing_optional_spend(self):
+        """광석 5개: 필수 A +3(3개)이 남았는데 선택 장신구가 4개를 먼저 썼다 → 공급 부족 + 선택 소비."""
+        r = rec(0, [(5, "ok", "make_a", None), (5, "gear", "wA", "make_a"), (8, "ok", "wa@1", None), (10, "ok", "wa@2", None),
+                    (15, "ok", "acc@1", None), (18, "ok", "acc@2", None), (55, "event", "E1", None)], 55)
+        r["open"] = {"gold": 10, "ore": 10}                            # 1+2(무기) + 2+4(장신구) = 9 → 1개 남음, 필요 3
+        _a, _s, sm = run_eval([r], tempo([crit("K1", "C1", "wa", 3, 30), crit("K2", "C1", "acc", 3, 30, need="optional")]))
+        why = {t["code"]: t["text"] for t in sm["criteria"][0]["why"]["top"]}
+        self.assertEqual(why.get("supply"), "광석")
+        self.assertIn("장신구 강화", why.get("compete", ""))
+
+    def test_optional_spend_delay_is_an_estimate_from_the_ledger(self):
+        """10·20·30분에 광석 3개씩. 필수 장신구 +2(2+4개)보다 먼저 선택 무기 +1(1개)을 샀다 → 1개 ÷ (9개/30분) = 3.33분."""
+        tx = [[10, 0, "r1", "ore", 3, "a1", 1], [10, 1, "acc@1", "ore", 2, "a1", 1], [10, 1, "wa@1", "ore", 1, "a1", 1], [20, 0, "r1", "ore", 3, "a1", 1],
+              [30, 0, "r1", "ore", 3, "a1", 1], [30, 1, "acc@2", "ore", 4, "a1", 1]]
+        glog = [[0, 0, "a1", "gear", "wA", "start"], [2, 10, "a1", "ok", "acc@1", None], [3, 10, "a1", "ok", "wa@1", None], [6, 30, "a1", "ok", "acc@2", None], [6, 40, "a1", "event", "E1", None]]
+        r = {"idx": 0, "tx": tx, "glog": glog, "acts": [[0, 10, "c1", True, 0, 1], [10, 10, "c1", True, 3, 1], [20, 10, "c1", True, 4, 1], [30, 10, "c1", True, 6, 1]],
+             "ses": [0.0], "open": {"gold": 0, "ore": 0}, "end": {"actual": 40.0, "reason": "cycle_complete"}}
+        _a, _s, sm = run_eval([r], tempo([crit("K1", "C1", "acc", 2, 35), crit("K2", "C1", "wa", 1, 35, need="optional")]))
+        d = sm["criteria"][0]["delay"]
+        self.assertEqual((d["n"], d["p50"], d["item_name"]), (1, 3.33, "광석"))
+
+    def test_overspeed_when_next_required_is_already_done(self):
+        chs = [("C1", None, "E1", 30), ("C2", "E1", "E2", 60)]
+        sm = self.one([(10, "ok", "skill", None), (20, "event", "E1", None), (50, "event", "E2", None)], [crit("K1", "C2", "skill", 1, 60, kind="once")], chapters=chs)
+        self.assertEqual((sm["over"]["0"]["done"], sm["over"]["0"]["next_n"]), (1, 1))
+
+    def test_ledger_identity_and_no_double_counting(self):
+        chs = [("C1", None, "E1", 30), ("C2", "E1", "E2", 60)]
+        tx = [[10, 0, "r1", "ore", 3, "a1", 1]]
+        r = rec(0, [(20, "event", "E1", None), (40, "ok", "acc@1", None), (50, "event", "E2", None)], 50, "cycle_complete", tx=tx)
+        r["glog"][0][0] = 1
+        r["open"] = {"ore": 7}
+        acc, spec, sm = run_eval([r], tempo([crit("K1", "C2", "acc", 1, 60)], chs))
+        led = T.ledger_doc(acc, spec, small_pack())
+        a, b = (next(x for x in led[k]["rows"] if x["item"] == "ore") for k in ("0", "1"))
+        self.assertEqual((a["opening"], a["received"], a["spent"], a["closing"]), (7, 3, 0, 10))
+        self.assertEqual((b["opening"], b["received"], b["spent"], b["closing"]), (10, 0, 2, 8))
+        self.assertEqual(sm["bad"], 0)
+
+
+class Compare(unittest.TestCase):
+    def test_pairs_report_one_sided_results(self):
+        tm = tempo([crit("K1", "C1", "skill", 1, 30, kind="once")])
+        a, sa, _ = run_eval([rec(0, [(20, "ok", "skill", None)], 60), rec(1, [(30, "ok", "skill", None)], 60), rec(2, [], 60)], tm)
+        b, sb, _ = run_eval([rec(0, [(15, "ok", "skill", None)], 60), rec(1, [], 60), rec(2, [(40, "ok", "skill", None)], 60)], tm)
+        p = T.compare(a["rows"], b["rows"], sa, sb)["criteria"][0]
+        self.assertEqual((p["both"], p["mean"], p["faster"], p["only_a"], p["only_b"]), (1, -5.0, 1, 1, 1))
+
+
+    def test_pair_difference_in_days_can_go_the_other_way(self):
+        """플레이 분은 30 → 40으로 늘었지만 2번째 접속(2일)에서 1번째 접속(1일)으로 당겨진 짝: 분 +10, 경과일 −1."""
+        slow, fast = rec(0, [(30, "event", "E1", None)], 30), rec(0, [(40, "event", "E1", None)], 40)
+        slow["ses"] = [0.0, 20.0]
+        slow["acts"] = [[0.0, 20.0, "c1", True, 0, 1], [20.0, 10.0, "c1", True, 0, 2]]
+        a, sa, _ = run_eval([slow], tempo([]))
+        b, sb, _ = run_eval([fast], tempo([]))
+        p = T.compare(a["rows"], b["rows"], sa, sb)["chapters"][0]
+        self.assertEqual((p["mean"], p["slower"], p["day"], p["day_faster"], p["day_slower"]), (10.0, 1, -1.0, 1, 0))
+
+
+# ------------------------------------------------------------------ 첫 회차 원본(90레벨 시작 → 115레벨 첫 주력 장비)
+def compiled(name=FIRST):
+    return W.compile_source((W.WB_DIR / name).read_bytes())
+
+
+class FirstCycle(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.res = compiled()
+        cls.pack, cls.tempo = cls.res["pack"], cls.res["tempo"]
+        cls.recs = R.simulate(cls.pack, "base_120", "gear_first", 4801, 0, 6)
+        cls.spec = T.spec_of(cls.tempo, cls.pack)
+
+    def test_source_compiles_and_original_is_kept(self):
+        self.assertFalse(self.res["errors"])
+        self.assertEqual(len(self.tempo["chapters"]), 9)
+        self.assertEqual({c["act"] for c in self.tempo["chapters"]}, {1, 2, 3, 4, 5})
+        old = compiled("heroes_kr_econ_47.xlsx")
+        self.assertFalse((old.get("tempo") or {}).get("chapters"))              # 47차 원본에는 첫 회차 기준을 섞지 않는다
+
+    def test_same_sample_continues_from_90_to_115(self):
+        """90에서 시작한 같은 표본이 실제 사건으로 다음 구간에 들어가 115 첫 주력 장비까지 간다. 비면 막힌 이유가 있어야 한다."""
+        names = {x["id"]: x["name"] for x in self.pack["milestones"]}
+        for r in self.recs:
+            L = T.Line(r, self.pack, T.index_of(self.pack))
+            seq = [e[6] for e in L.ev if e[4] == "event"]
+            exits = [c["exit"] for c in self.tempo["chapters"]]
+            self.assertEqual([x for x in seq if x in exits], exits, [names[x] for x in seq])
+            self.assertEqual(r["end"]["reason"], "cycle_complete")
+            lv = [e[6] for e in L.ev if e[4] == "level"]
+            self.assertEqual(lv, list(range(91, 116)))                           # 레벨은 받은 경험치로만 하나씩 오른다
+            row = T.sample_eval(r, self.spec, self.pack, L.ix)
+            times = [b[1][0] for b in row["ch"]]
+            self.assertEqual(times, sorted(times))
+            for (_a, b), (a2, _b2) in zip(row["ch"], row["ch"][1:]):
+                self.assertEqual(b, a2)                                          # 앞 챕터의 종료 사건 = 다음 챕터의 진입
+
+    def test_plan_minutes_do_not_move_the_player(self):
+        """계획 시각을 절반으로 줄여도 실행 기록은 그대로다(계획을 실측에 더하거나 강제 레벨업하지 않는다)."""
+        t2 = copy.deepcopy(self.tempo)
+        for c in t2["chapters"]:
+            c["plan"] = c["plan"] / 2
+        a = T.evaluate(self.recs, self.spec, self.pack)
+        b = T.evaluate(self.recs, T.spec_of(t2, self.pack), self.pack)
+        self.assertEqual([r["ch"] for r in a["rows"]], [r["ch"] for r in b["rows"]])
+
+    def test_gear_and_stock_carry_over_chapters(self):
+        acc = T.evaluate(self.recs, self.spec, self.pack)
+        self.assertEqual(acc["bad"], 0)
+        led = T.ledger_doc(acc, self.spec, self.pack)
+        for i in range(len(self.spec["chapters"]) - 1):
+            a = {r["item"]: r["closing"] for r in led[str(i)]["rows"]}
+            b = {r["item"]: r["opening"] for r in led[str(i + 1)]["rows"]}
+            for it, v in a.items():
+                self.assertAlmostEqual(b.get(it, 0), v, places=6)
+
+    def test_same_plus_three_on_other_tier_is_other_growth(self):
+        ms = {c["measure"] for c in self.tempo["criteria"] if c["kind"] == "target" and c["value"] == 3}
+        self.assertGreater(len(ms), 1)
+
+    def test_everyone_counted_once(self):
+        acc = T.evaluate(self.recs, self.spec, self.pack)
+        sm = T.summarize(acc, self.spec, self.pack)
+        for c in sm["criteria"]:
+            if not c.get("skip"):
+                self.assertEqual(sum(c["state"].values()), 6)
+
+
+class CriteriaOnly(unittest.TestCase):
+    """평가 기준과 플레이 행동은 따로다."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.data = (W.WB_DIR / FIRST).read_bytes()
+        cls.res = compiled()
+
+    def edited(self, changes):
+        from growthsim.source_policy import patch_table_cells
+        out, changed, probs = patch_table_cells(self.data, changes)
+        self.assertEqual(probs, [])
+        self.assertEqual(len(changed), len(changes))
+        return W.compile_source(out)
+
+    def test_criteria_edit_changes_no_transaction(self):
+        k = self.res["tempo"]["criteria"][0]["key"]
+        ch = self.res["tempo"]["chapters"][0]["key"]
+        new = self.edited([{"table": "goals", "key": k, "field": "min", "value": 1}, {"table": "goals", "key": k, "field": "deadline", "value": 77},
+                           {"table": "goals", "key": k, "field": "need", "value": "optional"}, {"table": "roadmap", "key": ch, "field": "plan_end", "value": 77}])
+        self.assertFalse(new["errors"])
+        self.assertEqual((new["tempo"]["criteria"][0]["value"], new["tempo"]["criteria"][0]["plan"], new["tempo"]["chapters"][0]["plan"]), (1, 77, 77))
+        self.assertEqual(R.behaviour(self.res["pack"]), R.behaviour(new["pack"]))
+        a = R.simulate(self.res["pack"], "base_120", "gear_first", 4801, 3, 1)[0]
+        b = R.simulate(new["pack"], "base_120", "gear_first", 4801, 3, 1)[0]
+        for f in ("tx", "glog", "acts", "ses", "end", "open"):
+            self.assertEqual(a[f], b[f], f)
+
+    def test_cost_edit_is_a_new_behaviour(self):
+        T0 = WB.source_tables(self.data, W.combat_for(W.read_info(self.data)))
+        combat = W.combat_for(W.read_info(self.data))
+        eco = WB.compile_book(self.data, combat)["economy"]
+        run = E.run_config(eco)
+        base = E.list_conditions(eco)[0]
+        inv = next(v for v in self.res["pack"]["investments"].values() if v.get("growth_target") and v.get("cost") and v["growth_stage"] == 1)
+        it, q = next(iter(inv["cost"].items()))
+        cond = {"key": "X", "name": "x", "vars": [{"var": "단계 비용", "target": inv["growth_target"], "stage": 1, "item": it, "value": str(q + 1)}], "systems": []}
+        p0, _r, e0, _t = E.build(T0, combat, base, run)
+        p1, _r, e1, _t, rs = E.build(T0, combat, cond, run, detail=True)
+        self.assertEqual((e0, e1), ([], []))
+        self.assertNotEqual(R.behaviour(p0), R.behaviour(p1))
+        self.assertEqual([(c["before"], c["after"]) for c in rs["changes"]], [(q, q + 1)])
+
+    def test_twelve_chapters_and_two_actors_need_no_code(self):
+        """구간 12개·챕터에 두 캐릭터·목표 추가를 평가 입력만으로 받는다."""
+        tm = copy.deepcopy(self.res["tempo"])
+        last = tm["chapters"][-1]
+        for i in range(3):
+            tm["chapters"].insert(-1, dict(last, key=f"X{i}", name=f"추가 {i}", enter=tm["chapters"][-2]["exit"], exit=tm["chapters"][-2]["exit"], plan=last["plan"]))
+        pack = copy.deepcopy(self.res["pack"])
+        me = next(iter(pack["actors"]))
+        pack["actors"]["second"] = dict(pack["actors"][me], name="둘째")
+        c = tm["criteria"][0]
+        tm["criteria"].append(dict(c, key="K_second", name="둘째 캐릭터", actor="second", chapter="X0", order=99))
+        spec = T.spec_of(tm, pack)
+        recs = R.simulate(self.res["pack"], "base_120", "gear_first", 4801, 0, 2)
+        sm = T.summarize(T.evaluate(recs, spec, pack), spec, pack)
+        self.assertEqual(len(sm["chapters"]), 12)
+        two = next(x for x in sm["criteria"] if x["key"] == "K_second")
+        self.assertEqual(two["time"]["play"]["achieved"], 0)                     # 첫째의 성장이 둘째의 달성이 되지 않는다
+
+
+class RuleEdits(unittest.TestCase):
+    """실제 지급·비용·입장 조건을 바꾸면 영향받는 기록이 바뀐 곳부터 달라진다(그 앞은 같다)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.data = (W.WB_DIR / FIRST).read_bytes()
+        cls.combat = W.combat_for(W.read_info(cls.data))
+        cls.tables = WB.source_tables(cls.data, cls.combat)
+        cls.eco = WB.compile_book(cls.data, cls.combat)["economy"]
+        cls.conds = {c["key"]: c for c in E.list_conditions(cls.eco)}
+        cls.base = cls.run_cond("F00")
+
+    @classmethod
+    def run_cond(cls, k):
+        pack, _r, errs, _t = E.build(cls.tables, cls.combat, cls.conds[k], E.run_config(cls.eco))
+        assert not errs, errs
+        return pack, R.simulate(pack, "base_120", "gear_first", 4801, 0, 4)
+
+    def first_change(self, a, b):
+        for i, (x, y) in enumerate(zip(a["tx"], b["tx"])):
+            if x != y:
+                return i, x, y
+        return None
+
+    def test_payout_edit_starts_at_the_edited_reward(self):
+        """F01: 이야기 전투 3의 뉴에라의 광석 5 → 10. 그 지급 줄 앞까지는 모든 거래가 같다."""
+        pack, recs = self.run_cond("F01")
+        for a, b in zip(self.base[1], recs):
+            _i, x, y = self.first_change(a, b)
+            self.assertEqual((x[0], x[1], x[2], x[3]), (y[0], y[1], y[2], y[3]))
+            self.assertEqual((y[2], pack["currencies"][y[3]]["name"], x[4], y[4]), ("R/s3/3", "뉴에라의 광석", 5, 10))
+
+    def test_cost_edit_starts_at_or_after_the_edited_cost(self):
+        """F02: 105레벨 방어구 제작의 광석 10 → 5. 처음 갈라지기 전에는 방어구 제작 비용을 낸 적이 없다."""
+        _pack, recs = self.run_cond("F02")
+        for a, b in zip(self.base[1], recs):
+            i, _x, _y = self.first_change(a, b)
+            self.assertFalse(any(t[2].startswith("craft_a105_t") for t in b["tx"][:i] if t[1] == 1 and t[4] == 5))
+            paid = [t for t in b["tx"] if t[1] == 1 and t[2].startswith("craft_a105_t") and self.base[0]["currencies"][t[3]]["name"] == "뉴에라의 광석"]
+            self.assertEqual([t[4] for t in paid], [5])
+
+    def test_each_condition_changes_one_number(self):
+        run = E.run_config(self.eco)
+        for k in ("F01", "F02"):
+            _p, _r, _e, _t, rs = E.build(self.tables, self.combat, self.conds[k], run, detail=True)
+            self.assertEqual(len(rs["changes"]), 1, k)
+            self.assertNotEqual(rs["changes"][0]["before"], rs["changes"][0]["after"])
+
+    def test_entry_rule_edit_delays_the_chapter_not_the_criteria(self):
+        """입장 조건(무기 +3 → +5)을 바꾸면 그 전투부터 늦어진다. 평가 기준 행은 그대로다."""
+        T1 = copy.deepcopy(self.tables)
+        rows = [r for r in T1["conditions"] if r.get("owner") == "contents" and r["owner_key"] == "s2" and r.get("ref") == "weapon90_t@3"]
+        self.assertEqual(len(rows), 1)
+        rows[0]["ref"] = "weapon90_t@5"
+        res = WB.compile_book(WB.write_source(T1, self.combat, None, title="입장 조건 시험"), self.combat)
+        self.assertFalse(res["errors"])
+        self.assertEqual([c["value"] for c in res["tempo"]["criteria"]], [c["value"] for c in compiled()["tempo"]["criteria"]])
+        self.assertNotEqual(R.behaviour(res["pack"]), R.behaviour(self.base[0]))
+        for a, b in zip(self.base[1], R.simulate(res["pack"], "base_120", "gear_first", 4801, 0, 4)):
+            ta, tb = (next(x[0] for x in r["acts"] if x[2] == "s2" and x[3]) for r in (a, b))
+            self.assertGreater(tb, ta)
+            five = next(x[1] for x in b["glog"] if x[3] == "ok" and x[4] == "weapon90_t@5")
+            self.assertGreaterEqual(tb, five)
+
+    def test_player_goal_is_not_the_criterion(self):
+        """평가 기준을 +5 → +9로 올려도 플레이어는 행동 목표 단계(성장대상)까지만 투자한다."""
+        T1 = copy.deepcopy(self.tables)
+        g = next(r for r in T1["goals"] if r["measure"] == "weapon90_t" and r["min"] == 5)
+        g["min"] = 9
+        res = WB.compile_book(WB.write_source(T1, self.combat, None, title="기준 시험"), self.combat)
+        self.assertFalse(res["errors"])
+        self.assertEqual(R.behaviour(res["pack"]), R.behaviour(compiled()["pack"]))
+        stops = res["pack"]["policies"]["invest_stops"]
+        self.assertTrue(stops)
+        done = {x[4] for r in self.base[1] for x in r["glog"] if x[3] == "ok"}
+        self.assertFalse(done & set(stops))
+
+
+class ExcelShape(unittest.TestCase):
+    """구간 12개 · 한 챕터에 여러 캐릭터 · 여러 목표를 엑셀 행만 고쳐서 받는다(캐릭터 12명인 기존 원본에 행을 채워 확인)."""
+
+    def test_twelve_chapters_two_actors_from_excel_rows(self):
+        data = (W.WB_DIR / "last_light_economy_41.xlsx").read_bytes()
+        combat = W.combat_for(W.read_info(data))
+        X = WB.source_tables(data, combat)
+        ev = ["P00", "P01", "P02", "P03", "P04", "P05", "P06", "P07", "P08", "P09", "P11"]
+        for i, r in enumerate(X["roadmap"][:11]):
+            r.update(exit=ev[i], plan_end=50.0 * (i + 1), act_name=f"{1 + i // 3}막")
+        X["roadmap"][11].update(enter="P11", exit="P10", plan_end=700.0)
+        ch = X["roadmap"][4]["key"]
+        for i, (who, inv) in enumerate((("guard_sword", "guard_sword.taunt.learn"), ("heavy", "heavy.slam.learn"))):
+            X["goals"].append({"key": f"T48_{i}", "order": 100 + i, "stage": ch, "label": f"T48_{i}", "name": f"{who} 기술", "scope": "character", "actor": who, "axis": "skill",
+                               "need": "required", "population": "all", "target_kind": "conditions", "min": 1, "deadline_unit": "play_minutes", "deadline": 400,
+                               "measure": inv, "unit": "보유", "op": "ge"})
+        bad = copy.deepcopy(X)
+        bad["goals"][-1]["actor"] = None                          # 누구의 기준인지 모르면 합쳐 세지 않고 오류로 알린다
+        err = WB.compile_book(WB.write_source(bad, combat, None, title="캐릭터 없음"), combat)["errors"]
+        self.assertTrue([e for e in err if "적용 캐릭터" in e["message"] and e["cell"]], err[:3])
+        out = WB.write_source(X, combat, None, title="12챕터 두 캐릭터")
+        res = WB.compile_book(out, combat)
+        self.assertFalse(res["errors"], res["errors"][:3])
+        spec = T.spec_of(res["tempo"], res["pack"])
+        self.assertEqual((len(spec["chapters"]), len(spec["criteria"])), (12, 2))
+        recs = R.simulate(res["pack"], "expert_50", "gear_first", 1, 0, 6)
+        self.assertFalse([r for r in recs if r.get("error")])
+        sm = T.summarize(T.evaluate(recs, spec, res["pack"]), spec, res["pack"])
+        self.assertEqual(sm["bad"], 0)
+        self.assertEqual([c["name"] for c in sm["chapters"]], [r["name"] for r in X["roadmap"][:12]])
+        for c, (who, inv) in zip(sm["criteria"], (("guard_sword", "guard_sword.taunt.learn"), ("heavy", "heavy.slam.learn"))):
+            n = 0
+            for r in recs:                                       # 원장의 결제 줄로 따로 센다(첫 회차가 끝나기 전, 그 캐릭터의 결제)
+                end = next((x[1] for x in r["glog"] if x[3] == "done"), r["end"]["actual"])
+                n += any(x[1] == 1 and x[2] == inv and x[0] <= end for x in r["tx"])
+            self.assertEqual(c["time"]["play"]["achieved"], n, who)
+
+    def test_broken_rows_name_the_cell(self):
+        data = (W.WB_DIR / FIRST).read_bytes()
+        combat = W.combat_for(W.read_info(data))
+        for table, i, field, value, word in (("goals", 0, "measure", "없는대상", "측정 대상"), ("goals", 0, "stage", "없는챕터", "챕터"), ("goals", 0, "actor", "없는사람", "캐릭터"),
+                                             ("roadmap", 1, "exit", None, "종료 이벤트"), ("roadmap", 1, "win_from", 9999, "허용 시간대"), ("goals", 0, "target_rate", 1.5, "달성률")):
+            X = WB.source_tables(data, combat)
+            X[table][i][field] = value
+            res = WB.compile_book(WB.write_source(X, combat, None, title="오류 시험"), combat)
+            hit = [e for e in res["errors"] if word in e["message"]]
+            self.assertTrue(hit, (table, field, res["errors"][:3]))
+            self.assertTrue(hit[0].get("cell"), (table, field))
+
+
+class Engine48(unittest.TestCase):
+    def test_level_starts_at_base(self):
+        from growthsim import pack as P
+        p = {"levels": {"currency": "xp", "thresholds": [300, 600, 900], "base": 90}}
+        fn = P.level_of
+        self.assertEqual([fn(p, x) for x in (0, 299, 300, 899, 900)], [90, 90, 91, 92, 93])
+        del p["levels"]["base"]
+        self.assertEqual([fn(p, x) for x in (0, 300)], [1, 2])
+
+    def test_growth_event_progress_needs_explicit_flag(self):
+        """성장 조건으로 진행 사건을 여는 것은 원본이 밝힌 경우만 받는다."""
+        from growthsim.pack import PackError, validate_pack
+        p = copy.deepcopy(compiled()["pack"])
+        validate_pack(p)
+        p["campaign"].pop("growth_progress")
+        with self.assertRaises(PackError):
+            validate_pack(p)
+
+    def test_bulk_run_keeps_first_reach_and_transitions(self):
+        """47차 경로(econ)의 저장 표본에도 목표 최초 달성·상태 전이·활동이 남는다."""
+        for k in ("goals", "glog", "acts", "ses", "end"):
+            self.assertIn(k, E.KEEP)
+
+
+class Generated48(unittest.TestCase):
+    def test_workbook_matches_generator(self):
+        from tools.heroes48 import build_first as BF
+        out, raw, _b, _res = BF.workbook()
+        self.assertEqual(out, BF.OUT.read_bytes())
+        self.assertEqual(raw, BF.COMBAT.read_bytes())
+
+    def test_report_belongs_to_this_source(self):
+        """보고서는 지금 커밋된 원본·엔진·집계 판으로 만든 것이어야 한다(원본만 바꾸고 옛 결과를 두지 않는다)."""
+        import hashlib
+        from tools.heroes48 import report as RP
+        text = RP.OUT.read_text(encoding="utf-8")
+        self.assertEqual(RP.stamp(), hashlib.sha256((W.WB_DIR / FIRST).read_bytes()).hexdigest())
+        self.assertIn(f"| {W.ENGINE} · {T.CALC} |", text)
+        self.assertIn("조건 × 유형마다 1,000명", text)
+
+
+class Recheck47(unittest.TestCase):
+    """§11 검산: 47차 C01(기준), 보통 이용, 장비 우선, 30일, 시드 4701~4705 × 표본 0~199. 엔진이 센 최초 달성 접속 분."""
+
+    def test_c01_thousand_samples(self):
+        import multiprocessing as mp
+        data = (W.WB_DIR / "heroes_kr_econ_47.xlsx").read_bytes()
+        combat = W.combat_for(W.read_info(data))
+        tables = WB.source_tables(data, combat)
+        eco = WB.compile_book(data, combat)["economy"]
+        pack, _r, errs, _t = E.build(tables, combat, E.list_conditions(eco)[0], E.run_config(eco))
+        self.assertEqual(errs, [])
+        jobs = [(s, i) for s in range(4701, 4706) for i in range(0, 200, 10)]
+        ctx = mp.get_context("fork") if hasattr(__import__("os"), "fork") else mp.get_context()
+        with ctx.Pool(W.default_workers(), initializer=_c01_init, initargs=(pack,)) as pool:
+            rows = [r for part in pool.imap_unordered(_c01, jobs) for r in part]
+        self.assertEqual(len(rows), 1000)
+        acc = sorted(r[0] for r in rows if r[0] is not None)
+        weapon = sorted(r[1] for r in rows if r[1] is not None)
+        self.assertEqual([sum(1 for t in acc if t <= x) for x in (2040, 2043, 2163)], [762, 949, 1000])
+        self.assertAlmostEqual(sum(acc) / len(acc), 1867.4, places=1)
+        a = T.time_stats(acc, 1000)
+        self.assertEqual((a["p50"], a["p90"], a["p95"]), (1923, 2043, 2163))
+        w = T.time_stats(weapon, 1000)
+        self.assertEqual((w["achieved"], w["p90"], w["p95"], w["full"]), (777, None, None, False))
+        self.assertAlmostEqual(w["mean"], 1792.4, places=1)
+        late = [r for r in rows if r[0] is not None and 2040 < r[0] <= 2043]
+        self.assertEqual((len(late), sum(r[2] for r in late)), (187, 187))       # 2,043분 추가 달성자는 모두 그 시각에 뉴에라 옷감을 받았다
+
+
+_C = {}
+
+
+def _c01_init(pack):
+    _C["p"] = pack
+
+
+def _c01(a):
+    seed, start = a
+    out = []
+    for i in range(start, start + 10):
+        r = W.run_sample(_C["p"], "base_120", "gear_first", seed, i)
+        first = {}
+        for g in r["gtr"]:
+            if g[4] is not None:
+                first.setdefault(g[1], g[4])
+        t = first.get("acc115_t@7")
+        got = t is not None and any(x[0] == t and x[1] == 0 and x[2] == "newera_select_cloth" for x in r["tx"])
+        out.append((t, first.get("weapon115_t@1"), got))
+    return out
+
+
+# ------------------------------------------------------------------ 웹 API(정상 · 편집 후 · 실패 후 · 재시작)
+class TempoWeb(unittest.TestCase):
+    N = 6
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.app = App(Path(cls.tmp.name), workers=2)
+        cls.t = cls.app.tempo
+        o = cls.t.overview(SRC)
+        cls.ov = o
+        pack = cls.app.roadmap.compiled(SRC)[0]["pack"]
+        inv = next(v for v in pack["investments"].values() if v.get("growth_target") and v.get("cost") and v["growth_stage"] == 1)
+        it, q = next(iter(inv["cost"].items()))
+        cls.qty = q
+        cls.change = {"key": "Z01", "name": "한 값 변경", "vars": [{"var": "단계 비용", "target": inv["growth_target"], "stage": 1, "item": it, "value": str(q * 3)}]}
+        cls.body = {"source": SRC, "keys": [o["conds"][0]["key"]], "conditions": [cls.change], "cohorts": ["base_120"], "samples": cls.N}
+        cls.rid = cls.wait(cls.t, cls.t.run(cls.body)["run"])
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    @staticmethod
+    def wait(t, rid, want="done"):
+        end = time.time() + 240
+        while t.job(rid)["state"] in ("queued", "running"):
+            if time.time() > end:
+                raise AssertionError("시간 초과")
+            time.sleep(0.05)
+        s = t.job(rid)
+        if s["state"] != want:
+            raise AssertionError(s)
+        return rid
+
+    def test_overview_points_to_excel_when_unset(self):
+        self.assertTrue(self.ov["ready"] and self.ov["separate"])
+        o = self.t.overview("ex-heroes_kr")
+        self.assertFalse(o["ready"])
+        self.assertEqual([m["sheet"] for m in o["missing"]], ["로드맵", "성장목표"])
+        with self.assertRaises(ReviewError):
+            self.t.run({"source": "ex-heroes_kr", "keys": [], "samples": 5})
+
+    def test_plan_shows_change_and_no_difference(self):
+        p = self.t.plan(self.body)
+        self.assertEqual((p["total"], p["stored"], p["main"]), (2 * self.N, 2 * self.N, False))
+        ch = p["conds"][1]["changes"][0]
+        self.assertEqual((ch["before"], ch["after"]), (self.qty, self.qty * 3))
+        same = dict(self.change, vars=[dict(self.change["vars"][0], value=str(self.qty))])
+        self.assertTrue(self.t.plan(dict(self.body, conditions=[same]))["conds"][1]["no_change"])
+
+    def test_result_segment_ledger_agree(self):
+        r = self.t.result(self.rid, "Z01", ref=self.ov["conds"][0]["key"])
+        self.assertEqual((r["summary"]["n"], r["head"]["main"], r["pair"]["pairs"]), (self.N, False, self.N))
+        ch = r["summary"]["chapters"][3]["key"]
+        s = self.t.segment(self.rid, ch, "Z01", ref=self.ov["conds"][0]["key"])
+        self.assertTrue(all(x["check"] for x in s["main"]["ledger"]["rows"]))
+        idx = s["slow"][0]["idx"]
+        led = self.t.ledger(self.rid, "Z01", idx=idx, ch=ch)
+        self.assertTrue(led["identity_ok"] and led["rows"])
+        lo, hi = led["enter"][1], led["exit"][1]
+        self.assertTrue(all(lo <= x["t"] <= hi for x in led["rows"]))
+
+    def test_same_request_key_runs_once(self):
+        a = self.t.run(dict(self.body, request_key="same-1"))
+        self.assertTrue(a["already"])
+        with self.assertRaises(ReviewError) as c:
+            self.t.run(dict(self.body, samples=self.N + 1, request_key="same-1"))
+        self.assertEqual(c.exception.status, 409)
+
+    def test_more_samples_reuse_and_agree(self):
+        """표본을 늘리면 앞 번호는 저장분을 쓰고, 한 번에 돌린 것과 결과가 같다."""
+        b = dict(self.body, conditions=[], samples=R.SHARD + 2)
+        rid = self.wait(self.t, self.t.run(b)["run"])
+        with tempfile.TemporaryDirectory() as d:
+            t2 = App(Path(d), workers=1).tempo
+            r2 = self.wait(t2, t2.run(b)["run"])
+            self.assertEqual(rid, r2)
+            self.assertEqual(json.dumps(self.t.result(rid)["summary"], sort_keys=True), json.dumps(t2.result(r2)["summary"], sort_keys=True))
+
+    def test_criteria_edit_re_evaluates_without_running(self):
+        c = next(x for x in self.ov["criteria"] if x["plan"] and x["kind"] == "target")
+        before = self.app.roadmap.file(SRC)[0]
+        d = self.t.criteria({"source": SRC, "sha": self.ov["source"]["sha"], "edits": [
+            {"table": "criteria", "key": c["key"], "field": "plan", "value": 1}, {"table": "criteria", "key": c["key"], "field": "rate", "value": None}]})
+        self.assertTrue(d["same_behaviour"])
+        self.assertEqual(self.app.roadmap.file(SRC)[0], before)                   # 원본은 그대로
+        self.assertNotEqual(d["source"]["id"], SRC)
+        rid = self.wait(self.t, self.t.run({"source": d["source"]["id"], "like": self.rid})["run"])
+        self.assertEqual(self.t.job(rid)["reused"], 2 * self.N)
+        a, b = self.t.result(self.rid), self.t.result(rid)
+        self.assertEqual([x["time"] for x in a["summary"]["chapters"]], [x["time"] for x in b["summary"]["chapters"]])
+        y = next(x for x in b["summary"]["criteria"] if x["key"] == c["key"])
+        self.assertEqual((y["plan"], y["rate"], y["by_plan"], y["judge"]["rate"]), (1, None, 0, None))
+
+    def test_bad_edit_saves_nothing(self):
+        n = len(self.app.roadmap.list_sources())
+        k = self.ov["criteria"][0]["key"]
+        base = {"source": SRC, "sha": self.ov["source"]["sha"]}
+        for ed, st in (([{"table": "criteria", "key": k, "field": "plan", "value": "x"}], 400), ([{"table": "criteria", "key": k, "field": "measure", "value": "z"}], 400),
+                       ([{"table": "criteria", "key": "없음", "field": "plan", "value": 3}], 400), ([{"table": "criteria", "key": k, "field": "rate", "value": 1.2}], 400)):
+            with self.assertRaises(ReviewError) as c:
+                self.t.criteria(dict(base, edits=ed))
+            self.assertEqual(c.exception.status, st)
+        with self.assertRaises(ReviewError) as c:
+            self.t.criteria({"source": SRC, "sha": "0" * 64, "edits": [{"table": "criteria", "key": k, "field": "plan", "value": 3}]})
+        self.assertEqual(c.exception.status, 409)
+        self.assertEqual(len(self.app.roadmap.list_sources()), n)
+
+    def test_cancel_then_resume_and_failed_run_is_visible(self):
+        b = dict(self.body, conditions=[], seed=999, samples=R.SHARD * 6)
+        j = self.t.run(b)
+        self.t.cancel({"run": j["run"]})
+        self.wait(self.t, j["run"], "cancelled")
+        with self.assertRaises(ReviewError) as c:
+            self.t.export(j["run"])
+        self.assertEqual(c.exception.status, 409)
+        keep = R.run_cells
+        try:
+            R.run_cells = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("시험용 실패"))
+            bad = self.t.run(dict(self.body, conditions=[], seed=998, samples=2))
+            self.wait(self.t, bad["run"], "error")
+        finally:
+            R.run_cells = keep
+        self.assertIn("시험용 실패", self.t.job(bad["run"])["error"])
+        self.wait(self.t, self.t.run(dict(self.body, conditions=[], seed=998, samples=2))["run"])            # 실패 뒤 같은 입력으로 다시 실행
+
+    def test_restart_opens_the_same_result_and_excel(self):
+        a = self.t.result(self.rid)
+        app2 = App(Path(self.tmp.name), workers=1)
+        b = app2.tempo.result(self.rid)
+        self.assertEqual(json.dumps(a, sort_keys=True), json.dumps(b, sort_keys=True))
+        self.assertIn(self.rid, [r["run"] for r in app2.tempo.history(SRC)["runs"]])
+        x1, name = self.t.export(self.rid)
+        x2, _n = app2.tempo.export(self.rid)
+        self.assertEqual(x1, x2)
+        self.assertTrue(name.endswith(".xlsx"))
+        import openpyxl
+        import io
+        wb = openpyxl.load_workbook(io.BytesIO(x1), read_only=True)
+        self.assertEqual(wb.sheetnames, ["실행정보", "조건이력", "챕터흐름", "목표별결과", "묶음", "성장수준", "원인", "필요비용", "챕터수지", "계획시각수지", "성장경험", "전후비교",
+                                         "표본별시각", "가정", "실플레이질문"])
+        rows = [r for r in wb["챕터흐름"].iter_rows(min_row=5, values_only=True) if r[0]]
+        self.assertEqual(len(rows), 2 * len(a["summary"]["chapters"]))
+        first = a["summary"]["chapters"][0]
+        self.assertEqual((rows[0][4], rows[0][8], rows[0][13]), (first["name"], self.N, first["time"]["play"]["p50"]))
+
+    def test_busy_until_done(self):
+        """본 실행 중에는 전역 실행 상태에 보인다(같은 원본을 두고 다른 화면이 「쉬는 중」으로 보지 않게)."""
+        j = self.t.run(dict(self.body, conditions=[], seed=777, samples=R.SHARD * 4))
+        kinds = [x["kind"] for x in self.app.active_jobs()]
+        self.t.cancel({"run": j["run"]})
+        self.assertIn("tempo", kinds)
+        while self.t.job(j["run"])["state"] in ("queued", "running"):
+            time.sleep(0.05)
+
+
+if __name__ == "__main__":
+    unittest.main()

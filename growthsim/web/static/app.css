@@ -550,3 +550,24 @@ a.ar-kind { text-decoration: none; color: var(--ink); } a.ar-kind:hover { border
 tr.sp-focus { outline: 2px solid var(--accent); }
 tr.sp-need { background: var(--hold-bg); }
 .ec-na { font-style: italic; }
+
+/* ---------------- 48차 첫 회차 성장 흐름 ---------------- */
+#tp-tabs a { padding: 6px 12px; text-decoration: none; color: var(--ink2); border-bottom: 2px solid transparent; }
+#tp-tabs a.on { border-bottom-color: var(--accent); color: var(--ink); font-weight: 600; }
+#tp-filters select { max-width: 230px; }
+.tp-info { margin: 4px 0 8px; line-height: 1.7; }
+.tp-lead { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.tp-lead > div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; display: flex; flex-direction: column; }
+.tp-lead b { font-size: 15px; }
+.tp-svg { overflow-x: auto; } .tp-svg svg { min-width: 900px; display: block; }
+.tp-row { cursor: pointer; } .tp-row .bg { fill: transparent; } .tp-row:hover .bg { fill: #f3f6fa; } .tp-row.on .bg { fill: #eaf1fb; } .tp-row:focus { outline: none; } .tp-row:focus-visible .bg { stroke: var(--accent); stroke-width: 2; }
+#tp-tip { z-index: 40; white-space: pre-line; font-size: 12px; max-width: 250px; width: auto; }
+.tp-tl { margin-top: 6px; } .tp-tl .ec-legend { display: inline-flex; margin-left: 10px; }
+.tp-mini { display: inline-block; width: 60px; height: 8px; background: var(--soft); border-radius: 2px; vertical-align: middle; } .tp-mini i { display: block; height: 100%; border-radius: 2px; }
+.tp-causes { margin: 4px 0; padding-left: 18px; } .tp-causes li { margin: 3px 0; }
+.tp-ed { width: 92px; } select.tp-ed { width: auto; }
+.tp-lever { background: #fafbfc; } .tp-lever select { max-width: 560px; }
+#tp-led { margin-top: 10px; } .tp-scroll { max-height: 420px; overflow: auto; } .tp-scroll th { position: sticky; top: 0; }
+.tp-ev td { background: #f3f7fc; } .tp-prog { height: 8px; max-width: 420px; }
+.start-first { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+@media (max-width: 1100px) { .tp-lead { grid-template-columns: 1fr 1fr; } }

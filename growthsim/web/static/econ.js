@@ -34,6 +34,7 @@ function ecResetSource(id, noRoute) {
     sel: null, t: null, keys: null, run: null, plan: null, custom: null, drill: null, loadNote: null, ledCond: null,
     ledSample: 0, ledItem: '', sinkOpen: null, dstat: null, cycle: 'all', axes: null, mode: 'list', item: null });
   SH.pol = null; SH.polFor = null; SH.dirty = {}; SH.saveErr = null;
+  tpReset();
   localStorage.setItem('econ41:src', id);
   if (noRoute) return;
   if (/^#\/result\//.test(location.hash)) location.hash = '#/result'; else route();
@@ -55,6 +56,17 @@ async function viewEcon(a, b) {
     // 47차: 품목은 이 원본의 실제 품목에서만 고른다(이전 원본·다른 게임의 품목 키를 쓰지 않는다)
     if (!EC.item || !ov.items.some((i) => i.key === EC.item)) { EC.item = ov.default_item || null; EC.res = null; EC.ledger = null; }
   }
+  // 48차: 결과 첫 화면은 「첫 회차 성장 흐름」. 진행 구간·성장 기준이 없는 원본은 경제 실험 비교를 먼저 연다(탭으로 오간다)
+  if (step === 'result' || step === 'exp') await tpOverview();
+  if (gone()) return;
+  if (step === 'result' && (/^t-/.test(b || '') || b === 'flow' || (!b && TP.ov && TP.ov.ready))) {
+    const html = await tpResult(b);
+    if (gone()) return;
+    app().innerHTML = `<div id="ec-body">${html}</div>`;
+    tpBind();
+    return;
+  }
+  if (b === 'econ') b = null;
   if (step === 'result') {
     const j = b || EC.job || localStorage.getItem(ecLS('job'));
     if (j && j !== EC.job) { EC.job = j; EC.res = null; EC.growth = null; EC.road = null; EC.ledger = null; EC.drill = null; }
@@ -62,8 +74,9 @@ async function viewEcon(a, b) {
   const body = { home: ecHome, contents: ecContents, items: ecItems, growth: ecGrowth, exp: ecExp, result: ecResult }[step] || ecHome;
   const html = await body();
   if (gone()) return;
-  app().innerHTML = `<div id="ec-body">${html}</div>`;
+  app().innerHTML = `<div id="ec-body">${step === 'result' ? tpTabs('econ') : ''}${html}</div>`;
   ecBind(step);
+  if (step === 'exp') tpBindRun();
 }
 
 // ------------------------------------------------------------ 첫 화면
@@ -356,7 +369,7 @@ function ecExp() {
           <td class="small">${x.cohorts.length}유형 × ${x.orders.length}순서 × ${x.samples}명${x.same_composition ? '' : ' <span class="badge v-warn">구성 다름</span>'}</td><td class="num">${x.runs}</td>
           <td class="small">${(ap.changes || []).map((c) => `${esc(c.desc)}: <span class="nowrap">${esc(c.before_name || ecVal(c.before))} → ${esc(c.after_name || ecVal(c.after))}</span>`).join('<br>') || '-'}</td></tr>`; }).join('')}</tbody></table>`)}</div>` : '';
   const pv = ecPolicyBlock();
-  return `<h1>실험</h1>
+  return `<h1>실험</h1>${tpRunCard()}
   <div class="tabs" role="tablist"><button data-mode="list" class="${EC.mode === 'list' ? 'on' : ''}">엑셀 실험 조건</button><button data-mode="combo" class="${EC.mode === 'combo' ? 'on' : ''}">조합 만들기</button></div>
   ${EC.mode === 'list' ? `<div class="row"><button class="link" id="ec-all">모두</button><button class="link" id="ec-none">모두 해제</button><span class="small muted">엑셀 「실험조건」·「실험변수」 표에서 읽었어요.</span></div>
     ${tw(`<table id="ec-explist"><thead><tr><th></th><th>실험 조건</th><th>추가 성장</th><th>생산</th><th>소비</th><th>바뀌는 변수</th><th></th></tr></thead><tbody>${list}</tbody></table>`)}
@@ -374,20 +387,21 @@ function ecExp() {
     <label class="f">구간(분)<input type="number" id="ec-bins" value="${r.bins}"></label></div>
     <div class="row small">플레이어 유형: ${o.cohorts.map((c) => `<label><input type="checkbox" data-cohort="${esc(c.key)}" ${r.cohorts.includes(c.key) ? 'checked' : ''}> ${esc(c.name)}</label>`).join(' ')}</div>
     <div class="row small">조작 순서: ${o.orders.map((c) => `<label><input type="checkbox" data-order="${esc(c.key)}" ${r.orders.includes(c.key) ? 'checked' : ''}> ${esc(c.name)}</label>`).join(' ')}</div></details>
+  ${TP.ov && TP.ov.ready ? '<h3 id="ec-run-h">경제 실험 비교로 실행 <span class="small muted">품목 흐름·원장을 조건끼리 견줘요. 챕터별 성장 시간은 위 「첫 회차 본 실행」에서 봐요.</span></h3>' : ''}
   <div class="row"><button id="ec-preview">실행 수 확인</button><button class="primary" id="ec-run">실행</button>
     <span class="badge" id="ec-state" data-state="${EC.jobState}">${EC_STATE[EC.jobState]}</span><span class="small" id="ec-progress"></span></div>
   ${plan}${pv}`;
 }
 
+const ecStrip = (c) => ({ key: c.key, name: c.name, prod: c.prod || null, cons: c.cons || null, growth: c.growth || 'source',
+  systems: c.systems || [], base: c.base || null,
+  vars: c.vars.map((v) => ({ var: v.var, target: v.target ?? null, item: v.item ?? null, stage: v.stage ?? null, value: v.value == null ? null : String(v.value) })) });
 function ecBody() {
   const r = EC.run;
   const b = { source: EC.src, mode: EC.mode, run: { samples: r.samples, seed: r.seed, minutes: r.minutes, days: r.days ?? null, bins: r.bins, cohorts: r.cohorts, orders: r.orders } };
   if (EC.mode === 'list') {
     if (EC.custom && EC.custom.length) {
-      const strip = (c) => ({ key: c.key, name: c.name, prod: c.prod || null, cons: c.cons || null, growth: c.growth || 'source',
-        systems: c.systems || [], base: c.base || null,
-        vars: c.vars.map((v) => ({ var: v.var, target: v.target ?? null, item: v.item ?? null, stage: v.stage ?? null, value: v.value == null ? null : String(v.value) })) });
-      b.conditions = EC.ov.experiments.filter((c) => EC.keys.includes(c.key)).map(strip).concat(EC.custom.map(strip));
+      b.conditions = EC.ov.experiments.filter((c) => EC.keys.includes(c.key)).map(ecStrip).concat(EC.custom.map(ecStrip));
     } else b.keys = EC.keys;
   } else b.axes = EC.axes;
   return b;
@@ -786,4 +800,517 @@ function ecBind(step) {
     const ls = $('#ec-led-sample'); if (ls) ls.onchange = () => { EC.ledSample = Number(ls.value) || 0; route(); };
     const li = $('#ec-led-item'); if (li) li.onchange = () => { EC.ledItem = li.value; route(); };
   }
+}
+
+// ============================================================ 48차 첫 회차 성장 흐름
+// 화면은 서버(tempo · tempo_run)가 표본마다 실제 사건으로 잰 값만 그린다. 계획 시각은 기획 입력이고 실제 시각에 더하지 않는다.
+const TP = { ov: null, ovFor: null, run: null, cond: null, cohort: null, order: null, ref: null, actor: '', need: 'required', axis: 'play', act: null,
+  ch: null, crit: null, exp: {}, res: null, seg: null, led: null, ledItem: '', poll: null, plan: null, edits: {}, critOpen: false, note: null, lever: null, err: null };
+const TP_COL = ['#2f6db5', '#c2571a', '#1a8a6e'];                  // 기준안 · 비교안 · 두 번째 비교안(조건에 색을 붙인다. 고른 순서로 바뀌지 않는다)
+const tpColor = (h, key, other) => (key === h.conds[0].key ? TP_COL[0] : other != null && other !== h.conds[0].key && h.conds.findIndex((c) => c.key === key) > h.conds.findIndex((c) => c.key === other) ? TP_COL[2] : TP_COL[1]);
+// 지급처·소비처 목록: 평균이 0으로 반올림되는 줄은 숨긴다(모두 그러면 첫 줄만 「0.1 미만」)
+const tpFlows = (xs, n) => { const v = xs.filter((x) => Math.abs(x.mean) >= 0.05).slice(0, n); return v.length ? v.map((x) => `${esc(x.name)} ${tpN(x.mean)}`).join('<br>') : xs.length ? `${esc(xs[0].name)} 0.1 미만` : '-'; };
+const TP_AX = { play: ['누적 플레이 분', '분'], len: ['구간 분(실제 진입부터)', '분'], clock: ['접속 분(대기 포함)', '분'], day: ['경과일', '일'] };
+const TP_PACE = { fast: ['빠름', '◀', 'v-hold'], in: ['범위 안', '●', 'v-pass'], slow: ['지연', '▶', 'v-fail'], miss: ['미달', '✕', 'v-fail'], unobs: ['미관측', '?', 'v-none'], unset: ['기준 미설정', '–', 'v-none'] };
+const TP_JUDGE = { ok: ['충족', 'v-pass'], miss: ['미달', 'v-fail'], hold: ['판정 유보', 'v-hold'] };
+const tpN = (v, d = 1) => (v == null ? '-' : Number(Number(v).toFixed(d)).toLocaleString('ko-KR'));
+const tpSign = (v, d = 1) => (v == null ? '-' : `${v > 0 ? '+' : ''}${tpN(v, d)}`);
+const tpLS = (k) => `tempo48:${k}:${EC.src}`;
+
+function tpReset() {
+  clearTimeout(TP.poll);
+  Object.assign(TP, { ov: null, ovFor: null, run: null, cond: null, cohort: null, order: null, ref: null, act: null, ch: null, crit: null, exp: {}, res: null, seg: null, led: null,
+    ledItem: '', poll: null, plan: null, edits: {}, note: null, lever: null, err: null });
+}
+async function tpOverview(force) {
+  if (!force && TP.ov && TP.ovFor === EC.src) return TP.ov;
+  const src = EC.src;
+  let ov = null;
+  try { ov = await api('GET', `/api/tempo/overview?source=${encodeURIComponent(src)}`); } catch (e) { TP.err = e.message; }
+  if (EC.src !== src) return null;
+  TP.ov = ov; TP.ovFor = src;
+  if (ov && !TP.cfg) TP.cfg = {};
+  if (ov && !TP.cfg[src]) TP.cfg[src] = { samples: ov.run.samples, cohorts: [...ov.run.cohorts], seed: ov.run.seed };
+  return ov;
+}
+const tpCfg = () => TP.cfg[EC.src];
+function tpTabs(cur) {
+  return `<div class="tabs" role="tablist" id="tp-tabs"><a href="#/result/flow" role="tab" class="${cur === 'flow' ? 'on' : ''}" data-rtab="flow">첫 회차 성장 흐름</a><a href="#/result/econ" role="tab" class="${cur === 'econ' ? 'on' : ''}" data-rtab="econ">경제 실험 비교</a></div>`;
+}
+// 분위 시간: 닿지 못하면 숫자 대신 「기간 내 미도달」, 중도 관측 손실로 달라질 수 있으면 「판정 유보」
+function tpQ(t, k, unit = '') {
+  if (!t || !t.n) return '<span class="na">미관측</span>';
+  if (t[k] == null) return `<span class="na">기간 내 미도달</span>`;
+  return `${tpN(t[k])}${unit}${t[`${k}_held`] ? ' <span class="badge v-hold">판정 유보</span>' : ''}`;
+}
+function tpMean(t, unit = '') {
+  if (!t || t.mean == null) return '<span class="na">달성자 없음</span>';
+  return `${tpN(t.mean)}${unit}<div class="small muted">${t.full ? `전체 평균 ${tpN(t.n, 0)}명` : `달성자 평균 ${tpN(t.achieved, 0)}/${tpN(t.n, 0)}`}</div>`;
+}
+const tpPace = (k) => { const [n, s, c] = TP_PACE[k] || TP_PACE.unset; return `<span class="badge ${c}" data-pace="${k}">${s} ${n}</span>`; };
+const tpVal = (c, v) => (v === 'none' || v == null ? '미보유' : v === 'gone' ? '상위로 교체' : c.unit === '단계' ? `+${tpN(v)}` : c.unit === '보유' || c.unit === '충족' ? (v >= 1 ? c.unit : '아직') : `${tpN(v)}${c.unit || ''}`);
+function tpCause(w, causes) {
+  if (!w || !w.top.length) return '<span class="muted">-</span>';
+  const t = w.top[0];
+  return `${esc(t.text)}<div class="small muted">${esc(causes[t.code])} · 미달 ${tpN(w.late, 0)}명 중 ${tpN(t.n, 0)}명</div>`;
+}
+const tpScroll = (h) => `<div class="tw tp-scroll">${h}</div>`;
+const tpTip = (s) => `data-tip="${esc(s)}"`;
+function tpTicks(max, n = 7) {
+  const raw = (max || 1) / n, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((k) => k >= raw) || raw;
+  const st = Math.max(step, max <= 12 ? 1 : 0); const out = []; for (let x = 0; x <= max + 1e-9; x += st) out.push(Math.round(x * 100) / 100);
+  return out;
+}
+
+// ------------------------------------------------------------ 실행 카드(실험 메뉴) · 기준표
+function tpRunCard() {
+  const o = TP.ov;
+  if (!o) return '';
+  if (!o.chapters.length) return `<details class="card" id="tp-run"><summary>첫 회차 성장 템포(몬테카를로) · 이 원본에는 진행 구간이 아직 없어요</summary>${tpMissing(o)}</details>`;
+  const c = tpCfg(), P = TP.plan;
+  const n = EC.keys.length + (EC.custom || []).length;
+  return `<div class="card" id="tp-run"><h3>첫 회차 본 실행 <span class="small muted">같은 표본이 시작부터 첫 회차 끝까지 이어서 플레이해요</span></h3>
+    <div class="row"><label class="f">표본(조건·유형마다)<input type="number" id="tp-samples" min="1" max="${o.limits.samples}" step="100" value="${c.samples}"></label>
+      <label class="f">시드<input type="number" id="tp-seed" value="${c.seed}"></label>
+      <span class="small">플레이 유형: ${o.cohorts.map((x) => `<label><input type="checkbox" data-tp-cohort="${esc(x.key)}" ${c.cohorts.includes(x.key) ? 'checked' : ''}> ${esc(x.name)}</label>`).join(' ')}</span></div>
+    <div class="small muted">실험 조건은 아래 목록에서 고른 ${n}개를 그대로 써요. 첫 번째가 기준안이고, 모든 조건이 같은 표본 번호·시드를 써요. ${c.samples < o.limits.main ? `<b class="bad">${o.limits.main.toLocaleString()}명 미만은 「미리보기」로 표시해요.</b>` : ''}</div>
+    <div class="row"><button id="tp-plan">실행 수 확인</button><button class="primary" id="tp-go">첫 회차 실행</button><button id="tp-cancel" hidden>취소</button>
+      <span class="badge v-none" id="tp-state" data-state="idle">미실행</span><span class="small" id="tp-progress"></span></div>
+    <div class="ec-bar tp-prog" id="tp-bar" hidden><span class="ec-seg" style="width:0;background:${TP_COL[0]}"></span></div>
+    ${P ? `<div class="small" id="tp-planbox"><b>조건·유형 ${P.cells}칸 × ${tpN(P.samples, 0)}명 = ${tpN(P.total, 0)}명</b> · 저장된 표본 ${tpN(P.stored, 0)}명은 다시 쓰고 ${tpN(P.todo, 0)}명을 새로 실행해요${P.batches > 1 ? ` · ${tpN(P.batch_max, 0)}회씩 ${P.batches}묶음으로 나눠 이어서 돌려요` : ''}.
+      ${P.conds.map((x) => `<div>${esc(x.name)}: ${x.changes.length ? x.changes.map((y) => `${esc(y.desc)} ${esc(y.before_name || ecVal(y.before))} → ${esc(y.after_name || ecVal(y.after))}${JSON.stringify(y.before) === JSON.stringify(y.after) ? ' <b class="bad">수량 차이 없음(반올림 뒤 같은 값)</b>' : ''}`).join(', ') : '바꾼 값 없음'}${x.no_change ? ' <b class="bad">기준안과 완전히 같은 조건이에요</b>' : ''}</div>`).join('')}</div>` : ''}
+    <details id="tp-crit" ${TP.critOpen ? 'open' : ''}><summary>성장 기준표 · 챕터 ${o.chapters.length}개 · 목표 ${o.criteria.length}개 (보기·고치기)</summary>${tpCriteria(o)}</details></div>`;
+}
+function tpMissing(o) {
+  return `<div id="tp-missing"><div class="small">결과를 견줄 기준이 없어요. 아래 엑셀 칸을 채워 다시 올리면 바로 실행할 수 있어요.</div>
+    ${o.missing.map((m) => `<div class="warnbox"><b>${esc(m.sheet)}</b> · ${esc(m.cols)}<div class="small">${esc(m.text)}</div></div>`).join('')}
+    <div class="small muted">첫 회차 전체가 들어 있는 예시는 시작 화면의 「첫 회차 성장 템포」에서 열 수 있어요.</div></div>`;
+}
+function tpCriteria(o) {
+  const inp = (t, x, f, v, attr = '') => { const k = `${t}|${x.key}|${f}`, cur = k in TP.edits ? TP.edits[k] : v; return `<input type="number" class="tp-ed ${k in TP.edits ? 'chg' : ''}" data-ed="${esc(k)}" value="${cur ?? ''}" placeholder="미설정" ${attr}>`; };
+  const n = Object.keys(TP.edits).length;
+  return `<div class="small muted">기준은 평가에만 써요. 기준을 고쳐도 플레이어 행동과 재화 흐름은 바뀌지 않아요.${o.separate ? '' : ' <b class="bad">이 원본은 행동 목표가 따로 없어 기준이 행동에도 쓰여요.</b>'} 저장하면 엑셀 칸만 고친 새 원본이 생기고 지금 원본은 그대로 남아요.</div>
+    ${tw(`<table id="tp-crit-ch"><thead><tr><th>ACT</th><th>챕터</th><th>종료 이벤트</th><th>계획 누적 분</th><th>허용 시작 분</th><th>허용 끝 분</th><th>엑셀 칸</th></tr></thead><tbody>${o.chapters.map((c) => `<tr><td class="nowrap">${c.act ?? '-'} · ${esc(c.act_name || '')}</td><td>${esc(c.name)}</td><td class="small">${esc(c.exit_name || '')}</td><td>${inp('chapters', c, 'plan', c.plan)}</td><td>${inp('chapters', c, 'win_from', c.win_from)}</td><td>${inp('chapters', c, 'win_to', c.win_to)}</td><td class="small muted nowrap">${esc(c.cell || '')}</td></tr>`).join('')}</tbody></table>`)}
+    ${tw(`<table id="tp-crit-goals"><thead><tr><th>챕터</th><th>목표</th><th>필수·선택</th><th>기준 성장치</th><th>목표 분</th><th>목표 달성률</th><th>허용 P90</th><th>허용 P95</th><th>엑셀 칸</th></tr></thead><tbody>${o.criteria.map((c) => { const k = `criteria|${c.key}|need`, nd = TP.edits[k] || c.need; return `<tr><td class="small">${esc((o.chapters[c.ch] || {}).name || '-')}</td><td>${esc(c.name)} <span class="small muted">${esc(c.unit || '')}${o.actors.length > 1 ? ` · ${esc(c.scope === 'account' ? '계정' : (o.actors.find((a) => a.key === c.actor) || {}).name || '-')}` : ''}</span></td>
+      <td><select class="tp-ed ${k in TP.edits ? 'chg' : ''}" data-ed="${esc(k)}"><option value="required" ${nd === 'required' ? 'selected' : ''}>필수</option><option value="optional" ${nd === 'optional' ? 'selected' : ''}>선택</option></select></td>
+      <td>${inp('criteria', c, 'value', c.value)}</td><td>${inp('criteria', c, 'plan', c.plan)}</td><td>${inp('criteria', c, 'rate', c.rate, 'step="0.05" min="0" max="1"')}</td><td>${inp('criteria', c, 'p90_max', c.p90_max)}</td><td>${inp('criteria', c, 'p95_max', c.p95_max)}</td><td class="small muted nowrap">${esc(c.cell || '')}</td></tr>`; }).join('')}</tbody></table>`)}
+    <div class="row"><button class="primary" id="tp-crit-save" ${n ? '' : 'disabled'}>새 원본으로 저장${n ? `(${n}칸)` : ''}</button><button id="tp-crit-reset" ${n ? '' : 'disabled'}>고친 값 되돌리기</button>
+      <a class="small" id="tp-crit-xlsx" href="/api/roadmap/file/${encodeURIComponent(EC.src)}.xlsx">이 원본 엑셀 받기</a><span class="small bad" id="tp-crit-err"></span></div>`;
+}
+function tpReadRun() {
+  const c = tpCfg();
+  if ($('#tp-samples')) { c.samples = Number($('#tp-samples').value); c.seed = Number($('#tp-seed').value); c.cohorts = $$('[data-tp-cohort]').filter((x) => x.checked).map((x) => x.dataset.tpCohort); }
+  return c;
+}
+function tpBody() {
+  const c = tpReadRun();
+  return { source: EC.src, keys: EC.keys, conditions: (EC.custom || []).map(ecStrip), cohorts: c.cohorts, samples: c.samples, seed: c.seed };
+}
+function tpState(s) {
+  const el = $('#tp-state'); if (!el) return;
+  el.textContent = s.state_name; el.dataset.state = s.state; el.className = `badge ${{ done: 'v-pass', error: 'v-fail', running: 's-running', queued: 's-queued' }[s.state] || 'v-none'}`;
+  const run = s.state === 'running' || s.state === 'queued';
+  const left = run && s.seconds && s.done > (s.reused || 0) ? Math.round((s.total - s.done) * s.seconds / Math.max(1, s.done - (s.reused || 0)) / 60) : null;
+  const p = $('#tp-progress'); if (p) p.textContent = run ? `${tpN(s.done, 0)}/${tpN(s.total, 0)}명${s.reused ? `(저장분 ${tpN(s.reused, 0)})` : ''}${left != null ? ` · 약 ${Math.max(1, left)}분 남음` : ''}` : s.error || '';
+  const b = $('#tp-bar'); if (b) { b.hidden = !run; b.firstElementChild.style.width = `${s.total ? (s.done || 0) / s.total * 100 : 0}%`; }
+  const x = $('#tp-cancel'); if (x) x.hidden = !run;
+}
+async function tpPoll(rid) {
+  clearTimeout(TP.poll);
+  const src = EC.src;
+  try {
+    const s = await api('GET', `/api/tempo/job?run=${rid}`);
+    if (EC.src !== src || TP.run !== rid) return;
+    tpState(s);
+    if (s.state === 'running' || s.state === 'queued') { TP.poll = setTimeout(() => tpPoll(rid), 1200); return; }
+    if (s.state === 'done') {
+      localStorage.setItem(tpLS('run'), rid); TP.res = null; TP.seg = null; TP.ov = null;
+      if (currentPage() === 'exp' || currentPage() === 'result') { if (location.hash === `#/result/${rid}`) route(); else location.hash = `#/result/${rid}`; }
+    }
+  } catch (e) { if (TP.run === rid) tpState({ state: 'error', state_name: '오류', error: e.message }); }
+}
+async function tpStart(body, after) {
+  const s = await api('POST', '/api/tempo/run', { ...body, request_key: `tp-${Date.now()}` });
+  if (after) after(s);
+  TP.run = s.run; TP.res = null; TP.seg = null; TP.led = null;
+  tpState(s); tpPoll(s.run);
+  return s;
+}
+function tpBindRun() {
+  const o = TP.ov; if (!o || !$('#tp-run')) return;
+  const d = $('#tp-crit'); if (d) d.ontoggle = () => { TP.critOpen = d.open; };
+  const pl = $('#tp-plan'); if (pl) {
+    $$('#tp-samples, #tp-seed, [data-tp-cohort]').forEach((x) => { x.addEventListener('change', () => { tpReadRun(); TP.plan = null; const b = $('#tp-planbox'); if (b) b.remove(); }); });
+    pl.onclick = async () => { ecReadForm(); try { TP.plan = await api('POST', '/api/tempo/plan', tpBody()); route(); } catch (e) { tpState({ state: 'error', state_name: '오류', error: e.message }); } };
+    $('#tp-go').onclick = async () => {
+      ecReadForm(); const b = $('#tp-go'); b.disabled = true;
+      try { await tpStart(tpBody()); } catch (e) { tpState({ state: 'error', state_name: '오류', error: e.message }); }
+      b.disabled = false;
+    };
+    tpBindCancel();
+    const live = (o.runs || []).find((r) => r.same_source && (r.state === 'running' || r.state === 'queued'));
+    if (live) { TP.run = live.run; tpPoll(live.run); }
+  }
+  tpBindCrit();
+}
+function tpBindCancel() {
+  const x = $('#tp-cancel'); if (x) x.onclick = async () => { try { tpState(await api('POST', '/api/tempo/cancel', { run: TP.run })); } catch (e) { toast(e.message); } };
+}
+function tpBindCrit() {
+  $$('[data-ed]').forEach((el) => { el.addEventListener('change', () => {
+    const [t, k, f] = el.dataset.ed.split('|'), row = TP.ov[t].find((x) => x.key === k);
+    const v = el.tagName === 'SELECT' ? el.value : el.value === '' ? null : Number(el.value);
+    if (v === (row[f] ?? null)) delete TP.edits[el.dataset.ed]; else TP.edits[el.dataset.ed] = v;
+    el.classList.toggle('chg', el.dataset.ed in TP.edits);
+    const n = Object.keys(TP.edits).length; const s = $('#tp-crit-save'), r = $('#tp-crit-reset');
+    s.disabled = r.disabled = !n; s.textContent = `새 원본으로 저장${n ? `(${n}칸)` : ''}`; shSetDirty('성장 기준', n > 0);
+  }); });
+  const r = $('#tp-crit-reset'); if (r) r.onclick = () => { TP.edits = {}; shSetDirty('성장 기준', false); TP.critOpen = true; route(); };
+  const s = $('#tp-crit-save'); if (s) s.onclick = async () => {
+    s.disabled = true;
+    const like = (TP.ov.runs || []).find((x) => x.same_source && x.state === 'done');
+    const edits = Object.entries(TP.edits).map(([k, value]) => { const [table, key, field] = k.split('|'); return { table, key, field, value }; });
+    let d;
+    try { d = await api('POST', '/api/tempo/criteria', { source: EC.src, sha: TP.ov.source.sha, edits }); }
+    catch (e) { $('#tp-crit-err').textContent = `저장하지 않았어요: ${e.message}`; s.disabled = false; shSetDirty('성장 기준', true); return; }   // 저장 실패면 실행 요청을 보내지 않는다
+    TP.edits = {};
+    await shSources(true);
+    ecResetSource(d.source.id, true);
+    TP.note = `기준 ${d.changed.length}칸을 고친 새 원본을 만들었어요. ${d.note}.`;
+    if (like && d.same_behaviour) {
+      try { const j = await api('POST', '/api/tempo/run', { source: d.source.id, like: like.run, request_key: `tp-${Date.now()}` }); TP.run = j.run; location.hash = `#/result/${j.run}`; return; }
+      catch (e) { toast(e.message); }
+    }
+    TP.critOpen = true; if (currentPage() === 'exp') route(); else location.hash = '#/exp';
+  };
+}
+
+// ------------------------------------------------------------ 결과 첫 화면
+async function tpLoad() {
+  const q = `run=${TP.run}&cond=${encodeURIComponent(TP.cond || '')}&cohort=${encodeURIComponent(TP.cohort || '')}&order=${encodeURIComponent(TP.order || '')}&ref=${encodeURIComponent(TP.ref || '')}`;
+  const run = TP.run, src = EC.src;
+  const r = await api('GET', `/api/tempo/result?${q}`);
+  if (TP.run !== run || EC.src !== src) return;
+  TP.res = r; TP.cond = r.cond; TP.cohort = r.cohort; TP.order = r.order; TP.ref = r.ref || null;
+}
+async function tpLoadSeg() {
+  if (!TP.ch) { TP.seg = null; return; }
+  const key = [TP.run, TP.ch, TP.cond, TP.cohort, TP.order, TP.ref || ''].join('|');
+  if (TP.seg && TP.seg._key === key) return;
+  const s = await api('GET', `/api/tempo/segment?run=${TP.run}&ch=${encodeURIComponent(TP.ch)}&cond=${encodeURIComponent(TP.cond)}&cohort=${encodeURIComponent(TP.cohort)}&order=${encodeURIComponent(TP.order)}&ref=${encodeURIComponent(TP.ref || '')}`);
+  s._key = key; TP.seg = s;
+  if (!s.criteria.some((c) => c.key === TP.crit)) TP.crit = (s.criteria.find((c) => c.why) || s.criteria.find((c) => c.need === 'required') || s.criteria[0] || {}).key || null;
+}
+async function tpResult(b) {
+  const o = TP.ov;
+  const head = (inner) => `${tpTabs('flow')}<h1>첫 회차 성장 흐름</h1>${TP.note ? `<div class="okbox" id="tp-note">${esc(TP.note)}</div>` : ''}${inner}`;
+  if (!o) return head(`<div class="errbox">${esc(TP.err || '원본을 읽지 못했어요')}</div>`);
+  if (/^t-/.test(b || '')) { if (TP.run !== b) { Object.assign(TP, { run: b, res: null, seg: null, led: null, cond: null, ref: null, cohort: null, order: null }); } }
+  else if (!TP.run || !(o.runs || []).some((r) => r.run === TP.run && r.same_source)) {
+    const mine = (o.runs || []).filter((r) => r.same_source);
+    const pick = mine.find((r) => r.run === localStorage.getItem(tpLS('run')) && r.state === 'done') || mine.find((r) => r.state === 'done' && r.main) || mine.find((r) => r.state === 'done') || mine.find((r) => ['running', 'queued'].includes(r.state));
+    TP.run = pick ? pick.run : null; TP.res = null; TP.seg = null;
+  }
+  if (!o.ready && !TP.run) return head(tpMissing(o));
+  if (!TP.run) return head(`<div class="card" id="tp-none"><span class="badge v-none">미실행</span> 이 원본으로 실행한 첫 회차 결과가 아직 없어요. <a href="#/exp" class="btnlink primary">실험에서 실행하기</a></div>${tpPlanTable(o)}`);
+  try { if (!TP.res || TP.res.head.run !== TP.run) await tpLoad(); if (TP.res) await tpLoadSeg(); } catch (e) {
+    if (e.status === 409) return head(tpWaiting());
+    return head(`<div class="errbox" id="tp-err">${esc(e.message)}</div>`);
+  }
+  const R = TP.res;
+  if (!R) return head('<p class="muted">결과를 읽는 중…</p>');
+  return head(`${tpFilters(R, o)}${tpInfo(R)}${tpLead(R)}
+    <div class="card" id="tp-flow">${tpFlowChart(R)}</div>${R.ref ? tpDelta(R) : ''}
+    ${tpTable(R)}${TP.seg ? tpSegment(R) : `<div class="small muted" id="tp-hint">챕터 막대나 표의 챕터 이름을 누르면 필요한 재료와 막힌 이유를 볼 수 있어요.</div>`}${tpGrowth(R)}`);
+}
+function tpWaiting() {
+  return `<div class="card"><b>실행이 아직 끝나지 않았어요</b><div class="row"><button id="tp-cancel">취소</button><span class="badge s-running" id="tp-state" data-state="running">실행 중</span><span class="small" id="tp-progress"></span></div>
+    <div class="ec-bar tp-prog" id="tp-bar"><span class="ec-seg" style="width:0;background:${TP_COL[0]}"></span></div></div>`;
+}
+function tpPlanTable(o) {
+  return `<h2>계획(기획 입력)</h2>${tw(`<table><thead><tr><th>ACT</th><th>챕터</th><th>종료 이벤트</th><th class="num">계획 누적 분</th><th class="num">허용 시간대</th></tr></thead><tbody>${o.chapters.map((c) => `<tr><td>${c.act ?? '-'} · ${esc(c.act_name || '')}</td><td>${esc(c.name)}</td><td>${esc(c.exit_name || '')}</td><td class="num">${tpN(c.plan, 0)}</td><td class="num">${tpN(c.win_from, 0)}~${tpN(c.win_to, 0)}</td></tr>`).join('')}</tbody></table>`)}`;
+}
+function tpFilters(R, o) {
+  const h = R.head, opt = (xs, cur) => xs.map((x) => `<option value="${esc(x.key)}" ${x.key === cur ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
+  const runs = (o.runs || []).filter((r) => r.same_source || r.run === TP.run);
+  return `<div class="row filters" id="tp-filters">
+    <label class="f">실행<select id="tp-f-run">${(runs.length ? runs : [{ run: h.run, conds: h.conds, samples: h.samples, started: h.started }]).map((r) => `<option value="${esc(r.run)}" ${r.run === TP.run ? 'selected' : ''}>${esc((r.conds || []).map((c) => c.name).slice(0, 2).join(' / '))}${(r.conds || []).length > 2 ? ` 외 ${r.conds.length - 2}` : ''} · ${tpN(r.samples, 0)}명 · ${esc((r.started || '').slice(5, 16))}${r.state && r.state !== 'done' ? ` · ${esc(r.state_name)}` : ''}</option>`).join('')}</select></label>
+    <label class="f">보는 조건<select id="tp-f-cond">${opt(h.conds, R.cond)}</select></label>
+    <label class="f">견줄 조건<select id="tp-f-ref"><option value="">없음</option>${opt(h.conds.filter((c) => c.key !== R.cond), R.ref)}</select></label>
+    <label class="f">플레이 유형<select id="tp-f-cohort">${opt(h.cohorts, R.cohort)}</select></label>
+    ${h.orders.length > 1 ? `<label class="f">조작 순서<select id="tp-f-order">${opt(h.orders, R.order)}</select></label>` : ''}
+    <label class="f">캐릭터<select id="tp-f-actor"><option value="">모든 캐릭터(${o.actors.length})</option>${opt(o.actors, TP.actor)}</select></label>
+    <label class="f">목표<select id="tp-f-need">${opt([{ key: 'required', name: '필수만' }, { key: 'optional', name: '선택만' }, { key: 'all', name: '모두' }], TP.need)}</select></label>
+    <label class="f">시간 보기<select id="tp-f-axis">${opt(Object.entries(TP_AX).map(([key, v]) => ({ key, name: v[0] })), TP.axis)}</select></label>
+    <a class="btnlink" id="tp-xlsx" href="/api/tempo/export.xlsx?run=${esc(h.run)}">결과 엑셀</a></div>`;
+}
+function tpInfo(R) {
+  const h = R.head, sm = R.summary, bad = Object.values(h.errors || {}).reduce((a, x) => a + x, 0);
+  return `<div class="small tp-info" id="tp-info"><span class="badge ${h.main ? 'v-pass' : 'v-warn'}">${h.main ? '본 실행' : '미리보기(1,000명 미만)'}</span>
+    <b>${esc(h.source.label || h.source.name || '')}</b> · 표본 <b id="tp-n">${tpN(sm.n, 0)}</b>명(번호 ${h.sample_ids[0]}~${h.sample_ids[1]}, 시드 ${h.seed}) · 관측 ${h.days ? `최대 ${h.days}일` : ''} · ${Object.entries(sm.ends).map(([k, v]) => `${esc(k)} ${tpN(v, 0)}명`).join(' · ')} · 기술적 중단 ${tpN(bad, 0)}명 · <a href="#/exp">기획 가정 ${h.assumptions}개</a> 포함(공식 수치 아님)
+    ${h.old ? '<span class="badge v-warn">이전 계산 판의 결과예요. 다시 실행하세요</span>' : ''}</div>`;
+}
+function tpLead(R) {
+  const cs = R.summary.chapters, by = {};
+  cs.forEach((c) => { by[c.pace] = (by[c.pace] || 0) + 1; });
+  const cr = R.summary.criteria.filter((c) => !c.skip && c.need === 'required');
+  const worst = cr.filter((c) => c.by_plan != null).sort((a, b) => a.by_plan / a.n - b.by_plan / b.n)[0];
+  const gs = R.playtest[0];
+  const f = R.summary.finish.play;
+  return `<div class="tp-lead" id="tp-lead"><div><span class="small muted">첫 회차 끝까지(P50 · P90)</span><b>${tpQ(f, 'p50', '분')} · ${tpQ(f, 'p90', '분')}</b><span class="small muted">계획 ${tpN(cs[cs.length - 1].plan, 0)}분 · 경과일 P50 ${tpQ(R.summary.finish.day, 'p50', '일')} · P90 ${tpQ(R.summary.finish.day, 'p90', '일')}</span></div>
+    <div><span class="small muted">챕터 종료 속도(P50이 허용 시간대에 드는가)</span><b>${Object.entries(TP_PACE).filter(([k]) => by[k]).map(([k, v]) => `${v[1]} ${v[0]} ${by[k]}`).join(' · ')}</b><span class="small muted">챕터 ${cs.length}개</span></div>
+    <div><span class="small muted">목표 분까지 달성률이 가장 낮은 필수 목표</span><b>${worst ? `${esc(worst.name)} ${ecP(worst.by_plan / worst.n)}` : '-'}</b><span class="small muted">${worst ? `목표 ${worst.rate == null ? '미설정' : ecP(worst.rate)} · ${esc(cs[worst.ch].name)}` : ''}</span></div>
+    <div><span class="small muted">새 성장 없이 가장 오래 이어진 구간</span><b>${gs ? `${esc(gs.name)} · P90 ${tpN(gs.gap_p90, 0)}분` : '-'}</b><span class="small muted">${gs && gs.repeat != null ? `그 챕터의 반복 파밍 ${ecP(gs.repeat)}` : ''}</span></div></div>`;
+}
+const tpT = (c) => (TP.axis === 'len' ? c.length : c.time[TP.axis]);
+function tpFlowChart(R) {
+  const cs = R.summary.chapters, rs = R.ref_summary && R.ref_summary.chapters, ax = TP.axis, U = TP_AX[ax][1];
+  const planOf = (i) => (ax === 'play' ? cs[i].plan : ax === 'len' && cs[i].plan != null ? cs[i].plan - (i ? cs[i - 1].plan ?? NaN : 0) : null);
+  const W = 1160, L = 236, Rr = 250, H0 = 26, rh = rs ? 50 : 40, H = H0 + cs.length * rh + 34, pw = W - L - Rr;
+  const vals = []; cs.forEach((c, i) => { const t = tpT(c); vals.push(t.p95 ?? t.max, t.p50, planOf(i)); if (ax === 'play') vals.push(c.win_to); if (rs) { const u = tpT(rs[i]); vals.push(u.p95 ?? u.max); } });
+  const mx = Math.max(1, ...vals.filter((v) => Number.isFinite(v))) * 1.03, X = (v) => L + v / mx * pw;
+  const mark = (t, y, col, nm, c) => {
+    const p = ['p50', 'p90', 'p95'].filter((k) => t[k] != null);
+    const tip = `${nm} · ${c.name}\n도달 ${tpN(t.achieved, 0)}/${tpN(t.n, 0)}명\n평균 ${t.mean == null ? '-' : `${tpN(t.mean)}${U}${t.full ? '' : '(달성자만)'}`}\nP50 ${t.p50 == null ? '기간 내 미도달' : tpN(t.p50) + U} · P90 ${t.p90 == null ? '기간 내 미도달' : tpN(t.p90) + U} · P95 ${t.p95 == null ? '기간 내 미도달' : tpN(t.p95) + U}`;
+    return `<g ${tpTip(tip)}>${t.p50 != null ? `<line x1="${X(t.p50)}" x2="${X(t[p[p.length - 1]])}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="2"/>` : ''}
+      ${t.p90 != null ? `<line x1="${X(t.p90)}" x2="${X(t.p90)}" y1="${y - 6}" y2="${y + 6}" stroke="${col}" stroke-width="2"/>` : ''}${t.p95 != null ? `<line x1="${X(t.p95)}" x2="${X(t.p95)}" y1="${y - 4}" y2="${y + 4}" stroke="${col}" stroke-width="2" opacity=".55"/>` : ''}
+      ${t.mean != null ? `<path d="M${X(t.mean)} ${y - 6}l5 6l-5 6l-5 -6z" fill="#fff" stroke="${col}" stroke-width="1.6"/>` : ''}${t.p50 != null ? `<circle cx="${X(t.p50)}" cy="${y}" r="4.5" fill="${col}" stroke="#fff" stroke-width="1.5"/>` : ''}
+      <rect x="${L}" y="${y - 11}" width="${pw}" height="22" fill="transparent"/></g>`;
+  };
+  const names = Object.fromEntries(R.head.conds.map((c) => [c.key, c.name])), c1 = tpColor(R.head, R.cond, R.ref), c2 = R.ref ? tpColor(R.head, R.ref, R.cond) : null;
+  let act = null;
+  const rows = cs.map((c, i) => {
+    const y = H0 + i * rh, t = tpT(c), pl = planOf(i), y1 = rs ? y + 17 : y + rh / 2, y2 = y + 35, na = act !== c.act; act = c.act;
+    return `<g class="tp-row ${TP.ch === c.key ? 'on' : ''}" data-ch="${esc(c.key)}" tabindex="0" role="button" aria-label="${esc(c.name)} 자세히">
+      <rect class="bg" x="0" y="${y}" width="${W}" height="${rh}"/>${na ? `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#c9d1d9"/>` : ''}
+      <text x="6" y="${y + 16}" font-size="10.5" fill="#57606a">${na ? `ACT ${esc(c.act ?? '-')} ${esc(c.act_name || '')}` : ''}</text><text x="6" y="${y + 31}" font-size="12.5" font-weight="600" fill="#1f2328">${esc(c.name.length > 19 ? `${c.name.slice(0, 18)}…` : c.name)}</text>
+      ${ax === 'play' && c.win_from != null && c.win_to != null ? `<rect x="${X(c.win_from)}" y="${y + 5}" width="${Math.max(1, X(c.win_to) - X(c.win_from))}" height="${rh - 10}" rx="3" fill="#e4e9ee" ${tpTip(`허용 시간대 ${tpN(c.win_from, 0)}~${tpN(c.win_to, 0)}분 · 계획 ${tpN(c.plan, 0)}분`)}/>` : ''}
+      ${Number.isFinite(pl) && pl != null ? `<line x1="${X(pl)}" x2="${X(pl)}" y1="${y + 3}" y2="${y + rh - 3}" stroke="#1f2328" stroke-width="1.6" stroke-dasharray="4 3"/>` : ''}
+      ${mark(t, y1, c1, names[R.cond], c)}${rs ? mark(tpT(rs[i]), y2, c2, names[R.ref], c) : ''}
+      <text x="${W - Rr + 14}" y="${y1 + 4}" font-size="12" fill="#1f2328">${t.p50 == null ? '미도달' : tpN(t.p50, 0)} / ${t.p90 == null ? '미도달' : tpN(t.p90, 0)}</text><text x="${W - Rr + 128}" y="${y1 + 4}" font-size="12" fill="#1f2328">${ecP(c.exited / c.n)}</text>
+      <text x="${W - 6}" y="${y1 + 4}" text-anchor="end" font-size="12" font-weight="600" fill="${{ in: '#1a7f37', slow: '#b42318', miss: '#b42318', fast: '#9a6700' }[c.pace] || '#57606a'}">${TP_PACE[c.pace][1]} ${TP_PACE[c.pace][0]}</text>
+      ${rs ? `<text x="${W - Rr + 14}" y="${y2 + 4}" font-size="11.5" fill="#57606a">${tpT(rs[i]).p50 == null ? '미도달' : tpN(tpT(rs[i]).p50, 0)} / ${tpT(rs[i]).p90 == null ? '미도달' : tpN(tpT(rs[i]).p90, 0)}</text><text x="${W - Rr + 128}" y="${y2 + 4}" font-size="11.5" fill="#57606a">${ecP(rs[i].exited / rs[i].n)}</text>` : ''}</g>`;
+  }).join('');
+  const ticks = tpTicks(mx);
+  return `<div class="row"><h3>전체 로드맵 · 챕터를 끝낸 실제 시각</h3><span class="small muted">${TP_AX[ax][0]}${ax === 'day' || ax === 'clock' ? ' · 계획은 누적 플레이 분으로만 정해져 있어 이 보기에는 그리지 않아요' : ''}</span></div>
+    <div class="ec-legend small"><span><i style="background:${c1}"></i>${esc(names[R.cond])}</span>${R.ref ? `<span><i style="background:${c2}"></i>${esc(names[R.ref])}(견줄 조건)</span>` : ''}<span>● P50</span><span>◇ 평균(미달이 있으면 달성자만)</span><span>┃ P90 · 옅은 ┃ P95</span>${ax === 'play' ? '<span><i style="background:#e4e9ee"></i>허용 시간대</span>' : ''}${ax === 'play' || ax === 'len' ? '<span>┆ 계획</span>' : ''}</div>
+    <div class="tp-svg"><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="챕터별 계획과 실제 종료 시각" id="tp-chart"><text x="${W - Rr + 14}" y="16" font-size="11" fill="#57606a">P50 / P90(${U})</text><text x="${W - Rr + 128}" y="16" font-size="11" fill="#57606a">도달률</text><text x="${W - 6}" y="16" text-anchor="end" font-size="11" fill="#57606a">속도</text>
+    ${rows}${ticks.map((x) => `<line x1="${X(x)}" x2="${X(x)}" y1="${H0}" y2="${H - 32}" stroke="#d8dee4" stroke-width=".7" pointer-events="none"/><text x="${X(x)}" y="${H - 16}" text-anchor="middle" font-size="11" fill="#57606a">${tpN(x, 1)}</text>`).join('')}<text x="${L + pw / 2}" y="${H - 2}" text-anchor="middle" font-size="11" fill="#57606a">${TP_AX[ax][0]}</text></svg></div>
+    ${tpTimeline(R.timeline, null)}`;
+}
+// 대표 표본의 성장 시점과 가장 긴 공백. 챕터를 주면 그 표본의 실제 챕터 구간만
+function tpTimeline(tl, ch) {
+  if (!tl || !tl.length) return '';
+  const W = 1160, L = 236, Rr = 250, rh = 26, pw = W - L - Rr, H = 8 + tl.length * rh + 20;
+  const rng = (s) => (ch == null ? [0, s.end] : [s.chapters[ch][0], s.chapters[ch][1] ?? s.end]);
+  const span = Math.max(1, ...tl.filter((s) => ch == null || s.chapters[ch][0] != null).map((s) => { const [a, b] = rng(s); return b - a; }));
+  const rows = tl.map((s, i) => {
+    const y = 8 + i * rh, [a, b] = rng(s);
+    if (a == null) return `<text x="6" y="${y + 16}" font-size="12" fill="#1f2328">${esc(s.name)} #${s.idx}</text><text x="${L}" y="${y + 16}" font-size="12" fill="#57606a">이 챕터에 들어가지 못함</text>`;
+    const X = (v) => L + (v - a) / span * pw, ms = s.moments.filter((m) => m[0] >= a && m[0] <= b);
+    let g = [0, a]; let p = a; ms.map((m) => m[0]).concat([b]).forEach((t) => { if (t - p > g[0]) g = [t - p, p]; p = t; });
+    return `<g><text x="6" y="${y + 16}" font-size="12" fill="#1f2328">${esc(s.name)} <tspan fill="#57606a">#${s.idx}</tspan></text><line x1="${X(a)}" x2="${X(b)}" y1="${y + 12}" y2="${y + 12}" stroke="#c9d1d9" stroke-width="2"/>
+      ${ch == null ? s.chapters.filter((c) => c[1] != null).map((c) => `<line x1="${X(c[1])}" x2="${X(c[1])}" y1="${y + 2}" y2="${y + 22}" stroke="#57606a" stroke-width=".8" stroke-dasharray="2 2"/>`).join('') : ''}
+      <rect x="${X(g[1])}" y="${y + 6}" width="${Math.max(1, X(g[1] + g[0]) - X(g[1]))}" height="12" fill="#f3d9a4" ${tpTip(`가장 긴 공백 ${tpN(g[0], 0)}분(${tpN(g[1], 0)}분부터)`)}/>
+      ${ms.map((m) => `<g ${tpTip(`${tpN(m[0], 0)}분 · 성장 ${m[1]}단계(성장 시점 1회)`)}><line x1="${X(m[0])}" x2="${X(m[0])}" y1="${y + 12 - Math.min(9, 3 + m[1] * 1.5)}" y2="${y + 12 + Math.min(9, 3 + m[1] * 1.5)}" stroke="${TP_COL[0]}" stroke-width="2.4"/><rect x="${X(m[0]) - 5}" y="${y}" width="10" height="24" fill="transparent"/></g>`).join('')}
+      <text x="${W - Rr + 14}" y="${y + 16}" font-size="12" fill="#1f2328">공백 ${tpN(g[0], 0)}분 · 성장 ${ms.length}회</text></g>`;
+  }).join('');
+  return `<div class="small muted tp-tl">대표 표본의 성장 시점 <span class="ec-legend"><span><i style="background:${TP_COL[0]}"></i>새 성장(길이 = 같은 시각에 오른 단계 수)</span><span><i style="background:#f3d9a4"></i>가장 긴 공백</span>${ch == null ? '<span>┆ 챕터 종료</span>' : ''}</span></div>
+    <div class="tp-svg"><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="대표 표본의 성장 시점과 공백" class="tp-timeline">${rows}<text x="${L}" y="${H - 4}" font-size="11" fill="#57606a">${ch == null ? '0분' : '챕터 진입'}</text><text x="${L + pw}" y="${H - 4}" text-anchor="end" font-size="11" fill="#57606a">${ch == null ? '' : '+'}${tpN(span, 0)}분(누적 플레이)</text></svg></div>`;
+}
+function tpDelta(R) {
+  const p = R.pair, cs = R.summary.chapters, rs = R.ref_summary.chapters, h = R.head, nm = Object.fromEntries(h.conds.map((c) => [c.key, c.name]));
+  // 저장된 짝은 (a → b). 화면은 언제나 「보는 조건 − 견줄 조건」
+  const d = (x, k) => (x[k] == null ? null : (p.a === R.ref ? 1 : -1) * x[k]);
+  const same = p.same_behaviour;
+  const chs = h.conds.find((c) => c.key === R.cond).changes || [], rch = h.conds.find((c) => c.key === R.ref).changes || [];
+  const row = chs.map((c) => `${esc(c.desc)} ${esc(c.before_name || ecVal(c.before))} → ${esc(c.after_name || ecVal(c.after))}`).join(', ') || '바꾼 값 없음';
+  const row2 = rch.map((c) => `${esc(c.desc)} ${esc(c.before_name || ecVal(c.before))} → ${esc(c.after_name || ecVal(c.after))}`).join(', ') || '바꾼 값 없음';
+  const fast = (x) => (p.a === R.ref ? x.faster : x.slower), slow = (x) => (p.a === R.ref ? x.slower : x.faster);
+  const cr = R.summary.criteria, rc = Object.fromEntries(R.ref_summary.criteria.map((c) => [c.key, c]));
+  const need = cr.filter((c) => !c.skip && (TP.need === 'all' || c.need === TP.need) && c.by_plan != null && rc[c.key] && rc[c.key].by_plan != null);
+  return `<div class="card" id="tp-delta"><h3>변경 전후 · 같은 표본끼리</h3><div class="small"><b>${esc(nm[R.ref])}</b>(${row2}) → <b>${esc(nm[R.cond])}</b>(${row})</div>
+    <div class="small muted">${same ? '<b class="bad">두 조건의 행동·재화 규칙이 완전히 같아 차이가 없어요(수량 차이 없음).</b>' : `짝지은 표본 ${tpN(p.pairs, 0)}명 · ${p.diverged ? `거래가 처음 갈라진 시각 P50 ${tpN(p.diverged.p50)}분 · 끝까지 거래가 같은 표본 ${tpN(p.identical, 0)}명` : '비교안끼리는 갈라진 시각을 따로 재지 않아요'}. ${esc(p.basis || '')}`}</div>
+    ${tw(`<table id="tp-delta-ch"><thead><tr><th>챕터</th><th class="num">P50 전 → 후</th><th class="num">P90 전 → 후</th><th class="num">짝 차이 평균</th><th class="num">짝 차이 중앙</th><th class="num">빨라짐 · 늦어짐 · 같음</th><th class="num">경과일 P50 전 → 후</th><th class="num">경과일 짝 차이 평균</th><th class="num">끝낸 표본 전 → 후</th></tr></thead><tbody>${cs.map((c, i) => { const x = p.chapters.find((y) => y.key === c.key) || {}, a = rs[i].time.play, z = c.time.play; return `<tr><td>${esc(c.name)}</td><td class="num">${tpQ(a, 'p50')} → <b>${tpQ(z, 'p50')}</b></td><td class="num">${tpQ(a, 'p90')} → <b>${tpQ(z, 'p90')}</b></td><td class="num" data-dmean="${esc(c.key)}">${tpSign(d(x, 'mean'))}</td><td class="num">${tpSign(d(x, 'p50'))}</td><td class="num">${tpN(fast(x), 0)} · ${tpN(slow(x), 0)} · ${tpN(x.same, 0)}</td><td class="num">${tpQ(rs[i].time.day, 'p50')} → <b>${tpQ(c.time.day, 'p50')}</b></td><td class="num" data-dday="${esc(c.key)}">${tpSign(d(x, 'day'), 2)}</td><td class="num">${tpN(rs[i].exited, 0)} → ${tpN(c.exited, 0)}</td></tr>`; }).join('')}</tbody></table>`)}
+    <div class="small muted">앞쪽 차이는 누적 플레이 분이에요. 하루 한도로 기다리던 날에 할 일이 생기면 플레이 분은 늘고 경과일은 줄 수 있으니 둘을 함께 보세요.</div>
+    <details><summary class="small">목표 분까지 달성률 전후 ${need.length}개</summary>${tw(`<table id="tp-delta-cr"><thead><tr><th>챕터</th><th>목표</th><th class="num">기한 내 달성률 전 → 후</th><th class="num">P90 전 → 후</th><th class="num">짝 차이 평균(둘 다 달성)</th></tr></thead><tbody>${need.map((c) => { const a = rc[c.key], x = p.criteria.find((y) => y.key === c.key) || {}; return `<tr><td class="small">${esc(cs[c.ch].name)}</td><td>${esc(c.name)}</td><td class="num">${ecP(a.by_plan / a.n)} → <b>${ecP(c.by_plan / c.n)}</b></td><td class="num">${tpQ(a.time.play, 'p90')} → <b>${tpQ(c.time.play, 'p90')}</b></td><td class="num">${tpSign(d(x, 'mean'))}</td></tr>`; }).join('')}</tbody></table>`)}</details></div>`;
+}
+function tpTable(R) {
+  const cs = R.summary.chapters, acts = [...new Map(cs.map((c) => [c.act, c.act_name])).entries()];
+  if (TP.act == null || (TP.act !== 'all' && !acts.some(([a]) => String(a) === TP.act))) TP.act = String(acts[0][0]);
+  const rows = R.summary.criteria.filter((c) => (TP.need === 'all' || c.need === TP.need) && (!TP.actor || c.char == null || c.char === TP.actor) && (TP.act === 'all' || String(cs[c.ch].act) === TP.act));
+  const at = (c) => { const a = c.at_plan; if (!a) return '<span class="na">기준 분 미설정</span>'; if (!a.obs) return '<span class="na">미관측</span>';
+    return c.unit === '보유' || c.unit === '충족' ? `${c.unit} ${ecP(a.hold / a.obs)}` : `<span title="보유 표본 ${a.n}명 평균">평균 ${a.mean == null ? '-' : tpVal(c, a.mean)}</span><div class="small muted">P50 ${tpVal(c, a.p50)} · 기준 이상 ${ecP(a.hold / a.obs)}</div>`; };
+  return `<h2>성장 기준과 실제 <span class="small muted">분모 = 시작할 때 배정된 전체 표본</span></h2>
+  <div class="tabs" id="tp-acts">${acts.map(([a, n]) => `<button data-act="${esc(a)}" class="${String(a) === TP.act ? 'on' : ''}">ACT ${esc(a ?? '-')} ${esc(n || '')}</button>`).join('')}<button data-act="all" class="${TP.act === 'all' ? 'on' : ''}">전체</button></div>
+  ${tw(`<table id="tp-table"><thead><tr><th>챕터</th><th>목표</th><th class="num">기준</th><th class="num">목표 분</th><th>목표 분의 실제 성장치</th><th class="num">기한 내 달성률</th><th class="num">평균</th><th class="num">P50</th><th class="num">P90</th><th class="num">P95</th><th class="num">P50 − 목표</th><th>대표 원인(미달 표본)</th><th></th></tr></thead><tbody>${rows.map((c) => {
+    const ch = cs[c.ch];
+    if (c.skip) return `<tr data-crit="${esc(c.key)}"><td><button class="link" data-ch="${esc(ch.key)}">${esc(ch.name)}</button></td><td>${esc(c.name)}</td><td class="num">${c.value ?? '-'}</td><td colspan="10"><span class="na">${esc(c.skip)}</span></td></tr>`;
+    const t = TP.axis === 'len' ? c.seg : c.time[TP.axis], T = c.time.play, U = TP_AX[TP.axis][1], j = (k) => (TP.axis !== 'play' || !c.judge[k] ? '' : `<div><span class="badge ${TP_JUDGE[c.judge[k]][1]}">${TP_JUDGE[c.judge[k]][0]}</span></div>`);
+    const open = TP.exp[c.key], cn = TP.chain && TP.chain[c.key];
+    return `<tr data-crit="${esc(c.key)}"><td><button class="link" data-ch="${esc(ch.key)}">${esc(ch.name)}</button></td><td>${esc(c.name)}${c.need === 'optional' ? ' <span class="tag">선택</span>' : ''}${c.pre ? `<div class="small muted">선달성 ${tpN(c.pre, 0)}명</div>` : ''}</td><td class="num">${tpVal(c, c.value)}</td><td class="num">${c.plan == null ? '<span class="na">미설정</span>' : tpN(c.plan, 0)}</td><td>${at(c)}</td>
+      <td class="num" data-rate="${c.by_plan == null ? '' : c.by_plan / c.n}">${c.by_plan == null ? '-' : ecP(c.by_plan / c.n)}<div class="small muted">목표 ${c.rate == null ? '미설정' : ecP(c.rate)}</div>${j('rate')}</td><td class="num">${tpMean(t, U)}</td><td class="num">${tpQ(t, 'p50', U)}</td><td class="num">${tpQ(t, 'p90', U)}${j('p90')}</td><td class="num">${tpQ(t, 'p95', U)}${j('p95')}</td>
+      <td class="num">${T.p50 == null || c.plan == null ? '-' : tpSign(T.p50 - c.plan, 0)}</td><td class="small">${tpCause(c.why, R.causes)}</td><td><button class="link" data-exp-crit="${esc(c.key)}" aria-expanded="${!!open}">${open ? '접기' : '품목'}</button></td></tr>
+      ${open ? `<tr class="ec-sub"><td colspan="13">${cn ? tpChain(cn, c, true) : '<span class="muted">이 목표는 재료가 필요한 투자가 아니에요</span>'}</td></tr>` : ''}`; }).join('') || '<tr><td colspan="13" class="muted">이 조건에 맞는 목표가 없어요</td></tr>'}</tbody></table>`)}`;
+}
+// 필요 비용 → 당시 보유 → 부족 → 받은 곳 / 쓴 곳
+function tpChain(ch, c, brief) {
+  const part = (x, title, note) => (!x || !x.items.length ? '' : `<div class="small"><b>${title}</b> <span class="muted">${note}</span></div>${tw(`<table class="tp-chain"><thead><tr><th>품목</th><th class="num">필요</th><th class="num">보유</th><th class="num">부족</th><th class="num">부족했던 표본</th><th class="num">선택 소비</th><th>받은 곳(1인 평균)</th><th>쓴 곳(1인 평균)</th></tr></thead><tbody>${x.items.map((i) => `<tr data-short-item="${esc(i.item)}"><td>${esc(i.name)}</td><td class="num">${tpN(i.need)}</td><td class="num">${tpN(i.have)}</td><td class="num"><b>${tpN(i.short)}</b></td><td class="num">${tpN(i.short_n, 0)}/${tpN(x.n, 0)}</td><td class="num">${tpN(i.opt)}</td><td class="small">${tpFlows(i.in, brief ? 2 : 4)}</td><td class="small">${tpFlows(i.out, brief ? 2 : 4)}</td></tr>`).join('')}</tbody></table>`)}`);
+  const last = ch.entry && ch.entry.last && ch.entry.last.length ? `<div class="small muted">마지막에 채워진 재료: ${ch.entry.last.map((l) => `${esc(l.name)} ← ${esc(l.source)}(${tpN(l.n, 0)}명)`).join(' · ')}</div>` : '';
+  return part(ch.plan, '목표 분에 미달한 표본의 재료', `${ch.plan ? tpN(ch.plan.n, 0) : 0}명 평균 · 받은 곳·쓴 곳은 챕터 진입부터 목표 분까지`) + part(ch.entry, '챕터에 들어올 때 모자란 재료', `${ch.entry ? tpN(ch.entry.n, 0) : 0}명 평균 · 받은 곳·쓴 곳은 그 뒤 달성할 때까지`) + last
+    || '<span class="small muted">재료가 모자랐던 표본이 없어요(이미 달성했거나 재료가 필요 없는 목표)</span>';
+}
+function tpGrowth(R) {
+  const cs = R.summary.chapters, g = R.summary.growth, row = (k, n) => { const x = g[k]; if (!x) return ''; const o = R.summary.over[k] || {};
+    return `<tr><td>${esc(n)}</td><td class="num">${tpN(x.first.p50, 0)}</td><td class="num">${tpN(x.gap.p50, 0)} · ${tpN(x.gap.p90, 0)} · ${tpN(x.gap.p95, 0)}</td><td class="num">${tpN(x.gap_day.p90, 0)}</td><td class="num">${tpN(x.moments.mean)}</td><td class="num">${tpN(x.steps.mean)}</td><td class="num small">${tpN(x.direct.mean)} · ${tpN(x.swap.mean)} · ${tpN(x.free.mean)} · ${tpN(x.recover.mean)}</td><td class="num">${tpN(x.fail.mean)}</td><td class="num">${ecP(x.repeat)}</td><td class="num">${tpN(x.noreward.p90, 0)}</td><td class="num">${x.zero ? `${tpN(x.zero, 0)}명` : '0'}</td><td class="num">${x.use == null ? '-' : ecP(x.use)}</td><td class="num">${o.next_n ? `${ecP(o.done / o.next_n)} · ${ecP(o.paid / o.next_n)}` : '-'}</td><td class="small">${(o.idle || []).slice(0, 3).map((i) => `${esc(i.name)} ${tpN(i.mean)}`).join('<br>') || '-'}</td></tr>`; };
+  return `<details class="card" id="tp-growth" open><summary><b>성장이 끊기거나 몰리는 구간</b></summary>${tw(`<table id="tp-growth-t"><thead><tr><th>구간</th><th class="num">첫 성장까지 P50 분</th><th class="num">최장 공백 P50·P90·P95 분</th><th class="num">공백 경과일 P90</th><th class="num">성장 시점(평균 회)</th><th class="num">오른 단계</th><th class="num">투자·교체·보급·복구</th><th class="num">강화 실패</th><th class="num">반복 파밍 비중</th><th class="num">연속 무보상 P90</th><th class="num">성장 0회</th><th class="num">성장 뒤 다음 전투가 있었던 비율</th><th class="num">다음 필수 투자 선달성·비용 보유</th><th>쓸 곳 없는 재고</th></tr></thead><tbody>${cs.map((c, i) => row(String(i), c.name)).join('')}${row('all', '첫 회차 전체')}</tbody></table>`)}
+    <div class="small muted">같은 시각에 여러 단계가 오르면 성장 시점은 1회예요. 수치만으로 재미나 체감을 판정하지 않아요.</div></details>
+    <details class="card" id="tp-playtest"><summary><b>실제 플레이 테스트에서 물어볼 것</b> <span class="small muted">공백이 긴 구간 ${R.playtest.length}곳</span></summary>${R.playtest.map((x) => `<div><b>${esc(x.name)}</b> <span class="small muted">최장 공백 P90 ${tpN(x.gap_p90, 0)}분 · 반복 파밍 ${ecP(x.repeat)}</span><ul class="small">${x.questions.map((q) => `<li>${esc(q)}</li>`).join('')}</ul></div>`).join('')}</details>`;
+}
+
+// ------------------------------------------------------------ 구간 하나
+function tpStep(id, title, series, o) {
+  // 계단 선 그래프. series: [{name, color, pts:[[x,y]], dash}] · o: {yMax, yFmt, refs:[[y,label]], marks:[[x,label]], unit}
+  const W = 560, H = 250, L = 46, B = 34, Tt = 14, Rr = 46, xs = series.flatMap((s) => s.pts.map((p) => p[0])).concat((o.marks || []).map((m) => m[0]));
+  if (!xs.length) return `<figure class="ec-chart" id="${id}"><figcaption>${esc(title)}</figcaption><div class="small muted">이 구간에서 달성한 표본이 없어요(기간 내 미도달)</div></figure>`;
+  const lo = Math.max(0, Math.min(...xs) - (Math.max(...xs) - Math.min(...xs)) * 0.08), hi = Math.max(...xs) + (Math.max(...xs) - lo) * 0.06 || 1, X = (v) => L + (v - lo) / (hi - lo || 1) * (W - L - Rr), Y = (v) => H - B - v / (o.yMax || 1) * (H - B - Tt);
+  const path = (s) => { let d = '', py = null; s.pts.forEach(([x, y]) => { if (y == null) { py = null; return; } d += py == null ? `M${X(x).toFixed(1)} ${Y(y).toFixed(1)}` : `H${X(x).toFixed(1)}V${Y(y).toFixed(1)}`; py = y; }); if (py != null && s.hold !== false) d += `H${X(hi).toFixed(1)}`; return d; };
+  const tk = tpTicks(hi - lo, 5).map((v) => lo + v);
+  return `<figure class="ec-chart" id="${id}"><figcaption>${esc(title)}</figcaption><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(title)}">
+    ${(o.refs || []).map(([y, l]) => `<line x1="${L}" x2="${W - Rr}" y1="${Y(y)}" y2="${Y(y)}" stroke="#d8dee4"/><text x="${W - Rr + 4}" y="${Y(y) + 4}" font-size="10.5" fill="#57606a">${esc(l)}</text>`).join('')}
+    ${[0, 0.5, 1].map((k) => `<text x="${L - 6}" y="${Y(k * o.yMax) + 4}" text-anchor="end" font-size="10.5" fill="#57606a">${esc(o.yFmt(k * o.yMax))}</text>`).join('')}<line x1="${L}" x2="${W - Rr}" y1="${H - B}" y2="${H - B}" stroke="#afb8c1"/>
+    ${tk.map((x) => `<text x="${X(x)}" y="${H - B + 15}" text-anchor="middle" font-size="10.5" fill="#57606a">${tpN(x, 0)}</text>`).join('')}<text x="${(L + W - Rr) / 2}" y="${H - 4}" text-anchor="middle" font-size="10.5" fill="#57606a">${esc(o.xName)}</text>
+    ${(o.marks || []).map(([x, l]) => `<line x1="${X(x)}" x2="${X(x)}" y1="${Tt}" y2="${H - B}" stroke="#1f2328" stroke-width="1.4" stroke-dasharray="4 3"/><text x="${X(x)}" y="${Tt - 4}" text-anchor="middle" font-size="10.5" fill="#1f2328">${esc(l)}</text>`).join('')}
+    ${series.map((s) => `<path d="${path(s)}" fill="none" stroke="${s.color}" stroke-width="${s.w || 2}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''}/>`).join('')}
+    ${series.filter((s) => !s.quiet).map((s) => s.pts.filter((p) => p[1] != null).filter((p, i, a) => a.length <= 60 || i % Math.ceil(a.length / 60) === 0).map((p) => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="7" fill="transparent" ${tpTip(`${s.name}\n${tpN(p[0])}${o.unit} · ${o.yFmt(p[1])}`)}/>`).join('')).join('')}</svg>
+    <div class="ec-legend small">${series.map((s) => `<span><i style="background:${s.color}${s.dash ? ';opacity:.6' : ''}"></i>${esc(s.name)}</span>`).join('')}</div></figure>`;
+}
+function tpSegment(R) {
+  const S = TP.seg, c = S.chapter, h = R.head, nm = Object.fromEntries(h.conds.map((x) => [x.key, x.name])), ax = TP.axis === 'len' ? 'play' : TP.axis, U = TP_AX[ax][1];
+  const cr = S.criteria.find((x) => x.key === TP.crit) || S.criteria[0];
+  const M = S.main, F = S.ref;
+  const curve = (P, k, col, name, dash) => ({ name, color: col, dash, pts: [[0, 0]].slice(1).concat((((P.curves || {})[k] || {})[ax] || []).map(([t, n]) => [t, n / P.n])) });
+  let graphs = '';
+  if (cr && !cr.skip) {
+    const all = R.summary.criteria.filter((x) => x.measure === cr.measure && x.plan != null && x.value != null).sort((a, b) => a.plan - b.plan);
+    graphs = `<div class="grid2">${tpStep('tp-curve', `${cr.name} · 누적 달성률`, [curve(M, cr.key, tpColor(h, R.cond, R.ref), nm[R.cond]), ...(F ? [curve(F, cr.key, tpColor(h, R.ref, R.cond), nm[R.ref], '6 4')] : [])],
+      { yMax: 1, yFmt: (v) => `${Math.round(v * 100)}%`, refs: [[0.5, '50%'], [0.9, '90%'], [0.95, '95%']], marks: ax === 'play' && cr.plan != null ? [[cr.plan, `목표 ${tpN(cr.plan, 0)}분`]] : [], unit: U, xName: TP_AX[ax][0] })}
+      ${cr.kind === 'target' && cr.unit === '단계' ? (() => { const bd = M.bands[cr.key] || [], num = (v) => (typeof v === 'number' ? v : null), top = Math.max(1, ...bd.flatMap((b) => [num(b.p90) || 0]), ...all.map((x) => x.value));
+        const line = (k, n, dash, w) => ({ name: n, color: tpColor(h, R.cond, R.ref), dash, w, pts: bd.map((b) => [b.t, num(b[k])]), hold: false });
+        return tpStep('tp-band', `${cr.target_name} · 기준 계단과 실제 성장치`, [{ name: '기준(목표 분부터)', color: '#1f2328', w: 2, pts: all.map((x) => [x.plan, x.value]) }, line('p50', '실제 P50'), line('p10', 'P10', '2 3', 1.4), line('p90', 'P90', '7 3', 1.4)],
+          { yMax: top, yFmt: (v) => `+${tpN(v)}`, refs: [], marks: [], unit: '분', xName: '누적 플레이 분' }); })()
+        : `<figure class="ec-chart"><figcaption>${esc(cr.name)} · 목표 분과 챕터 종료의 보유</figcaption><table class="ec-kv"><tr><th>목표 ${cr.plan == null ? '미설정' : `${tpN(cr.plan, 0)}분`}</th><td>${cr.at_plan && cr.at_plan.obs ? `기준을 만족한 표본 ${tpN(cr.at_plan.hold, 0)}/${tpN(cr.at_plan.obs, 0)}명` : '미관측'}</td></tr><tr><th>실제 챕터 종료</th><td>${cr.at_exit && cr.at_exit.obs ? `기준을 만족한 표본 ${tpN(cr.at_exit.hold, 0)}/${tpN(cr.at_exit.obs, 0)}명` : '미관측'}</td></tr></table></figure>`}</div>`;
+  }
+  const w = cr && cr.why, led = M.ledger, x = R.summary.chapters.findIndex((y) => y.key === c.key);
+  const flow = led ? led.rows.filter((r) => r.received || r.ex_in || r.spent || r.ex_out) : [];
+  const bar = (v, mx, col) => `<span class="tp-mini"><i style="width:${mx ? Math.max(v ? 2 : 0, v / mx * 100) : 0}%;background:${col}"></i></span>`;
+  const st = c.state;
+  return `<div class="card" id="tp-seg" data-seg="${esc(c.key)}"><div class="row"><h2>${esc(c.name)} <span class="small muted">ACT ${esc(c.act ?? '-')} ${esc(c.act_name || '')}</span> ${tpPace(c.pace)}</h2><button class="link" id="tp-seg-close">닫기</button></div>
+    <div class="small">${esc(c.enter_name || '시작')} → ${esc(c.exit_name || '')} · 주요 활동: ${esc(c.activities || '-')}</div><div class="small muted">의도: ${esc(c.intent || '-')}</div>
+    <div class="small">들어온 표본 ${tpN(c.entered, 0)}/${tpN(c.n, 0)} · 끝낸 표본 ${tpN(c.exited, 0)} · 계획 분 안 ${tpN(st.in_time, 0)} · 늦게 ${tpN(st.late, 0)} · 첫 회차 종료 미달 ${tpN(st.cycle_end, 0)} · 관측 부족 ${tpN(st.window, 0)} · 기술적 중단 ${tpN(st.tech, 0)} · 실제 구간 길이 P50 ${tpQ(c.length, 'p50', '분')} · P90 ${tpQ(c.length, 'p90', '분')}</div>
+    ${S.criteria.length ? `<div class="tabs" id="tp-crits">${S.criteria.map((y) => `<button data-pick-crit="${esc(y.key)}" class="${cr && y.key === cr.key ? 'on' : ''}">${esc(y.name)}${y.need === 'optional' ? '(선택)' : ''}</button>`).join('')}</div>` : '<div class="small muted">이 챕터에는 성장 기준이 없어요</div>'}
+    ${cr && cr.skip ? `<div class="na">${esc(cr.skip)}</div>` : graphs}
+    ${cr && !cr.skip ? `<div id="tp-why"><h3>막힌 이유 <span class="small muted">${w ? `목표 분에 미달한 ${tpN(w.late, 0)}명` : ''}</span></h3>${w ? `<ul class="tp-causes">${w.top.slice(0, 6).map((t) => `<li><span class="tag">${esc(S.causes[t.code])}</span> ${esc(t.text)} <b>${tpN(t.n, 0)}명(${ecP(t.n / w.late)})</b></li>`).join('')}</ul><div class="small muted">한 표본에 여러 이유가 겹칠 수 있어 합이 100%를 넘을 수 있어요. 이 값은 원인 후보이고, 확인은 한 값만 바꾼 비교 실행으로 해요.</div>` : '<div class="small muted">목표 분에 미달한 표본이 없어요</div>'}${cr.delay ? `<div class="small" id="tp-late-opt">선택 투자가 먼저 쓴 재료 때문에 늦어진 시간(추정): ${tpN(cr.delay.n, 0)}명 · P50 ${tpN(cr.delay.p50)}분 · P90 ${tpN(cr.delay.p90)}분 · 대표 ${esc(cr.delay.item_name)} ← ${esc(cr.delay.sink)}. 먼저 쓴 양 ÷ 그 구간의 분당 획득량이라 확인은 비교 실행으로 해요.</div>` : ''}</div>
+    <div id="tp-need"><h3>필요 재료 → 당시 보유 → 부족 → 받은 곳·쓴 곳</h3>${M.chain[cr.key] ? tpChain(M.chain[cr.key], cr) : '<div class="small muted">이 목표는 재료가 필요한 투자가 아니에요</div>'}</div>${tpLever(S)}` : ''}
+    ${tpTimeline(R.timeline, x)}
+    <h3>이 챕터의 재화 수지 <span class="small muted">실제 진입부터 종료까지 · 들어온 표본 ${led ? tpN(led.n, 0) : 0}명 평균</span></h3>
+    ${flow.length ? tw(`<table id="tp-ledger"><thead><tr><th>품목</th><th class="num">기초</th><th>직접 생산</th><th>교환·개봉 유입</th><th>성장 소비</th><th>교환·개봉 지출</th><th class="num">기말</th><th>주요 지급처</th><th>주요 소비처</th></tr></thead><tbody>${flow.map((r) => { const mx = Math.max(r.received, r.ex_in, r.spent, r.ex_out); return `<tr data-led-item="${esc(r.item)}"><td>${esc(r.name)}</td><td class="num">${tpN(r.opening)}</td><td>${bar(r.received, mx, TP_COL[0])} ${tpN(r.received)}</td><td>${bar(r.ex_in, mx, TP_COL[0])} ${tpN(r.ex_in)}</td><td>${bar(r.spent, mx, TP_COL[1])} ${tpN(r.spent)}</td><td>${bar(r.ex_out, mx, TP_COL[1])} ${tpN(r.ex_out)}</td><td class="num">${tpN(r.closing)}${r.check ? '' : ' <b class="bad">수지 불일치</b>'}</td><td class="small">${tpFlows(r.src, 2)}</td><td class="small">${tpFlows(r.sink, 2)}</td></tr>`; }).join('')}</tbody></table>`) : '<div class="small muted">거래가 없어요</div>'}
+    <div class="small muted">막대 길이는 품목 안에서만 견줘요(품목끼리는 단위가 달라 견주지 않아요). 기초 + 생산 + 유입 − 소비 − 지출 = 기말.</div>
+    <h3>느린 표본의 거래</h3><div class="row small" id="tp-slow">${S.slow.map((s) => `<button data-slow="${s.idx}" class="${TP.led && TP.led.idx === s.idx && TP.led.chKey === c.key ? 'primary' : ''}">#${s.idx}${s.median ? '(중앙)' : ''} · ${s.exit ? `${tpN(s.exit[0], 0)}분` : '못 끝냄'}</button>`).join('')}</div>${TP.led && TP.led.chKey === c.key ? tpLedger(TP.led) : ''}</div>`;
+}
+function tpLever(S) {
+  const items = S.levers.filter((l) => l.rewards.length || l.costs.length);
+  if (!items.length) return '';
+  const opts = items.flatMap((l) => l.rewards.map((r) => (r.kind === 'limit'
+    ? { v: ['limit', r.target, '', '', r.qty].join('|'), n: `${l.name} · 보상 횟수: ${r.name}(${r.period === 'day' ? '하루' : '주'}) 현재 ${tpN(r.qty, 0)}회${r.mean ? ` · 이 챕터 평균 ${tpN(r.mean)}개` : ''}` }
+    : { v: ['reward', r.target, r.item, '', r.qty].join('|'), n: `${l.name}${r.via ? `(${r.via})` : ''} · 지급: ${r.name}(${EC_WHEN[r.when] || r.when}) 현재 ${tpN(r.qty, 0)}${r.mean ? ` · 이 챕터 평균 ${tpN(r.mean)}` : ''}` }))
+    .concat(l.costs.map((r) => ({ v: ['cost', r.target, l.item, r.stage, r.qty].join('|'), n: `${l.name} · 비용: ${r.name} 현재 ${tpN(r.qty, 0)}${r.mean ? ` · 이 챕터 평균 ${tpN(r.mean)}` : ''}` }))));
+  if (!opts.some((o) => o.v === (TP.lever || {}).v)) TP.lever = { v: opts[0].v, q: '' };
+  const cur = TP.lever.v.split('|')[4];
+  return `<div class="card tp-lever" id="tp-lever"><b>한 값만 바꿔 비교하기</b> <span class="small muted">실험 조건으로 복사해 숫자 하나만 바꾸고 같은 표본으로 다시 돌려요. 원본 엑셀은 그대로예요.</span>
+    <div class="row"><select id="tp-lv" aria-label="바꿀 값">${opts.map((o) => `<option value="${esc(o.v)}" ${o.v === TP.lever.v ? 'selected' : ''}>${esc(o.n)}</option>`).join('')}</select><label class="small">현재 ${tpN(cur, 0)} → <input type="number" min="0" id="tp-lq" value="${esc(TP.lever.q)}" placeholder="새 값" size="8"></label>
+    <button class="primary" id="tp-lgo">비교안 만들어 실행</button><button id="tp-lcp">실험 메뉴로 복사만</button></div><div class="row"><span class="badge v-none" id="tp-state" data-state="idle" hidden></span><span class="small" id="tp-progress"></span><button id="tp-cancel" hidden>취소</button></div><div class="ec-bar tp-prog" id="tp-bar" hidden><span class="ec-seg" style="width:0;background:${TP_COL[0]}"></span></div></div>`;
+}
+function tpLedger(D) {
+  const ev = D.events.map((e) => ({ seq: e.seq, e })), tx = D.rows.map((r) => ({ seq: r.seq, r }));
+  const all = (TP.ledItem ? tx : tx.concat(ev)).sort((a, b) => a.seq - b.seq || (a.r ? 0 : 1) - (b.r ? 0 : 1)), cap = 400;
+  return `<div id="tp-led" data-idx="${D.idx}"><div class="row small"><b>표본 #${D.idx}</b> 이 챕터 ${D.enter ? `${tpN(D.enter[0], 0)}분` : '-'} → ${D.exit ? `${tpN(D.exit[0], 0)}분` : '끝내지 못함'} · 거래 ${tpN(D.total_rows, 0)}건 · 전체 수지 ${D.identity_ok ? '맞음' : '<b class="bad">틀림</b>'}
+    <label>품목 <select id="tp-led-item"><option value="">모두 + 성장</option>${(D.allItems || D.items).map(([k, n]) => `<option value="${esc(k)}" ${k === TP.ledItem ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>
+    ${tpScroll(`<table id="tp-led-rows"><thead><tr><th class="num">순번</th><th class="num">플레이 분</th><th class="num">경과일</th><th>구분</th><th>내용</th><th class="num">들어옴</th><th class="num">나감</th><th class="num">잔고</th></tr></thead><tbody>${all.slice(0, cap).map(({ r, e }) => (r ? `<tr><td class="num">${r.seq}</td><td class="num">${tpN(r.play)}</td><td class="num">${r.day}</td><td>${esc(r.reason)}</td><td>${esc(r.item_name)} <span class="small muted">· ${esc(r.source_name)}</span></td><td class="num">${r.in ? `+${tpN(r.in, 0)}` : ''}</td><td class="num">${r.out ? `−${tpN(r.out, 0)}` : ''}</td><td class="num">${tpN(r.before, 0)} → ${tpN(r.after, 0)}</td></tr>`
+      : `<tr class="tp-ev" data-ev="${esc(e.kind)}"><td class="num">${e.seq}</td><td class="num">${tpN(e.play)}</td><td class="num">${e.day}</td><td><b>${esc(e.kind_name)}</b></td><td colspan="4"><b>${esc(e.name)}</b></td></tr>`)).join('')}</tbody></table>`)}${all.length > cap ? `<div class="small muted">앞 ${cap}줄만 보여요. 품목을 고르면 좁혀 볼 수 있어요.</div>` : ''}</div>`;
+}
+
+// ------------------------------------------------------------ 연결
+function tpBind() {
+  const re = (o) => { Object.assign(TP, o); route(); };
+  tpTips();
+  const f = (id, fn) => { const el = $(id); if (el) el.onchange = () => fn(el.value); };
+  f('#tp-f-run', (v) => { location.hash = `#/result/${v}`; });
+  f('#tp-f-cond', (v) => re({ cond: v, ref: TP.ref === v ? null : TP.ref, res: null, seg: null, led: null }));
+  f('#tp-f-ref', (v) => re({ ref: v || null, res: null, seg: null }));
+  f('#tp-f-cohort', (v) => re({ cohort: v, res: null, seg: null, led: null }));
+  f('#tp-f-order', (v) => re({ order: v, res: null, seg: null, led: null }));
+  f('#tp-f-actor', (v) => re({ actor: v }));
+  f('#tp-f-need', (v) => re({ need: v }));
+  f('#tp-f-axis', (v) => re({ axis: v }));
+  const open = (k) => { TP.ch = TP.ch === k && $('#tp-seg') ? TP.ch : k; TP.led = null; TP.lever = null; TP.crit = null; route().then(() => { const s = $('#tp-seg'); if (s) s.scrollIntoView({ block: 'start', behavior: 'instant' }); }); };
+  $$('.tp-row').forEach((g) => { g.onclick = () => open(g.dataset.ch); g.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(g.dataset.ch); } }; });
+  $$('#tp-table button[data-ch]').forEach((b) => { b.onclick = () => open(b.dataset.ch); });
+  $$('[data-act]').forEach((b) => { b.onclick = () => re({ act: b.dataset.act }); });
+  $$('[data-exp-crit]').forEach((b) => { b.onclick = async () => {
+    const k = b.dataset.expCrit, c = TP.res.summary.criteria.find((x) => x.key === k), ch = TP.res.summary.chapters[c.ch].key;
+    if (!TP.exp[k]) {
+      try { const s = await api('GET', `/api/tempo/segment?run=${TP.run}&ch=${encodeURIComponent(ch)}&cond=${encodeURIComponent(TP.cond)}&cohort=${encodeURIComponent(TP.cohort)}&order=${encodeURIComponent(TP.order)}`);
+        TP.chain = Object.assign({}, TP.chain, s.main.chain); } catch (e) { toast(e.message); return; }
+    }
+    TP.exp = { ...TP.exp, [k]: !TP.exp[k] }; route(); }; });
+  $$('[data-pick-crit]').forEach((b) => { b.onclick = () => re({ crit: b.dataset.pickCrit, lever: null }); });
+  const cl = $('#tp-seg-close'); if (cl) cl.onclick = () => re({ ch: null, seg: null, led: null });
+  const led = async (idx, item) => {
+    const base = `/api/tempo/ledger?run=${TP.run}&cond=${encodeURIComponent(TP.cond)}&cohort=${encodeURIComponent(TP.cohort)}&order=${encodeURIComponent(TP.order)}&idx=${idx}&ch=${encodeURIComponent(TP.ch)}`;
+    try { const keep = item && TP.led ? TP.led.allItems || TP.led.items : null; const d = await api('GET', base + (item ? `&item=${encodeURIComponent(item)}` : '')); d.chKey = TP.ch; d.allItems = keep || d.items; TP.led = d; TP.ledItem = item || ''; await route(); const el = $('#tp-led'); if (el) el.scrollIntoView({ block: 'nearest' }); } catch (e) { toast(e.message); }
+  };
+  $$('[data-slow]').forEach((b) => { b.onclick = () => led(Number(b.dataset.slow), ''); });
+  f('#tp-led-item', (v) => led(TP.led.idx, v));
+  const lv = $('#tp-lv'); if (lv) {
+    lv.onchange = () => re({ lever: { v: lv.value, q: '' } });
+    const lq = $('#tp-lq'); lq.onchange = () => { TP.lever.q = lq.value; };
+    const make = () => {
+      const [kind, target, item, stage, qty] = lv.value.split('|'), q = lq.value;
+      if (q === '' || Number(q) < 0 || !Number.isInteger(Number(q))) { toast('새 값은 0 이상의 정수로 적어 주세요'); return null; }
+      if (Number(q) === Number(qty)) { toast('현재 값과 같아요. 다른 값을 적어 주세요'); return null; }
+      ecRunDefaults();
+      const v = kind === 'limit' ? { var: '기간 보상 횟수', target, item: null, stage: null, value: q } : kind === 'reward' ? { _kind: 'reward', var: '지급 수량', target, item, stage: null, value: q } : { _kind: 'cost', var: '단계 비용', target, stage: Number(stage), item, value: q };
+      const nm = lv.selectedOptions[0].textContent.split(' 현재 ')[0].replace(' · 지급: ', ' 지급 · ').replace(' · 비용: ', ' 비용 · ').replace(' · 보상 횟수: ', ' 보상 횟수 · ');
+      const hit = EC.custom.find((c) => c.vars.length === 1 && ['var', 'target', 'item', 'stage', 'value'].every((k) => String(c.vars[0][k] ?? '') === String(v[k] ?? '')));
+      const c = hit || { key: ecNewKey(), name: `${nm} ${tpN(qty, 0)}→${tpN(q, 0)}`.slice(0, 80), base: null, growth: 'source', systems: [], vars: [ecTagVar(v)] };
+      if (!hit) { EC.custom.push(c); ecInvalidatePlan(); ecCustomSave(); }
+      return c;
+    };
+    $('#tp-lcp').onclick = () => { const c = make(); if (c) { toast(`실험 메뉴의 「내 조건」에 담았어요: ${c.name}`); } };
+    $('#tp-lgo').onclick = async () => {
+      const h = TP.res.head;
+      if (h.source.id !== EC.src || h.source.sha !== TP.ov.source.sha) { toast('지금 고른 원본과 이 결과의 원본이 달라요. 원본을 먼저 맞춰 주세요'); return; }
+      const c = make(); if (!c) return;
+      const base = EC.ov.experiments.find((x) => x.key === h.conds[0].key) || EC.custom.find((x) => x.key === h.conds[0].key);
+      if (!base) { toast('기준안 조건을 원본에서 찾을 수 없어요. 실험 메뉴에서 실행해 주세요'); return; }
+      const b = $('#tp-lgo'); b.disabled = true; $('#tp-state').hidden = false;
+      try {
+        await tpStart({ source: EC.src, conditions: [ecStrip(base), ecStrip(c)], cohorts: h.cohorts.map((x) => x.key), orders: h.orders.map((x) => x.key), samples: h.samples, seed: h.seed });
+        Object.assign(TP, { cond: c.key, ref: base.key });
+      } catch (e) { tpState({ state: 'error', state_name: '오류', error: e.message }); b.disabled = false; }
+    };
+  }
+  tpBindCancel();
+  if (!TP.res && TP.run && $('#tp-state')) tpPoll(TP.run);
+  if (!$('#tp-planbox')) tpBindCrit();
+}
+function tpTips() {
+  let box = $('#tp-tip');
+  if (!box) { box = document.createElement('div'); box.id = 'tp-tip'; box.className = 'tip'; box.hidden = true; document.body.appendChild(box); }
+  box.hidden = true;
+  $$('[data-tip]').forEach((el) => {
+    el.addEventListener('mousemove', (e) => { box.textContent = el.dataset.tip; box.hidden = false; box.style.position = 'fixed'; box.style.left = `${Math.min(e.clientX + 14, innerWidth - 260)}px`; box.style.top = `${Math.min(e.clientY + 14, innerHeight - 110)}px`; });
+    el.addEventListener('mouseleave', () => { box.hidden = true; });
+  });
 }

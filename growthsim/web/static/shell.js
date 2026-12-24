@@ -17,7 +17,7 @@ const SH_GUIDE = {
   status: '원본의 모든 자료(공식 DB 전체)를 상태별로 찾아봐요. 실행에 쓰지 않는 행은 제외 사유와 필요한 입력을 함께 보여요.',
   policy: '보상 정책을 웹에서 고치거나, 엑셀로 내려받아 고친 뒤 다시 올려 비교·반영해요. 고칠 때마다 새 판이 생겨요.',
   exp: '실험 조건을 고르거나 만들어 실행해요. 수량·비용 변경은 조건마다 가상으로만 적용되고 엑셀 지급표는 그대로예요.',
-  result: '조건별 시간 흐름의 생산·소비·재고·부족을 같은 표본으로 비교해요. 자동 조정이나 순위는 없어요.',
+  result: '첫 회차 성장 흐름에서 계획과 실제를 견주고, 조건별 생산·소비·재고·부족을 같은 표본으로 비교해요. 자동 조정이나 순위는 없어요.',
   old: '예전 실험·초안·결과를 불러와 보기·내보내기만 해요(수정·새 실행 없음).',
 };
 
@@ -86,25 +86,32 @@ async function shStart() {
   const srcs = await shSources();
   let jobs = [];
   try { jobs = (await api('GET', '/api/econ/jobs')).jobs || []; } catch (e) { jobs = []; }
+  let flows = [];
+  try { flows = ((await api('GET', '/api/tempo/runs')).runs || []).filter((r) => r.state === 'done').slice(0, 3); } catch (e) { flows = []; }
   const rep = srcs.find((s) => s.representative) || srcs.find((s) => !s.test_only) || srcs[0];
   const ups = srcs.filter((s) => s.kind === 'upload');
-  const examples = srcs.filter((s) => s.kind === 'example' && !s.test_only && s !== rep);
+  const first = srcs.find((s) => s.first_cycle);
+  const examples = srcs.filter((s) => s.kind === 'example' && !s.test_only && s !== rep && s !== first);
   const tests = srcs.filter((s) => s.test_only);
   const recentJobs = jobs.filter((j) => j.state === 'done').slice(0, 5);
   app().innerHTML = `<h1>무엇으로 시작할까요?</h1>
   <div class="grid3" id="start">
     <div class="card" id="start-rep"><h3>대표 예시</h3>${rep ? `<div><b>${esc(rep.label || rep.name)}</b></div><div class="small muted">${esc(rep.name)}</div>
       <button class="primary" data-open-src="${esc(rep.id)}" id="open-rep">이 파일 열기</button>` : '<p class="muted">예시가 없어요</p>'}
+      ${first ? `<div class="small start-first"><b>첫 회차 성장 템포</b><div>${esc(first.label || first.name)}</div>
+        <button data-open-src="${esc(first.id)}" data-open-to="#/exp" id="open-first">이 구성으로 본 실행하기</button></div>` : ''}
       ${examples.length ? `<details><summary class="small">다른 예시 ${examples.length}개</summary>${examples.map((s) => `<div class="row"><button class="link" data-open-src="${esc(s.id)}">${esc(s.label || s.name)}</button></div>`).join('')}</details>` : ''}</div>
     <div class="card" id="start-recent"><h3>최근 파일·실험</h3>
       ${ups.length ? ups.slice(0, 6).map((s) => `<div class="row"><button class="link" data-open-src="${esc(s.id)}">${esc(s.name || s.id)}</button><span class="small muted">${esc((s.uploaded_at || '').replace('T', ' '))}${s.errors ? ` · 오류 ${s.errors}` : ''}</span></div>`).join('') : '<div class="small muted">올린 파일이 아직 없어요</div>'}
+      ${flows.length ? `<div class="small"><b>최근 첫 회차 결과</b></div>${flows.map((r) => `<div class="row small"><a href="#/result/${esc(r.run)}" data-open-run-src="${esc(r.source.id || '')}">${esc(r.conds.map((c) => c.name).slice(0, 2).join(', '))} · ${Number(r.samples).toLocaleString()}명</a><span class="muted">${esc(r.source.label || r.source.name || '')} · ${esc(r.started || '')}</span></div>`).join('')}` : ''}
       ${recentJobs.length ? `<div class="small"><b>최근 실험 결과</b></div>${recentJobs.map((j) => `<div class="row small"><a href="#/result/${esc(j.job)}" data-recent-job="${esc(j.job)}">${esc((j.conds || []).map((c) => c.name).slice(0, 2).join(', '))}${(j.conds || []).length > 2 ? ` 외 ${(j.conds || []).length - 2}개` : ''}</a><span class="muted">${esc((j.source || {}).label || '')} · ${esc(j.saved || '')}</span></div>`).join('')}` : ''}</div>
     <div class="card" id="start-open"><h3>파일 열기</h3><label class="f">엑셀 파일(.xlsx) 올리기<input type="file" id="ec-up" accept=".xlsx"></label>
       <div class="small muted">올린 파일은 이 PC의 작업 폴더에만 보관해요. 원본 파일을 바꾸지 않아요.</div>
       ${tests.length ? `<details id="start-tests"><summary class="small muted">검증 전용 파일 ${tests.length}개(일반 작업에는 쓰지 않음)</summary>${tests.map((s) => `<div class="row"><button class="link small" data-open-src="${esc(s.id)}">${esc(s.label || s.name)}</button></div>`).join('')}</details>` : ''}</div>
   </div>
   <div class="small muted">예전 실험·초안·결과는 위 「이전 자료 열기」에서 볼 수 있어요(읽기 전용).</div>`;
-  $$('[data-open-src]').forEach((b) => { b.onclick = () => { if (EC.src !== b.dataset.openSrc) ecResetSource(b.dataset.openSrc, true); location.hash = '#/source'; }; });
+  $$('[data-open-src]').forEach((b) => { b.onclick = () => { if (EC.src !== b.dataset.openSrc) ecResetSource(b.dataset.openSrc, true); location.hash = b.dataset.openTo || '#/source'; }; });
+  $$('[data-open-run-src]').forEach((a) => { a.addEventListener('click', () => { const s = a.dataset.openRunSrc; if (srcs.some((x) => x.id === s) && EC.src !== s) ecResetSource(s, true); }); });
   const u = $('#ec-up'); if (u) u.onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
     if (f.size > 2_500_000) { toast('파일이 너무 커요(최대 2.5MB)'); return; }

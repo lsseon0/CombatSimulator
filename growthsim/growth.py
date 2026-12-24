@@ -146,6 +146,11 @@ class GrowthSim:
         ec = self.settings.get("end_cut", pack["policies"].get("end_cut", True))
         self.end_cut = ec is not False and bool(self.stop_minutes)
         self.cut = None
+        # 48차: 상태 전이 기록 [거래 순번, 분, 캐릭터, 종류, 대상, 부가]. 거래 순번 = 그 일이 일어난 직후의 원장 줄 수라
+        # 같은 분에 일어난 결제·성공·하락·교체·챕터 사건의 앞뒤가 그대로 남는다(행동에는 영향을 주지 않는다).
+        self.glog = []
+        self.act_log = []                     # 48차: 활동 [시작 분, 소요 분, 콘텐츠, 성공, 시작 때 원장 줄 수, 접속 번호]
+        self.stops = set(self.pack["policies"].get("invest_stops") or [])   # 48차: 플레이어가 투자하지 않는 단계(행동 목표)
         self._lmeta = []                      # 41차: 거래 순서(_lseq)와 같은 줄 수 — (액터, 회차)
         self.record = record
         self.events = [] if record else None
@@ -214,6 +219,7 @@ class GrowthSim:
         self.rule_draws = Counter()           # (규칙, 결과 번호) -> 뽑힌 수
         self.rng_conv = random.Random(f"{seed}|{run_index}|convert")
         self.skip_exhausted = bool((pack["policies"].get("choice") or {}).get("skip_exhausted"))
+        self.next_need = bool((pack["policies"].get("choice") or {}).get("next_need"))
         self.idle_log = []                    # [(접속 번호, 누적 분, 남은 분, 사유)] 할 활동이 없어 쉬는 시간
         self.end_info = None
         self._init_extra()
@@ -299,6 +305,7 @@ class GrowthSim:
         if g in ch["gear"]:
             return False
         ch["gear"][g] = self.play
+        self._mark("gear", g, source)
         if self.on_main() and g not in self.gear_track:
             self.gear_track[g] = self.play
         if self._pending_event is not None:
@@ -308,7 +315,8 @@ class GrowthSim:
 
     def _take_gear(self, g):
         ch = self.char[self.active]
-        ch["gear"].pop(g, None)
+        if ch["gear"].pop(g, None) is not None:
+            self._mark("ungear", g)
         for k in [k for k in ch["bonus"] if k[0] == g]:
             del ch["bonus"][k]
         slot = self.gear_defs[g]["slot"]
@@ -327,6 +335,7 @@ class GrowthSim:
             best = max(gs, key=lambda g: (self.gear_power(g, ch), self.gear_defs[g]["ilvl"], g == cur))
             if best != cur:
                 ch["equipped"][slot] = best
+                self._mark("equip", best, slot)
                 if self.on_main() and best not in self.equip_track:
                     self.equip_track[best] = self.play
                 if self._pending_event is not None:
@@ -460,6 +469,7 @@ class GrowthSim:
             self.play = float(self.stop_minutes)
             return None
         self.attempt_no += 1
+        self.act_log.append([round(self.play, 4), m, content, ok, len(self._lseq), self.session])
         self.log.append((content, ok, self.session, m))
         self.play += m
         self.session_used += m
@@ -737,6 +747,11 @@ class GrowthSim:
         return self._rule_grant(rid, r2, n) if lim else None
 
     # ------------------------------------------------------------ 같은 시각 정리
+    def _mark(self, kind, key, extra=None):
+        """48차 상태 전이 한 줄. 종류: ok 투자 성공 · fail 강화 실패(부가 = 되돌린 단계) · gear/ungear 장비 획득·소모 ·
+        equip 장착 · unlock 콘텐츠 해금 · event 진행 사건 · done 회차 완료 자격 · reset 성장 초기화."""
+        self.glog.append([len(self._lseq), round(self.play, 4), self.active, kind, key, extra])
+
     def _lmark(self, kind):
         """거래 한 줄의 순서(0 지급·1 소비)와 그때 조작 캐릭터·회차를 함께 남긴다(거래 원장 복원용)."""
         self._lseq.append(kind)
@@ -750,6 +765,7 @@ class GrowthSim:
                 self.unlocked[c] = t[0]
                 # 40차 B: 해금 이력(시각, 콘텐츠, 회차). 회차 초기화로 unlocked에서 빠져도 이전 회차 이력은 남는다
                 self.unlock_log.append((t[0], c, getattr(self, "cycle", 1)))
+                self._mark("unlock", c)
                 if self._pending_event is not None:
                     self._pending_event["unlocks"].append(c)
         # 2) 수령
@@ -896,6 +912,9 @@ class GrowthSim:
             if self.style.get("usable_actions_only") and not self._style_usable(iid):
                 self._hold(iid, "not_equippable")
                 continue
+            if iid in self.stops:
+                self._hold(iid, "policy_stop")
+                continue
             cost = self.invs[iid].get("cost", {})
             oh = self._order_hold(iid)
             if oh is not None:
@@ -1000,6 +1019,7 @@ class GrowthSim:
                 self.lines[key] += e["value"]
                 (self.acc_lines if inv["scope"] == "account" else ch["lines"])[key] += e["value"]
         self.done[iid] = (t, s)
+        self._mark("ok", iid, inv.get("actor") if inv.get("actor") not in (None, self.active) else None)
         (self.acc_done if inv["scope"] == "account" else ch["done"])[iid] = (t, s)
         if self._tracked(iid):
             self.inv_track[iid]["invested"] = (t, s)
@@ -1069,6 +1089,7 @@ class GrowthSim:
         undo = []
         if fail not in ("down", "reset"):
             self.back_log.append((round(self.play, 4), iid, [], self.active, self.pay_no.get((self.active, iid), 0)))
+            self._mark("fail", iid, [])
             return
         for k in ch_def.get("chain") or []:
             if k in self.done:
@@ -1091,6 +1112,7 @@ class GrowthSim:
             e = self.enh.setdefault(iid, {"attempts": 0, "fails": 0, "boosted": 0})
             e["lost"] = e.get("lost", 0) + len(undo)
         self.back_log.append((round(self.play, 4), iid, list(undo), self.active, self.pay_no.get((self.active, iid), 0)))
+        self._mark("fail", iid, list(undo))
         if undo and self._pending_event is not None:
             self._pending_event.setdefault("enhance_back", []).append({"id": iid, "fail": fail, "undone": undo})
         if undo:
@@ -1163,7 +1185,7 @@ class GrowthSim:
         return True
 
     def pending(self):
-        return [i for i in self.priority if i not in self.done]
+        return [i for i in self.priority if i not in self.done and i not in self.stops]
 
     def needs(self):
         """현재 목표 묶음의 부족 재화·아이템. 묶음 = 우선순위 첫 미완료 항목(목표 소속이면 그 목표의 미완료 필수 투자)."""
@@ -1397,7 +1419,8 @@ class GrowthSim:
                     if self.record:
                         self.last_choice = {"reason": reason, "open": open_}
                     return pick
-        score_need = self._score_time_fn(open_, need, items) if self.style.get("choice") == "expected_time" else \
+        score_need = self._score_time_fn(open_, need, items) if self.next_need or \
+            self.style.get("choice") == "expected_time" else \
             (lambda c: self._score(c, need, items))
         # 지금 열린 콘텐츠로 얻을 수 없는 필요(아이템·재화)는 잠긴 공급처로 가는 해금 경로를 먼저 연다.
         blocked = [("item", i) for i in items if not any(c in self.unlocked for c in self._providers(i, "item"))]
@@ -1421,6 +1444,11 @@ class GrowthSim:
             if pick:
                 reason = ("need:best" if n == 1 else "need:tie_pack_order") if score_need.__name__ == "<lambda>" else \
                     ("style:expected_time" if n == 1 else "style:expected_time:tie")
+        if pick is None and self.next_need:
+            pick, scores = self._next_need(open_)
+            if pick is None:
+                return None                 # 지금 열린 활동 가운데 어떤 투자에도 보탬이 되는 것이 없다 → 접속을 마친다(대기 기록)
+            reason = "need:next_target"
         if pick is None:
             unclear = [c for c in self._explore_candidates(open_) if not self.cleared(c)]
             if unclear:
@@ -1434,6 +1462,29 @@ class GrowthSim:
             self.last_choice = {"reason": reason, "open": open_, "need": dict(need), "need_items": sorted(items),
                                 "scores": {k: round(v, 4) for k, v in (scores or {}).items()}}
         return pick
+
+    def _next_need(self, open_):
+        """48차(선택 정책 next_need): 투자 순서 첫 항목의 부족분을 지금 열린 활동으로 모을 수 없으면(하루 한도 소진 등)
+        순서대로 다음 항목의 부족분을 본다. 대상마다 바로 다음 단계만 본다. (활동, 점수) 또는 (None, None)."""
+        pend = self.pending()
+        pset, memo = set(pend), {}
+        for i in pend:
+            conds = self._primitive(unmet(self.invs[i].get("requires", []), self))
+            if any(c["type"] == "invested" for c in conds) or self._blocked(i, pset, memo, ()):
+                continue
+            need = {c: n - self.bal[c] for c, n in (self.invs[i].get("cost") or {}).items() if n > self.bal[c]}
+            if self.convs and need:
+                need = self._expand_need(need)
+            items = {c["item"] for c in conds if c["type"] == "item"}
+            for c in conds:
+                if c["type"] in ("earned", "balance"):
+                    have = self.earned_total[c["currency"]] if c["type"] == "earned" else self.bal[c["currency"]]
+                    need[c["currency"]] = max(need.get(c["currency"], 0), c["min"] - have)
+            if need or items:
+                pick, scores, _n = self._best(open_, self._score_time_fn(open_, need, items))
+                if pick:
+                    return pick, scores
+        return None, None
 
     # ------------------------------------------------------------ 실행
     def horizon(self):

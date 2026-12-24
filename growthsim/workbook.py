@@ -67,11 +67,12 @@ def _label_map(od):
 
 # ---------------------------------------------------------------- 표 규격
 class Col:
-    __slots__ = ("key", "label", "kind", "typ", "width", "note", "enum", "ref")
+    __slots__ = ("key", "label", "kind", "typ", "width", "note", "enum", "ref", "opt")
 
-    def __init__(self, key, label, typ="str", kind="input", width=12, note="", enum=None, ref=None):
+    def __init__(self, key, label, typ="str", kind="input", width=12, note="", enum=None, ref=None, opt=False):
         self.key, self.label, self.typ, self.kind, self.width, self.note = key, label, typ, kind, width, note
         self.enum, self.ref = enum, ref
+        self.opt = opt                 # 48차: 값이 하나라도 있을 때만 쓰는 열(이전 판 원본의 서식·바이트를 그대로 둔다)
 
 
 def C(*a, **k):
@@ -95,6 +96,7 @@ CONV_KINDS = OrderedDict([("exchange", "교환"), ("craft", "제작"), ("dismant
 FAIL_RESULT = OrderedDict([("keep", "단계 유지"), ("down", "1단계 하락"), ("reset", "초기 단계로")])
 CONV_TRIGGER = OrderedDict([("need", "부족할 때"), ("always", "보유하면 바로"), ("off", "사용 안 함")])
 PERIODS = OrderedDict([("day", "매일"), ("week", "매주"), ("none", "기간 없음")])
+CMP_OP = OrderedDict([("ge", "이상"), ("le", "이하"), ("eq", "같음")])      # 48차 평가 기준의 비교 연산
 ORDER = C("order", "순서", "int", width=6, note="정렬·필터와 무관한 계산 순서(작은 수 먼저)")
 EXTRA = C("extra", "기타(JSON)", "json", width=18, note="표에 열이 없는 고급 설정(비우면 없음)")
 
@@ -111,6 +113,16 @@ table("roadmap", "로드맵", "성장 로드맵 · 한 행 = 기획 단계", [
     C("repeat", "새 반복 콘텐츠", width=30), C("systems", "신규 성장 시스템", width=30),
     C("invest", "투자 가능 단계", width=24), C("supply", "주요 공급 재화", width=36), C("sink", "주요 소비 재화", width=36),
     C("policy", "콘텐츠 보상 정책", width=30), C("memo", "성장 메모", width=30),
+    # 48차 첫 회차 템포: 한 행 = 챕터(진행 구간). 시작·종료는 실제 사건으로만 판정한다
+    C("act_name", "ACT 이름", width=16, opt=True),
+    C("enter", "시작 이벤트", ref="milestones", width=10, opt=True, note="사건 키. 비우면 앞 챕터의 종료 이벤트(첫 행은 시작 시각 0)"),
+    C("exit", "종료 이벤트", ref="milestones", width=10, opt=True, note="사건 키. 이 사건이 일어난 시각이 실제 챕터 종료"),
+    C("plan_end", "계획 누적 분(챕터 종료)", "num", width=10, opt=True, note="기획 입력. 실제 진행에는 쓰지 않는다"),
+    C("win_from", "허용 시간대 시작 분", "num", width=9, opt=True, note="실제 챕터 종료의 허용 범위(기획 입력)"),
+    C("win_to", "허용 시간대 끝 분", "num", width=9, opt=True),
+    C("activities", "주요 활동", width=34, opt=True),
+    C("gate_view", "실제 해금 조건(파생)", kind="calc", width=40, opt=True),
+    C("plan_basis", "계획 근거", width=34, opt=True),
     C("goals_view", "성장 목표(파생)", kind="calc", width=36), C("contents_view", "소개 콘텐츠(파생)", kind="calc", width=36)],
     key="key", help="기획 단계는 사건(P00~P11)·ACT와 분리한다. 소개 단계를 옮겨도 실제 진입 조건은 콘텐츠 표에서만 바뀐다")
 table("goals", "성장목표", "성장 목표 · 목표 키 × 단계 × 대상", [
@@ -124,7 +136,14 @@ table("goals", "성장목표", "성장 목표 · 목표 키 × 단계 × 대상"
     C("deadline_unit", "마감 단위", enum=DEADLINE_UNITS, width=9), C("deadline", "마감 값", "num", width=7),
     C("required", "필요 성장", "list", ref="growth", width=30), C("target_rate", "목표 달성률", "num", width=8),
     C("delay_max", "허용 지연(분)", "num", width=8), C("stock_min", "잔고 하한", "num", width=7),
-    C("stock_max", "잔고 상한", "num", width=7), C("purpose", "목적", width=20), EXTRA],
+    C("stock_max", "잔고 상한", "num", width=7), C("purpose", "목적", width=20),
+    # 48차 성장 기준(평가 전용): 이 열은 플레이어 행동·재화 흐름에 쓰지 않는다. 기준 성장치 = 「최소」, 목표 누적 분 = 「마감 값」
+    C("measure", "측정 대상", width=18, opt=True, note="성장대상 표의 대상 키 / 성장 표의 성장 키 / 사건 키 / level(레벨)"),
+    C("unit", "측정 단위", width=8, opt=True, note="단계·보유·랭크·레벨·충족"),
+    C("op", "비교 연산", enum=CMP_OP, width=7, opt=True),
+    C("bundle", "목표 묶음", width=12, opt=True, note="같은 챕터의 같은 묶음은 한 표본에서 동시에 충족한 첫 시각을 잰다"),
+    C("p90_max", "허용 P90 분", "num", width=8, opt=True, note="비우면 미설정(실제 P90은 그래도 계산)"),
+    C("p95_max", "허용 P95 분", "num", width=8, opt=True), C("basis", "근거", width=34, opt=True), EXTRA],
     key="key", help="조건 종류 목표의 조건은 「조건」 표(대상 표=goals, 칸=target)에 한 행씩")
 TABLES["play_goals"] = dict(TABLES["goals"], id="play_goals", sheet="행동목표", name="T_play_goals",
                            title="행동 목표 · 플레이어가 무엇을 향해 플레이하는가(관측 목표와 분리)",
@@ -208,7 +227,11 @@ table("growth_targets", "성장대상", "성장 대상 · 실제로 투자하는
     C("key", "대상 키", kind="key", width=18), ORDER, C("system", "성장 시스템", ref="growth_systems", width=14),
     C("name", "이름", width=18), C("actor", "소유 캐릭터", ref="actors", width=12, note="비우면 지금 조작하는 캐릭터마다 따로"),
     C("slot", "장비 부위·스킬", width=14), C("start", "초기 단계", "int", width=7), C("max", "최대 단계", "int", width=7),
-    C("equip", "장착 여부", width=10), C("swap", "교체·승계 규칙", width=24), EXTRA],
+    C("equip", "장착 여부", width=10), C("swap", "교체·승계 규칙", width=24),
+    C("gear", "강화하는 장비", ref="gear", width=12, opt=True, note="이 장비를 갖고 있을 때만 투자(교체로 사라지면 이 대상의 단계도 끝난다)"),
+    C("stop", "행동 목표 단계", "int", width=8, opt=True,
+      note="플레이어가 이 단계까지만 투자(플레이 규칙). 평가 기준(성장목표)과 따로 둔다. 비우면 최대 단계까지"),
+    C("unit", "측정 단위", width=8, opt=True), EXTRA],
     key="key", help="한 시스템에 대상이 여러 개(스킬 50종이면 대상 50개). 대상마다 초기~최대 단계를 반복 투자")
 table("growth_stages", "성장단계", "성장 단계 · 대상의 다음 단계와 투자 가능 시점", [
     C("target", "대상 키", kind="key", ref="growth_targets", width=18), C("stage", "단계", "int", width=6), ORDER,
@@ -218,7 +241,9 @@ table("growth_stages", "성장단계", "성장 단계 · 대상의 다음 단계
     C("free", "무료", "bool", width=5, note="Y = 비용 없이 결제하는 단계(명시적 무료). 비우면 성장비용 표의 비용이 필요"),
     C("rate", "성공 확률", "num", width=7, note="47차: 0~1. 비우면 1(항상 성공). 실패해도 비용은 쓴다"),
     C("fail", "실패 결과", enum=FAIL_RESULT, width=9, note="47차: 비우면 단계 유지. 하락·초기화는 이미 오른 단계를 되돌린다"),
-    C("status", "자료 상태", enum=DATA_STATUS, width=10)],
+    C("status", "자료 상태", enum=DATA_STATUS, width=10),
+    C("makes_gear", "만드는 장비", ref="gear", width=12, opt=True, note="투자에 성공하면 이 장비를 갖는다(제작·교체)"),
+    C("consumes_gear", "재료로 쓰는 장비", ref="gear", width=12, opt=True, note="보유해야 투자할 수 있고 성공하면 사라진다")],
     key=None, help="비용은 「성장비용」(성장 키=대상 키, 단계), 효과는 「성장효과」(성장 키=대상 키@단계), 추가 조건은 「조건」(growth_stages, 대상 키@단계, requires)")
 table("conditions", "조건", "조건 · 문장을 다시 파싱하지 않는 구조화 조건", [
     C("owner", "대상 표", width=10), C("owner_key", "대상 키", width=24), C("field", "칸", width=9),
@@ -420,7 +445,7 @@ def _find_table(book, tdef):
     for r in range(1, 12):
         row = [sh.get(r, c) for c in range(0, sh.max_col() + 1)]
         hits = sum(1 for x in row if x is not None and str(x.value).strip() in labels)
-        if hits >= max(2, len(tdef["cols"]) // 3):
+        if hits >= max(2, sum(1 for c in tdef["cols"] if not c.opt) // 3):
             return sh, r, 0, sh.max_col()
     return None
 
@@ -875,7 +900,8 @@ def write_workbook(tables, combat, title="", lists=None, created=None):
         if vals:
             names["목록_" + lname] = f"'목록'!${col_letter(i)}$2:${col_letter(i)}${len(vals) + 1}"
     for tid, tdef in TABLES.items():
-        cols = _dynamic_cols(tid, combat)
+        cols = [c for c in _dynamic_cols(tid, combat)
+                if not c.opt or any(d.get(c.key) not in (None, "", []) for d in tables.get(tid) or [])]
         rows = [[(tdef["title"], "title")], [(tdef["help"] or " ", "note")],
                 [((c.note or ("계산 열" if c.kind == "calc" else "")), "note") for c in cols]]
         hdr = [(c.label, "header") for c in cols]
@@ -1294,6 +1320,10 @@ def _gen_growth(gsys, gtgt, srows, gen, conds, costs, effects, ipol, errs):
                 if tv.get("actor"):
                     inv["actor"] = tv["actor"]
                 req = copy.deepcopy(unlock)
+                if tv.get("gear"):
+                    req.append({"type": "gear", "gear": tv["gear"]})
+                if row.get("consumes_gear"):
+                    req.append({"type": "gear", "gear": row["consumes_gear"]})
                 if s > st + 1:
                     req.append({"type": "invested", "investment": stage_key(tk, s - 1)})
                 if row.get("minutes"):
@@ -1340,6 +1370,9 @@ def _gen_growth(gsys, gtgt, srows, gen, conds, costs, effects, ipol, errs):
                             # 되돌릴 단계 목록(가까운 단계부터). 엔진은 키를 해석하지 않고 이 목록만 쓴다
                             inv["chance"]["fail"] = fail
                             inv["chance"]["chain"] = [stage_key(tk, x) for x in range(s - 1, st, -1)]
+                for x in ("makes_gear", "consumes_gear"):
+                    if row.get(x):
+                        inv[x] = row[x]
                 inv["category"] = sv.get("name") or sk
                 inv["growth_system"] = sk
                 inv["growth_target"] = tk
@@ -1488,6 +1521,15 @@ def _compile(T, combat, errs):
             if a not in actions:
                 errs.add(f"없는 액션입니다: {a}", "growth", r["ref"].get("teaches"), key=k, fix="전투 기반의 액션 키")
         cells[("growth", k)] = f"{TABLES['growth']['sheet']}!{r['ref'].get('key')}"
+    for k, r in gtgt.items():
+        _ref_ok(errs, "growth_targets", r, "gear", "gear", gear, "강화하는 장비")
+        s, lo, hi = r["v"].get("stop"), r["v"].get("start") or 0, r["v"].get("max")
+        if s is not None and not lo <= s <= (hi if hi is not None else s):
+            errs.add(f"행동 목표 단계는 초기 단계({lo})~최대 단계({hi}) 사이", "growth_targets", r["ref"].get("stop"), key=k,
+                     value=s)
+    for r in T.get("growth_stages") or []:
+        _ref_ok(errs, "growth_stages", r, "makes_gear", "gear", gear, "만드는 장비")
+        _ref_ok(errs, "growth_stages", r, "consumes_gear", "gear", gear, "재료로 쓰는 장비")
     # 조건 대상·참조 검사
     owners = {"contents": contents, "claims": claims, "growth": growth, "milestones": mils, "goals": goals,
               "campaign": {"campaign": 1}, "growth_systems": gsys, "growth_stages": gen_keys,
@@ -1553,7 +1595,12 @@ def _compile(T, combat, errs):
             pack[k] = copy.deepcopy(combat[k])
     lvl = settings.get("levels")
     if T.get("levels"):
-        th = [r["v"]["xp"] for r in sorted(T["levels"], key=lambda r: r["v"].get("level") or 0) if r["v"].get("xp") is not None]
+        lrows = sorted((r for r in T["levels"] if r["v"].get("xp") is not None), key=lambda r: r["v"].get("level") or 0)
+        th = [r["v"]["xp"] for r in lrows]
+        base = (lvl or {}).get("base")
+        if base is not None and [r["v"].get("level") for r in lrows] != list(range(base + 1, base + 1 + len(lrows))):
+            errs.add(f"레벨 표는 시작 레벨({base}) 다음부터 한 줄에 한 레벨씩 이어져야 합니다", "levels", None,
+                     fix=f"{base + 1}, {base + 2}, … 순서로 빠짐없이 적으세요(시작 레벨은 설정 levels의 base)")
         pack["levels"] = {**(lvl or {}), "thresholds": th}
         lv = OrderedDict([("name", pack["levels"].get("name")), ("currency", pack["levels"].get("currency")),
                           ("thresholds", th)])
@@ -1886,7 +1933,12 @@ def _compile(T, combat, errs):
         if v.get("groups"):
             g["groups"] = list(v["groups"])
         g["required_investments"] = v.get("required") or []
-        if v.get("target_kind") == "conditions":
+        if v.get("measure") is not None and not conds.get((owner, k, "target")):
+            auto = _measure_target(v, gtgt, growth, mils)
+            if auto is None:
+                continue                        # 48차: 기준 미설정(또는 처음부터 충족) — 엔진 관측 목표로 만들지 않는다(평가는 tempo)
+            t = OrderedDict([("type", "conditions"), ("min", 1), ("all", auto)])
+        elif v.get("target_kind") == "conditions":
             t = OrderedDict([("type", "conditions"), ("min", v.get("min") if v.get("min") is not None else 1),
                              ("all", conds.get((owner, k, "target"), []))])
         elif v.get("target_kind") == "stat":
@@ -1944,6 +1996,10 @@ def _compile(T, combat, errs):
         pol["play_goals"] = ppg
     if ipol is not None:
         pol["growth_farming"] = ipol.get("farming") or "existing"
+    stops = [key for key, (tk, s) in gen_keys.items() if key in pinv and gtgt[tk]["v"].get("stop") is not None
+             and s > int(gtgt[tk]["v"]["stop"])]
+    if stops:
+        pol["invest_stops"] = stops          # 48차: 플레이어의 행동 목표 단계 밖(평가 기준과 무관)
     for x in ("investment_timing", "actor_plans", "defaults", "groups"):
         if settings.get("policies." + x) is not None:
             pol[x] = settings["policies." + x]
@@ -2006,6 +2062,7 @@ def _compile(T, combat, errs):
                               ("stages", OrderedDict((k, {x: r["v"].get(x) for x in ("name", "region", "goal")})
                                                      for k, r in pstages.items())),
                               ("plans", plans)])
+    tempo = _tempo_meta(roadmap, goals, gtgt, gsys, gen_keys, growth, mils, errs, actors)
     road = {"stages": [dict(r["v"], _ref=f"{TABLES['roadmap']['sheet']}!{r['ref'].get('key')}") for r in roadmap.values()],
             "alloc": [r["v"] for r in T.get("alloc") or []],
             "exceptions": [r["v"] for r in T.get("exceptions") or []], "reward_meta": meta}
@@ -2024,7 +2081,7 @@ def _compile(T, combat, errs):
     econ_meta = _economy_meta(T, gsys, gtgt, gstage_rows, ipol, ipols, settings)
     out = {"errors": errs.errors(), "warnings": [e for e in errs.items if e["severity"] != "error"],
            "cells": {"|".join(map(str, k)): v for k, v in cells.items()}, "roadmap": road, "policy": policy,
-           "policy_check": pcheck, "economy": econ_meta,
+           "policy_check": pcheck, "economy": econ_meta, "tempo": tempo,
            "info": info, "calc_version": CALC_VERSION}
     if errs.errors():
         out["pack"] = None
@@ -2041,6 +2098,100 @@ def _compile(T, combat, errs):
     out["pack_sha"] = _sha(out["pack"])
     out["summary"] = summarize(out["pack"], road)
     return out
+
+
+def _tempo_meta(roadmap, goals, gtgt, gsys, gen_keys, growth, mils, errs, actors):
+    """48차 첫 회차 템포의 평가 입력: 챕터(로드맵 행의 시작·종료 이벤트)와 성장 기준(성장목표 행의 측정 대상).
+    실행 팩 밖에 둔다. 플레이어 행동·재화 흐름에는 쓰지 않는다."""
+    chapters, prev = [], None
+    for k, r in roadmap.items():
+        v = r["v"]
+        if v.get("enter") is None and v.get("exit") is None and v.get("plan_end") is None:
+            continue
+        for col, lab in (("enter", "시작 이벤트"), ("exit", "종료 이벤트")):
+            _ref_ok(errs, "roadmap", r, col, "milestones", mils, lab)
+        if v.get("exit") is None:
+            errs.add("챕터의 종료 이벤트가 없습니다", "roadmap", r["ref"].get("exit") or r["ref"].get("key"), key=k,
+                     fix="「사건」 표의 사건 키를 적으세요(실제로 일어나는 진행 사건)")
+        if v.get("win_from") is not None and v.get("win_to") is not None and v["win_from"] > v["win_to"]:
+            errs.add("허용 시간대의 시작이 끝보다 늦습니다", "roadmap", r["ref"].get("win_from"), key=k, value=v["win_from"])
+        chapters.append({"key": k, "order": len(chapters) + 1, "name": v.get("name") or k, "cycle": v.get("cycle") or 1,
+                         "act": v.get("act"), "act_name": v.get("act_name"), "level": v.get("level"),
+                         "enter": v.get("enter") or prev, "exit": v.get("exit"),
+                         "enter_name": (mils.get(v.get("enter") or prev) or {}).get("v", {}).get("name"),
+                         "exit_name": (mils.get(v.get("exit")) or {}).get("v", {}).get("name"),
+                         "plan": v.get("plan_end"), "win_from": v.get("win_from"), "win_to": v.get("win_to"),
+                         "intent": v.get("intent"), "activities": v.get("activities"), "basis": v.get("plan_basis"),
+                         "row": r["row"], "cell": f"{TABLES['roadmap']['sheet']}!{r['ref'].get('plan_end') or r['ref'].get('key')}"})
+        prev = v.get("exit") or prev
+    keys = {c["key"] for c in chapters}
+    crit = []
+    for k, r in goals.items():
+        v = r["v"]
+        m = v.get("measure")
+        if m is None:
+            continue
+        kind, info = _measure_of(m, gtgt, gsys, gen_keys, growth, mils)
+        if kind is None:
+            errs.add(f"측정 대상이 없습니다: {m}", "goals", r["ref"].get("measure"), key=k, col="측정 대상", value=m,
+                     fix="성장대상 표의 대상 키, 성장 표의 성장 키, 사건 키 또는 level")
+            continue
+        if keys and v.get("stage") not in keys:
+            errs.add(f"성장 기준의 챕터가 없습니다: {v.get('stage')}", "goals", r["ref"].get("stage") or r["ref"].get("key"),
+                     key=k, value=v.get("stage"), fix="로드맵 표에서 시작·종료 이벤트가 있는 행의 단계 키")
+        if v.get("actor") is not None and v["actor"] not in actors:
+            errs.add(f"성장 기준의 캐릭터가 없습니다: {v['actor']}", "goals", r["ref"].get("actor") or r["ref"].get("key"), key=k,
+                     col="캐릭터", value=v["actor"], fix="원본에 있는 캐릭터: " + ", ".join(sorted(actors)))
+        elif v.get("actor") is None and v.get("scope") != "account" and len(actors) > 1:
+            errs.add("캐릭터가 여럿인 원본의 성장 기준에는 적용 캐릭터가 있어야 합니다", "goals", r["ref"].get("key"), key=k, col="캐릭터",
+                     fix="캐릭터를 적거나, 계정 전체의 성장이면 범위를 「계정」으로 바꾸세요(여러 캐릭터 값을 합치지 않습니다)")
+        if v.get("deadline") is not None and (v.get("deadline_unit") or "play_minutes") != "play_minutes":
+            errs.add("성장 기준의 마감 단위는 누적 플레이 분입니다", "goals", r["ref"].get("deadline_unit"), key=k)
+        if v.get("target_rate") is not None and not 0 < v["target_rate"] <= 1:
+            errs.add("목표 달성률은 0 초과 1 이하", "goals", r["ref"].get("target_rate"), key=k, value=v["target_rate"])
+        need = v.get("need") or "optional"
+        crit.append({"key": k, "order": len(crit) + 1, "name": v.get("name") or k, "chapter": v.get("stage"),
+                     "scope": v.get("scope") or "character", "actor": v.get("actor"), "axis": v.get("axis"), "need": need,
+                     "measure": m, "kind": kind, "unit": v.get("unit") or info.get("unit"), "op": v.get("op") or "ge",
+                     "value": v.get("min"), "bundle": v.get("bundle"), "plan": v.get("deadline"),
+                     "rate": v.get("target_rate"), "p90_max": v.get("p90_max"), "p95_max": v.get("p95_max"),
+                     "basis": v.get("basis"), "purpose": v.get("purpose"), "target_name": info.get("name"),
+                     "gear": info.get("gear"), "off": bool(info.get("off")), "row": r["row"],
+                     "cell": f"{TABLES['goals']['sheet']}!{r['ref'].get('min') or r['ref'].get('key')}"})
+    return {"chapters": chapters, "criteria": crit}
+
+
+def _measure_of(m, gtgt, gsys, gen_keys, growth, mils):
+    """측정 대상 키 → (종류, 표시 정보). 종류: target 반복 성장 단계 / once 단발 성장 / event 사건 / level 레벨."""
+    if m in gtgt:
+        v = gtgt[m]["v"]
+        sv = (gsys.get(v.get("system")) or {}).get("v", {})
+        return "target", {"name": v.get("name") or m, "unit": v.get("unit") or "단계", "gear": v.get("gear"),
+                          "off": sv.get("enabled") is False}
+    if m in growth:
+        return "once", {"name": growth[m]["v"].get("name") or m, "unit": "보유"}
+    if m in mils:
+        return "event", {"name": mils[m]["v"].get("name") or m, "unit": "충족"}
+    if m == "level":
+        return "level", {"name": "레벨", "unit": "레벨"}
+    return None, {}
+
+
+def _measure_target(v, gtgt, growth, mils):
+    """성장 기준 행의 엔진 관측용 조건(이상 비교). 평가는 tempo가 저장된 기록으로 한다."""
+    m, n = v.get("measure"), v.get("min")
+    if m in gtgt:
+        lo = int(gtgt[m]["v"].get("start") or 0)
+        if n is None or int(n) <= lo or int(n) > int(gtgt[m]["v"].get("max") or 0):
+            return None
+        return [{"type": "invested", "investment": stage_key(m, n)}]
+    if m in growth:
+        return [{"type": "invested", "investment": m}]
+    if m in mils:
+        return [{"type": "milestone", "milestone": m}]
+    if m == "level" and n is not None:
+        return [{"type": "level", "min": int(n)}]
+    return None
 
 
 def _compile47(T, pack, errs):
@@ -2331,6 +2482,21 @@ def write_source(tables, combat, pack, title="", created=None):
     return write_workbook(tabs, combat, title=title, lists=lists, created=created)
 
 
+def _gate_text(pack, ev, describe):
+    """챕터 종료 사건의 실제 조건을 사람이 읽는 말로(사건 조건 + 그 사건이 보는 콘텐츠의 입장 조건)."""
+    m = next((x for x in pack.get("milestones") or [] if x["id"] == ev), None)
+    if m is None:
+        return None
+    out = []
+    for c in m.get("when") or []:
+        out.append(describe(c, pack))
+        if c.get("type") == "cleared":
+            u = (pack["contents"].get(c["content"]) or {}).get("unlock") or []
+            if u:
+                out[-1] += " (입장: " + " · ".join(describe(x, pack) for x in u) + ")"
+    return " · ".join(out)[:400]
+
+
 def _fill_views(T, pack):
     """계산(파생) 열: 사람이 읽는 보기. 다시 읽을 때 무시한다."""
     from .pack import describe
@@ -2373,3 +2539,5 @@ def _fill_views(T, pack):
     for r in T["roadmap"]:
         r["contents_view"] = ", ".join(by_stage.get(r["key"], []))[:200]
         r["goals_view"] = ", ".join(gl.get(r["key"], []))[:200]
+        if r.get("exit"):
+            r["gate_view"] = _gate_text(pack, r["exit"], describe)

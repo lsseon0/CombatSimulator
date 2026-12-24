@@ -24,7 +24,7 @@ from .workbook import compile_book
 
 ROOT = Path(__file__).resolve().parents[1]
 WB_DIR = ROOT / "packs" / "workbook"
-ENGINE = "wbrun/9"          # 9: 하루 단위 실행은 남은 분을 대기로 흘려 요청 일수 = 접속 일수. 47차(8): 강화 실패 되돌림 기록(back)·결제 횟수. 47차: 초기 보유(기초 잔고)·변환(교환·제작·분해·개봉)·확률 결과표·확률 강화 단계·요청/실제 종료·대기 기록.          # 41차: 거래 원장(tx)·지급 확률·시뮬레이션 시간 기록 추가(행동은 그대로). 40차: 확률 실행 전승 결함 수정(3) + 장비 우선 비용 보호·마감 압박 선택(4) + 회차별 해금 이력(5). 이전 판 결과는 재사용하지 않는다
+ENGINE = "wbrun/10"         # 48차(10): 상태 전이(glog)·활동(acts)·접속 시작(ses) 기록, 첫 회차 종료 사유. 행동은 9와 같다. 9: 하루 단위 실행은 남은 분을 대기로 흘려 요청 일수 = 접속 일수. 47차(8): 강화 실패 되돌림 기록(back)·결제 횟수. 47차: 초기 보유(기초 잔고)·변환(교환·제작·분해·개봉)·확률 결과표·확률 강화 단계·요청/실제 종료·대기 기록.          # 41차: 거래 원장(tx)·지급 확률·시뮬레이션 시간 기록 추가(행동은 그대로). 40차: 확률 실행 전승 결함 수정(3) + 장비 우선 비용 보호·마감 압박 선택(4) + 회차별 해금 이력(5). 이전 판 결과는 재사용하지 않는다
 SETTLE = "fixed_point"      # 같은 시각 고정점 정산(실행 식별에 넣는다)
 MODES = {"prob": "원본 확률", "fixed": "성공 고정(100%)"}
 EXAMPLES = [
@@ -37,6 +37,7 @@ EXAMPLES = [
     ("check_D", "last_light_check_D.xlsx", "검산판 D · 폐갱 구조 7분·기술점 1"),
     ("errors", "last_light_expansion_39_errors.xlsx", "오류 검증용 사본(일부러 틀린 셀)"),
     ("heroes_kr", "heroes_kr_econ_47.xlsx", "마영전 KR 90~115 · 경제 실험 원본(47차, 공식 값 + 근거를 단 가정)"),
+    ("heroes_kr_first", "heroes_kr_first_48.xlsx", "마영전 KR 90~115 · 첫 회차 전체(48차 가설, 90레벨 시작 → 115레벨 첫 주력 장비)"),
     ("heroes_kr_46", "heroes_kr_90_115.xlsx", "마영전 KR 90~115 · 46차 공식 검산 팩(경로 A·D 검산)"),
 ]
 COHORTS = ("novice_25", "expert_25", "novice_50", "expert_50")
@@ -198,7 +199,12 @@ def sample_record(sim, pack):
             "draws": {f"{k}#{i}": n for (k, i), n in sorted((getattr(sim, "conv_draws", {}) or {}).items())},
             "rdraws": {f"{k}#{i}": n for (k, i), n in sorted((getattr(sim, "rule_draws", {}) or {}).items())},
             "enh": {k: dict(v) for k, v in (getattr(sim, "enh", {}) or {}).items()},
-            "back": [[t, i, list(u), a, n] for (t, i, u, a, n) in getattr(sim, "back_log", [])]}
+            "back": [[t, i, list(u), a, n] for (t, i, u, a, n) in getattr(sim, "back_log", [])],
+            # 48차: 상태 전이 [원장 순번, 분, 캐릭터, 종류, 대상, 부가] · 활동 [시작, 소요, 콘텐츠, 성공, 원장 순번, 접속] ·
+            # 접속 시작 분. 목표 최초 달성·시점 보유·챕터 경계를 저장된 기록만으로 다시 집계한다
+            "glog": [list(x) for x in getattr(sim, "glog", [])],
+            "acts": [list(x) for x in getattr(sim, "act_log", [])],
+            "ses": [round(x, 4) for x in getattr(sim, "session_starts", [])]}
 
 
 def _growth_track(sim, pack):

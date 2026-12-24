@@ -213,15 +213,18 @@ def validate_v3(p, v, conds=None):
                 _num(v, n, f"contents.{cid}.opportunities.{oid}")
             if "interrupt" in c:
                 v.prob(c["interrupt"], f"contents.{cid}.interrupt")
-    # 메인 진행에 성장 조건 금지
+    # 메인 진행에 성장 조건 금지. 48차: 원본이 「성장 사건으로 챕터를 진행한다」고 명시한 경우(campaign.growth_progress)만 허용
+    grow_ok = isinstance(p.get("campaign"), dict) and p["campaign"].get("growth_progress") is True
     for path, c in main_path_conditions(p):
-        if c.get("type") in GROWTH_CONDITIONS:
+        if c.get("type") in GROWTH_CONDITIONS and not grow_ok:
             v.err(path, f"메인 진행(스토리 입장·이정표·회차 완료)에 성장·육성 조건({c['type']})을 쓰지 않습니다")
     # 캠페인
     camp = p["campaign"]
     if v.obj(camp, "campaign"):
         v.known(camp, {"max_cycles", "complete_when", "cycles", "inventory_caps", "exchange", "note", "carry",
-                       "reset", "reset_stock", "reset_growth"}, "campaign")
+                       "reset", "reset_stock", "reset_growth", "growth_progress"}, "campaign")
+        if "growth_progress" in camp and not isinstance(camp["growth_progress"], bool):
+            v.err("campaign.growth_progress", "true 또는 false")
         _int(v, camp.get("max_cycles"), "campaign.max_cycles", 1)
         if not camp.get("complete_when"):
             v.err("campaign.complete_when", "회차 완료 자격 조건이 필요합니다")

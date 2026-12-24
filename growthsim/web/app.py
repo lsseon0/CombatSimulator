@@ -40,6 +40,7 @@ from .review_api import EXPORT_COLUMNS as REVIEW_COLUMNS, ReviewAPI, ReviewError
 from .policy_api import PolicyAPI
 from .roadmap_api import RoadmapAPI
 from .econ_api import EconAPI
+from .tempo_api import TempoAPI
 from .srcpolicy_api import SourcePolicyAPI
 from ..content_policy import PolicyError
 from .review_api import change_list as review_change_list
@@ -492,7 +493,7 @@ def _purpose(req, study):
 
 # 45차: 이전 화면(흐름 편집·플레이 실험·검토·지급 비교·로드맵 실행 등)은 「이전 자료 열기」에서 읽기·내보내기만 한다.
 # 기본 서버는 아래 허용 목록 밖의 쓰기(POST·DELETE)를 410으로 막는다(D06). --legacy(호환 모드)로 띄울 때만 예전 쓰기를 연다.
-WRITE_ALLOW = ("/api/econ/", "/api/srcpolicy/")
+WRITE_ALLOW = ("/api/econ/", "/api/srcpolicy/", "/api/tempo/")
 WRITE_ALLOW_EXACT = ("/api/roadmap/upload", "/api/roadmap/cancel")
 
 
@@ -514,6 +515,7 @@ class App:
         self.cpolicy = PolicyAPI(self, _now)                       # 콘텐츠 보상 정책(정책 문서·수량 계획·공유)
         self.roadmap = RoadmapAPI(self, _now, workers=None if workers > 1 else 1)   # 39차 엑셀 원본·성장 로드맵
         self.econ = EconAPI(self, workers=None if workers > 1 else 1)               # 41차 경제 실험(경우의 수)
+        self.tempo = TempoAPI(self, workers=None if workers > 1 else 1)             # 48차 첫 회차 성장 템포(본 실행·재평가)
         self._docs = {}
         self._doc_lock = threading.Lock()
         # 응답에서 서버 절대 경로를 지운다(저장소 안 → 상대 경로, 데이터 폴더 → webdata/…).
@@ -533,6 +535,8 @@ class App:
         out += [{"kind": "run", "id": r, "state": "queued"} for r in q["queued"]]
         out += [{"kind": "econ", "id": j.id, "state": j.state} for j in list(self.econ.jobs.values())
                 if j.state == "running"]
+        out += [{"kind": "tempo", "id": j.id, "state": j.state} for j in list(self.tempo.jobs.values())
+                if j.state in ("queued", "running")]
         out += [{"kind": "roadmap", "id": j.id, "state": j.state} for j in list(self.roadmap.jobs.values())
                 if j.state == "running"]
         return out
@@ -1850,6 +1854,25 @@ def make_handler(app: App):
                             return self._send(200, data, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                                               {"Content-Disposition": f"attachment; filename=\"{name}\""})
                         raise ApiError(404, "없는 주소")
+                    if path.startswith("/api/tempo/"):
+                        g = lambda k: (qs.get(k) or [None])[0]
+                        tpa = app.tempo
+                        if path == "/api/tempo/overview":
+                            return self._json(tpa.overview(g("source")))
+                        if path == "/api/tempo/runs":
+                            return self._json(tpa.history(g("source")))
+                        if path == "/api/tempo/job":
+                            return self._json(tpa.job(g("run")))
+                        if path == "/api/tempo/result":
+                            return self._json(tpa.result(g("run"), g("cond"), g("cohort"), g("order"), g("ref")))
+                        if path == "/api/tempo/segment":
+                            return self._json(tpa.segment(g("run"), g("ch"), g("cond"), g("cohort"), g("order"), g("ref")))
+                        if path == "/api/tempo/ledger":
+                            return self._json(tpa.ledger(g("run"), g("cond"), g("cohort"), g("order"), g("idx") or 0, g("ch"), g("item")))
+                        if path == "/api/tempo/export.xlsx":
+                            data, name = tpa.export(g("run"))
+                            return self._send(200, data, XLSX_MIME, {"Content-Disposition": _attach(name)})
+                        raise ApiError(404, "없는 주소")
                     if path.startswith("/api/roadmap/"):
                         g = lambda k: (qs.get(k) or [None])[0]
                         filt = lambda: {k: g(k) for k in ("cohort", "order", "group", "seed")}
@@ -2008,6 +2031,17 @@ def make_handler(app: App):
                             return self._json(eca.run(b))
                         if path == "/api/econ/cancel":
                             return self._json(eca.cancel(b))
+                        raise ApiError(404, "없는 주소")
+                    if path.startswith("/api/tempo/"):
+                        tpa = app.tempo
+                        if path == "/api/tempo/plan":
+                            return self._json(tpa.plan(b))
+                        if path == "/api/tempo/run":
+                            return self._json(tpa.run(b))
+                        if path == "/api/tempo/cancel":
+                            return self._json(tpa.cancel(b))
+                        if path == "/api/tempo/criteria":
+                            return self._json(tpa.criteria(b))
                         raise ApiError(404, "없는 주소")
                     if path.startswith("/api/roadmap/"):
                         rma = app.roadmap

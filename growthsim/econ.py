@@ -223,7 +223,7 @@ def _assume(tables, v):
     if row is None:
         raise EconError(f"없는 가정입니다: {key or '(비어 있음)'}")
     if row.get("editable") is False:
-        raise EconError(f"실행에 쓰지 않는 표시용 가정입니다: {row.get('name')}")
+        raise EconError(f"실험 조건으로 바꾸는 칸이 연결되지 않은 가정입니다(엑셀에서 직접 편집): {row.get('name')}")
     val = str("" if v.get("value") is None else v["value"]).strip()
     if not val:
         raise EconError("값이 비어 있습니다")
@@ -1020,7 +1020,8 @@ def _task(args):
 
 
 KEEP = ("tx", "gtr", "invo", "bal", "play", "cycles", "starts", "ovf", "gres", "first", "cfirst", "open", "cut",
-        "end", "idle", "conv", "draws", "rdraws", "enh", "att", "back")
+        "end", "idle", "conv", "draws", "rdraws", "enh", "att", "back",
+        "goals", "glog", "acts", "ses")        # 48차: 목표 최초 달성·상태 전이가 일괄 실행에서 사라지지 않게 보존
 
 
 def trim(rec, cohort, order, idx):
