@@ -104,7 +104,11 @@ const stop = (proc) => new Promise((res) => { proc.once('exit', res); proc.kill(
   check(need.every((c) => c.by_plan == null || Math.abs(Number(rates[c.key]) - c.by_plan / N) < 1e-9), '[T48-FLOW] 기한 내 달성률 = 달성 표본 ÷ 전체 표본');
 
   // 5 지연·미달이 가장 큰 구간 → 부족 재료 → 표본 거래
-  const worst = need.filter((c) => c.by_plan != null).sort((a, b) => a.by_plan - b.by_plan)[0];
+  // 필수 기준에 미달이 있으면 그중 가장 큰 것, 모두 달성했으면 선택 기준에서 고른다. 미달이 하나도 없으면 이 흐름을 확인할 수 없으므로 실패다
+  const missed = R.summary.criteria.filter((c) => c.by_plan != null && c.by_plan < N).sort((a, b) => (a.need === 'required' ? 0 : 1) - (b.need === 'required' ? 0 : 1) || a.by_plan - b.by_plan);
+  check(missed.length > 0 && !!missed[0].why, '[T48-SEG] 목표 분에 미달한 기준과 이유가 있음', missed.map((c) => `${c.name} ${c.by_plan}/${N}`).join(' · '));
+  const worst = missed[0];
+  if (worst.need !== 'required') { await p.selectOption('#tp-f-need', 'all'); await p.waitForSelector(`#tp-table tr[data-crit="${worst.key}"]`); }
   const ch = R.summary.chapters[worst.ch];
   await p.click(`#tp-table tr[data-crit="${worst.key}"] button[data-ch]`); await p.waitForSelector('#tp-seg');
   await p.click(`[data-pick-crit="${worst.key}"]`); await p.waitForSelector('#tp-curve svg');
@@ -117,10 +121,19 @@ const stop = (proc) => new Promise((res) => { proc.once('exit', res); proc.kill(
   check(needRow[0][0] === it.name && num(needRow[0][1]) === Math.round(it.need * 10) / 10 && needRow[0][6].length > 1, '[T48-SEG] 필요 → 보유 → 부족 → 받은 곳', needRow[0].slice(0, 5).join(' / '));
   check(S.main.ledger.rows.every((r) => Math.abs(r.opening + r.received + r.ex_in + r.refund - r.spent - r.ex_out - r.other_out - r.expired - r.closing) < 0.01) && !(await txt('#tp-ledger')).includes('수지 불일치'), '[T48-SEG] 챕터 수지 항등식');
   await el('#tp-seg', 'segment');
+  const met = S.criteria.find((c) => c.by_plan === N);
+  if (met) {
+    await p.click(`[data-pick-crit="${met.key}"]`); await p.waitForFunction((k) => document.querySelector(`[data-pick-crit="${k}"]`).classList.contains('on') && document.querySelector('#tp-why'), met.key);
+    check((await txt('#tp-why')).includes('목표 분에 미달한 표본이 없어요') && !/\d+명\(/.test(await txt('#tp-why')), '[T48-SEG] 모두 달성한 기준은 막힌 이유 없음', met.name);
+    await p.click(`[data-pick-crit="${worst.key}"]`); await p.waitForFunction((k) => document.querySelector(`[data-pick-crit="${k}"]`).classList.contains('on') && document.querySelector('#tp-curve svg'), worst.key);
+  }
   await p.click('#tp-slow button'); await p.waitForSelector('#tp-led');
   check((await txt('#tp-led')).includes('전체 수지 맞음') && (await p.$$('#tp-led-rows tbody tr')).length > 5 && (await p.$$('#tp-led-rows tr.tp-ev')).length > 0, '[T48-LEDGER] 느린 표본의 거래와 성장', (await txt('#tp-led .row')).slice(0, 80));
-  await p.selectOption('#tp-led-item', it.item); await p.waitForFunction((n) => { const r = document.querySelectorAll('#tp-led-rows tbody tr'); return r.length && [...r].every((t) => t.textContent.includes(n)); }, it.name);
-  check(true, '[T48-LEDGER] 부족 품목만 보기', it.name);
+  // 품목 목록에는 이 표본이 이 챕터에서 받거나 쓴 것만 나온다. 부족 품목 가운데 거래가 있는 첫 품목으로 거른다
+  const traded = await p.$$eval('#tp-led-item option', (os) => os.map((x) => x.value)), its = (cn.plan || cn.entry).items.find((x) => traded.includes(x.item));
+  check(!!its, '[T48-LEDGER] 부족 품목 가운데 거래가 있는 것이 있음', its && its.name);
+  await p.selectOption('#tp-led-item', its.item); await p.waitForFunction((n) => { const r = document.querySelectorAll('#tp-led-rows tbody tr'); return r.length && [...r].every((t) => t.textContent.includes(n)); }, its.name);
+  check(true, '[T48-LEDGER] 부족 품목만 보기', its.name);
   await el('#tp-led', 'ledger');
 
   // 6 한 값만 바꾼 비교안

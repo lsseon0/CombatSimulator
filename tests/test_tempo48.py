@@ -395,8 +395,9 @@ class Official49(unittest.TestCase):
     LEVEL_NEED = {106: 85529930, 107: 86104796, 108: 86684205, 109: 87267172, 110: 87854231,        # P971(2021-06-10)
                   111: 88445153, 112: 89040093, 113: 89639013, 114: 90241973, 115: 90848983}        # P1055(2023-03-16)
     LEVEL_GIFT = {95: {"AP": 300}, 100: {"AP": 300},                                                 # P1144(2024-11-14)
-                  110: {"AP": 2500, "강화의 비약": 300, "뉴에라의 강화석": 100},
-                  115: {"AP": 2500, "고급 강화의 비약": 5, "뉴에라의 강화석": 100, "자르딘 강철": 20}}  # P1181(2025-07-17)
+                  110: {"AP": 2500, "강화의 비약": 300, "뉴에라의 강화석": 100, "골드": 2000000},
+                  115: {"AP": 2500, "고급 강화의 비약": 5, "뉴에라의 강화석": 100, "자르딘 강철": 20, "골드": 2000000}}  # P1181(2025-07-17)
+    LEVEL_GOLD = {105: 2000000, 110: 2000000, 115: 2000000}                                          # P1261(2026-11-26, 귀속 골드 100만 → 200만)
 
     @classmethod
     def setUpClass(cls):
@@ -468,7 +469,7 @@ class Official49(unittest.TestCase):
             self.assertEqual(got[k], {21400000}, k)
 
     def test_level_gifts_once(self):
-        """레벨 달성 보상(P1144·P1181)을 그 레벨에 닿은 분에 한 번만 받는다."""
+        """레벨 달성 보상(P1144·P1181·P1261)을 그 레벨에 닿은 분에 한 번만 받는다."""
         claims = self.pack["claims"]
         for r in self.recs:
             lv, got = self.level_at(r), {}
@@ -479,6 +480,12 @@ class Official49(unittest.TestCase):
                 hit = [v for v in got.values() if {n: q for _t, n, q in v} == want and abs(v[0][0] - lv[need]) < 1e-6]
                 self.assertEqual(len(hit), 1, (need, got))
                 self.assertEqual(len(hit[0]), len(want))
+            gold = {}
+            for v in got.values():
+                for t, n, q in v:
+                    if n == "골드":
+                        gold[t] = gold.get(t, 0) + q
+            self.assertEqual(gold, {lv[n]: q for n, q in self.LEVEL_GOLD.items()})
 
     BOX = {"뉴에라의 옷감": 10, "뉴에라의 가죽": 10, "뉴에라의 광석": 10, "뉴에라의 강화석": 10, "뉴에라의 오브": 10}   # P1181(2025-07-17)
     SHOP = [({"여정의 인장": 1}, BOX, 50), ({"여정의 인장": 1}, {"AP": 1000}, 5),                                 # P1254(2026-10-15)

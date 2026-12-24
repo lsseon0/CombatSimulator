@@ -210,7 +210,7 @@ NEW = OrderedDict([
                             why="110레벨 전 구간에서 전투 1회 공식 획득 수량을 찾지 못함(붉은 달 일반 난이도는 110레벨부터, P1114·P1181). "
                                 "105레벨 장비 +0→+1의 공식 비용(2개, G68)을 전투 1회분으로 봄")),
     ("newera_squad", dict(what="100·105레벨 결사대 1회 뉴에라의 강화석", low=3, base=5, high=8, unit="개",
-                          why="공식 결사대 보상 상자 목록(G91)에는 이 품목이 없다. 110레벨 전 강화 재료의 공식 획득처를 찾지 못해 공급처로 정한 기획 가정. "
+                          why="공식 결사대 보상 상자 목록(G91)에는 이 품목이 없다. 110레벨 전 강화 재료를 얼마나 주는지 확인되는 공식 획득처를 찾지 못해 공급처로 정한 기획 가정. "
                               "수량은 47차 stone100_squad(결사대 낙원의 강화석 5개)와 같은 규모")),
     ("box105_qty", dict(what="105레벨 달성 뉴에라 재료 상자의 뉴에라의 옷감·가죽·광석·강화석·오브(각각)", low=5, base=OF.SHOP_BOX_QTY, high=20, unit="개",
                         why="상자 1개 지급은 공식(P1144)이나 내용물이 공지에 없다. 인장 상점 「뉴에라 재료 상자」의 공식 내용물(다섯 품목 10개씩, P1181)을 준용")),
@@ -235,6 +235,11 @@ NOTE_ONLY = OrderedDict([
     ("select_use", dict(what="뉴에라 재료 선택 상자에서 고르는 재료", low="-", base="뉴에라의 가죽·광석·옷감 가운데 다음 투자에 모자란 재료", high="-", unit="규칙",
                         why="받는 조건(P1114·P1115·P1181)과 고르는 수량(10개·20개, P1181)은 공식이고, 고를 수 있는 재료 목록은 공지에 없다. "
                             "강화석·오브도 고를 수 있는지 확인하지 못해 뺐다", scope="엑셀 「변환」 표의 select 행")),
+    ("left_out", dict(what="공식으로 주지만 이 원본에 넣지 않은 보상", low="-", base="플레이 가이드 미션 · 월간 미션 · 메인 스토리 · 파르홀른 원정단", high="-", unit="규칙",
+                      why="가이드 미션(P1181, 단계마다 귀속 골드 200만 P1259)은 조건 대부분이 길드·투쟁의 탑·인챈트·연마처럼 이 원본에 없는 콘텐츠다. "
+                          "월간 미션(P1181·P1254)은 월 단위 한도를 계산하지 못한다. 메인 스토리 상자(시즌4 에피소드4~16 귀속 골드 300만씩, P1261)는 "
+                          "이야기 진행을 가정 전투 7개로 대신해 뺐고, 유물 상자는 수량·확률이 없다. 그래서 골드와 뉴에라 재료의 공급이 공식보다 적다",
+                      scope="실행에 들어가지 않음")),
     ("repeat_xp", dict(what="보상 횟수를 다 쓴 뒤의 반복 전투 경험치", low="-", base="니플헤임·인장·전문기술·전초전은 계속 받음", high="-", unit="규칙",
                        why="반복해서 레벨을 올릴 전투가 하나는 있어야 하루 한도 뒤에도 진행할 수 있다. 니플헤임에 출정 횟수 제한이 있다는 사실은 공식이나(P1048) "
                            "횟수를 찾지 못했다. 붉은 달·레이드·결사대는 공식 한도 뒤에 들어갈 수 없어 경험치도 주지 않는다", scope="엑셀 「지급」 표의 경험치 행(기간 한도)")),
@@ -300,8 +305,10 @@ def derived():
 # 47차 가정 가운데 공식 값을 찾은 것: 가정 표에서 빼고 공식 값으로 쓴다(가정 키 → 값)
 NOW_OFFICIAL = {"clear_per_day_raid": OF.RAID_PER_DAY, "clear_per_week_squad": OF.SQUAD_PER_WEEK, "newera_select_qty": min(OF.SELECT_BOX)}
 # 공식 전리품 목록에 없는 공급. 90~110레벨 강화 재료의 공식 획득처를 찾지 못해, 실행할 수 있게 붙인 기획 가정임을 그대로 적는다
-NO_LOOT_SQUAD = "공식 결사대 보상 상자 목록(G91)에는 이 품목이 없다. 110레벨 전 강화 재료의 공식 획득처를 찾지 못해 공급처로 정한 기획 가정."
-NO_LOOT_FIELD = "공식 니플헤임 전리품 목록(P1114)에는 이 품목이 없다. 110레벨 전 강화 재료의 공식 획득처를 찾지 못해 공급처로 정한 기획 가정."
+NO_RATE = ("110레벨 전 강화 재료를 얼마나 주는지 확인되는 공식 획득처를 찾지 못해 공급처로 정한 기획 가정(파르홀른 유물 상자 P971·P1087과 "
+           "스페셜 던전 P1265는 품목 이름만 있고 수량·확률이 없다).")
+NO_LOOT_SQUAD = "공식 결사대 보상 상자 목록(G91)에는 이 품목이 없다. " + NO_RATE
+NO_LOOT_FIELD = "공식 니플헤임 전리품 목록(P1114)에는 이 품목이 없다. " + NO_RATE
 # 47차 가정 가운데 범위나 근거 글이 달라진 것
 RETEXT = {
     "clear_per_day_field": dict(what="니플헤임 전투의 하루 완수 보상 횟수", why="출정 횟수 제한이 있다는 사실은 공식(P1048)이나 횟수를 찾지 못했다. 붉은 달은 공식 하루 1회(P1181)라 여기서 뺐다"),
@@ -423,18 +430,25 @@ class First(E47.Builder):
         def line(k, item, q, basis):
             T["rewards"].append({"rule": k, "order": len(T["rewards"]) + 1, "source": "claim", "source_key": k, "event": "claim", "item": self.it(item), "qty": q,
                                  "classify": "support", "basis": basis})
+        def gold(lv, k):
+            if lv in OF.LEVEL_GOLD_AT:
+                line(k, "골드", OF.LEVEL_GOLD, f"공식 {OF.LEVEL_GOLD_DOC} 「{lv}레벨 달성 2,000,000 캐릭터 귀속 골드」")
+
         def box105():
-            k = gift(105, "105레벨 달성 뉴에라 재료 상자(내용물 가정)", f"상자 1개 지급은 공식 {OF.BOX105_DOC}, 내용물은 가정 box105_qty. "
+            k = gift(105, "105레벨 달성 보상(골드 공식 · 뉴에라 재료 상자 내용물 가정)",
+                     f"상자 1개 지급은 공식 {OF.BOX105_DOC}, 내용물은 가정 box105_qty. 골드는 공식 {OF.LEVEL_GOLD_DOC}. "
                                                          "자르딘 강철(110레벨) 20개는 이 원본에 쓰는 곳이 없어 뺐다")
             for item in OF.SHOP_BOX_ITEMS:
                 line(k, item, E47.A["box105_qty"], f"상자 1개 공식 {OF.BOX105_DOC} · 품목마다 수량은 가정 box105_qty")
                 self.link("box105_qty", "지급 수량", k, self.it(item))
+            gold(105, k)
         for lv, doc, rows in OF.LEVEL_GIFT:
             if lv == 110:
                 box105()                                  # 레벨 차례대로 둔다
             k = gift(lv, f"{lv}레벨 달성 보상(공식)", f"공식 {doc} 레벨 달성 보상 가운데 이 원본이 쓰는 품목. 장비 지원품 상자(+12 장비)는 가정 supply_gear에 따라 뺐다")
             for item, q, raw in rows:
                 line(k, item, q, f"공식 {doc} 「{raw}」")
+            gold(lv, k)
 
     def add_reward(self, rule, src, event, item, key, basis, extra=None, limit_key=None):
         self.reward(rule, src, event, item, E47.A[key], basis, extra=extra)

@@ -13,7 +13,9 @@
 | 입장 레벨 | 붉은 달의 기운 110 · 미혹의 탑 100 | [P1114](https://heroes.nexon.com/news/update/View?page=1&postno=1114) · [P931](https://heroes.nexon.com/news/update/View?page=1&postno=931) |
 | 완수 한도 | 110·115레벨 레이드 9종 각각 하루 1회 · 결사대 주 2회 | [P971](https://heroes.nexon.com/news/update/View?page=1&postno=971) 등 9건 · [P1001](https://heroes.nexon.com/news/update/View?page=1&postno=1001) |
 | 붉은 달의 기운 완수 한도 | 하루 1회(모은 문서 안에 있었지만 표가 아니라 문장이라 빠졌다) | [P1181](https://heroes.nexon.com/news/update/View?page=1&postno=1181) |
-| 레벨 달성 보상 | 95·100·105·110레벨 | [P1144](https://heroes.nexon.com/news/update/View?page=1&postno=1144) |
+| 레벨 달성 보상 | 95·100·105·110레벨 (105·110·115레벨 귀속 골드 200만은 [P1261](https://heroes.nexon.com/news/update/View?page=1&postno=1261)) | [P1144](https://heroes.nexon.com/news/update/View?page=1&postno=1144) |
+| 선택 상자의 재료 수량 | 레이드 일일 미션 10개·20개, 붉은 달 주간 미션 20개 | [P1114](https://heroes.nexon.com/news/update/View?page=1&postno=1114) · [P1181](https://heroes.nexon.com/news/update/View?page=1&postno=1181) |
+| 주간 레이드 미션의 여정의 인장 | 아르드리 10회 6개 · 오르나 10회 12개 | [P1254](https://heroes.nexon.com/news/update/View?page=1&postno=1254) |
 | 액세서리 제작 재료 | 어둠의 허리띠 · 어둠 속 달빛 등 | [P998](https://heroes.nexon.com/news/update/View?page=1&postno=998) · [P1097](https://heroes.nexon.com/news/update/View?page=1&postno=1097) 등 |
 
 90→105 필요 경험치와 레이드 1회 경험치는 더 넓힌 조사(패치 노트 953건)에서도 찾지 못했다.
