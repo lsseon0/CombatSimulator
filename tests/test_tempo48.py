@@ -328,6 +328,7 @@ class FirstCycle(unittest.TestCase):
     def setUpClass(cls):
         cls.res = compiled()
         cls.pack, cls.tempo = cls.res["pack"], cls.res["tempo"]
+        cls.pack["policies"]["simulation_days"] = 45                              # 본 실행과 같은 관측 기간(원본에 적은 45일)
         cls.recs = R.simulate(cls.pack, "base_120", "gear_first", 4801, 0, 6)
         cls.spec = T.spec_of(cls.tempo, cls.pack)
 
