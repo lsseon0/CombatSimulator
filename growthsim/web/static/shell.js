@@ -90,16 +90,16 @@ async function shStart() {
   try { flows = ((await api('GET', '/api/tempo/runs')).runs || []).filter((r) => r.state === 'done').slice(0, 3); } catch (e) { flows = []; }
   const rep = srcs.find((s) => s.representative) || srcs.find((s) => !s.test_only) || srcs[0];
   const ups = srcs.filter((s) => s.kind === 'upload');
-  const first = srcs.find((s) => s.first_cycle);
-  const examples = srcs.filter((s) => s.kind === 'example' && !s.test_only && s !== rep && s !== first);
+  const firsts = srcs.filter((s) => s.first_cycle);
+  const examples = srcs.filter((s) => s.kind === 'example' && !s.test_only && s !== rep && !s.first_cycle);
   const tests = srcs.filter((s) => s.test_only);
   const recentJobs = jobs.filter((j) => j.state === 'done').slice(0, 5);
   app().innerHTML = `<h1>무엇으로 시작할까요?</h1>
   <div class="grid3" id="start">
     <div class="card" id="start-rep"><h3>대표 예시</h3>${rep ? `<div><b>${esc(rep.label || rep.name)}</b></div><div class="small muted">${esc(rep.name)}</div>
       <button class="primary" data-open-src="${esc(rep.id)}" id="open-rep">이 파일 열기</button>` : '<p class="muted">예시가 없어요</p>'}
-      ${first ? `<div class="small start-first"><b>첫 회차 성장 템포</b><div>${esc(first.label || first.name)}</div>
-        <button data-open-src="${esc(first.id)}" data-open-to="#/exp" id="open-first">이 구성으로 본 실행하기</button></div>` : ''}
+      ${firsts.length ? `<div class="small start-first"><b>첫 회차 성장 템포</b>${firsts.map((s, i) => `<div>${esc(s.label || s.name)}</div>
+        <button data-open-src="${esc(s.id)}" data-open-to="#/exp" id="open-first${i ? `-${i + 1}` : ''}">이 구성으로 본 실행하기</button>`).join('')}</div>` : ''}
       ${examples.length ? `<details><summary class="small">다른 예시 ${examples.length}개</summary>${examples.map((s) => `<div class="row"><button class="link" data-open-src="${esc(s.id)}">${esc(s.label || s.name)}</button></div>`).join('')}</details>` : ''}</div>
     <div class="card" id="start-recent"><h3>최근 파일·실험</h3>
       ${ups.length ? ups.slice(0, 6).map((s) => `<div class="row"><button class="link" data-open-src="${esc(s.id)}">${esc(s.name || s.id)}</button><span class="small muted">${esc((s.uploaded_at || '').replace('T', ' '))}${s.errors ? ` · 오류 ${s.errors}` : ''}</span></div>`).join('') : '<div class="small muted">올린 파일이 아직 없어요</div>'}

@@ -36,7 +36,7 @@ from tools.heroes48 import official as OF  # noqa: E402
 WB = ROOT / "packs" / "workbook"
 OUT = WB / "heroes_kr_first_48.xlsx"
 COMBAT = WB / "combat_heroes_kr_first_48.json"
-STAMP = datetime(2026, 12, 24, tzinfo=timezone.utc)
+STAMP = datetime(2026, 12, 25, tzinfo=timezone.utc)
 TITLE = "마영전 KR 90~115 첫 회차 전체(48차 가설)"
 XP = "경험치"
 OLD_BOX = "뉴에라 재료 선택 상자 (ID 공유 가능)"      # 47차 품목 이름. 48차 원본은 고르는 수량이 다른 두 상자(OF.SELECT_BOX)로 나눈다
@@ -230,7 +230,7 @@ NOTE_ONLY = OrderedDict([
                          scope="엑셀 「별도수령」 표의 start_gear 행")),
     ("seal_use", dict(what="여정의 인장을 쓰는 곳", low="-", base="다음 투자에 모자란 재료가 있을 때 뉴에라 재료 상자 → AP → 계승 원석 차례로 교환", high="-", unit="규칙",
                       why="인장 획득(완수 1회 1개)과 상점 가격·주간 구매 제한은 공식(P1254, 상자 내용물 P1181)이고, 어디에 쓸지는 플레이어 선택이라 규칙을 정했다. "
-                          "상점의 봉인된 힘 선택 상자·강화 쿠폰·인챈트·정령석과 월간 미션의 인장(24개)은 넣지 않아 공급이 공식보다 적다",
+                          "상점의 봉인된 힘 선택 상자·강화의 룬·강화 쿠폰·인챈트·정령석과 월간 미션의 인장(24개)은 넣지 않아 공급이 공식보다 적다",
                       scope="엑셀 「변환」 표의 seal_ 행(실행 시점·순서)")),
     ("select_use", dict(what="뉴에라 재료 선택 상자에서 고르는 재료", low="-", base="뉴에라의 가죽·광석·옷감 가운데 다음 투자에 모자란 재료", high="-", unit="규칙",
                         why="받는 조건(P1114·P1115·P1181)과 고르는 수량(10개·20개, P1181)은 공식이고, 고를 수 있는 재료 목록은 공지에 없다. "
@@ -248,6 +248,15 @@ NOTE_ONLY = OrderedDict([
     ("gear_swap", dict(what="장비 교체 때 강화 단계", low="-", base="승계하지 않음(새 장비 +0)", high="-", unit="규칙",
                        why="공식 승계 규칙 미수집. 교체로 사라지는 성장을 그대로 보이는 쪽을 기준으로 둔다",
                        scope="엑셀 「성장단계」 표의 재료로 쓰는 장비·「성장대상」 표의 강화하는 장비")),
+    ("fail_bonus", dict(what="강화 실패 보너스와 확정 강화(+10~+14에서 강화할 때)", low="-", base="대표 무기·방어구가 대상이라고 봄", high="-", unit="규칙",
+                        why="연속으로 실패할수록 확률이 오르고 정해진 횟수 뒤에는 반드시 성공하는 것은 공식(G66)이나, 조합 소재가 모두 레어 등급인 장비에만 적용된다. "
+                            "이 원본의 대표 장비가 그 조건에 맞는지는 원문으로 확인하지 못했다. 보너스는 퍼센트포인트로 더한다고 읽었다",
+                        scope="엑셀 「성장단계」 표의 연속 실패 뒤 성공 확률")),
+    ("choice_rule", dict(what="플레이어가 다음 전투를 고르는 방법", low="-",
+                         base="투자 순서에서 가장 오래 걸릴 재료를 1분에 가장 많이 줄 것으로 기대되는 전투", high="-", unit="규칙",
+                         why="실제 플레이어의 선택 자료가 없어 규칙을 정했다. 확률 보상은 확률만큼, 여러 번 이겨야 받는 일일·주간 미션은 남은 횟수로 나눈 몫만큼, "
+                             "상자는 안에 든 재료로 센다. 남은 시간에 채울 수 없는 미션은 세지 않는다. 다음 투자의 재료를 오늘 더 못 모으면 그다음 투자의 재료를 모으고, 그것도 없으면 접속을 마친다",
+                         scope="실행 규칙(엑셀에 편집 칸 없음)")),
     ("stop_rule", dict(what="플레이어 행동 목표 단계", low="-", base="교체 전 장비 +5(110 액세서리 +7) · 115 무기·방어구 +7 · 115 액세서리 +10",
                        high="-", unit="규칙", why="무기·방어구 +6부터 실패하면 처음으로 돌아가 교체 전 장비에는 하지 않는다고 봄",
                        scope="엑셀 「성장대상」 표의 행동 목표 단계")),
@@ -278,11 +287,11 @@ def _round(x, step):
     return max(step, int(round(x / step)) * step)
 
 
-def derived():
+def derived(B):
     """이야기 전투 보상·제작 비용·액션 비용 가정(한 칸 = 가정 하나). 낮음·높음은 기준의 0.5배·1.5배."""
     out = OrderedDict()
-    nm = {s[0]: s[1] for s in STORY}
-    for sk, _n, minutes, _c, _g, rw in STORY:
+    nm = {s[0]: s[1] for s in B.STORY}
+    for sk, _n, minutes, _c, _g, rw in B.STORY:
         for i, (item, q) in enumerate(rw, 1):
             if item == XP:
                 out[f"{sk}_r{i}"] = dict(what=f"{nm[sk]} 첫 성공 {item}", low=OF.XP_STORY_OLD, base=q, high=FIELD_XP, unit="점",
@@ -291,19 +300,20 @@ def derived():
             st = 1 if q < 100 else 50 if q < 10000 else 10000
             out[f"{sk}_r{i}"] = dict(what=f"{nm[sk]} 첫 성공 {item}", low=_round(q * 0.5, st), base=q, high=_round(q * 1.5, st),
                                      unit="개", why="신규 이야기 전투의 첫 성공 보상. 다음 투자를 시작할 재료 일부만 준다")
-    for ck, mk, use, lv, _s, mats in CRAFT:
+    for ck, mk, use, lv, _s, mats in B.CRAFT:
         for i, (item, q) in enumerate(() if ck in OF.RECIPE else mats, 1):
             st = 10000 if q >= 10000 else 1
-            out[f"{ck}_c{i}"] = dict(what=f"{GEAR[mk]['name']} 제작 {item}", low=_round(q * 0.5, st), base=q, high=_round(q * 1.5, st),
+            out[f"{ck}_c{i}"] = dict(what=f"{B.GEAR[mk]['name']} 제작 {item}", low=_round(q * 0.5, st), base=q, high=_round(q * 1.5, st),
                                      unit="개", why=f"제작·조합 재료의 공식 수량을 찾지 못함. {lv}레벨 장비 +4~+7 강화 비용 합과 비슷한 규모로 둔 가정")
-    for st, q, _c in ACTION:
+    for st, q, _c in B.ACTION:
         out[f"action_c{st}"] = dict(what=f"주력 액션 강화 {st}랭크 AP", low=_round(q * 0.5, 50), base=q, high=_round(q * 1.5, 50), unit="AP",
                                     why="공식 랭크 비용 미수집. 액세서리 강화·인챈트 복원과 AP를 나눠 쓰는 성장 축을 넣기 위한 가정")
     return out
 
 
 # 47차 가정 가운데 공식 값을 찾은 것: 가정 표에서 빼고 공식 값으로 쓴다(가정 키 → 값)
-NOW_OFFICIAL = {"clear_per_day_raid": OF.RAID_PER_DAY, "clear_per_week_squad": OF.SQUAD_PER_WEEK, "newera_select_qty": min(OF.SELECT_BOX)}
+NOW_OFFICIAL = {"clear_per_day_raid": OF.RAID_PER_DAY, "clear_per_week_squad": OF.SQUAD_PER_WEEK, "newera_select_qty": min(OF.SELECT_BOX),
+                "gear_soul_fail": "단계 유지"}
 # 공식 전리품 목록에 없는 공급. 90~110레벨 강화 재료의 공식 획득처를 찾지 못해, 실행할 수 있게 붙인 기획 가정임을 그대로 적는다
 NO_RATE = ("110레벨 전 강화 재료를 얼마나 주는지 확인되는 공식 획득처를 찾지 못해 공급처로 정한 기획 가정(파르홀른 유물 상자 P971·P1087과 "
            "스페셜 던전 P1265는 품목 이름만 있고 수량·확률이 없다).")
@@ -314,30 +324,34 @@ RETEXT = {
     "clear_per_day_field": dict(what="니플헤임 전투의 하루 완수 보상 횟수", why="출정 횟수 제한이 있다는 사실은 공식(P1048)이나 횟수를 찾지 못했다. 붉은 달은 공식 하루 1회(P1181)라 여기서 뺐다"),
     "stone100_squad": dict(why=NO_LOOT_SQUAD + " 수량은 90레벨 장비 +8~+9 강화 1회 비용(5개, G68) 규모"),
     "stone100_field": dict(why=NO_LOOT_FIELD + " 수량은 90레벨 장비 +0→+1 강화 1회 비용(2개, G68) 규모"),
-    "elixir_field": dict(why=NO_LOOT_FIELD + " 붉은 달의 기운도 비약을 준다는 공지는 찾지 못했다. 수량은 115레벨 장비 +0→+1의 공식 비용(1개, G68)"),
+    "elixir_field": dict(why=NO_LOOT_FIELD + " 붉은 달의 기운은 「고급 강화의 비약」을 확률로 준다는 공지만 있다(P1055, 확률·수량 없음 → 「전리품」 표의 빈칸). "
+                                             "수량은 110레벨 이하 장비 +0→+1의 공식 비용(1개, G68)"),
+    "elixir_basic_raid110": dict(why="전투 1회 공식 획득 수량 미확인. 110레벨 장비 +2→+3 강화 1회 비용(2개, G68) 규모"),
+    "elixir_basic_raid115": dict(why="전투 1회 공식 획득 수량 미확인. 110레벨 장비 +4→+5 강화 1회 비용(3개, G68) 규모. 115레벨 장비는 고급 강화의 비약을 쓰므로(P1055) 이 품목은 110레벨 이하 장비에만 쓰인다"),
 }
 
 
 @contextlib.contextmanager
-def assumptions48():
+def assumptions48(B):
     """47차 생성기의 가정 표를 48차 표로 잠시 바꿔 쓴다(47차 모듈은 그대로 돌려놓는다)."""
     keep = E47.ASSUMPTIONS, E47.A
-    merged = OrderedDict((k, dict(v, **RETEXT.get(k, {}))) for k, v in keep[0].items() if k != "roadmap_days" and k not in NOW_OFFICIAL)
+    merged = OrderedDict((k, dict(v, **RETEXT.get(k, {}))) for k, v in keep[0].items() if k != "roadmap_days" and k not in NOW_OFFICIAL and k not in B.DROP)
     for v in merged.values():
         v["why"] = retext(v["why"])
-    merged.update((k, dict(v)) for k, v in NEW.items())
-    merged.update(derived())
-    merged.update((k, dict(v)) for k, v in NOTE_ONLY.items())
-    E47.ASSUMPTIONS, E47.A = merged, dict({k: v["base"] for k, v in merged.items()}, **NOW_OFFICIAL)
+    merged.update((k, dict(v)) for k, v in B.NEW.items() if k not in B.DROP)
+    merged.update(derived(B))
+    merged.update((k, dict(v)) for k, v in B.NOTE_ONLY.items())
+    E47.ASSUMPTIONS = merged
+    E47.A = dict({k: v["base"] for k, v in {**keep[0], **B.NEW, **merged}.items()}, **NOW_OFFICIAL)
     try:
         yield merged
     finally:
         E47.ASSUMPTIONS, E47.A = keep
 
 
-def combat_base():
+def combat_base(B):
     c = E47.combat_base()
-    c["source"] = {"pack": "heroes_kr_first_48", "version": "48.1.0"}
+    c["source"] = {"pack": B.KEY, "version": "48.1.0"}
     c["slots"] = {"weapon": {"name": "무기"}, "armor": {"name": "방어구"}, "accessory": {"name": "액세서리"}}
     c["provenance"]["unsupported"] = ["전투 미모델(콘텐츠 성공률 1 고정). 장비·액션 성장은 다음 전투의 입장 조건으로만 진행에 쓰인다",
                                       "인챈트 실패 미모델(복원은 조건으로만 켠다)",
@@ -345,8 +359,46 @@ def combat_base():
     return c
 
 
+# 비교안: 원인 후보에서 골라 조건마다 숫자 하나만 바꾼다. 두 값 모두 공식 자료에서 찾지 못한 기획 가정(s3_r3, craft_a105_c3)이다.
+# 48차 첫 판의 진단(105레벨 무기를 늦추는 것은 뉴에라의 광석이고, 같은 광석을 105레벨 방어구 제작이 먼저 쓴다)에서 정했다.
+# 49차에 공식 값을 넣은 뒤에도 막히는 재료와 먼저 쓰는 곳이 같다: 105레벨이 될 때 광석이 무기 비용에 못 미쳐 방어구를 먼저 만들고,
+# 무기는 여정의 인장 상점의 재료 상자를 살 수 있을 때까지 기다린다. 새 결과를 보고 안을 다시 고르지 않고 그대로 둔다.
+COMPARE = [
+    ("F01", "광석 지급만 변경: 이야기 전투 3의 뉴에라의 광석 5 → 10",
+     "핵심 재료 지급 한 곳만 바꾼다. 105레벨 무기 제작 직전 구간의 첫 성공 보상. 성장 비용·행동·한도는 그대로",
+     [("지급 수량", "R/s3/3", "뉴에라의 광석", None, "10")]),
+    ("F02", "경쟁 비용만 변경: 105레벨 방어구 제작의 뉴에라의 광석 10 → 5",
+     "105레벨 무기와 같은 광석을 쓰는 방어구 제작 비용 한 곳만 바꾼다. 지급·다른 비용·행동은 그대로",
+     [("단계 비용", "craft_a105_t", "뉴에라의 광석", 1, "5")]),
+]
+
+
 class First(E47.Builder):
-    """47차 경제(콘텐츠·지급·비용·변환)를 그대로 만들고, 첫 회차 연속 진행에 빈 곳만 더한다."""
+    """47차 경제(콘텐츠·지급·비용·변환)를 그대로 만들고, 첫 회차 연속 진행에 빈 곳만 더한다.
+
+    아래 표는 원본의 내용이다. 같은 규칙으로 다른 경로의 원본을 만들 때는 이 표만 바꾼다(tools/heroes50)."""
+
+    TITLE, OUT, COMBAT, STAMP, KEY, VERSION = TITLE, OUT, COMBAT, STAMP, "heroes_kr_first_48", "48.2"
+    CHAPTERS, STORY, EVENTS, UNLOCK, STAGE_OF = CHAPTERS, STORY, EVENTS, UNLOCK, STAGE_OF
+    GEAR, CRAFT, LOOT, STEEL, ACTION, ORDER, STOPS = GEAR, CRAFT, LOOT, STEEL, ACTION, ORDER, STOPS
+    CRITERIA, NEW, NOTE_ONLY, COMPARE, SET = CRITERIA, NEW, NOTE_ONLY, COMPARE, "첫 회차 48"
+    START = ("시작 장비 3개(무료 보급)", "가정 supply_gear: 직접 제작·강화하는 경로를 보려고 +0 장비로 시작한다. 공식 90레벨 장비 지원품 상자(P1144)는 "
+             "+12 장비를 준다(G49). 직접 투자로 세지 않는다")
+    SUPPLY = {}                       # 레벨 → 그 레벨 달성 보상으로 받는 장비 키(48차는 받지 않는다)
+    DROP = ()                         # 쓸 곳이 없어 넣지 않는 가정 공급(가정 키)
+    TIMING = ("immediate", "결제할 수 있으면 투자 순서대로 바로 투자. 행동 목표 단계까지만")
+    OUTPOST = True                    # 48차가 새로 만든 공급처(뉴에라 전초전)와 결사대의 뉴에라의 강화석을 넣는다
+    DAYS, OBS = 45, (480, 840, 1200, 1680, 2160, 5400)      # 관측 일수, 관측 시각(분)
+    PLAN_NOTE = "47차 공식 자료·가정 + 48차 신규 구간 가정"
+    REASON = ("49차 정정: 공식 입장 레벨·완수 한도·경험치·레벨 달성 보상·기간 미션·여정의 인장·액세서리 제작 재료 반영. "
+              "50차 정정: 115레벨 장비 강화의 고급 강화의 비약·+9 이상 실패(단계 유지)·연속 실패 보너스·주간 레이드 보상 시점")
+    NOTICE = ("「첫 회차 가설」: 마비노기 영웅전 KR 공개 자료(기준일 2026-12-24)로 90레벨부터 115레벨 첫 주력 장비 완성까지를 "
+              "한 회차로 놓았다. 실제 상용 게임의 회차 정의가 아니다. 공식으로 무료 지급하는 +12 보급 장비는 쓰지 않고 직접 제작·강화하는 경우다. "
+              "공식 값과 기획 가정을 행마다 구분한다. 전투 미모델(재생 모드)")
+
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        self.dropped = set()
 
     def cond(self, owner, key, field, conds, start=1):
         for i, (t, ref, val) in enumerate(conds, start):
@@ -358,7 +410,10 @@ class First(E47.Builder):
             self.T["conditions"].append(row)
 
     def link(self, key, *a, **kw):
-        if key not in NOW_OFFICIAL:                      # 공식 값이 된 한도는 「가정값」으로 바꾸는 칸이 아니다
+        if key in self.DROP:
+            if a[0] == "지급 수량":
+                self.dropped.add(a[1])                   # 쓸 곳이 없는 가정 공급: 지급 줄도 넣지 않는다
+        elif key not in NOW_OFFICIAL:                    # 공식 값이 된 한도는 「가정값」으로 바꾸는 칸이 아니다
             super().link(key, *a, **kw)
 
     def official_limits(self):
@@ -407,6 +462,14 @@ class First(E47.Builder):
                                 "extra": {"period": per, "mission": mission, "basis": f"공식 {doc}. 이긴 자리에서 바로 받는다고 봄"}})
             T["rewards"].append({"rule": key, "order": len(T["rewards"]) + 1, "source": "claim", "source_key": key, "event": "claim", "item": self.it(item),
                                  "qty": q, "classify": "support", "basis": f"공식 {doc}"})
+        key, nm, count, doc = OF.WEEK_RAID
+        off = {c["owner_key"] for c in T["conditions"] if c["owner"] == "contents" and c.get("seq") == 9999}      # 꺼 둔 콘텐츠
+        T["claims"].append({"key": key, "order": len(T["claims"]) + 1, "name": nm, "limit": "period", "site_region": "kr",
+                            "earn_on": [c["key"] for c in T["contents"] if c["kind"] != "story" and c["key"] not in off],
+                            "extra": {"period": "week", "mission": {"contents": of(OF.ORNA), "count": count, "of": "prev"},
+                                      "basis": f"공식 {doc}. 미션이 초기화된 다음 주에 첫 전투를 마치면 고른다고 봄"}})
+        T["rewards"].append({"rule": key, "order": len(T["rewards"]) + 1, "source": "claim", "source_key": key, "event": "claim",
+                             "item": self.week_box[0], "qty": self.week_box[1], "classify": "support", "basis": f"공식 {doc}"})
 
     def level_gifts(self):
         """레벨 달성 보상(공식). 장비 지원품 상자는 가정 supply_gear에 따라 넣지 않는다."""
@@ -422,8 +485,10 @@ class First(E47.Builder):
         def gift(lv, name, basis):
             """레벨에 닿게 한 전투(그 레벨 전에 들어갈 수 있고 경험치를 주는 전투)를 이긴 자리에서 바로 받는다."""
             k = f"lv{lv}_gift"
+            gear = self.SUPPLY.get(lv)
+            extra = {"gear": gear[0], "basis": f"{basis} · {gear[1]}"} if gear else {"basis": basis}
             T["claims"].append({"key": k, "order": len(T["claims"]) + 1, "name": name, "limit": "account_once", "site_region": "kr",
-                                "earn_on": [f for f in fights if need.get(f, LEVEL_BASE) < lv], "extra": {"basis": basis}})
+                                "earn_on": [f for f in fights if need.get(f, LEVEL_BASE) < lv], "extra": extra})
             self.cond("claims", k, "requires", [("level", None, lv)])
             return k
 
@@ -445,7 +510,8 @@ class First(E47.Builder):
         for lv, doc, rows in OF.LEVEL_GIFT:
             if lv == 110:
                 box105()                                  # 레벨 차례대로 둔다
-            k = gift(lv, f"{lv}레벨 달성 보상(공식)", f"공식 {doc} 레벨 달성 보상 가운데 이 원본이 쓰는 품목. 장비 지원품 상자(+12 장비)는 가정 supply_gear에 따라 뺐다")
+            k = gift(lv, f"{lv}레벨 달성 보상(공식)", f"공식 {doc} 레벨 달성 보상 가운데 이 원본이 쓰는 품목"
+                     + ("" if self.SUPPLY else ". 장비 지원품 상자(+12 장비)는 가정 supply_gear에 따라 뺐다"))
             for item, q, raw in rows:
                 line(k, item, q, f"공식 {doc} 「{raw}」")
             gold(lv, k)
@@ -465,56 +531,65 @@ class First(E47.Builder):
         self.links = [x for x in self.links if x["target"] != "weekly_mission"]
         self.it(XP, basis="캐릭터 경험치. 105→115 필요량과 붉은 달·결사대 1회 획득량은 공식, 나머지는 가정(가정값 표)")
         self.official_limits()
-        for sk, nm, minutes, ch, gate, rw in STORY:
+        for sk, nm, minutes, ch, gate, rw in self.STORY:
             T["contents"].append({"key": sk, "order": len(T["contents"]) + 1, "name": f"{nm}(가정)", "kind": "story",
-                                  "region": "kr", "act": next(c[1] for c in CHAPTERS if c[0] == ch), "stage": ch,
+                                  "region": "kr", "act": next(c[1] for c in self.CHAPTERS if c[0] == ch), "stage": ch,
                                   "success_min": minutes, "fail_min": minutes, "profile": "replay", "cycle_reset": False,
                                   "purpose": "다음 구간을 여는 진행 전투(1회)",
                                   "reward_role": "[assumed] 48차 신규 콘텐츠. 이름·소요 분·입장 조건·보상 모두 기획 가정"})
             self.cond("contents", sk, "unlock", gate)
             for i, (item, _q) in enumerate(rw, 1):
                 self.add_reward(f"R/{sk}/{i}", sk, "first_success", item, f"{sk}_r{i}", f"가정 {sk}_r{i}: 첫 성공 1회 보상")
-        self.content("outpost", "뉴에라 전초전(가정)", "field", "min_outpost", "assumed",
-                     "48차 신규 공급처. 이름·분·횟수·보상 모두 기획 가정", "뉴에라의 강화석을 매일 얻는 짧은 전투")
-        self.cond("contents", "outpost", "unlock", [("level", None, 100)])
-        self.add_reward("R/outpost/stone", "outpost", "success", "뉴에라의 강화석", "newera_outpost",
-                        "가정 newera_outpost: 110레벨 전 구간의 공식 획득 수량 미확인 · 하루 횟수는 가정 clear_per_day_outpost",
-                        {"limit": {"count": A["clear_per_day_outpost"], "period": "day"}}, "clear_per_day_outpost")
-        for ck, conds in UNLOCK.items():
+        if self.OUTPOST:
+            self.content("outpost", "뉴에라 전초전(가정)", "field", "min_outpost", "assumed",
+                         "48차 신규 공급처. 이름·분·횟수·보상 모두 기획 가정", "뉴에라의 강화석을 매일 얻는 짧은 전투")
+            self.cond("contents", "outpost", "unlock", [("level", None, 100)])
+            self.add_reward("R/outpost/stone", "outpost", "success", "뉴에라의 강화석", "newera_outpost",
+                            "가정 newera_outpost: 110레벨 전 구간의 공식 획득 수량 미확인 · 하루 횟수는 가정 clear_per_day_outpost",
+                            {"limit": {"count": A["clear_per_day_outpost"], "period": "day"}}, "clear_per_day_outpost")
+        for ck, conds in self.UNLOCK.items():
             self.cond("contents", ck, "unlock", conds)
         for c in T["contents"]:
-            c["stage"] = STAGE_OF.get(c["key"], c.get("stage"))
+            c["stage"] = self.STAGE_OF.get(c["key"], c.get("stage"))
             if c["stage"]:
-                c["act"] = next(x[1] for x in CHAPTERS if x[0] == c["stage"])
+                c["act"] = next(x[1] for x in self.CHAPTERS if x[0] == c["stage"])
         lim = {"day": {"limit": {"count": A["clear_per_day_raid"], "period": "day"}},
                "week": {"limit": {"count": A["clear_per_week_squad"], "period": "week"}}}
         # 경험치: 공식 완수 한도가 있는 전투(붉은 달·결사대·레이드)는 한도까지만, 나머지는 이길 때마다(가정 repeat_xp)
         self.official_xp("redmoon", *OF.XP["redmoon"], {"count": OF.REDMOON_PER_DAY, "period": "day"})
         for i in range(1, 5):
             self.official_xp(f"squad_{i}", *OF.XP["squad"], lim["week"]["limit"])
-        for s in STEEL:
+        for s in self.STEEL:
             self.add_reward(f"R/{s}/xp", s, "success", XP, "xp_raid", "가정 xp_raid: 공식 값 미확인 · 하루 1회 성공 제한은 공식", lim["day"])
-        for key, srcs in (("xp_niflheim", ["niflheim"]), ("xp_short", ["seal_battle", "prof_ore"]), ("xp_outpost", ["outpost"])):
+        for key, srcs in (("xp_niflheim", ["niflheim"]), ("xp_short", ["seal_battle", "prof_ore"]), ("xp_outpost", ["outpost"] if self.OUTPOST else [])):
             for s in srcs:
                 self.add_reward(f"R/{s}/xp", s, "success", XP, key, f"가정 {key}: 공식 값 미확인. 재화 완수 한도와 무관하게 지급(가정 repeat_xp)")
         self.it(OF.SEAL)
-        for s in ["redmoon"] + STEEL:            # 여정의 인장(공식): 완수마다 1개. 완수 한도는 전투마다 하루 1회(공식)
+        for s in ["redmoon"] + self.STEEL:            # 여정의 인장(공식): 완수마다 1개. 완수 한도는 전투마다 하루 1회(공식)
             self.reward(f"R/{s}/seal", s, "success", OF.SEAL, OF.SEAL_QTY, f"공식 {OF.SEAL_DOC} 완수마다 1개", extra=lim["day"])
-        for s in ("squad_3", "squad_4"):
+        for s in ("squad_3", "squad_4") if self.OUTPOST else ():
             self.add_reward(f"R/{s}/newera", s, "success", "뉴에라의 강화석", "newera_squad",
                             "가정 newera_squad: 공식 결사대 보상 상자 목록(G91)에 없는 품목 · 주 2회 공식 P1001", lim["week"])
-        for s in STEEL:
+        for s in self.STEEL:
             self.add_reward(f"R/{s}/steel", s, "success", "자르딘 강철", "loot_steel",
                             "공식 전리품 목록(G94·G154)에 이름만 있음 · 수량은 가정 loot_steel · 확률을 지어내지 않고 고정", lim["day"])
-        for item in dict.fromkeys(x for _s, x in LOOT):
+        for item in dict.fromkeys(x for _s, x in self.LOOT):
             self.it(item, basis="공식 전리품 목록 G94(계승석 조각)·G154(계승 원석, 봉인된 힘)")
-        for s, item in LOOT:
+        for s, item in self.LOOT:
             self.add_reward(f"R/{s}/{hashlib.sha1(item.encode()).hexdigest()[:6]}", s, "success", item, "loot_craft",
                             "공식 전리품 목록(G94·G154)에 이름만 있음 · 수량은 가정 loot_craft · 확률을 지어내지 않고 고정", lim["day"])
 
     def build_conversions(self, week_token):
         super().build_conversions(week_token)
         self.used.pop(OLD_BOX)
+        # 47차는 오르나 완수를 품목으로 세어 여러 주에 걸쳐 모으고 그 자리에서 바꿨다. 공식은 한 주의 실적을 다음 주에 받는다(OF.WEEK_RAID)
+        T = self.T
+        out = next(x for x in T["conv_lines"] if x["conv"] == "orna_weekly" and x["side"] == "out")
+        self.week_box = out["item"], out["qty"]
+        T["conversions"] = [c for c in T["conversions"] if c["key"] != "orna_weekly"]
+        T["conv_lines"] = [x for x in T["conv_lines"] if x["conv"] != "orna_weekly"]
+        T["rewards"] = [x for x in T["rewards"] if x["item"] != week_token]
+        self.used = OrderedDict((k, v) for k, v in self.used.items() if v != week_token)
         old = [c["key"] for c in self.T["conversions"] if c["key"].startswith("newera_select_")]
         for t, f in (("conversions", "key"), ("conv_lines", "conv")):
             self.T[t] = [r for r in self.T[t] if r[f] not in old]
@@ -528,8 +603,31 @@ class First(E47.Builder):
                       basis=f"공식 {OF.SEAL_DOC} 인장 {price}개, 주 {cap}회" + (f" · 내용물 공식 {OF.SHOP_BOX_DOC}" if key == "seal_box" else "")
                       + " · 교환 시점·차례는 가정 seal_use")
 
+    def official_enhance(self):
+        """무기·방어구 강화: 115레벨 비약(고급), +9 이상 실패(단계 유지), 연속 실패 보너스를 공식 값으로 고친다."""
+        T = self.T
+        low, high = self.it(OF.ELIXIR), self.it(OF.ELIXIR_HIGH)
+        gear = {f"{f}{lv}_t": lv for f in ("weapon", "armor") for lv in E47.GEAR_LEVELS}
+        for c in T["costs"]:
+            if gear.get(c["growth"], 0) >= 115 and c["item"] == low:
+                c["item"] = high
+        for r in T["growth_stages"]:
+            if r["target"] not in gear:
+                continue
+            if gear[r["target"]] >= 115:
+                r["note"] += f" · 비약은 고급 강화의 비약({OF.ELIXIR_DOC})"
+            if OF.SOUL in (r["note"] or ""):
+                r.update(fail="keep" if r["rate"] is not None else None, status="official",
+                         note=r["note"].replace(" → 가정 gear_soul_fail", f"(단계 유지, {OF.SOUL_DOC})"))
+            if r["stage"] in OF.FAIL_BONUS:
+                r["after_fail"] = [x if x == 1 else round(r["rate"] + x, 4) for x in OF.FAIL_BONUS[r["stage"]]]
+                r["note"] += f" · 연속 실패 보너스 {OF.FAIL_BONUS_DOC}, 대상 여부는 가정 fail_bonus"
+
     def build_loot(self):
         super().build_loot()
+        for key, item, doc in OF.LOOT_MORE:
+            self.T["loot"].append({"content": key, "group": "강화 재료", "item": self.it(item), "item_name": item, "qty": None, "chance": None,
+                                   "limit_count": None, "limit_period": None, "basis": f"공식 {doc} 「각 확률에 따라 획득」 목록(수량·확률 미공개)"})
         for r in self.T["loot"]:
             for head, (tail, doc) in PIECE_OF.items():
                 if r["content"].startswith(head) and r["item_name"] in PIECE:
@@ -544,14 +642,13 @@ class First(E47.Builder):
     # ---- 성장: 47차 공식 강화 + 제작(교체) + 액션
     def build_first_growth(self):
         T = self.T
+        self.official_enhance()
         T["gear"] = [{"key": k, "order": i, "name": g["name"], "slot": g["slot"], "ilvl": g["ilvl"], "tier": g["tier"]}
-                     for i, (k, g) in enumerate(GEAR.items(), 1)]
-        T["claims"] = [{"key": "start_gear", "order": 1, "name": "시작 장비 3개(무료 보급)", "limit": "account_once",
-                        "extra": {"gear": ["w90", "a90", "c90"],
-                                  "basis": "가정 supply_gear: 직접 제작·강화하는 경로를 보려고 +0 장비로 시작한다. 공식 90레벨 장비 "
-                                            "지원품 상자(P1144)는 +12 장비를 준다(G49). 직접 투자로 세지 않는다"}}]
+                     for i, (k, g) in enumerate(self.GEAR.items(), 1)]
+        T["claims"] = [{"key": "start_gear", "order": 1, "name": self.START[0], "limit": "account_once",
+                        "extra": {"gear": ["w90", "a90", "c90"], "basis": self.START[1]}}]
         self.level_gifts()
-        order = {k: i for i, k in enumerate(ORDER, 1)}
+        order = {k: i for i, k in enumerate(self.ORDER, 1)}
         for s in T["growth_systems"]:
             s["enabled"] = s["key"] in order
             s["inv_order"] = order.get(s["key"], 100 + s["order"])
@@ -560,9 +657,9 @@ class First(E47.Builder):
             t["unit"] = "단계"
             for f, g in gear_of.items():
                 lv = t["key"][len(f):-2]
-                if t["key"].startswith(f) and lv.isdigit() and f"{g}{lv}" in GEAR:
+                if t["key"].startswith(f) and lv.isdigit() and f"{g}{lv}" in self.GEAR:
                     t["gear"] = f"{g}{lv}"
-                    t["stop"] = STOPS.get(t["key"])
+                    t["stop"] = self.STOPS.get(t["key"])
                     t["swap"] = "상위 장비를 만들 때 재료로 쓰면 이 강화 단계도 사라진다(승계 없음, 가정)"
 
         def system(key, nm, cls, desc):
@@ -571,22 +668,22 @@ class First(E47.Builder):
                                         "effects_on": False, "desc": desc})
         system("action", "주력 액션 강화(가정)", "skill", "48차 가정. AP를 액세서리 강화와 나눠 쓰는 성장 축. 전투 미모델이라 효과는 랭크로만 본다")
         T["growth_targets"].append({"key": "action_t", "order": len(T["growth_targets"]) + 1, "system": "action",
-                                    "name": "주력 액션", "slot": "주력 액션", "start": 0, "max": len(ACTION), "equip": "상시 적용",
+                                    "name": "주력 액션", "slot": "주력 액션", "start": 0, "max": len(self.ACTION), "equip": "상시 적용",
                                     "swap": "장비를 바꿔도 유지", "unit": "랭크"})
-        for st, q, gate in ACTION:
+        for st, q, gate in self.ACTION:
             T["growth_stages"].append({"target": "action_t", "stage": st, "order": st, "label": f"{st}랭크", "minutes": 0,
                                        "status": "assumed", "note": f"가정 action_c{st}", "apply": "배운 즉시 적용"})
             T["costs"].append({"growth": "action_t", "stage": st, "order": 100 * st, "item": self.it("AP"), "qty": q})
             self.link(f"action_c{st}", "단계 비용", "action_t", self.it("AP"), stage=st)
             self.cond("growth_stages", f"action_t@{st}", "requires", [gate])
-        for ck, mk, use, lv, story, mats in CRAFT:
-            g = GEAR[mk]
+        for ck, mk, use, lv, story, mats in self.CRAFT:
+            g, old = self.GEAR[mk], self.GEAR[use]["name"] if use else None
             made, doc, _m = OF.RECIPE.get(ck) or (None, None, None)
-            system(ck, f"{g['name']} 제작", "other", f"공식 {made} 제작 재료({doc}). {GEAR[use]['name']}를 재료로 써서 교체하는 것은 가정" if made else
-                   f"48차 가정. {GEAR[use]['name']}를 재료로 써서 교체한다")
+            swap = f"{old}를 재료로 써서 교체" if use else "공식 재료표에 장비가 없어 이전 액세서리를 재료로 쓰지 않는다"
+            system(ck, f"{g['name']} 제작", "other", f"공식 {made} 제작 재료({doc}). {swap}{'하는 것은 가정' if use else ''}" if made else f"48차 가정. {swap}한다")
             T["growth_targets"].append({"key": f"{ck}_t", "order": len(T["growth_targets"]) + 1, "system": ck,
                                         "name": f"{g['name']}", "slot": g["slot"], "start": 0, "max": 1, "equip": "만들면 바로 장착",
-                                        "swap": f"{GEAR[use]['name']}와 그 강화 단계가 사라진다(가정)", "unit": "보유"})
+                                        "swap": f"{old}와 그 강화 단계가 사라진다(가정)" if use else "이전 액세서리는 그대로 남는다", "unit": "보유"})
             T["growth_stages"].append({"target": f"{ck}_t", "stage": 1, "order": 1, "label": "제작", "minutes": 0,
                                        "status": "official" if made else "assumed", "makes_gear": mk, "consumes_gear": use,
                                        "note": f"공식 {doc} {made}" if made else f"가정 {ck}_c1~c{len(mats)}",
@@ -606,29 +703,29 @@ class First(E47.Builder):
                         for i, (k, lab, m) in enumerate((("light_60", "가벼운 이용(하루 60분)", 60), ("base_120", "보통 이용(하루 120분)", 120),
                                                          ("heavy_240", "많이 이용(하루 240분)", 240)), 1)]
         T["levels"] = [{"level": lv, "xp": xp} for lv, xp in levels()]
-        for i, (ch, act, an, nm, lv, plan, a, b, acts, intent, basis) in enumerate(CHAPTERS, 1):
+        for i, (ch, act, an, nm, lv, plan, a, b, acts, intent, basis) in enumerate(self.CHAPTERS, 1):
             T["roadmap"].append({"key": ch, "order": i, "cycle": 1, "level": lv, "name": nm, "act": act, "region": "kr",
-                                 "minutes": plan, "act_name": an, "enter": EVENTS[i - 2][0] if i > 1 else None, "exit": EVENTS[i - 1][0],
+                                 "minutes": plan, "act_name": an, "enter": self.EVENTS[i - 2][0] if i > 1 else None, "exit": self.EVENTS[i - 1][0],
                                  "plan_end": plan, "win_from": a, "win_to": b, "activities": acts, "intent": intent,
                                  "plan_basis": f"기획 입력(가정): {basis}", "choice": "실험 조건으로 비교",
                                  "observe": "목표 시각의 성장 수준과 실제 챕터 종료 시각"})
-        for i, (k, nm, conds) in enumerate(EVENTS, 1):
+        for i, (k, nm, conds) in enumerate(self.EVENTS, 1):
             T["milestones"].append({"key": k, "order": i, "name": nm, "region": "kr"})
-            self.cond("milestones", k, "when", ([("milestone", EVENTS[i - 2][0], None)] if i > 1 else []) + conds)
-        self.cond("campaign", "campaign", "complete_when", [("milestone", EVENTS[-1][0], None)])
-        plan = {c[0]: c[5] for c in CHAPTERS}
-        for i, (k, ch, nm, axis, m, v, need, bundle, basis) in enumerate(CRITERIA, 1):
+            self.cond("milestones", k, "when", ([("milestone", self.EVENTS[i - 2][0], None)] if i > 1 else []) + conds)
+        self.cond("campaign", "campaign", "complete_when", [("milestone", self.EVENTS[-1][0], None)])
+        plan = {c[0]: c[5] for c in self.CHAPTERS}
+        for i, (k, ch, nm, axis, m, v, need, bundle, basis) in enumerate(self.CRITERIA, 1):
             T["goals"].append({"key": k, "order": i, "stage": ch, "label": k, "name": nm, "scope": "character", "actor": "mercenary",
                                "axis": axis, "need": "required" if need else "optional", "population": "all", "target_kind": "conditions",
                                "target_rate": RATE if need else None, "deadline_unit": "play_minutes", "deadline": plan[ch], "min": v,
                                "purpose": "평가 기준(플레이어 행동에 쓰지 않음)", "measure": m, "op": "ge",
-                               "unit": "보유" if m.startswith("craft") else "랭크" if m == "action_t" else "단계", "bundle": bundle,
+                               "unit": "보유" if m.startswith("craft") else {"action_t": "랭크", "level": "레벨"}.get(m, "단계"), "bundle": bundle,
                                "p90_max": plan[ch] + P90_ADD if need else None, "p95_max": plan[ch] + P95_ADD if need else None,
                                "basis": f"기획 입력: {basis}"})
         T["play_goals"] = []         # 플레이어 행동 목표는 이야기 진행·투자 순서·행동 목표 단계로만 정한다(평가 기준을 복사하지 않음)
-        T["obs_times"] = [{"minutes": m, "label": f"{m // 120}일(120분 기준)"} for m in (480, 840, 1200, 1680, 2160, 5400)]
-        T["invest_policies"] = [{"key": "existing", "order": 1, "name": "열린 성장을 순서대로 바로 투자", "farming": "include_new",
-                                 "timing": "immediate", "desc": "결제할 수 있으면 투자 순서대로 바로 투자. 행동 목표 단계까지만"}]
+        T["obs_times"] = [{"minutes": m, "label": f"{m // 120}일(120분 기준)"} for m in self.OBS]
+        T["invest_policies"] = [{"key": "existing", "order": 1, "name": "열린 성장을 순서대로 투자" if self.SUPPLY else "열린 성장을 순서대로 바로 투자",
+                                 "farming": "include_new", "timing": self.TIMING[0], "desc": self.TIMING[1]}]
 
     def build_items(self):
         super().build_items()
@@ -640,7 +737,7 @@ class First(E47.Builder):
     def build_assumptions(self):
         super().build_assumptions()
         for r in self.T["assumptions"]:
-            n = NOTE_ONLY.get(r["key"])
+            n = self.NOTE_ONLY.get(r["key"])
             if n:
                 r["scope"], r["editable"] = n["scope"], False
 
@@ -648,20 +745,17 @@ class First(E47.Builder):
         T = self.T
         conds = [("F00", "기준안", "현재 지급표와 성장 비용 그대로", [])]
         conds += [(k, nm, desc, [(var, tgt, self.it(item) if item else None, st, val) for var, tgt, item, st, val in vs])
-                  for k, nm, desc, vs in COMPARE]
+                  for k, nm, desc, vs in self.COMPARE]
         for i, (k, nm, desc, vs) in enumerate(conds, 1):
-            T["experiments"].append({"key": k, "order": i, "set": "첫 회차 48", "name": nm, "desc": desc, "growth": "source"})
+            T["experiments"].append({"key": k, "order": i, "set": self.SET, "name": nm, "desc": desc, "growth": "source"})
             for j, (var, tgt, item, st, val) in enumerate(vs, 1):
                 T["exp_vars"].append({"exp": k, "seq": j, "var": var, "target": tgt, "item": item, "stage": st, "value": val})
 
     def build_info(self, combat):
         super().build_info(combat)
         T = self.T
-        new = {"title": TITLE, "version": "48.1", "combat_base": "packs/workbook/" + COMBAT.name, "parent_version": "47.0",
-               "reason": "49차 정정: 공식 입장 레벨·완수 한도·경험치·레벨 달성 보상·기간 미션·여정의 인장·액세서리 제작 재료 반영", "policy_id": "heroes_kr_first_48",
-               "notice": "「첫 회차 가설」: 마비노기 영웅전 KR 공개 자료(기준일 2026-12-24)로 90레벨부터 115레벨 첫 주력 장비 완성까지를 "
-                         "한 회차로 놓았다. 실제 상용 게임의 회차 정의가 아니다. 공식으로 무료 지급하는 +12 보급 장비는 쓰지 않고 직접 제작·강화하는 경우다. "
-                         "공식 값과 기획 가정을 행마다 구분한다. 전투 미모델(재생 모드)"}
+        new = {"title": self.TITLE, "version": self.VERSION, "combat_base": "packs/workbook/" + self.COMBAT.name, "parent_version": "47.0",
+               "reason": self.REASON, "policy_id": self.KEY, "notice": self.NOTICE}
         for r in T["info"]:
             r["value"] = new.get(r["field"], r["value"])
         for r in T["settings"]:
@@ -669,47 +763,36 @@ class First(E47.Builder):
             if r["field"] == "campaign":
                 v.update(note="첫 회차 하나(90레벨 시작 → 마지막 이야기 전투). 끝나면 집계를 멈춘다", growth_progress=True)
             elif r["field"] == "reward_plans":
-                r["value"] = {"A": {"name": "공식 + 가정", "note": "47차 공식 자료·가정 + 48차 신규 구간 가정"}}
+                r["value"] = {"A": {"name": "공식 + 가정", "note": self.PLAN_NOTE}}
             elif r["field"] == "policies.choice":
+                v["expected_drops"] = True   # 확률 지급은 기대량, 기간 미션은 한 번의 몫으로 견줘 갈 전투를 고른다(가정 choice_rule)
                 v["next_need"] = True        # 첫 투자 재료를 오늘 더 못 모으면 순서대로 다음 투자의 재료를 모은다(없으면 접속 종료)
             elif r["field"] == "policies.defaults":
                 v["auto_next_cycle"] = True
             elif r["field"] == "econ.run":
-                r["value"] = {"minutes": 5400, "days": 45, "samples": 20, "seed": 4801, "cohorts": ["base_120"],
-                              "orders": ["gear_first"], "bins": 45, "main": {"samples": 1000, "cohorts": ["light_60", "base_120", "heavy_240"],
-                                                                                "conds": ["F00"] + [c[0] for c in COMPARE]}}
+                r["value"] = {"minutes": 120 * self.DAYS, "days": self.DAYS, "samples": 20, "seed": 4801, "cohorts": ["base_120"],
+                              "orders": ["gear_first"], "bins": self.DAYS, "main": {"samples": 1000, "cohorts": ["light_60", "base_120", "heavy_240"],
+                                                                                "conds": ["F00"] + [c[0] for c in self.COMPARE]}}
         T["settings"].append({"field": "levels", "value": {"currency": self.it(XP), "name": "레벨", "base": LEVEL_BASE}})
 
 
-# 비교안: 원인 후보에서 골라 조건마다 숫자 하나만 바꾼다. 두 값 모두 공식 자료에서 찾지 못한 기획 가정(s3_r3, craft_a105_c3)이다.
-# 48차 첫 판의 진단(105레벨 무기를 늦추는 것은 뉴에라의 광석이고, 같은 광석을 105레벨 방어구 제작이 먼저 쓴다)에서 정했다.
-# 49차에 공식 값을 넣은 뒤에도 막히는 재료와 먼저 쓰는 곳이 같다: 105레벨이 될 때 광석이 무기 비용에 못 미쳐 방어구를 먼저 만들고,
-# 무기는 여정의 인장 상점의 재료 상자를 살 수 있을 때까지 기다린다. 새 결과를 보고 안을 다시 고르지 않고 그대로 둔다.
-COMPARE = [
-    ("F01", "광석 지급만 변경: 이야기 전투 3의 뉴에라의 광석 5 → 10",
-     "핵심 재료 지급 한 곳만 바꾼다. 105레벨 무기 제작 직전 구간의 첫 성공 보상. 성장 비용·행동·한도는 그대로",
-     [("지급 수량", "R/s3/3", "뉴에라의 광석", None, "10")]),
-    ("F02", "경쟁 비용만 변경: 105레벨 방어구 제작의 뉴에라의 광석 10 → 5",
-     "105레벨 무기와 같은 광석을 쓰는 방어구 제작 비용 한 곳만 바꾼다. 지급·다른 비용·행동은 그대로",
-     [("단계 비용", "craft_a105_t", "뉴에라의 광석", 1, "5")]),
-]
-
-
-def build():
-    with assumptions48():
-        b = First()
+def build(B=First):
+    with assumptions48(B):
+        b = B()
         week = b.build_contents()
         b.build_first_contents()
         b.build_conversions(week)
         b.build_growth()
         b.build_first_growth()
+        b.T["rewards"] = [r for r in b.T["rewards"] if r["rule"] not in b.dropped]
+        b.links = [x for x in b.links if x["target"] not in b.dropped]
         b.build_stock()
         b.build_roadmap()
         b.build_loot()
         b.build_items()
         b.build_assumptions()
         b.build_experiments()
-        combat = combat_base()
+        combat = combat_base(B)
         b.build_info(combat)
         for rows in b.T.values():
             not_found(rows)
@@ -717,31 +800,31 @@ def build():
     return b, combat
 
 
-def workbook():
+def workbook(B=First):
     """(엑셀 바이트, 전투 기반 바이트, Builder, 팩). 파일은 쓰지 않는다."""
-    b, combat = build()
+    b, combat = build(B)
     raw = (json.dumps(combat, ensure_ascii=False, indent=1, sort_keys=True) + "\n").encode()
     sha = hashlib.sha256(raw).hexdigest()
     for r in b.T["info"]:
         if r["field"] == "combat_sha":
             r["value"] = sha
     combat = dict(json.loads(raw), _sha=sha)
-    first = write_source(b.T, combat, None, title=TITLE, created=STAMP)
+    first = write_source(b.T, combat, None, title=B.TITLE, created=B.STAMP)
     res = compile_book(first, combat)
     if res["pack"] is None:
         for e in res["errors"][:40]:
             print("오류:", e.get("sheet"), e.get("cell"), e.get("key"), e["message"])
         raise SystemExit(1)
-    out = write_source(b.T, combat, res["pack"], title=TITLE, created=STAMP)
+    out = write_source(b.T, combat, res["pack"], title=B.TITLE, created=B.STAMP)
     return out, raw, b, compile_book(out, combat)
 
 
-def main():
-    out, raw, b, res = workbook()
-    COMBAT.write_bytes(raw)
-    OUT.write_bytes(out)
+def main(B=First):
+    out, raw, b, res = workbook(B)
+    B.COMBAT.write_bytes(raw)
+    B.OUT.write_bytes(out)
     p = res["pack"]
-    print(f"{OUT.name}: 챕터 {len(res['tempo']['chapters'])}, 기준 {len(res['tempo']['criteria'])}, 콘텐츠 {len(p['contents'])}, "
+    print(f"{B.OUT.name}: 챕터 {len(res['tempo']['chapters'])}, 기준 {len(res['tempo']['criteria'])}, 콘텐츠 {len(p['contents'])}, "
           f"투자 {len(p['investments'])}, 품목 {len(b.T['items'])}, 조건 {len(b.T['experiments'])}, 가정 {len(b.T['assumptions'])}")
     return b, p
 

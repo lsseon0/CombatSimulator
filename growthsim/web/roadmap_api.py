@@ -83,7 +83,7 @@ def cond_text(c, names):
 
 
 TEST_EXAMPLES = {"check_B", "check_C", "check_D", "errors"}       # 검산판·일부러 틀린 사본
-FIRST_CYCLE = "heroes_kr_first"                                    # 48차 첫 회차 성장 템포 예시(첫 화면에서 바로 연다)
+FIRST_CYCLE = ("heroes_kr_first", "heroes_kr_supply")              # 첫 회차 성장 템포 예시(첫 화면에서 바로 연다): 48차 · 50차
 REPRESENTATIVE = "economy"                                        # 첫 화면 대표 예시
 
 
@@ -146,7 +146,7 @@ class RoadmapAPI:
             if (W.WB_DIR / fn).exists():
                 # 45차: 검산·오류 검증 전용 예시는 일반 선택지에서 뺀다(목록에는 표시만 남겨 이전 기록이 그대로 열린다)
                 out.append({"id": f"ex-{k}", "kind": "example", "name": fn, "label": label,
-                            "test_only": k in TEST_EXAMPLES, "representative": k == REPRESENTATIVE, "first_cycle": k == FIRST_CYCLE,
+                            "test_only": k in TEST_EXAMPLES, "representative": k == REPRESENTATIVE, "first_cycle": k in FIRST_CYCLE,
                             "has_status": (W.WB_DIR / (fn[:-5] + ".status.json")).exists()})
         ups = []
         for m in self.src_dir.glob("u-*.json"):

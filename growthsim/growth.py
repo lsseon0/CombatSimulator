@@ -222,6 +222,8 @@ class GrowthSim:
         self.rng_conv = random.Random(f"{seed}|{run_index}|convert")
         self.skip_exhausted = bool((pack["policies"].get("choice") or {}).get("skip_exhausted"))
         self.next_need = bool((pack["policies"].get("choice") or {}).get("next_need"))
+        self.expected_drops = bool((pack["policies"].get("choice") or {}).get("expected_drops"))
+        self.opens = self._open_table() if self.expected_drops else {}
         self.idle_log = []                    # [(접속 번호, 누적 분, 남은 분, 사유)] 할 활동이 없어 쉬는 시간
         self.end_info = None
         self._init_extra()
@@ -693,6 +695,38 @@ class GrowthSim:
             need.update(add)
         return {c: n for c, n in need.items() if n > 0}
 
+    def _open_table(self):
+        """50차(expected_drops): 품목 하나를 조건·한도 없이 바꿔 얻는 양 {품목: {얻는 품목: 1개당 양}}(상자 → 내용물, 이어지는 교환 포함).
+        내용물이 하나로 정해지지 않는 변환(재료 두 가지 이상)과 확률 결과는 넣지 않는다."""
+        one = {}
+        for c in self.convs.values():
+            inp = [(cur, n) for cur, n in c["inputs"].items() if n > 0]
+            if (c.get("trigger") or "need") != "off" and len(inp) == 1 and not c.get("limit") and not c.get("requires"):
+                to = one.setdefault(inp[0][0], {})
+                for cur, n in (c.get("outputs") or {}).items():
+                    to[cur] = max(to.get(cur, 0), n / inp[0][1])
+        out = {}
+        for cur in one:
+            seen, step = {}, {cur: 1.0}
+            for _ in range(4):
+                nxt = {}
+                for x, q in step.items():
+                    for y, r in one.get(x, {}).items():
+                        if y != cur and y not in seen:
+                            nxt[y] = max(nxt.get(y, 0), q * r)
+                seen.update(nxt)
+                step = nxt
+            out[cur] = seen
+        return out
+
+    def _opened(self, grant):
+        """받을 보상에 바로 바꿀 수 있는 양을 더한다(상자는 상자로도, 내용물로도 센다)."""
+        out = Counter(grant)
+        for cur, q in grant.items():
+            for x, r in self.opens.get(cur, {}).items():
+                out[x] += q * r
+        return out
+
     def _conv_demand(self):
         """지금 결제를 기다리는 성장(선행 충족·미완료)의 부족 재료를 변환 사슬로 거슬러 올라간 수요 {품목: 부족량}."""
         need = Counter()
@@ -811,16 +845,48 @@ class GrowthSim:
 
     def mission_done(self, c, extra=None):
         """49차 기간 미션: 이번 기간(하루·주)에 정해진 콘텐츠를 count번 성공했는가. prev.any = 바로 앞 기간에 하나라도 성공,
-        prev.none = 바로 앞 기간에 하나도 성공하지 않음(미션 부여 기준). extra = 이번에 성공할 콘텐츠(미리보기)."""
+        prev.none = 바로 앞 기간에 하나도 성공하지 않음(미션 부여 기준). extra = 이번에 성공할 콘텐츠(미리보기).
+        50차 of=prev: 횟수를 바로 앞 기간에서 센다(지난 기간 실적으로 이번 기간에 받는 보상)."""
         m = c.get("mission")
         if not m:
             return True
         per, now = c["period"], self.period(c["period"])
-        if sum(self.clear_n[(per, now, x)] for x in m["contents"]) + (extra in m["contents"]) < m["count"]:
+        last = m.get("of") == "prev"
+        if sum(self.clear_n[(per, now - last, x)] for x in m["contents"]) + (extra in m["contents"] and not last) < m["count"]:
             return False
-        prev = m.get("prev") or {}
+        return self._mission_given(c)
+
+    def _mission_given(self, c):
+        """미션 부여 기준(prev): 바로 앞 기간에 any 가운데 하나라도 성공했고 none은 하나도 성공하지 않았는가."""
+        per, now = c["period"], self.period(c["period"])
+        prev = c["mission"].get("prev") or {}
         won = {k: any(self.clear_n[(per, now - 1, x)] for x in prev.get(k) or []) for k in ("any", "none")}
         return (won["any"] or not prev.get("any")) and not won["none"]
+
+    def _mission_share(self, content):
+        """50차(expected_drops): 여러 번 이겨야 받는 기간 미션 보상 가운데 이번 한 번의 몫 = 보상 ÷ 남은 횟수.
+        이번 기간의 남은 접속 시간에 남은 횟수를 다 채울 수 없으면 0. 이번 한 번으로 채워 바로 받는 보상은 _preview가 온전히 센다."""
+        out = Counter()
+        for cid, c in self.claims.items():
+            m = c.get("mission")
+            if not m or content not in m["contents"] or not self._claim_preview_ok(cid, content):
+                continue
+            last = m.get("of") == "prev"
+            if not last and not (self.claim_open(cid) and self._mission_given(c)):
+                continue
+            left = m["count"] - sum(self.clear_n[(c["period"], self.period(c["period"]), x)] for x in m["contents"])
+            if left < (1 if last else 2) or left * self.expected_minutes(content) > self._period_left(c["period"]) + NEG_EPS:
+                continue
+            for cur, q in (c.get("grant") or {}).items():
+                out[cur] += q / left
+        return out
+
+    def _period_left(self, kind):
+        """이번 기간(하루·주)이 끝날 때까지 남은 접속 분(지금 접속의 남은 시간 포함)."""
+        cal = self.pack["calendar"]
+        per = cal["sessions_per_day"] * (1 if kind == "day" else cal["days_per_week"])
+        idx = max(0, self.session - 1)
+        return self.remaining() + ((idx // per + 1) * per - 1 - idx) * self.cohort["session_minutes"]
 
     def _choose_grant(self, c):
         """선택 수령: 지금 부족한 재화를 가장 많이 메우는 묶음(같으면 앞의 것)."""
@@ -883,13 +949,14 @@ class GrowthSim:
         """iid보다 우선순위가 높은 미완료 항목 중, 선행 조건이 충족됐거나 그 사슬에 있는 항목의 비용 합과
         재화별로 그 비용을 요구한 항목 목록. 지금 이 플레이어가 살 수 없는 항목(다른 캐릭터 전용, 다음 회차,
         이미 대안을 산 선택 성장)은 보호하지 않는다(설정 reserve_others면 다른 캐릭터 항목도 보호).
-        A 또는 B처럼 같은 묶음의 대안은 하나(우선순위가 높은 것)만 보호한다: 대안 비용을 합산하지 않는다."""
+        A 또는 B처럼 같은 묶음의 대안은 하나(우선순위가 높은 것)만 보호한다: 대안 비용을 합산하지 않는다.
+        50차: 행동 목표 밖의 단계(stops)는 사지 않으므로 그 몫도 남기지 않는다."""
         prot, need, by = set(), Counter(), {}
         alt_seen = set()
         for h in self.priority:
             if h == iid:
                 break
-            if h in self.done or not self._protectable(h):
+            if h in self.done or h in self.stops or not self._protectable(h):
                 continue
             miss = unmet(self.invs[h].get("requires", []), self._cond_view(h))
             if all(c["type"] == "invested" and c["investment"] in prot for c in miss):
@@ -1072,10 +1139,13 @@ class GrowthSim:
                     self.stat_log.append((t, a, st, ln, v))
 
     def _roll(self, iid, inv):
-        """확률 강화 1회(비용은 이미 냄). 실패 보정(pity)·코어 부스트는 옵션이 켜졌을 때만."""
+        """확률 강화 1회(비용은 이미 냄). 실패 보정(pity)·코어 부스트는 옵션이 켜졌을 때만.
+        50차 after_fail: 연속 n번 실패한 뒤의 성공 확률 표(n이 표보다 길면 마지막 값). 확률 강화의 일부라 옵션 없이 적용한다."""
         ch_def = inv["chance"]
         key = (self.active, iid)
-        rate = ch_def["rate"]
+        rate, after = ch_def["rate"], ch_def.get("after_fail")
+        if after and self.enh_fails[key]:
+            rate = after[min(self.enh_fails[key], len(after)) - 1]
         if "pity" in self.options and ch_def.get("pity_step"):
             rate += ch_def["pity_step"] * self.enh_fails[key]
         b = ch_def.get("boost")
@@ -1174,11 +1244,20 @@ class GrowthSim:
 
     # ------------------------------------------------------------ 선택 정책
     def _preview(self, content):
-        """이번 콘텐츠를 성공하면 받을 보상(수령 포함). 상태는 바꾸지 않는다."""
+        """이번 콘텐츠를 성공하면 받을 보상(수령 포함). 상태는 바꾸지 않는다.
+        50차(선택 정책 expected_drops): 확률 지급·결과표는 기대량(확률 × 수량)으로, 여러 번 이겨야 받는 기간 미션은 한 번의 몫으로
+        센다. 끄면 이전 판처럼 확률을 보지 않고, 미션은 마지막 한 번에만 센다."""
         n = self.success_n[content] + 1
         grant, items = Counter(), set()
         for rid, r in self.rules_by_content[content]:
             got = self._rule_grant(rid, r, n)
+            if got and self.expected_drops and (r.get("chance", 1) < 1 or r.get("draws")):
+                p = r.get("chance", 1)
+                g = Counter({cur: q * p for cur, q in got[0].items()})
+                for o in r.get("draws") or []:
+                    for cur, q in (o.get("grant") or {}).items():
+                        g[cur] += p * int(r.get("rolls", 1)) * float(o["p"]) * q
+                got = (g, got[1])
             if got:
                 grant.update(got[0])
                 items.update(got[1])
@@ -1189,6 +1268,8 @@ class GrowthSim:
                         and not (check_all(c.get("requires", []), self) and self.mission_done(c)) \
                         and check_all(c.get("requires", []), view) and self.mission_done(c, content):
                     grant.update(c.get("grant", {}))
+            if self.expected_drops and self.missions:
+                grant.update(self._mission_share(content))
         return grant, items
 
     def _explore_candidates(self, open_):
@@ -1393,6 +1474,8 @@ class GrowthSim:
         if not wants:
             return lambda c: 0.0
         prev = {c: self._preview(c) for c in open_}
+        if self.opens:
+            prev = {c: (self._opened(g), its) for c, (g, its) in prev.items()}
 
         def got(c, w):
             g, its = prev[c]

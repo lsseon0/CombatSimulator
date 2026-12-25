@@ -243,7 +243,9 @@ table("growth_stages", "성장단계", "성장 단계 · 대상의 다음 단계
     C("fail", "실패 결과", enum=FAIL_RESULT, width=9, note="47차: 비우면 단계 유지. 하락·초기화는 이미 오른 단계를 되돌린다"),
     C("status", "자료 상태", enum=DATA_STATUS, width=10),
     C("makes_gear", "만드는 장비", ref="gear", width=12, opt=True, note="투자에 성공하면 이 장비를 갖는다(제작·교체)"),
-    C("consumes_gear", "재료로 쓰는 장비", ref="gear", width=12, opt=True, note="보유해야 투자할 수 있고 성공하면 사라진다")],
+    C("consumes_gear", "재료로 쓰는 장비", ref="gear", width=12, opt=True, note="보유해야 투자할 수 있고 성공하면 사라진다"),
+    C("after_fail", "연속 실패 뒤 성공 확률", "list", width=16, opt=True,
+      note="1번·2번·3번… 연속 실패한 뒤의 성공 확률(0~1, 쉼표). 더 실패하면 마지막 값. 성공하면 처음 확률로 돌아간다. 예: 0.37, 0.4, 1")],
     key=None, help="비용은 「성장비용」(성장 키=대상 키, 단계), 효과는 「성장효과」(성장 키=대상 키@단계), 추가 조건은 「조건」(growth_stages, 대상 키@단계, requires)")
 table("conditions", "조건", "조건 · 문장을 다시 파싱하지 않는 구조화 조건", [
     C("owner", "대상 표", width=10), C("owner_key", "대상 키", width=24), C("field", "칸", width=9),
@@ -1370,6 +1372,16 @@ def _gen_growth(gsys, gtgt, srows, gen, conds, costs, effects, ipol, errs):
                             # 되돌릴 단계 목록(가까운 단계부터). 엔진은 키를 해석하지 않고 이 목록만 쓴다
                             inv["chance"]["fail"] = fail
                             inv["chance"]["chain"] = [stage_key(tk, x) for x in range(s - 1, st, -1)]
+                if row.get("after_fail"):
+                    try:
+                        af = [float(x) for x in row["after_fail"]]
+                    except ValueError:
+                        af = []
+                    if not af or not all(0 < x <= 1 for x in af) or "chance" not in inv:
+                        errs.add(f"연속 실패 뒤 성공 확률은 성공 확률이 1보다 작은 단계에만 0보다 크고 1 이하로 적습니다: {key}", "growth_stages", None,
+                                 key=key, value=", ".join(row["after_fail"]), fix="예: 0.37, 0.4, 1")
+                    else:
+                        inv["chance"]["after_fail"] = af
                 for x in ("makes_gear", "consumes_gear"):
                     if row.get(x):
                         inv[x] = row[x]
@@ -2003,6 +2015,10 @@ def _compile(T, combat, errs):
     for x in ("investment_timing", "actor_plans", "defaults", "groups"):
         if settings.get("policies." + x) is not None:
             pol[x] = settings["policies." + x]
+    # 50차: 투자정책 표의 「투자 시점」이 실행 규칙이다(비우면 설정 표의 기본값). 예전에는 이 칸을 읽기만 하고 쓰지 않았다
+    when = (ipol or {}).get("timing")
+    if when and pol.get("defaults") and pol["defaults"].get("timing") != when:
+        pol["defaults"] = OrderedDict(pol["defaults"], timing=when)
     for x, val in settings.items():
         if x.startswith("policies.") and x[9:] not in pol:
             pol[x[9:]] = val

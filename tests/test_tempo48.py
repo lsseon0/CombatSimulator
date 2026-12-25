@@ -17,6 +17,7 @@ from growthsim import tempo as T
 from growthsim import tempo_run as R
 from growthsim import wbrun as W
 from growthsim import workbook as WB
+from growthsim.pack import variant_settings
 from growthsim.web.app import App
 from growthsim.web.review_api import ReviewError
 
@@ -564,6 +565,135 @@ class Official49(unittest.TestCase):
         a = {r["key"]: r for r in self.tables["assumptions"]}
         self.assertIn("+12", a["supply_gear"]["why"])
         self.assertFalse({"clear_per_week_squad", "clear_per_day_raid"} & set(a))       # 공식 값은 가정 표에 두지 않는다
+
+
+class Enhance50(unittest.TestCase):
+    """50차: 48차 원본의 장비 강화가 공식 자료와 어긋났던 곳. 기대값은 가이드 G65·G66·G68·G158과 패치 노트 P1055·P1181·P1202에서 손으로 옮겨 적었다.
+
+    고치기 전 원본에서는 115레벨 장비를 「강화의 비약」으로 강화했고(공식은 「고급 강화의 비약」), +9 이상에서 실패하면 +0으로 돌아갔으며,
+    연속 실패 보너스가 없었고, 주간 레이드 보상(오르나 10회)을 여러 주에 걸쳐 모아 그 자리에서 받았다."""
+
+    #  115레벨 무기·방어구 강화 1회 비용(G68 8번 표): +0→+1 ~ +14→+15
+    GOLD = [20000, 23000, 26000, 30000, 35000, 40000, 46000, 53000, 61000, 70000, 81000, 93000, 107000, 123000, 141000]
+    ELIXIR = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 7, 8, 9, 10]
+    STONE = [2, 2, 2, 3, 3, 4, 4, 4, 5, 5, 6, 7, 8, 9, 10]
+    RATES = {11: [0.45, 0.47, 1.0], 12: [0.40, 0.42, 1.0],                                  # G66: 연속 실패 0·1·2…회 뒤의 성공 확률
+             13: [0.35, 0.37, 0.40, 1.0], 14: [0.30, 0.32, 0.35, 0.40, 1.0], 15: [0.25, 0.27, 0.30, 0.35, 0.38, 1.0]}
+
+    @classmethod
+    def setUpClass(cls):
+        cls.pack = compiled()["pack"]
+        cls.name = {k: c["name"] for k, c in cls.pack["currencies"].items()}
+
+    def rich(self, *targets):
+        """재료를 넉넉히 갖고 시작해 대상 장비를 +15까지 강화하는 팩(강화 규칙만 보려고 행동 목표 단계와 시작 재고만 바꾼다)."""
+        p = copy.deepcopy(self.pack)
+        p["policies"]["invest_stops"] = [i for i in p["policies"]["invest_stops"] if i.split("@")[0] not in targets]
+        p["start_stock"] = {k: 10 ** 7 for k, n in self.name.items() if n in ("골드", "강화의 비약", "고급 강화의 비약", "뉴에라의 강화석")}
+        return p
+
+    def long(self, days=28):
+        """마지막 이야기 전투를 막고 days일 동안 계속 플레이하는 팩(주간 보상이 여러 번 도는 것을 보려고)."""
+        p = copy.deepcopy(self.pack)
+        p["contents"]["s7"]["unlock"].append({"type": "cycle", "min": 999})
+        p["policies"]["simulation_days"] = days
+        return p
+
+    def test_115_gear_uses_advanced_elixir(self):
+        """오르나(115레벨) 장비 강화 재료는 「고급 강화의 비약」이다(P1055·G65). 110레벨 이하는 「강화의 비약」."""
+        for f in ("weapon", "armor"):
+            got = [{self.name[k]: q for k, q in self.pack["investments"][f"{f}115_t@{s}"]["cost"].items()} for s in range(1, 16)]
+            self.assertEqual(got, [{"골드": a, "고급 강화의 비약": b, "뉴에라의 강화석": c} for a, b, c in zip(self.GOLD, self.ELIXIR, self.STONE)])
+            low = {self.name[k] for lv in (105, 110) for s in range(1, 16) for k in self.pack["investments"][f"{f}{lv}_t@{s}"]["cost"]}
+            self.assertEqual(low, {"골드", "강화의 비약", "뉴에라의 강화석"})
+
+    def test_ledger_spends_advanced_elixir(self):
+        """실행 거래에서도 115레벨 장비 강화에 쓴 비약은 전부 「고급 강화의 비약」이다."""
+        spent = {}
+        for r in R.simulate(self.pack, "base_120", "gear_first", 4801, 0, 4):
+            for _t, kind, why, item, q, _w, _c in r["tx"]:
+                if kind == 1 and why.split("@")[0] in ("weapon115_t", "armor115_t") and "비약" in self.name[item]:
+                    spent[self.name[item]] = spent.get(self.name[item], 0) + q
+        self.assertEqual(set(spent), {"고급 강화의 비약"})
+
+    def test_fail_above_plus_9_keeps_the_stage(self):
+        """+9 이상에서 실패하면 「영혼을 되살린」 상태로 그 단계에서 바로 다시 강화하고(P1202), 정해진 횟수를 연속 실패하면 다음은 반드시 성공한다(G66)."""
+        p = self.rich("weapon115_t", "armor115_t")
+        cap = {s: len(v) - 1 for s, v in self.RATES.items()}
+        seen, streak = set(), 0
+        for r in R.simulate(p, "heavy_240", "gear_first", 4801, 0, 12):
+            self.assertNotIn("error", r)
+            run = {}
+            for _l, _t, _a, kind, key, ex in r["glog"]:
+                tk, _, st = key.partition("@") if isinstance(key, str) else ("", "", "")
+                if tk not in ("weapon115_t", "armor115_t") or kind not in ("ok", "fail") or int(st) < 9:
+                    continue
+                st = int(st)
+                if kind == "ok":
+                    run[(tk, st)] = 0
+                    continue
+                self.assertEqual(ex, [], (key, "실패했는데 단계가 떨어짐"))
+                run[(tk, st)] = run.get((tk, st), 0) + 1
+                seen.add(st)
+                if st in cap:
+                    self.assertLessEqual(run[(tk, st)], cap[st], key)
+                    streak = max(streak, run[(tk, st)])
+        self.assertTrue({13, 14, 15} <= seen, seen)
+        self.assertGreaterEqual(streak, 3)                                         # 연속 실패가 실제로 쌓이는 표본이 있어야 한다
+
+    def test_rate_after_consecutive_fails(self):
+        """연속으로 실패할 때 실제로 적용되는 성공 확률이 공식 표(G66)와 같고, 성공하면 처음 확률로 돌아간다."""
+        class Never:
+            def random(self):
+                return 0.999999
+        for st, want in self.RATES.items():
+            p = self.rich("weapon115_t")
+            g = W.GrowthSim(p, "base_120", variant_settings(p, settle=W.SETTLE), seed=1, run_index=0)
+            g.rng_enh = Never()
+            iid = f"weapon115_t@{st}"
+            got = []
+            for _ in range(len(want)):
+                g._pending_event = {}
+                ok = g._roll(iid, p["investments"][iid])
+                got.append(g._pending_event["enhance"][0]["rate"])
+            self.assertEqual(got, want, iid)
+            self.assertTrue(ok)
+            g._pending_event = {}
+            g._roll(iid, p["investments"][iid])
+            self.assertEqual(g._pending_event["enhance"][0]["rate"], want[0])
+
+    def test_weekly_raid_reward(self):
+        """주간 레이드 보상: 한 주에 오르나 레이드를 10회 이긴 다음 주에 「고급 강화의 비약 10개 묶음 상자」 2개(G158, 2026-10-15 기준)."""
+        week, total = self.pack["calendar"]["days_per_week"], 0
+        for r in R.simulate(self.long(), "base_120", "gear_first", 4801, 0, 2):
+            self.assertNotIn("error", r)
+            wins, got = {}, {}
+            for a in r["acts"]:
+                if a[2].startswith("raid115") and a[3]:
+                    w = (sum(1 for s in r["ses"] if s <= a[0] + 1e-6) - 1) // week
+                    wins[w] = wins.get(w, 0) + 1
+            for t, kind, _why, item, q, _w, _c in r["tx"]:
+                if kind == 0 and self.name[item] == "고급 강화의 비약 10개 묶음 상자 (ID 공유 가능)":
+                    w = (sum(1 for s in r["ses"] if s <= t + 1e-6) - 1) // week
+                    got[w] = got.get(w, 0) + q
+            last = (len(r["ses"]) - 1) // week
+            self.assertEqual(got, {w + 1: 2 for w, n in wins.items() if n >= 10 and w + 1 <= last}, wins)
+            total += sum(got.values())
+        self.assertGreater(total, 0)
+
+    def test_player_weighs_the_drop_chance(self):
+        """남은 부족이 고급 강화의 비약뿐이면 기대량이 큰 전투로 간다: 오르나 레이드 0.2개/15분 > 아르드리 레이드 0.1개/12분(가정값 표).
+
+        고치기 전에는 확률 지급을 확정 1개로 세어 1개/12분인 아르드리만 돌았고, 가벼운 이용은 115레벨 장비를 만든 뒤 오르나를 한 번도 가지 않았다."""
+        p = copy.deepcopy(self.pack)
+        p["policies"]["simulation_days"] = 45
+        late = []
+        for r in R.simulate(p, "light_60", "gear_first", 4801, 0, 3):
+            self.assertNotIn("error", r)
+            made = max(t for _l, t, _a, kind, key, _e in r["glog"] if kind == "gear" and key in ("w115", "a115", "c115"))
+            acts = [a[2] for a in r["acts"] if a[0] > made + 60]
+            late.append((sum(a.startswith("raid115") for a in acts), sum(a.startswith("raid110") for a in acts)))
+        self.assertGreater(sum(o for o, _a in late), sum(a for _o, a in late), late)
 
 
 class CriteriaOnly(unittest.TestCase):

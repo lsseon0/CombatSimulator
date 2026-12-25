@@ -1,7 +1,7 @@
 // 48차 첫 회차 성장 템포 실제 브라우저 전체 흐름(1366×768): 엑셀 올리기 → 성장 기준 고치기(새 원본) → 기준안 실행 → 전체 로드맵 →
 // 지연 구간 → 부족 재료 → 느린 표본의 거래 → 한 값만 바꾼 비교안 → 변경 전후 → 결과 엑셀 → 기준만 고쳐 재평가 → 서버 재시작 → 같은 결과.
 // 기준이 없는 원본의 안내와 기존 경제 실험 비교 탭도 확인한다. 콘솔 오류·HTTP 5xx를 실패로 센다. 서버는 스크립트가 직접 띄운다.
-// 표본 수는 N(기본 30). 납품 확인은 N=1000으로 같은 스크립트를 돌린다. 각 줄의 [T48-…] 꼬리표는 등록부와 tests/test_browser.py가 찾는다.
+// 올릴 원본은 WB(기본 48차 원본). 50차 보급 장비 원본도 같은 흐름으로 돈다. 표본 수는 N(기본 30). 납품 확인은 N=1000으로 같은 스크립트를 돌린다. 각 줄의 [T48-…] 꼬리표는 등록부와 tests/test_browser.py가 찾는다.
 'use strict';
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
@@ -15,6 +15,7 @@ const PY = process.env.PYTHON || 'python3';
 const ROOT = path.resolve(__dirname, '..', '..');
 const OUT = process.env.OUT || '';
 const N = Number(process.env.N || 30);
+const WB = process.env.WB || 'heroes_kr_first_48.xlsx';
 const DATA = process.env.DATA || fs.mkdtempSync(path.join(os.tmpdir(), 't48-'));
 let failed = 0;
 function check(ok, name, detail = '') { if (!ok) failed += 1; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); }
@@ -53,7 +54,16 @@ const stop = (proc) => new Promise((res) => { proc.once('exit', res); proc.kill(
   // 1 엑셀 올리기
   await p.goto(BASE + '/');
   await p.waitForSelector('#open-first');
-  await p.setInputFiles('#ec-up', path.join(ROOT, 'packs', 'workbook', 'heroes_kr_first_48.xlsx'));
+  // 시작 화면의 첫 회차 예시는 원본마다 버튼이 하나씩 있고, 누르면 그 원본의 실험 화면이 열린다
+  const firsts = await p.$$eval('.start-first button', (bs) => bs.map((b) => [b.id, b.dataset.openSrc]));
+  check(firsts.map((x) => x[1]).join(' ') === 'ex-heroes_kr_first ex-heroes_kr_supply', '[T48-START] 시작 화면에 첫 회차 예시 두 개', JSON.stringify(firsts));
+  for (const [id, src] of firsts) {
+    await p.goto(BASE + '/#/start'); await p.waitForSelector(`#${id}`); await p.click(`#${id}`);
+    await p.waitForFunction((x) => document.querySelector('#ec-src') && document.querySelector('#ec-src').value === x && document.querySelector('#tp-go'), src);
+    check((await p.$('#tp-missing')) === null, '[T48-START] 예시를 열면 그 원본의 첫 회차 본 실행 화면', src);
+  }
+  await p.goto(BASE + '/#/start'); await p.waitForSelector('#open-first');
+  await p.setInputFiles('#ec-up', path.join(ROOT, 'packs', 'workbook', WB));
   await p.waitForSelector('#ec-structure', { timeout: 120000 });
   const src1 = await p.$eval('#ec-src', (e) => e.value);
   check(/^u-/.test(src1), '[T48-LOAD] 엑셀을 올려 새 원본으로 열림', src1);
@@ -62,7 +72,7 @@ const stop = (proc) => new Promise((res) => { proc.once('exit', res); proc.kill(
   await p.click('nav.mainnav a[data-main=exp]'); await p.waitForSelector('#tp-run');
   await p.click('#tp-crit > summary');
   const o1 = await get(`/api/tempo/overview?source=${src1}`);
-  const c1 = o1.criteria.find((c) => c.unit === '보유' && c.need === 'required');
+  const c1 = o1.criteria.find((c) => c.unit === '보유' && c.need === 'required') || o1.criteria.find((c) => c.unit === '단계' && c.need === 'required');
   await p.fill(`[data-ed="criteria|${c1.key}|plan"]`, String(c1.plan - 60)); await p.dispatchEvent(`[data-ed="criteria|${c1.key}|plan"]`, 'change');
   check((await txt('#st-save')).includes('성장 기준'), '[T48-CRIT] 고친 기준이 저장 전임을 상태 줄에 표시');
   await shot('criteria');

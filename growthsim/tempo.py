@@ -144,6 +144,14 @@ def _comp(key, name, ch, mem, crit, whole):
             "p95_max": _same([crit[j].get("p95_max") for j in mem])}
 
 
+def _reserve_order(pack):
+    """비용을 남겨 두고 투자하는 정책(투자 시점 reserve)이면 투자 순서, 아니면 빈 목록."""
+    d = pack["policies"].get("defaults") or {}
+    if d.get("timing") != "reserve":
+        return []
+    return list((pack["policies"].get("investment_priority") or {}).get(d.get("priority")) or [])
+
+
 def index_of(pack):
     """팩에서 성장 대상·장비 제작·품목 분류·획득처 조회표를 만든다(대상 키·장비 키는 데이터에서만 읽는다)."""
     inv = pack["investments"]
@@ -186,6 +194,7 @@ def index_of(pack):
             convs[it].append((ck, c.get("limit")))
     return {"targets": targets, "of": of, "makes": makes, "progress": prog, "level_cur": lv, "rules": rules, "convs": convs,
             "stops": set(pack["policies"].get("invest_stops") or []),
+            "reserve": _reserve_order(pack),
             "off_content": {k for k, c in pack["contents"].items()
                             if any(u.get("type") == "cycle" and (u.get("min") or 0) >= 999 for u in c.get("unlock") or [])},
             "days_per_week": int((pack.get("calendar") or {}).get("days_per_week") or 7),
@@ -491,7 +500,9 @@ def diagnose(snap, since, required, crit):
             continue
         lack = {c: n - snap.bal[c] for c, n in (inv.get("cost") or {}).items() if n > snap.bal[c]}
         if not lack:
-            out.append(("order", f"{inv['name']} 결제 가능(같은 시각 정산 순서)", None, None))
+            held = _held(snap, iid)
+            out += [("stop", f"{names[c]} → {who} 몫으로 남겨 둠", c, n) for c, n, who in held] or \
+                [("order", f"{inv['name']} 결제 가능(같은 시각 정산 순서)", None, None)]
             continue
         if spent is None:
             spent = _spend_since(snap, since, required)
@@ -509,6 +520,32 @@ def diagnose(snap, since, required, crit):
                 out.append(("fail", names[cur], cur, failed[cur]))
             if _exhausted(snap, cur):
                 out.append(("limit", names[cur], cur, n))
+    return out
+
+
+def _held(snap, iid):
+    """값은 치를 수 있지만 앞 순서 성장의 비용을 남기려고 미룬 투자인가: [(품목, 더 모아야 하는 양, 그 몫이 가장 큰 성장 대상의 다음 투자)].
+    앞 순서 = 투자 순서에서 먼저이고, 아직 안 했고, 할 단계이며, 앞 단계 말고는 조건을 갖춘 투자(엔진의 비용 보호 규칙과 같다)."""
+    pack, ix = snap.line.pack, snap.line.ix
+    if iid not in ix["reserve"]:
+        return []
+    inv, prot, keep, first = pack["investments"], set(), defaultdict(Counter), {}
+    for h in ix["reserve"]:
+        if h == iid:
+            break
+        if h in snap.done or h in ix["stops"]:
+            continue
+        if all(c["type"] == "invested" and c["investment"] in prot for c in inv[h].get("requires") or [] if not snap.met(c)):
+            prot.add(h)
+            t = ix["of"].get(h, (h,))[0]
+            first.setdefault(t, inv[h]["name"])
+            for c, n in (inv[h].get("cost") or {}).items():
+                keep[c][t] += n
+    out = []
+    for c, n in (inv[iid].get("cost") or {}).items():
+        need = sum(keep[c].values()) + n - snap.bal[c]
+        if n > 0 and keep[c] and need > 0:
+            out.append((c, need, first[max(keep[c].items(), key=lambda kv: kv[1])[0]]))
     return out
 
 

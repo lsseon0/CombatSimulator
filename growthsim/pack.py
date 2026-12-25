@@ -522,7 +522,13 @@ def validate_pack(p):
         if "chance" in inv:
             ch = inv["chance"]
             if v.obj(ch, f"{path}.chance"):
-                v.known(ch, {"rate", "pity_step", "boost", "option", "fail", "chain"}, f"{path}.chance")
+                v.known(ch, {"rate", "pity_step", "boost", "option", "fail", "chain", "after_fail"}, f"{path}.chance")
+                if "after_fail" in ch:
+                    af = ch["after_fail"]
+                    if not isinstance(af, list) or not af:
+                        v.err(f"{path}.chance.after_fail", "연속 실패 뒤 성공 확률 1개 이상의 목록이어야 합니다")
+                    for x in af if isinstance(af, list) else []:
+                        v.prob(x, f"{path}.chance.after_fail")
                 if ch.get("fail") not in (None, "keep", "down", "reset"):
                     v.err(f"{path}.chance.fail", "keep·down·reset 중 하나")
                 for k in ch.get("chain") or []:
@@ -684,11 +690,14 @@ def validate_pack(p):
 
 
 def _check_mission(c, path, contents, v):
-    """49차 기간 미션: {contents: 세는 콘텐츠, count: 이번 기간 성공 횟수, prev: {any·none: 바로 앞 기간 성공 이력}}."""
+    """49차 기간 미션: {contents: 세는 콘텐츠, count: 성공 횟수, prev: {any·none: 바로 앞 기간 성공 이력}, of: 50차 횟수를 세는 기간}.
+    of = now 이번 기간(기본) · prev 바로 앞 기간(지난 기간의 실적으로 이번 기간에 받는다)."""
     m = c["mission"]
     if not v.obj(m, path):
         return
-    v.known(m, {"contents", "count", "prev"}, path)
+    v.known(m, {"contents", "count", "prev", "of"}, path)
+    if m.get("of", "now") not in ("now", "prev"):
+        v.err(f"{path}.of", "now(이번 기간)·prev(바로 앞 기간) 중 하나")
     if c.get("limit") != "period":
         v.err(path, "기간 미션은 한도가 「기간」(period)인 수령에만 둘 수 있습니다")
     if isinstance(m.get("count"), bool) or not isinstance(m.get("count"), int) or m["count"] < 1:

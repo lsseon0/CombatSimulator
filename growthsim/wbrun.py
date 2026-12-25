@@ -38,6 +38,7 @@ EXAMPLES = [
     ("errors", "last_light_expansion_39_errors.xlsx", "오류 검증용 사본(일부러 틀린 셀)"),
     ("heroes_kr", "heroes_kr_econ_47.xlsx", "마영전 KR 90~115 · 경제 실험 원본(47차, 공식 값 + 근거를 단 가정)"),
     ("heroes_kr_first", "heroes_kr_first_48.xlsx", "마영전 KR 90~115 · 첫 회차 전체(48차 가설, 90레벨 시작 → 115레벨 첫 주력 장비)"),
+    ("heroes_kr_supply", "heroes_kr_supply_50.xlsx", "마영전 KR 90~115 · 첫 회차, 보급 장비 경로(50차 가설, 레벨마다 공식 +12 장비 → 오르나 무기 +15)"),
     ("heroes_kr_46", "heroes_kr_90_115.xlsx", "마영전 KR 90~115 · 46차 공식 검산 팩(경로 A·D 검산)"),
 ]
 COHORTS = ("novice_25", "expert_25", "novice_50", "expert_50")

@@ -21,14 +21,15 @@ from growthsim.web.app import App  # noqa: E402
 
 SRC = "ex-heroes_kr_first"
 OUT = ROOT / "docs" / "48-first-cycle" / "report.md"
+TITLE, TOOL, NAME = "48차 첫 회차 성장 템포", "tools/heroes48/report.py", "첫 회차 가설"
 
 
-def main_run(app, samples=None, conds=None, cohorts=None, say=print):
+def main_run(app, samples=None, conds=None, cohorts=None, say=print, src=SRC):
     """본 실행. 돌려주는 값 = 실행 번호."""
     t = app.tempo
-    info = app.roadmap.compiled(SRC)[0]
+    info = app.roadmap.compiled(src)[0]
     m = (info["economy"].get("run") or {}).get("main") or {}
-    b = {"source": SRC, "keys": conds or m["conds"], "cohorts": cohorts or m["cohorts"], "samples": samples or m["samples"]}
+    b = {"source": src, "keys": conds or m["conds"], "cohorts": cohorts or m["cohorts"], "samples": samples or m["samples"]}
     rid = t.run(b)["run"]
     last = 0
     while t.job(rid)["state"] in ("queued", "running"):
@@ -75,7 +76,7 @@ def cause(c):
     return "미달 없음" if not w else " · ".join(f"{T.CAUSES[x['code']]}: {x['text']} {x['n']}명" for x in w["top"][:2])
 
 
-def render(t, rid):
+def render(t, rid, title=TITLE, tool=TOOL, name=NAME):
     m = t._meta(rid)
     base = m["conds"][0]["key"]
     others = [c["key"] for c in m["conds"][1:]]
@@ -88,8 +89,8 @@ def render(t, rid):
     hname = {c["key"]: c["name"] for c in m["cohorts"]}
     R0 = res[(base, main)]["summary"]
     act = [c["act"] for c in m["tempo"]["chapters"]]
-    out = ["# 48차 첫 회차 성장 템포: 본 실행 보고서", "",
-           "이 문서는 `tools/heroes48/report.py`가 저장된 실행 결과에서 만든 생성물이다(손으로 고치지 않는다). 값은 모두 「첫 회차 가설」 원본의 "
+    out = [f"# {title}: 본 실행 보고서", "",
+           f"이 문서는 `{tool}`가 저장된 실행 결과에서 만든 생성물이다(손으로 고치지 않는다). 값은 모두 「{name}」 원본의 "
            "시뮬레이션 결과이며, 실제 게임의 성장 속도가 아니다. 특정 안을 승자로 고르지 않는다.", "",
            "## 실행 조건", "", "| 항목 | 값 |", "|---|---|",
            f"| 원본 | {m['source']['label'] or m['source']['name']} |", f"| 원본 파일 해시 | `{m['source']['sha']}` |",
@@ -100,7 +101,8 @@ def render(t, rid):
            f"| 기획 가정 | {len(m['assumptions'])}개(원본 「가정값」 시트) |",
            f"| 기술 중단 | {sum(r['summary']['ends'].get('기술 중단', 0) for r in res.values())}명 |",
            f"| 수지 항등식 불일치 | {sum(r['summary']['bad'] for r in res.values())}건 |", ""]
-    out += ["조건마다 바뀐 값은 하나뿐이다.", "", "| 조건 | 바뀐 값 | 전 | 후 |", "|---|---|---:|---:|"]
+    many = any(v.get("var") == "가정값" for c in m["conds"][1:] for v in c["vars"])
+    out += ["조건마다 바뀐 값은 하나뿐이다." + (" 가정값 하나를 여러 콘텐츠가 함께 쓰면 콘텐츠마다 한 줄씩 적는다." if many else ""), "", "| 조건 | 바뀐 값 | 전 | 후 |", "|---|---|---:|---:|"]
     for c in m["conds"][1:]:
         out += [f"| {c['key']} | {x['desc']} | {x['before']} | {x['after']} |" for x in c["changes"]] or [f"| {c['key']} | 차이 없음 | | |"]
 
@@ -170,7 +172,8 @@ def render(t, rid):
         for c0, y in moved:
             c1 = next(z for z in res[(k, main)]["summary"]["criteria"] if z["key"] == c0["key"])
             out.append(f"- {c0['name']}({X.NEED[c0['need']]}, {g(c0['plan'])}분): {c0['by_plan']:,} → {c1['by_plan']:,}명"
-                       f" · 둘 다 달성한 {y['both']:,}쌍의 평균 차이 {sg(y['mean'])}분, 기준안만 {y['only_a']}명, {k}만 {y['only_b']}명")
+                       + (f" · 둘 다 달성한 {y['both']:,}쌍의 평균 차이 {sg(y['mean'])}분" if y["both"] else " · 관측 끝까지 둘 다 달성한 쌍 없음")
+                       + f", 기준안만 {y['only_a']}명, {k}만 {y['only_b']}명")
         out += [] if moved else ["- 없음"]
         out += [""]
 
@@ -208,8 +211,11 @@ def render(t, rid):
     items = {}
     for c in m["conds"][1:]:
         for v in c["vars"]:
-            if v.get("item"):
-                items[v["item"]] = pack["currencies"][v["item"]]["name"]
+            its = [v["item"]] if v.get("item") else []
+            if v.get("var") == "가정값":           # 가정이 바꾼 지급 규칙의 품목(두 팩에서 달라진 규칙을 찾는다)
+                its += [it for r, x in t._pack(m, c["key"])["reward_rules"].items() if x != pack["reward_rules"].get(r) for it in x.get("grant") or {}]
+            for it in its:
+                items[it] = pack["currencies"][it]["name"]
     out += [f"## 바꾼 재료의 챕터별 수지({hname[main]}, 표본 평균)", "",
             "기초 + 직접 생산 + 교환·개봉 유입 − 성장 소비 − 교환 지출 − 기타 − 만료 = 기말. 표본마다 실제 챕터 경계로 잘랐다.", ""]
     for it, nm in items.items():
@@ -231,16 +237,16 @@ def render(t, rid):
 
     # 체험
     out += [f"## 체험이 약해질 수 있는 구간(기준안, {hname[main]})", "",
-            "성장 공백은 직접 투자·장비 교체가 없는 플레이 분이다(구간 시작~첫 성장, 마지막 성장~종료 포함). 숫자는 후보일 뿐이고 재미나 실제 체감을 뜻하지 않는다.", "",
-            "| 챕터 | 성장 단계 | 성장 시점 | 최장 공백 P50 / P90 / P95 | 공백의 경과일 P90 | 반복 전투 비중 | 연속 무보상 P90 | 성장 0회 | 한 번에 몰린 단계 P90 | 다음 챕터 비용을 이미 가진 비율 |",
-            "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+            "성장 공백은 재료를 들인 투자나 장비 제작이 없는 플레이 분이다(구간 시작~첫 성장, 마지막 성장~종료 포함). 보상으로 받은 장비는 성장으로 세지 않고 따로 적는다. 숫자는 후보일 뿐이고 재미나 실제 체감을 뜻하지 않는다.", "",
+            "| 챕터 | 성장 단계 | 성장 시점 | 받은 장비 | 최장 공백 P50 / P90 / P95 | 공백의 경과일 P90 | 반복 전투 비중 | 연속 무보상 P90 | 성장 0회 | 한 번에 몰린 단계 P90 | 다음 챕터 비용을 이미 가진 비율 |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for i, c in enumerate(R0["chapters"]):
         q = R0["growth"].get(str(i))
         ov = R0["over"].get(str(i)) or {}
         if not q:
             continue
         nn = ov.get("next_n")
-        out.append(f"| {c['name']} | {g(q['steps']['mean'], 1)} | {g(q['moments']['mean'], 1)} | {g(q['gap']['p50'])} / {g(q['gap']['p90'])} / {g(q['gap']['p95'])} | {g(q['gap_day']['p90'])}일 | "
+        out.append(f"| {c['name']} | {g(q['steps']['mean'], 1)} | {g(q['moments']['mean'], 1)} | {g(q['free']['mean'], 1)} | {g(q['gap']['p50'])} / {g(q['gap']['p90'])} / {g(q['gap']['p95'])} | {g(q['gap_day']['p90'])}일 | "
                    f"{g((q['repeat'] or 0) * 100)}% | {g(q['noreward']['p90'])}회 | {q['zero']}명 | {g(q['burst']['p90'])} | {'-' if not nn else pct(ov['paid'], nn)} |")
     al = R0["growth"]["all"]
     out += ["", f"시작 후 첫 유효 성장까지 P50 {g(al['first']['p50'])}분, P95 {g(al['first']['p95'])}분.", ""]
