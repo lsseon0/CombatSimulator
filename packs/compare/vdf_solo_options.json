@@ -1,0 +1,82 @@
+{
+ "id": "vdf_solo_options",
+ "label": "디파잉 페이트 기본 팩: 기본 · 일일·주간 제한 · 동료 전환",
+ "note": "가상 수치. 같은 목표·코호트·기한에서 동일 활동 재생과 경로 선택 허용을 함께 실행",
+ "experiment_type": "exogenous_supply",
+ "base": {
+  "pack": "packs/vdf_solo.json",
+  "overlays": [],
+  "sets": []
+ },
+ "baseline": "base",
+ "candidates": {
+  "base": {
+   "label": "기본(제한 끔)"
+  },
+  "limits": {
+   "label": "일일·주간 제한 켬",
+   "patch": {
+    "policies": {
+     "defaults": {
+      "options": {
+       "limits": true
+      }
+     }
+    }
+   }
+  },
+  "companion": {
+   "label": "동료 전환(3회차만 델리아 조작, 4회차 리시타 복귀)",
+   "patch": {
+    "policies": {
+     "character_schedule": [
+      {
+       "session": 3,
+       "character": "delia"
+      },
+      {
+       "session": 4,
+       "character": "lisita"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "focus_currencies": [
+  "hanner",
+  "ore",
+  "emblem",
+  "frostcore",
+  "char_mat",
+  "ap",
+  "abyss"
+ ],
+ "focus_contents": [
+  "region_boss",
+  "special_mission",
+  "abyss_trial"
+ ],
+ "settings": {
+  "plan": "A",
+  "priority": "weapon_first",
+  "timing": "immediate",
+  "claims": true
+ },
+ "cohorts": [
+  "novice_25",
+  "expert_25",
+  "novice_50",
+  "expert_50"
+ ],
+ "runs": 1000,
+ "seeds": [
+  20261208,
+  20261209,
+  20261210
+ ],
+ "modes": [
+  "fixed_activity",
+  "linked"
+ ]
+}

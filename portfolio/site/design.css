@@ -1,0 +1,15 @@
+@font-face { font-family: "Title"; src: url("fonts/title.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: "Text"; src: url("fonts/text.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #f5f2f3; color: #1d1a1b; font: 400 14px/1.5 "Text", sans-serif; }
+.d-top { display: flex; align-items: center; gap: 22px; padding: 7px 24px; background: #4a0f20; color: #fff; }
+.d-top h1 { margin: 0; font: 700 18px/1.4 "Title", serif; }
+.d-top a { color: #fff; padding: 6px 0; }
+.d-top nav { margin-left: auto; }
+main { max-width: 1480px; margin: 0 auto; padding-bottom: 20px; }
+main > p { padding: 20px 24px; }
+footer { max-width: 1480px; margin: 0 auto; padding: 6px 14px 28px; font-size: 13px; color: #5d5558; overflow-wrap: anywhere; }
+footer p { margin: 4px 0; }
+footer a { color: #9c1f45; }
+:focus-visible { outline: 3px solid #2f78e0; outline-offset: 2px; }
+@media (max-width: 720px) { .d-top { padding: 4px 12px; } .d-top a { padding: 12px 0; display: inline-block; } footer { padding: 6px 12px 28px; } }

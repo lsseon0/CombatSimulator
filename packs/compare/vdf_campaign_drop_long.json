@@ -1,0 +1,208 @@
+{
+ "id": "vdf_campaign_drop_long",
+ "label": "디파잉 페이트 스타일 캠페인: 장기 도전 제거(연결 실험)",
+ "note": "가상 데이터. 콘텐츠를 빼는 후보는 활동이 달라지므로 experiment_type=linked_unlock으로만 실행한다. 동일 활동 재생에서 후보에 없는 콘텐츠 슬롯은 시각과 사유만 남기고 보상·성공·액션 기회를 건너뛴다(불일치 슬롯). 이정표 P10의 「선택 도전 또는 장기 도전」 대체 경로에서 장기 도전 쪽을 함께 뺀다(빠진 콘텐츠를 가리키는 조건은 팩 검증이 거절).",
+ "experiment_type": "linked_unlock",
+ "base": {
+  "pack": "packs/vdf_campaign.json",
+  "overlays": [],
+  "sets": []
+ },
+ "baseline": "base",
+ "candidates": {
+  "base": {
+   "label": "기본"
+  },
+  "no_long": {
+   "label": "장기 도전 「망각의 회랑」 제거",
+   "patch": {
+    "contents": {
+     "o_long": null
+    },
+    "reward_rules": {
+     "R/o_long/repeat": null,
+     "R/o_long/first": null
+    },
+    "profiles": {
+     "novice": {
+      "success": {
+       "o_long": null
+      }
+     },
+     "expert": {
+      "success": {
+       "o_long": null
+      }
+     }
+    },
+    "milestones": [
+     {
+      "id": "P00",
+      "name": "출발",
+      "region": "r1",
+      "when": []
+     },
+     {
+      "id": "P01",
+      "name": "첫 훈련",
+      "region": "r1",
+      "when": [
+       {
+        "type": "cleared",
+        "content": "s01_training"
+       }
+      ]
+     },
+     {
+      "id": "P02",
+      "name": "탐색·야영지",
+      "region": "r1",
+      "when": [
+       {
+        "type": "cleared",
+        "content": "s02_camp"
+       }
+      ]
+     },
+     {
+      "id": "P03",
+      "name": "동료 배정",
+      "region": "r2",
+      "when": [
+       {
+        "type": "cleared",
+        "content": "s03_companion"
+       }
+      ]
+     },
+     {
+      "id": "P04",
+      "name": "지역 보급",
+      "region": "r2",
+      "when": [
+       {
+        "type": "cleared",
+        "content": "s04_supply"
+       },
+       {
+        "type": "claimed",
+        "claim": "C/supply_1"
+       }
+      ]
+     },
+     {
+      "id": "P05",
+      "name": "첫 제작(설계도 확보)",
+      "region": "r2",
+      "when": [
+       {
+        "type": "milestone",
+        "milestone": "P04"
+       },
+       {
+        "type": "item",
+        "item": "bp_t1"
+       }
+      ]
+     },
+     {
+      "id": "P06",
+      "name": "액션 변형",
+      "region": "r3",
+      "when": [
+       {
+        "type": "cleared",
+        "content": "s05_variant"
+       }
+      ]
+     },
+     {
+      "id": "P07",
+      "name": "상위 장비(T2 설계도)",
+      "region": "r3",
+      "when": [
+       {
+        "type": "cleared",
+        "content": "s06_upper"
+       }
+      ]
+     },
+     {
+      "id": "P08",
+      "name": "심화 액티브",
+      "region": "r3",
+      "when": [
+       {
+        "type": "cleared",
+        "content": "s07_deep"
+       }
+      ]
+     },
+     {
+      "id": "P09",
+      "name": "결전 이후 반복",
+      "region": "r4",
+      "when": [
+       {
+        "type": "cleared",
+        "content": "s08_final"
+       }
+      ]
+     },
+     {
+      "id": "P10",
+      "name": "선택·장기 도전",
+      "region": "r4",
+      "when": [
+       {
+        "type": "cleared",
+        "content": "o_select"
+       }
+      ]
+     },
+     {
+      "id": "P11",
+      "name": "회차 전환",
+      "region": "r4",
+      "when": [
+       {
+        "type": "cleared",
+        "content": "s09_epilogue"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "focus_currencies": [
+  "hanner",
+  "char_mat",
+  "abyss",
+  "trial_mark"
+ ],
+ "focus_contents": [
+  "o_long",
+  "f_return"
+ ],
+ "settings": {
+  "plan": "A",
+  "priority": "balanced",
+  "timing": "immediate",
+  "claims": true
+ },
+ "cohorts": [
+  "novice_25",
+  "expert_25",
+  "novice_50",
+  "expert_50"
+ ],
+ "runs": 200,
+ "seeds": [
+  20261209
+ ],
+ "modes": [
+  "fixed_activity",
+  "linked"
+ ]
+}

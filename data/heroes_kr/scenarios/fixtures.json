@@ -1,0 +1,14 @@
+{
+ "_note": "R08~R10 검산용 고정 입력(FIXTURE)과 실험 가정(SCENARIO). 시작 보유·시각·구매 정책은 지시서 입력이며 공식값이 아니다. 비용·확률·교환비·분해량은 DB 공식값을 쓴다.",
+ "A": {"kind": "FIXTURE", "gear": [{"id": "belt", "level": 100, "stage": 0}], "events": [
+  {"t": 0, "op": "grant", "item": "골드", "qty": 60000}, {"t": 0, "op": "grant", "item": "AP", "qty": 30},
+  {"t": 0, "op": "grant", "item": "봉인의 힘: 파편", "qty": 3}, {"t": 0, "op": "grant", "item": "강화의 비약", "qty": 3},
+  {"t": 0, "op": "grant", "item": "철광석", "qty": 3},
+  {"t": 5, "op": "dismantle", "item": "철광석", "qty": "all"},
+  {"t": 10, "op": "buy_upto", "shop": "옛 장인의 인장 상점", "item": "여명의 광석", "n": 3},
+  {"t": 15, "op": "enhance", "gear": "belt"}, {"t": 20, "op": "enhance", "gear": "belt"}, {"t": 25, "op": "enhance", "gear": "belt"}]},
+ "B": {"kind": "FIXTURE", "base": "A", "replace": {"철광석": 2}},
+ "C": {"kind": "FIXTURE", "base": "A", "replace": {"골드": 59999}},
+ "D": {"kind": "FIXTURE", "base": "A", "replace": {"AP": 29}},
+ "B2": {"kind": "SCENARIO", "base": "B", "add": [{"t": 12, "op": "grant", "item": "여명의 광석", "qty": 1, "rule": "SCENARIO 가정 지급(+1)"}]}
+}

@@ -1,0 +1,17 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "items": {
+  "properties": {
+   "level": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "level"
+  ],
+  "type": "object"
+ },
+ "minItems": 26,
+ "title": "heroes_kr seed: level_states",
+ "type": "array"
+}

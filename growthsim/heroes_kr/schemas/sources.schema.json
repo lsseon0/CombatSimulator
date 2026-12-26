@@ -1,0 +1,45 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "items": {
+  "properties": {
+   "response_sha256": {
+    "type": "string"
+   },
+   "source_id": {
+    "type": "string"
+   },
+   "source_type": {
+    "enum": [
+     "PATCH_NOTE",
+     "OFFICIAL_NOTICE",
+     "OFFICIAL_GUIDE",
+     "OFFICIAL_EVENT",
+     "OFFICIAL_API_SPEC",
+     "OFFICIAL_API",
+     "MANUAL_QA",
+     "COMMUNITY"
+    ]
+   },
+   "status": {
+    "enum": [
+     "FETCHED",
+     "ACCESS_FAILED"
+    ]
+   },
+   "url": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "response_sha256",
+   "source_id",
+   "source_type",
+   "status",
+   "url"
+  ],
+  "type": "object"
+ },
+ "minItems": 253,
+ "title": "heroes_kr seed: sources",
+ "type": "array"
+}

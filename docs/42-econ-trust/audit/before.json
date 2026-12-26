@@ -1,0 +1,373 @@
+{
+ "source": "packs/workbook/last_light_economy_41.xlsx",
+ "seed": 4101,
+ "minutes": 420,
+ "cohorts": [
+  "novice_25",
+  "expert_25",
+  "novice_50",
+  "expert_50"
+ ],
+ "orders": [
+  "gear_first",
+  "choice_first"
+ ],
+ "samples_per": 20,
+ "conditions": 14,
+ "runs": 2240,
+ "items": [
+  "hanner",
+  "ap",
+  "trial_mark",
+  "grip_leather",
+  "ore",
+  "alloy_chip",
+  "frostcore",
+  "abyss",
+  "tide_knot",
+  "press_plate",
+  "ice_resin",
+  "lamp_wick"
+ ],
+ "times": [
+  0.0,
+  60.0,
+  120.0,
+  180.0,
+  240.0,
+  300.0,
+  360.0,
+  420.0
+ ],
+ "elapsed_s": 191.5,
+ "engine_has_open": false,
+ "per_cond": {
+  "E01": {
+   "name": "광맥 정찰 철광석 4 · 기존 성장만",
+   "runs": 160,
+   "bad_gold": 121,
+   "bad_any": 123,
+   "late_tx": 460
+  },
+  "E02": {
+   "name": "광맥 정찰 철광석 4 · 무기 강화 추가",
+   "runs": 160,
+   "bad_gold": 118,
+   "bad_any": 124,
+   "late_tx": 444
+  },
+  "E03": {
+   "name": "광맥 정찰 철광석 4 · 스킬 성장 추가",
+   "runs": 160,
+   "bad_gold": 125,
+   "bad_any": 130,
+   "late_tx": 465
+  },
+  "E04": {
+   "name": "광맥 정찰 철광석 4 · 장비 옵션 추가",
+   "runs": 160,
+   "bad_gold": 123,
+   "bad_any": 124,
+   "late_tx": 470
+  },
+  "E05": {
+   "name": "광맥 정찰 철광석 4 · 세 성장 모두(무기→스킬→옵션)",
+   "runs": 160,
+   "bad_gold": 128,
+   "bad_any": 128,
+   "late_tx": 466
+  },
+  "E06": {
+   "name": "광맥 정찰 철광석 4 · 세 성장 모두(옵션→스킬→무기)",
+   "runs": 160,
+   "bad_gold": 125,
+   "bad_any": 127,
+   "late_tx": 477
+  },
+  "E07": {
+   "name": "광맥 정찰 철광석 4 · 세 성장 재료·기술점 비용 2배",
+   "runs": 160,
+   "bad_gold": 128,
+   "bad_any": 132,
+   "late_tx": 492
+  },
+  "E08": {
+   "name": "광맥 정찰 철광석 6 · 기존 성장만",
+   "runs": 160,
+   "bad_gold": 125,
+   "bad_any": 129,
+   "late_tx": 519
+  },
+  "E09": {
+   "name": "광맥 정찰 철광석 6 · 무기 강화 추가",
+   "runs": 160,
+   "bad_gold": 120,
+   "bad_any": 123,
+   "late_tx": 474
+  },
+  "E10": {
+   "name": "광맥 정찰 철광석 6 · 스킬 성장 추가",
+   "runs": 160,
+   "bad_gold": 126,
+   "bad_any": 131,
+   "late_tx": 524
+  },
+  "E11": {
+   "name": "광맥 정찰 철광석 6 · 장비 옵션 추가",
+   "runs": 160,
+   "bad_gold": 118,
+   "bad_any": 122,
+   "late_tx": 463
+  },
+  "E12": {
+   "name": "광맥 정찰 철광석 6 · 세 성장 모두(무기→스킬→옵션)",
+   "runs": 160,
+   "bad_gold": 112,
+   "bad_any": 114,
+   "late_tx": 414
+  },
+  "E13": {
+   "name": "광맥 정찰 철광석 6 · 세 성장 모두(옵션→스킬→무기)",
+   "runs": 160,
+   "bad_gold": 108,
+   "bad_any": 112,
+   "late_tx": 427
+  },
+  "E14": {
+   "name": "광맥 정찰 철광석 6 · 세 성장 재료·기술점 비용 2배",
+   "runs": 160,
+   "bad_gold": 115,
+   "bad_any": 119,
+   "late_tx": 431
+  }
+ },
+ "identity": {
+  "runs_bad_any": 1738,
+  "runs_bad_gold": 1692,
+  "cells_bad": 3527,
+  "cells": 26880
+ },
+ "late": {
+  "runs": 1744,
+  "tx": 6526,
+  "example": {
+   "cond": "E01",
+   "cohort": "novice_25",
+   "order": "gear_first",
+   "idx": 0,
+   "t": 423.0,
+   "kind": "지급",
+   "src": "R/f_explore/repeat",
+   "item": "xp",
+   "qty": 16,
+   "end": 420.0
+  }
+ },
+ "audit": {},
+ "audit_examples": [],
+ "points": {
+  "total": 1344,
+  "bad": 0,
+  "bad_examples": [],
+  "skipped_product": null
+ },
+ "gold": "hanner",
+ "e05_shortage": {
+  "n": 160,
+  "item": "hanner",
+  "t": 420.0,
+  "resets": {
+   "holders_any": 158,
+   "holders_item": 158,
+   "old_per_target_mean_holders": 4.879746835443038,
+   "summed_mean_holders": 7.670886075949367,
+   "summed_mean_holders_item": 7.670886075949367,
+   "summed_mean_all": 7.575,
+   "multi_open": 97
+  },
+  "no_resets": {
+   "holders_any": 158,
+   "holders_item": 158,
+   "old_per_target_mean_holders": 4.879746835443038,
+   "summed_mean_holders": 7.670886075949367,
+   "summed_mean_holders_item": 7.670886075949367,
+   "summed_mean_all": 7.575,
+   "multi_open": 97
+  },
+  "example": {
+   "cohort": "novice_25",
+   "order": "gear_first",
+   "idx": 3,
+   "stock": 7,
+   "end_bal": 0,
+   "need": 24,
+   "n_open": 3,
+   "per_target": 3,
+   "summed": 17
+  }
+ },
+ "metrics_420": {
+  "E01": {
+   "prod": 80.925,
+   "exist": 48.425,
+   "new": 0.0,
+   "expired": 0.0,
+   "stock": 32.5,
+   "bal": 33.7,
+   "active_new": []
+  },
+  "E02": {
+   "prod": 81.93125,
+   "exist": 47.9875,
+   "new": 13.125,
+   "expired": 0.0,
+   "stock": 20.81875,
+   "bal": 22.125,
+   "active_new": [
+    "weapon_enh"
+   ]
+  },
+  "E03": {
+   "prod": 80.76875,
+   "exist": 48.5125,
+   "new": 14.35625,
+   "expired": 0.0,
+   "stock": 17.9,
+   "bal": 19.1,
+   "active_new": [
+    "skill_lv"
+   ]
+  },
+  "E04": {
+   "prod": 80.8625,
+   "exist": 46.9125,
+   "new": 12.54375,
+   "expired": 0.0,
+   "stock": 21.40625,
+   "bal": 22.5375,
+   "active_new": [
+    "opt_grow"
+   ]
+  },
+  "E05": {
+   "prod": 86.775,
+   "exist": 46.40625,
+   "new": 34.30625,
+   "expired": 0.0,
+   "stock": 6.0625,
+   "bal": 6.65,
+   "active_new": [
+    "opt_grow",
+    "skill_lv",
+    "weapon_enh"
+   ]
+  },
+  "E06": {
+   "prod": 86.4,
+   "exist": 46.39375,
+   "new": 34.35625,
+   "expired": 0.0,
+   "stock": 5.65,
+   "bal": 6.4625,
+   "active_new": [
+    "opt_grow",
+    "skill_lv",
+    "weapon_enh"
+   ]
+  },
+  "E07": {
+   "prod": 81.71875,
+   "exist": 46.575,
+   "new": 24.00625,
+   "expired": 0.0,
+   "stock": 11.1375,
+   "bal": 12.25625,
+   "active_new": [
+    "opt_grow",
+    "skill_lv",
+    "weapon_enh"
+   ]
+  },
+  "E08": {
+   "prod": 80.68125,
+   "exist": 48.7375,
+   "new": 0.0,
+   "expired": 0.0,
+   "stock": 31.94375,
+   "bal": 33.3875,
+   "active_new": []
+  },
+  "E09": {
+   "prod": 82.25,
+   "exist": 48.2625,
+   "new": 15.25,
+   "expired": 0.0,
+   "stock": 18.7375,
+   "bal": 20.125,
+   "active_new": [
+    "weapon_enh"
+   ]
+  },
+  "E10": {
+   "prod": 80.9625,
+   "exist": 48.525,
+   "new": 14.41875,
+   "expired": 0.0,
+   "stock": 18.01875,
+   "bal": 19.125,
+   "active_new": [
+    "skill_lv"
+   ]
+  },
+  "E11": {
+   "prod": 80.66875,
+   "exist": 47.3375,
+   "new": 12.59375,
+   "expired": 0.0,
+   "stock": 20.7375,
+   "bal": 21.9,
+   "active_new": [
+    "opt_grow"
+   ]
+  },
+  "E12": {
+   "prod": 86.56875,
+   "exist": 46.76875,
+   "new": 34.44375,
+   "expired": 0.0,
+   "stock": 5.35625,
+   "bal": 6.19375,
+   "active_new": [
+    "opt_grow",
+    "skill_lv",
+    "weapon_enh"
+   ]
+  },
+  "E13": {
+   "prod": 86.825,
+   "exist": 46.70625,
+   "new": 34.9375,
+   "expired": 0.0,
+   "stock": 5.18125,
+   "bal": 5.8,
+   "active_new": [
+    "opt_grow",
+    "skill_lv",
+    "weapon_enh"
+   ]
+  },
+  "E14": {
+   "prod": 82.0125,
+   "exist": 46.40625,
+   "new": 25.6,
+   "expired": 0.0,
+   "stock": 10.00625,
+   "bal": 10.625,
+   "active_new": [
+    "opt_grow",
+    "skill_lv",
+    "weapon_enh"
+   ]
+  }
+ }
+}

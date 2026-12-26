@@ -1,0 +1,493 @@
+test_A05_conflict_before_confirmation (tests.test_policy_integrity.A05_SourceChanged.test_A05_conflict_before_confirmation) ... FAIL
+test_A05_open_old_and_copy_new_are_separate (tests.test_policy_integrity.A05_SourceChanged.test_A05_open_old_and_copy_new_are_separate) ... FAIL
+test_A05_reject_other_policy_game_missing_revision (tests.test_policy_integrity.A05_SourceChanged.test_A05_reject_other_policy_game_missing_revision) ... FAIL
+/usr/local/lib/python3.13/multiprocessing/popen_fork.py:73: DeprecationWarning: This process (pid=16148) is multi-threaded, use of fork() may lead to deadlocks in the child.
+  self.pid = os.fork()
+/usr/local/lib/python3.13/multiprocessing/popen_fork.py:73: DeprecationWarning: This process (pid=16148) is multi-threaded, use of fork() may lead to deadlocks in the child.
+  self.pid = os.fork()
+/usr/local/lib/python3.13/multiprocessing/popen_fork.py:73: DeprecationWarning: This process (pid=16148) is multi-threaded, use of fork() may lead to deadlocks in the child.
+  self.pid = os.fork()
+test_A06_inherits_request_and_settings (tests.test_policy_integrity.A06_DeriveFromRun.test_A06_inherits_request_and_settings) ... FAIL
+test_A06_rerun_keeps_policy_record_and_parent (tests.test_policy_integrity.A06_DeriveFromRun.test_A06_rerun_keeps_policy_record_and_parent) ... FAIL
+test_A06_rerun_ledgers_match (tests.test_policy_integrity.A06_DeriveFromRun.test_A06_rerun_ledgers_match) ... FAIL
+test_A01_draft_edited_to_zero_recompare_runs_one (tests.test_policy_integrity.A_FrozenRun.test_A01_draft_edited_to_zero_recompare_runs_one)
+A01: 0으로 고친 변경안을 재사용하지 않는다. 시드 3101 → 초소장 10, 유입 34, 소비 28, 잔고 6. ... /usr/local/lib/python3.13/multiprocessing/popen_fork.py:73: DeprecationWarning: This process (pid=16148) is multi-threaded, use of fork() may lead to deadlocks in the child.
+  self.pid = os.fork()
+FAIL
+test_A02_draft_edited_to_nine_recompare_runs_one (tests.test_policy_integrity.A_FrozenRun.test_A02_draft_edited_to_nine_recompare_runs_one)
+A02: 9로 고친 변경안 → 시드 4101 → 10, 35, 30, 5. 변경 기록 2→1과 실제 개별 지급 10건(각 1개)이 맞다. ... /usr/local/lib/python3.13/multiprocessing/popen_fork.py:73: DeprecationWarning: This process (pid=16148) is multi-threaded, use of fork() may lead to deadlocks in the child.
+  self.pid = os.fork()
+FAIL
+test_A03_same_request_key_one_run (tests.test_policy_integrity.A_Submit.test_A03_same_request_key_one_run)
+A03(보호): 빠른 두 번 클릭·응답 유실 재시도(같은 키) → 1실행. 새 요청은 새 실행. 같은 키 + 다른 수량 → 충돌. ... FAIL
+test_A04_all_files_exist_at_submit (tests.test_policy_integrity.A_Submit.test_A04_all_files_exist_at_submit)
+A04(보호): 제출 입구에서 spec·request·status·base_pack·content_policy 기록이 모두 있다. ... FAIL
+test_A04_build_mismatch_zero_artifacts (tests.test_policy_integrity.A_Submit.test_A04_build_mismatch_zero_artifacts)
+A04(보호): 만든 팩이 기대 해시와 다르면 0실행(대기열·완료·부분 산출물 없음). ... FAIL
+test_A04_change_after_validation_runs_frozen (tests.test_policy_integrity.A_Submit.test_A04_change_after_validation_runs_frozen)
+A04(보호): 검증 뒤·제출 전 변경안을 9로 바꿔도 고정된 1이 돈다. ... FAIL
+test_B01_editing_pack_base_and_candidate (tests.test_policy_integrity.B_ServerGuards.test_B01_editing_pack_base_and_candidate)
+B01: 지도에서 저장 안 한 광차 합금 1→3·철광석 3→6 → 정책 보기 현행 3·권장 1·차이 +2, BASE 3 대 후보 2, 철광석 6 양쪽. ... ok
+test_B03_stale_save_then_zero_followups (tests.test_policy_integrity.B_ServerGuards.test_B03_stale_save_then_zero_followups)
+B03: 같은 2개 계획을 A가 4로 저장, B가 3 입력 → B 저장 409 → 변경안·비교·확정 요청이 막힌다(서버도 낡은 판 거부). ... FAIL
+test_B04_legacy_id_only_resolves_once (tests.test_policy_integrity.B_ServerGuards.test_B04_legacy_id_only_resolves_once)
+B04·§2.2: ID만 주는 예전 호출도 서버 검사를 건너뛰지 못한다(다른 정책의 계획 → 거부). ... FAIL
+test_B05_invalid_input_zero_created (tests.test_policy_integrity.B_ServerGuards.test_B05_invalid_input_zero_created)
+B05(보호): 잘못된 입력 직후 실행 → 0생성(부분 변경안 없음). ... FAIL
+/usr/local/lib/python3.13/multiprocessing/popen_fork.py:73: DeprecationWarning: This process (pid=16148) is multi-threaded, use of fork() may lead to deadlocks in the child.
+  self.pid = os.fork()
+test_C05_assigned_criteria_and_frozen_body (tests.test_policy_integrity.C05_Criteria.test_C05_assigned_criteria_and_frozen_body) ... FAIL
+test_C06_per_type_criteria_manual_and_empty (tests.test_policy_integrity.C05_Criteria.test_C06_per_type_criteria_manual_and_empty)
+C06(보호): 유형마다 기준·판을 따로, 직접 검토는 자동 통과 없음, 0명·미관측·기준 없음 구분. ... FAIL
+/usr/local/lib/python3.13/multiprocessing/popen_fork.py:73: DeprecationWarning: This process (pid=16148) is multi-threaded, use of fork() may lead to deadlocks in the child.
+  self.pid = os.fork()
+test_C01_final_link_frozen (tests.test_policy_integrity.C_Bundle.test_C01_final_link_frozen)
+C01(재현): 정책 1판 → 검토 2판 → 확정 3판, 그 뒤 계획 0개·이름 변경 → 확정 링크는 3판·1개·원래 이름·판정·실행. ... FAIL
+test_C01_policy_only_finalize_labelled (tests.test_policy_integrity.C_Bundle.test_C01_policy_only_finalize_labelled)
+C01: 정책만 확정 → 「수량 미포함」·「실행 미검증」, 최신 수량을 자동으로 붙이지 않는다. ... FAIL
+test_C02_round_trip_import_restart (tests.test_policy_integrity.C_Bundle.test_C02_round_trip_import_restart)
+C02(재현): 확정 JSON → 빈 앱 미리보기(쓰기 0) → 가져오기 → 재시작 → 다시 내보내기. 1개·0개 계획 각각. ... FAIL
+test_C03_reimport_legacy_forged_atomic (tests.test_policy_integrity.C_Bundle.test_C03_reimport_legacy_forged_atomic)
+C03(보호): 같은 ID 재가져오기·예전 quantities·모르는 규칙·위조 해시·두 번째 파일 실패·저장 중 재시작. ... FAIL
+test_C04_no_bad_final_or_active_exception (tests.test_policy_integrity.C_Bundle.test_C04_no_bad_final_or_active_exception)
+C04(재현): 일반 저장으로 확정 주입 · 검토 중 수량 바꿔치기 후 승인 · 잘못된 승인 예외 가져오기 → 0건. ... FAIL
+test_D01_successes_needed_with_first_extra (tests.test_policy_integrity.D_Judgement.test_D01_successes_needed_with_first_extra)
+D01(재현): 계정 첫 성공 가능, 시작 재고 0 → 처음 세 번 누적·필요 성공 수·첫 추가 뒤 기본만. ... FAIL
+test_D02_zero_fail_stock_gate_blueprint_unknown (tests.test_policy_integrity.D_Judgement.test_D02_zero_fail_stock_gate_blueprint_unknown)
+D02(보호): 0회·실패 추가 0, 재고 충분 = 0회, 수문장 결투 ap 3/0/1, 설계도 중복 0, 별도 수령 자동 합산 없음, 모름 ≠ 0. ... FAIL
+test_D03_timepoint_total_vs_rule_part (tests.test_policy_integrity.D_Judgement.test_D03_timepoint_total_vs_rule_part)
+D03(재현): 같은 광차 성공 시점에 합금 +3 규칙 추가, 원래 1을 0으로 → 시점 합계 4→3, 규칙 1→0, 기준 1이면 둘 다 초과. ... FAIL
+test_D04_forbid_wins (tests.test_policy_integrity.D_Judgement.test_D04_forbid_wins)
+D04(재현): 전역 철광석 금지 + 콘텐츠 허용 1–5 → 현행 3 위반, 계획 0이면 해소. 예외도 금지를 넘지 못한다. ... FAIL
+test_D05_exception_date_inclusive (tests.test_policy_integrity.D_Judgement.test_D05_exception_date_inclusive)
+D05(재현): 초소장 첫 합금 2, 원래 기준 0–1, 승인 예외 0–2(재검토일). 전날·당일 허용, 다음날 1 초과. 화면 모두 일치. ... FAIL
+test_D06_archive_stage_and_unlink (tests.test_policy_integrity.D_Judgement.test_D06_archive_stage_and_unlink)
+D06(재현): 첫 장비 r2 단계 보관 → 그 단계 계획 비활성, 복원하면 연결 유지. 광차 연결 해제 → 미연결, 다른 계획 그대로. ... FAIL
+/usr/local/lib/python3.13/multiprocessing/popen_fork.py:73: DeprecationWarning: This process (pid=16148) is multi-threaded, use of fork() may lead to deadlocks in the child.
+  self.pid = os.fork()
+test_D07_cycle2_opening (tests.test_policy_integrity.D_Ledger.test_D07_cycle2_opening)
+D07: 3101 BASE 10명 회차 2(0분) 골드: 평균 기초 39.3, 소비 12.1, 잔고 27.2. 표본 0은 38/4/34. ... ERROR
+test_D08_cohort_selection_and_denominators (tests.test_policy_integrity.D_Ledger.test_D08_cohort_selection_and_denominators)
+D08: 초보·숙련 각 10명, 그다음 전체. T=150·99999. 공급·성장 분모가 선택과 같고, 기한까지 관측 수를 보인다. ... FAIL
+test_E01_first_policy_for_empty_game (tests.test_policy_integrity.E_Server.test_E01_first_policy_for_empty_game)
+E01(재현): 정책 없는 캠페인 게임 → 「첫 정책 만들기」 템플릿 → 저장 → 다시 열기. 다른 게임 문서 노출 0. ... FAIL
+test_E03_validation_and_hash_stability (tests.test_policy_integrity.E_Server.test_E03_validation_and_hash_stability)
+E03(보호): 정책만 고치면 출처·지급 해시 그대로. 음수·소수·최소>최대·빈칸·0. 예시는 읽기 전용. ... FAIL
+test_F02_standard_three_plans (tests.test_policy_integrity.F02_Standard.test_F02_standard_three_plans) ... /usr/local/lib/python3.13/multiprocessing/popen_fork.py:73: DeprecationWarning: This process (pid=16148) is multi-threaded, use of fork() may lead to deadlocks in the child.
+  self.pid = os.fork()
+ok
+test_F03_ore_gold_temp_content_and_revert (tests.test_policy_integrity.F03_OtherItems.test_F03_ore_gold_temp_content_and_revert) ... ok
+test_REF_small_table_six_rows (tests.test_policy_integrity.R_SmallTable.test_REF_small_table_six_rows) ... /usr/local/lib/python3.13/multiprocessing/popen_fork.py:73: DeprecationWarning: This process (pid=16148) is multi-threaded, use of fork() may lead to deadlocks in the child.
+  self.pid = os.fork()
+/usr/local/lib/python3.13/multiprocessing/popen_fork.py:73: DeprecationWarning: This process (pid=16148) is multi-threaded, use of fork() may lead to deadlocks in the child.
+  self.pid = os.fork()
+ok
+
+======================================================================
+ERROR: test_D07_cycle2_opening (tests.test_policy_integrity.D_Ledger.test_D07_cycle2_opening)
+D07: 3101 BASE 10명 회차 2(0분) 골드: 평균 기초 39.3, 소비 12.1, 잔고 27.2. 표본 0은 38/4/34.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 987, in test_D07_cycle2_opening
+    c = res["candidates"]["BASE"]["supply"]["cycle"]["2"]
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+KeyError: 'cycle'
+
+======================================================================
+FAIL: test_A05_conflict_before_confirmation (tests.test_policy_integrity.A05_SourceChanged.test_A05_conflict_before_confirmation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 348, in test_A05_conflict_before_confirmation
+    with self.assertRaises(ERRS) as e:
+         ~~~~~~~~~~~~~~~~~^^^^^^
+AssertionError: (<class 'growthsim.web.review_api.ReviewError'>, <class 'growthsim.web.app.ApiError'>) not raised
+
+======================================================================
+FAIL: test_A05_open_old_and_copy_new_are_separate (tests.test_policy_integrity.A05_SourceChanged.test_A05_open_old_and_copy_new_are_separate)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 367, in test_A05_open_old_and_copy_new_are_separate
+    self.assertEqual(po["reward_rules"]["R/x26_r2_wagon/repeat"]["grant"]["ore"], 3)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 19 != 3
+
+======================================================================
+FAIL: test_A05_reject_other_policy_game_missing_revision (tests.test_policy_integrity.A05_SourceChanged.test_A05_reject_other_policy_game_missing_revision)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 377, in test_A05_reject_other_policy_game_missing_revision
+    with self.assertRaises(ERRS):
+         ~~~~~~~~~~~~~~~~~^^^^^^
+AssertionError: (<class 'growthsim.web.review_api.ReviewError'>, <class 'growthsim.web.app.ApiError'>) not raised
+
+======================================================================
+FAIL: test_A06_inherits_request_and_settings (tests.test_policy_integrity.A06_DeriveFromRun.test_A06_inherits_request_and_settings)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 426, in test_A06_inherits_request_and_settings
+    self.assertEqual(new[k], src[k], k)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['novice_25'] != ['novice_25', 'expert_25']
+
+Second list contains 1 additional elements.
+First extra element 1:
+'expert_25'
+
+- ['novice_25']
++ ['novice_25', 'expert_25'] : cohorts
+
+======================================================================
+FAIL: test_A06_rerun_keeps_policy_record_and_parent (tests.test_policy_integrity.A06_DeriveFromRun.test_A06_rerun_keeps_policy_record_and_parent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 444, in test_A06_rerun_keeps_policy_record_and_parent
+    self.assertEqual(snap.get("policy"), self.pid)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != 'eb0e08f46221'
+
+======================================================================
+FAIL: test_A06_rerun_ledgers_match (tests.test_policy_integrity.A06_DeriveFromRun.test_A06_rerun_ledgers_match)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 453, in test_A06_rerun_ledgers_match
+    self.assertEqual(sum(len(v) for v in ca.values()), 10)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 120 != 10
+
+======================================================================
+FAIL: test_A01_draft_edited_to_zero_recompare_runs_one (tests.test_policy_integrity.A_FrozenRun.test_A01_draft_edited_to_zero_recompare_runs_one)
+A01: 0으로 고친 변경안을 재사용하지 않는다. 시드 3101 → 초소장 10, 유입 34, 소비 28, 잔고 6.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 176, in test_A01_draft_edited_to_zero_recompare_runs_one
+    self._check(0, 3101, I.SMALL[(3101, 1)], "A01")
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<start-checkout>/tests/test_policy_integrity.py", line 158, in _check
+    self.assertEqual(I.sha(pk), I.sha(I.expected_boss(self.base, 1)))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '633814ec8a2fb898282a817786e9aa457ab8fa8c64660dfd5a4adcdd40a96547' != '91370bf979574f2ca6733bfcbaa46244e8333547059a1f885fffae5a04529c29'
+- 633814ec8a2fb898282a817786e9aa457ab8fa8c64660dfd5a4adcdd40a96547
++ 91370bf979574f2ca6733bfcbaa46244e8333547059a1f885fffae5a04529c29
+
+
+======================================================================
+FAIL: test_A02_draft_edited_to_nine_recompare_runs_one (tests.test_policy_integrity.A_FrozenRun.test_A02_draft_edited_to_nine_recompare_runs_one)
+A02: 9로 고친 변경안 → 시드 4101 → 10, 35, 30, 5. 변경 기록 2→1과 실제 개별 지급 10건(각 1개)이 맞다.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 180, in test_A02_draft_edited_to_nine_recompare_runs_one
+    got, made, rd = self._check(9, 4101, I.SMALL[(4101, 1)], "A02")
+                    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<start-checkout>/tests/test_policy_integrity.py", line 158, in _check
+    self.assertEqual(I.sha(pk), I.sha(I.expected_boss(self.base, 1)))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '9c019c7a281becffa891b93d4de31b6a6e4000be2a6f72f5e18050810c66648f' != '91370bf979574f2ca6733bfcbaa46244e8333547059a1f885fffae5a04529c29'
+- 9c019c7a281becffa891b93d4de31b6a6e4000be2a6f72f5e18050810c66648f
++ 91370bf979574f2ca6733bfcbaa46244e8333547059a1f885fffae5a04529c29
+
+
+======================================================================
+FAIL: test_A03_same_request_key_one_run (tests.test_policy_integrity.A_Submit.test_A03_same_request_key_one_run)
+A03(보호): 빠른 두 번 클릭·응답 유실 재시도(같은 키) → 1실행. 새 요청은 새 실행. 같은 키 + 다른 수량 → 충돌.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 245, in test_A03_same_request_key_one_run
+    self.assertEqual(len(set(out + [again])), 1)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 4 != 1
+
+======================================================================
+FAIL: test_A04_all_files_exist_at_submit (tests.test_policy_integrity.A_Submit.test_A04_all_files_exist_at_submit)
+A04(보호): 제출 입구에서 spec·request·status·base_pack·content_policy 기록이 모두 있다.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 311, in test_A04_all_files_exist_at_submit
+    self.assertEqual(seen, {k: True for k in seen})
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'spe[48 chars]n': True, 'base_pack.json': True, 'content_policy.json': False} != {'spe[48 chars]n': True, 'base_pack.json': True, 'content_policy.json': True}
+  {'base_pack.json': True,
+-  'content_policy.json': False,
+?                         ^^^^
+
++  'content_policy.json': True,
+?                         ^^^
+
+   'request.json': True,
+   'spec.json': True,
+   'status.json': True}
+
+======================================================================
+FAIL: test_A04_build_mismatch_zero_artifacts (tests.test_policy_integrity.A_Submit.test_A04_build_mismatch_zero_artifacts)
+A04(보호): 만든 팩이 기대 해시와 다르면 0실행(대기열·완료·부분 산출물 없음).
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 295, in test_A04_build_mismatch_zero_artifacts
+    with self.assertRaises(ERRS) as e:
+         ~~~~~~~~~~~~~~~~~^^^^^^
+AssertionError: (<class 'growthsim.web.review_api.ReviewError'>, <class 'growthsim.web.app.ApiError'>) not raised
+
+======================================================================
+FAIL: test_A04_change_after_validation_runs_frozen (tests.test_policy_integrity.A_Submit.test_A04_change_after_validation_runs_frozen)
+A04(보호): 검증 뒤·제출 전 변경안을 9로 바꿔도 고정된 1이 돈다.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 278, in test_A04_change_after_validation_runs_frozen
+    self.assertEqual(rule["grant"].get("alloy_chip"), 1)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 9 != 1
+
+======================================================================
+FAIL: test_B03_stale_save_then_zero_followups (tests.test_policy_integrity.B_ServerGuards.test_B03_stale_save_then_zero_followups)
+B03: 같은 2개 계획을 A가 4로 저장, B가 3 입력 → B 저장 409 → 변경안·비교·확정 요청이 막힌다(서버도 낡은 판 거부).
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 502, in test_B03_stale_save_then_zero_followups
+    with self.assertRaises(ERRS) as e:
+         ~~~~~~~~~~~~~~~~~^^^^^^
+AssertionError: (<class 'growthsim.web.review_api.ReviewError'>, <class 'growthsim.web.app.ApiError'>) not raised
+
+======================================================================
+FAIL: test_B04_legacy_id_only_resolves_once (tests.test_policy_integrity.B_ServerGuards.test_B04_legacy_id_only_resolves_once)
+B04·§2.2: ID만 주는 예전 호출도 서버 검사를 건너뛰지 못한다(다른 정책의 계획 → 거부).
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 515, in test_B04_legacy_id_only_resolves_once
+    with self.assertRaises(ERRS):
+         ~~~~~~~~~~~~~~~~~^^^^^^
+AssertionError: (<class 'growthsim.web.review_api.ReviewError'>, <class 'growthsim.web.app.ApiError'>) not raised
+
+======================================================================
+FAIL: test_B05_invalid_input_zero_created (tests.test_policy_integrity.B_ServerGuards.test_B05_invalid_input_zero_created)
+B05(보호): 잘못된 입력 직후 실행 → 0생성(부분 변경안 없음).
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 527, in test_B05_invalid_input_zero_created
+    self.assertEqual((env.drafts(), env.runs()), ([], []))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (['e9b233903325'], []) != ([], [])
+
+First differing element 0:
+['e9b233903325']
+[]
+
+- (['e9b233903325'], [])
++ ([], [])
+
+======================================================================
+FAIL: test_C05_assigned_criteria_and_frozen_body (tests.test_policy_integrity.C05_Criteria.test_C05_assigned_criteria_and_frozen_body)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 782, in test_C05_assigned_criteria_and_frozen_body
+    self.assertEqual(I.get(res, "growth/criteria"), self.crit)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'ex_first_gear' != 'd479efc54554'
+- ex_first_gear
++ d479efc54554
+
+
+======================================================================
+FAIL: test_C06_per_type_criteria_manual_and_empty (tests.test_policy_integrity.C05_Criteria.test_C06_per_type_criteria_manual_and_empty)
+C06(보호): 유형마다 기준·판을 따로, 직접 검토는 자동 통과 없음, 0명·미관측·기준 없음 구분.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 812, in test_C06_per_type_criteria_manual_and_empty
+    self.assertEqual((I.get(bt, f"{tids[0]}/criteria_id"), I.get(bt, f"{tids[0]}/criteria_revision")), (self.crit, 1))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (None, None) != ('d479efc54554', 1)
+
+First differing element 0:
+None
+'d479efc54554'
+
+- (None, None)
++ ('d479efc54554', 1)
+
+======================================================================
+FAIL: test_C01_final_link_frozen (tests.test_policy_integrity.C_Bundle.test_C01_final_link_frozen)
+C01(재현): 정책 1판 → 검토 2판 → 확정 3판, 그 뒤 계획 0개·이름 변경 → 확정 링크는 3판·1개·원래 이름·판정·실행.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 583, in test_C01_final_link_frozen
+    self.assertEqual(js["quantities"][BOSS][BK], 1)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_C01_policy_only_finalize_labelled (tests.test_policy_integrity.C_Bundle.test_C01_policy_only_finalize_labelled)
+C01: 정책만 확정 → 「수량 미포함」·「실행 미검증」, 최신 수량을 자동으로 붙이지 않는다.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 612, in test_C01_policy_only_finalize_labelled
+    self.assertIn("수량 미포함", ex["html"])
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '수량 미포함' not found in '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>마지막 등대 · 안개를 걷는 사람들 콘텐츠 보상 정책 (사본) · 0.1판</title>\n<style>body{font-family:sans-serif;margin:24px;color:#1f2328}table{border-collapse:collapse;margin:8px 0 20px;font-size:13px}th,td{border:1px solid #d0d7de;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f6f8fa}.muted{color:#57606a}</style></head>\n<body><h1>마지막 등대 · 안개를 걷는 사람들 콘텐츠 보상 정책 (사본)</h1>\n<p class="muted">읽기 전용 공유본(서버 없이 열람) · 정책 7335355b6e16 · 버전 0.1 · 3판 · 상태 확정\n · 게임 데이터 last_light 1.2.0 · 해시 feb89e947f3d3239 · 기준: 원본</p>\n<p class="muted">작성자·검토자 이름은 기록용 메모이며 권한 인증이 아닙니다. 「지급 기준」은 정책의 허용 수량이고, 「성장 결과」는 자동 플레이 실행에서만 판단합니다.</p>\n<h2>유형별 정책</h2><table><tr><th>유형</th><th>목표</th><th>지급 방향</th><th>주의</th><th>검토 지표</th><th>목표 수치</th><th>판정</th></tr><tr><td>스토리</td><td>다음 행동을 바로 시작할 수 있게 한다.</td><td>첫 성공에 설계도와 교본을 주고, 진행에 필요한 경험치는 기본 보상에 둔다.</td><td>필수 해금품을 반복 성공이나 확률에 맡기지 않는다.</td><td>필수 해금품을 첫 성공에 확보한 비율</td><td>대상 콘텐츠의 해금품 누락 0건</td><td>직접 검토</td></tr><tr><td>필드 탐색</td><td>부족한 지역 재료를 골라 모을 수 있게 한다.</td><td>해당 지역 재료를 성공할 때마다 준다. 같은 재료를 주는 곳끼리 소요 시간을 비교한다.</td><td>다른 지역의 핵심 재료를 상시 지급하지 않는다.</td><td>재료별 목표 수량까지 필요한 성공 횟수</td><td>광맥 정찰 2~3회로 제작용 철광석 7개 확보</td><td>직접 검토</td></tr><tr><td>반복 미션</td><td>원하는 성장에 모자란 비용을 반복 플레이로 채운다.</td><td>지역 재료나 기술점을 꾸준히 주고, 첫 성공 추가분은 따로 정한다.</td><td>한 번에 다음 성장을 모두 끝내거나 필수 해금품을 반복 지급하지 않는다.</td><td>다른 획득처 없이 목표 비용을 채우는 성공 횟수</td><td>광차 호송 2회로 숙련용 합금 2개 확보</td><td>직접 검토</td></tr><tr><td>보스</td><td>첫 승리가 다음 성장의 출발점이 되게 한다.</td><td>첫 승리에는 해금품이나 도전 보너스를, 재도전에는 지역 보상을 준다.</td><td>제작과 다음 숙련이 한 번에 끝나지 않는지 확인한다.</td><td>첫 승리 보상이 다음 성장 비용에서 차지하는 비율</td><td>초소장 첫 승리로 숙련 합금 비용의 50% 이하 확보</td><td>직접 검토</td></tr><tr><td>선택 도전</td><td>취향에 따른 다른 성장 경로를 만든다.</td><td>기술점과 도전 보상으로 선택의 폭을 넓힌다.</td><td>진행에 꼭 필요한 아이템의 유일한 획득처로 쓰지 않는다.</td><td>필수 보상에 대체 획득처가 있는 비율</td><td>대체 획득처가 없는 필수 아이템 0종</td><td>직접 검토</td></tr><tr><td>엔드게임</td><td>다회차에도 반복 도전에 목적을 남긴다.</td><td>반복 소모처가 있는 재료를 주고 회차 첫 보너스를 구분한다.</td><td>다음 회차에 쌓인 재고로 목표를 건너뛰지 않는지 확인한다.</td><td>다음 회차 시작 재고로 충당하는 성장 비용 비율</td><td>이월 재고만으로 끝나는 신규 핵심 성장 0건</td><td>직접 검토</td></tr></table>\n<h2>단계별 계획</h2><table><tr><th>ID</th><th>유형</th><th>단계</th><th>목표</th><th>대상 콘텐츠</th><th>지급 기준</th><th>산정 근거</th></tr><tr><td>S1</td><td>스토리</td><td>입문</td><td>첫 훈련을 열 기술점 확보</td><td>구조선 상륙, 경비대 훈련, 야영지 세우기</td><td>ap 계정 첫 성공 추가 1 (권장)</td><td>기초 체력 비용 1점과 비교한다.</td></tr><tr><td>S2</td><td>스토리</td><td>첫 장비</td><td>동료 합류와 보급로 개통</td><td>길잡이 구출, 보급로 열기</td><td>xp 성공마다 16~20 (권장)</td><td>보급로 첫 성공 골드는 별도다.</td></tr><tr><td>S3</td><td>스토리</td><td>기술 확장</td><td>새 기술을 시험할 기회 제공</td><td>기술 전수, 수문장 결투, 심화 훈련</td><td>ap 계정 첫 성공 추가 1~2 (권장)</td><td>교본과 설계도, 회차 첫 보너스를 따로 확인한다.</td></tr><tr><td>S4</td><td>스토리</td><td>후반 성장</td><td>다음 항해에 필요한 경험치 확보</td><td>등대 불 밝히기, 다음 항해 준비</td><td>xp 성공마다 8~36 (권장)</td><td>반복 경험치와 첫 도전 보상을 분리한다.</td></tr><tr><td>F1</td><td>필드 탐색</td><td>입문</td><td>방어 기술용 가죽 모으기</td><td>강변 순찰, 갈대밭 추적, 썰물길 탐사</td><td>grip_leather 성공마다 1~2 (권장)</td><td>같은 지역의 다른 탐색 시간과 비교한다.</td></tr><tr><td>F1B</td><td>필드 탐색</td><td>입문</td><td>2회차 복귀 시 가죽 보충</td><td>옛 야영지 수색</td><td>grip_leather 성공마다 2~3 (권장)</td><td>이전 회차 잔고를 함께 본다.</td></tr><tr><td>F2</td><td>필드 탐색</td><td>첫 장비</td><td>첫 장비 제작용 철광석 공급</td><td>광맥 정찰</td><td>ore 성공마다 3~4 (권장)</td><td>철광석 7개를 2~3회에 모으는 양이다.</td></tr><tr><td>F2B</td><td>필드 탐색</td><td>첫 장비</td><td>숙련용 합금 반복 공급</td><td>합금 선별</td><td>alloy_chip 성공마다 1 (권장)</td><td>계정 첫 추가분까지 합치면 2개다.</td></tr><tr><td>F3</td><td>필드 탐색</td><td>기술 확장</td><td>서리 장비 재료 보충</td><td>설원 추적, 빙벽 결정 채집</td><td>frostcore 성공마다 1 (권장)</td><td>숙련에는 서리 결정 3개가 든다.</td></tr><tr><td>F4</td><td>필드 탐색</td><td>후반 성장</td><td>후반 기술 비용 보충</td><td>난파선 수색</td><td>hanner 성공마다 4~5 (권장)</td><td>등대 유리 파밍과 역할을 나눈다.</td></tr><tr><td>M1</td><td>반복 미션</td><td>입문</td><td>첫 방어 장비용 재료 보충</td><td>부두 복구, 분실 우편 회수</td><td>grip_leather 성공마다 1~2 (권장)</td><td>첫 성공 추가분을 반복량에 넣지 않는다.</td></tr><tr><td>M2</td><td>반복 미션</td><td>첫 장비</td><td>첫 장비 제작 준비</td><td>광차 끌어올리기</td><td>ore 성공마다 2 (권장)</td><td>첫 추가 1개를 합쳐 3번 성공하면 철광석 7개다.</td></tr><tr><td>M2B</td><td>반복 미션</td><td>첫 장비</td><td>보스 외에 설계도 획득 경로 제공</td><td>보급대 구출</td><td>ap 계정 첫 성공 추가 1~2 (권장)</td><td>계정 최초 설계도는 보너스와 별도로 유지한다.</td></tr><tr><td>M2C</td><td>반복 미션</td><td>첫 장비</td><td>장비 숙련에 필요한 합금 보충</td><td>광차 호송</td><td>alloy_chip 성공마다 1 (권장)</td><td>경비대 장비 숙련에 필요한 2개를 두 번에 나눠 준다.</td></tr><tr><td>M3</td><td>반복 미션</td><td>기술 확장</td><td>기술 습득 비용 보충</td><td>수문 방어, 화로실 구조</td><td>ap 성공마다 1 (권장)</td><td>서리 결정과 골드는 임무별 보조 보상이다.</td></tr><tr><td>M4</td><td>반복 미션</td><td>후반 성장</td><td>장비 마무리 재료 보충</td><td>등대 봉인 해제</td><td>abyss 성공마다 1 (권장)</td><td>등대 유리 2개 중 절반을 지급한다.</td></tr><tr><td>B1</td><td>보스</td><td>입문</td><td>첫 훈련 선택지 확대</td><td>널다리 수문장</td><td>ap 성공마다 1~2 (권장)</td><td>입문 기술의 해금 조건을 유지한다.</td></tr><tr><td>B2</td><td>보스</td><td>첫 장비</td><td>첫 설계도 확보 후 숙련 동기 유지</td><td>초소장 격파</td><td>alloy_chip 계정 첫 성공 추가 0~1 (권장)</td><td>숙련 합금 2개를 한 번에 모두 주지 않는 안을 검토한다.</td></tr><tr><td>B2B</td><td>보스</td><td>첫 장비</td><td>고난도 합금 공급처 제공</td><td>제련소 파수꾼</td><td>alloy_chip 성공마다 2~3 (권장)</td><td>숙련을 바로 끝낼 수 있어 도전 시간과 접근성을 확인한다.</td></tr><tr><td>B3</td><td>보스</td><td>기술 확장</td><td>서리 장비용 재료 공급</td><td>종탑 파수장</td><td>frostcore 성공마다 1~2 (권장)</td><td>서리 장비 숙련 비용 3개와 비교한다.</td></tr><tr><td>B4</td><td>보스</td><td>후반 성장</td><td>장기 도전의 진행 보조</td><td>해안 문지기</td><td>trial_mark 성공마다 1~2 (권장)</td><td>표식은 다음 회차에도 남는다.</td></tr><tr><td>O1</td><td>선택 도전</td><td>입문</td><td>방어 기술 연습 유도</td><td>방어 훈련</td><td>ap 성공마다 1 (권장)</td><td>첫 성공 추가분은 한 번만 준다.</td></tr><tr><td>O2</td><td>선택 도전</td><td>첫 장비</td><td>지역 훈련의 비용 보충</td><td>교대 훈련, 산성 봉화 수리</td><td>hanner 성공마다 1~2 (권장)</td><td>필수 장비는 다른 경로로도 만들 수 있어야 한다.</td></tr><tr><td>O3</td><td>선택 도전</td><td>기술 확장</td><td>기술 조합 변경 지원</td><td>추격 훈련, 새벽 합동 훈련</td><td>ap 성공마다 2~3 (권장)</td><td>다회차 합동 훈련은 추가 증표를 분리한다.</td></tr><tr><td>O4</td><td>선택 도전</td><td>후반 성장</td><td>추가 도전 경로 선택</td><td>봉인 탑 도전, 메아리 회랑, 침수 발판 건너기</td><td>trial_mark 성공마다 1~2 (권장)</td><td>회차 첫 보너스와 평균 누적량을 확인한다.</td></tr><tr><td>E4</td><td>엔드게임</td><td>후반 성장</td><td>고급 장비 재료 반복 확보</td><td>지하 수로 정화, 쌍둥이 파수장</td><td>abyss 성공마다 2 (권장)</td><td>다회차 시작 때 이월량을 확인한다.</td></tr><tr><td>E4B</td><td>엔드게임</td><td>후반 성장</td><td>5회차 장기 도전 마무리</td><td>마지막 부표 수리</td><td>trial_mark 성공마다 2~3 (권장)</td><td>회차 첫 추가 증표 1개는 별도다.</td></tr></table>\n<h2>지급표(지급 기준 · 현행 · 계획)</h2><table><tr><th>콘텐츠 ID</th><th>콘텐츠</th><th>유형</th><th>단계</th><th>단계 계획</th><th>품목 ID</th><th>품목</th><th>품목 분류</th><th>지급 시점</th><th>역할</th><th>지급 규칙 ID</th><th>현행</th><th>지급 기준</th><th>기준 출처</th><th>계획 수량</th><th>판정</th><th>산정 근거</th></tr><tr><td>s00_prologue</td><td>구조선 상륙</td><td>스토리</td><td>입문</td><td>S1</td><td>ap</td><td>기술점</td><td>공용 재화</td><td>계정 첫 성공 추가</td><td>권장</td><td>R/s00_prologue/first</td><td>1</td><td>1</td><td>단계 계획 S1</td><td>1</td><td>권장 범위 안</td><td>기초 체력 비용 1점과 비교한다.</td></tr><tr><td>s00_prologue</td><td>구조선 상륙</td><td>스토리</td><td>입문</td><td></td><td>xp</td><td>여정 경험치</td><td>진행 기록</td><td>성공마다</td><td>기준 없음</td><td>R/s00_prologue/repeat</td><td>10</td><td>기준 없음</td><td></td><td>10</td><td>계획 없음</td><td></td></tr><tr><td>s01_training</td><td>경비대 훈련</td><td>스토리</td><td>입문</td><td>S1</td><td>ap</td><td>기술점</td><td>공용 재화</td><td>계정 첫 성공 추가</td><td>권장</td><td>R/s01_training/first</td><td>1</td><td>1</td><td>단계 계획 S1</td><td>1</td><td>권장 범위 안</td><td>기초 체력 비용 1점과 비교한다.</td></tr><tr><td>s01_training</td><td>경비대 훈련</td><td>스토리</td><td>입문</td><td></td><td>xp</td><td>여정 경험치</td><td>진행 기록</td><td>성공마다</td><td>기준 없음</td><td>R/s01_training/repeat</td><td>14</td><td>기준 없음</td><td></td><td>14</td><td>계획 없음</td><td></td></tr><tr><td>s01_training</td><td>경비대 훈련</td><td>스토리</td><td>입문</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/s01_training/repeat</td><td>3</td><td>기준 없음</td><td></td><td>3</td><td>계획 없음</td><td></td></tr><tr><td>f_explore</td><td>강변 순찰</td><td>필드 탐색</td><td>입문</td><td>F1</td><td>grip_leather</td><td>방수 가죽</td><td>지역 재료</td><td>성공마다</td><td>권장</td><td>R/f_explore/repeat</td><td>1</td><td>1~2</td><td>단계 계획 F1</td><td>1</td><td>권장 범위 안</td><td>같은 지역의 다른 탐색 시간과 비교한다.</td></tr><tr><td>f_explore</td><td>강변 순찰</td><td>필드 탐색</td><td>입문</td><td></td><td>xp</td><td>여정 경험치</td><td>진행 기록</td><td>성공마다</td><td>기준 없음</td><td>R/f_explore/repeat</td><td>16</td><td>기준 없음</td><td></td><td>16</td><td>계획 없음</td><td></td></tr><tr><td>f_explore</td><td>강변 순찰</td><td>필드 탐색</td><td>입문</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/f_explore/repeat</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>f_explore</td><td>강변 순찰</td><td>필드 탐색</td><td>입문</td><td></td><td>credit</td><td>보급 실적</td><td>진행 기록</td><td>성공마다</td><td>기준 없음</td><td>R/f_explore/repeat</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>s02_camp</td><td>야영지 세우기</td><td>스토리</td><td>입문</td><td>S1</td><td>ap</td><td>기술점</td><td>공용 재화</td><td>계정 첫 성공 추가</td><td>권장</td><td>R/s02_camp/first</td><td>1</td><td>1</td><td>단계 계획 S1</td><td>1</td><td>권장 범위 안</td><td>기초 체력 비용 1점과 비교한다.</td></tr><tr><td>s02_camp</td><td>야영지 세우기</td><td>스토리</td><td>입문</td><td></td><td>xp</td><td>여정 경험치</td><td>진행 기록</td><td>성공마다</td><td>기준 없음</td><td>R/s02_camp/repeat</td><td>18</td><td>기준 없음</td><td></td><td>18</td><td>계획 없음</td><td></td></tr><tr><td>s02_camp</td><td>야영지 세우기</td><td>스토리</td><td>입문</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/s02_camp/repeat</td><td>3</td><td>기준 없음</td><td></td><td>3</td><td>계획 없음</td><td></td></tr><tr><td>s02_camp</td><td>야영지 세우기</td><td>스토리</td><td>입문</td><td></td><td>grip_leather</td><td>방수 가죽</td><td>지역 재료</td><td>계정 첫 성공 추가</td><td>기준 없음</td><td>R/s02_camp/first</td><td>2</td><td>기준 없음</td><td></td><td>2</td><td>계획 없음</td><td></td></tr><tr><td>s03_companion</td><td>길잡이 구출</td><td>스토리</td><td>첫 장비</td><td>S2</td><td>xp</td><td>여정 경험치</td><td>진행 기록</td><td>성공마다</td><td>권장</td><td>R/s03_companion/repeat</td><td>18</td><td>16~20</td><td>단계 계획 S2</td><td>18</td><td>권장 범위 안</td><td>보급로 첫 성공 골드는 별도다.</td></tr><tr><td>s03_companion</td><td>길잡이 구출</td><td>스토리</td><td>첫 장비</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/s03_companion/repeat</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>s03_companion</td><td>길잡이 구출</td><td>스토리</td><td>첫 장비</td><td></td><td>ap</td><td>기술점</td><td>공용 재화</td><td>계정 첫 성공 추가</td><td>기준 없음</td><td>R/s03_companion/first</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>f_ore</td><td>광맥 정찰</td><td>필드 탐색</td><td>첫 장비</td><td>F2</td><td>ore</td><td>철광석</td><td>지역 재료</td><td>성공마다</td><td>권장</td><td>R/f_ore/repeat</td><td>4</td><td>3~4</td><td>단계 계획 F2</td><td>4</td><td>권장 범위 안</td><td>철광석 7개를 2~3회에 모으는 양이다.</td></tr><tr><td>f_ore</td><td>광맥 정찰</td><td>필드 탐색</td><td>첫 장비</td><td></td><td>xp</td><td>여정 경험치</td><td>진행 기록</td><td>성공마다</td><td>기준 없음</td><td>R/f_ore/repeat</td><td>12</td><td>기준 없음</td><td></td><td>12</td><td>계획 없음</td><td></td></tr><tr><td>f_ore</td><td>광맥 정찰</td><td>필드 탐색</td><td>첫 장비</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/f_ore/repeat</td><td>2</td><td>기준 없음</td><td></td><td>2</td><td>계획 없음</td><td></td></tr><tr><td>f_ore</td><td>광맥 정찰</td><td>필드 탐색</td><td>첫 장비</td><td></td><td>credit</td><td>보급 실적</td><td>진행 기록</td><td>성공마다</td><td>기준 없음</td><td>R/f_ore/repeat</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>s04_supply</td><td>보급로 열기</td><td>스토리</td><td>첫 장비</td><td>S2</td><td>xp</td><td>여정 경험치</td><td>진행 기록</td><td>성공마다</td><td>권장</td><td>R/s04_supply/repeat</td><td>20</td><td>16~20</td><td>단계 계획 S2</td><td>20</td><td>권장 범위 안</td><td>보급로 첫 성공 골드는 별도다.</td></tr><tr><td>s04_supply</td><td>보급로 열기</td><td>스토리</td><td>첫 장비</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/s04_supply/repeat</td><td>3</td><td>기준 없음</td><td></td><td>3</td><td>계획 없음</td><td></td></tr><tr><td>s04_supply</td><td>보급로 열기</td><td>스토리</td><td>첫 장비</td><td></td><td>credit</td><td>보급 실적</td><td>진행 기록</td><td>성공마다</td><td>기준 없음</td><td>R/s04_supply/repeat</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>s04_supply</td><td>보급로 열기</td><td>스토리</td><td>첫 장비</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>회차 첫 성공 추가</td><td>기준 없음</td><td>R/s04_supply/cycle</td><td>2</td><td>기준 없음</td><td></td><td>2</td><td>계획 없음</td><td></td></tr><tr><td>b_region</td><td>초소장 격파</td><td>보스</td><td>첫 장비</td><td>B2</td><td>alloy_chip</td><td>합금 조각</td><td>지역 재료</td><td>계정 첫 성공 추가</td><td>권장</td><td>R/b_region/first</td><td>2</td><td>0~1</td><td>단계 계획 B2</td><td>2</td><td>권장보다 많음</td><td>숙련 합금 2개를 한 번에 모두 주지 않는 안을 검토한다.</td></tr><tr><td>b_region</td><td>초소장 격파</td><td>보스</td><td>첫 장비</td><td></td><td>xp</td><td>여정 경험치</td><td>진행 기록</td><td>성공마다</td><td>기준 없음</td><td>R/b_region/repeat</td><td>24</td><td>기준 없음</td><td></td><td>24</td><td>계획 없음</td><td></td></tr><tr><td>b_region</td><td>초소장 격파</td><td>보스</td><td>첫 장비</td><td></td><td>ore</td><td>철광석</td><td>지역 재료</td><td>성공마다</td><td>기준 없음</td><td>R/b_region/repeat</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>b_region</td><td>초소장 격파</td><td>보스</td><td>첫 장비</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/b_region/repeat</td><td>4</td><td>기준 없음</td><td></td><td>4</td><td>계획 없음</td><td></td></tr><tr><td>b_region</td><td>초소장 격파</td><td>보스</td><td>첫 장비</td><td></td><td>credit</td><td>보급 실적</td><td>진행 기록</td><td>성공마다</td><td>기준 없음</td><td>R/b_region/repeat</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>b_region</td><td>초소장 격파</td><td>보스</td><td>첫 장비</td><td></td><td>ap</td><td>기술점</td><td>공용 재화</td><td>계정 첫 성공 추가</td><td>기준 없음</td><td>R/b_region/first</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>b_region</td><td>초소장 격파</td><td>보스</td><td>첫 장비</td><td></td><td>bp_t1</td><td>경비대 장비 설계도</td><td>보유 아이템</td><td>계정 첫 성공 추가</td><td>기준 없음</td><td>R/b_region/first</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>m_special</td><td>보급대 구출</td><td>반복 미션</td><td>첫 장비</td><td>M2B</td><td>ap</td><td>기술점</td><td>공용 재화</td><td>계정 첫 성공 추가</td><td>권장</td><td>R/m_special/first</td><td>2</td><td>1~2</td><td>단계 계획 M2B</td><td>2</td><td>권장 범위 안</td><td>계정 최초 설계도는 보너스와 별도로 유지한다.</td></tr><tr><td>m_special</td><td>보급대 구출</td><td>반복 미션</td><td>첫 장비</td><td></td><td>xp</td><td>여정 경험치</td><td>진행 기록</td><td>성공마다</td><td>기준 없음</td><td>R/m_special/repeat</td><td>22</td><td>기준 없음</td><td></td><td>22</td><td>계획 없음</td><td></td></tr><tr><td>m_special</td><td>보급대 구출</td><td>반복 미션</td><td>첫 장비</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/m_special/repeat</td><td>3</td><td>기준 없음</td><td></td><td>3</td><td>계획 없음</td><td></td></tr><tr><td>m_special</td><td>보급대 구출</td><td>반복 미션</td><td>첫 장비</td><td></td><td>ap</td><td>기술점</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/m_special/repeat</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>m_special</td><td>보급대 구출</td><td>반복 미션</td><td>첫 장비</td><td></td><td>credit</td><td>보급 실적</td><td>진행 기록</td><td>성공마다</td><td>기준 없음</td><td>R/m_special/repeat</td><td>2</td><td>기준 없음</td><td></td><td>2</td><td>계획 없음</td><td></td></tr><tr><td>m_special</td><td>보급대 구출</td><td>반복 미션</td><td>첫 장비</td><td></td><td>bp_t1</td><td>경비대 장비 설계도</td><td>보유 아이템</td><td>계정 첫 성공 추가</td><td>기준 없음</td><td>R/m_special/first</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>s05_variant</td><td>기술 전수</td><td>스토리</td><td>기술 확장</td><td>S3</td><td>ap</td><td>기술점</td><td>공용 재화</td><td>계정 첫 성공 추가</td><td>권장</td><td>R/s05_variant/first</td><td>1</td><td>1~2</td><td>단계 계획 S3</td><td>1</td><td>권장 범위 안</td><td>교본과 설계도, 회차 첫 보너스를 따로 확인한다.</td></tr><tr><td>s05_variant</td><td>기술 전수</td><td>스토리</td><td>기술 확장</td><td></td><td>xp</td><td>여정 경험치</td><td>진행 기록</td><td>성공마다</td><td>기준 없음</td><td>R/s05_variant/repeat</td><td>24</td><td>기준 없음</td><td></td><td>24</td><td>계획 없음</td><td></td></tr><tr><td>s05_variant</td><td>기술 전수</td><td>스토리</td><td>기술 확장</td><td></td><td>ap</td><td>기술점</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/s05_variant/repeat</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>s05_variant</td><td>기술 전수</td><td>스토리</td><td>기술 확장</td><td></td><td>variant_manual</td><td>변형 교본</td><td>보유 아이템</td><td>계정 첫 성공 추가</td><td>기준 없음</td><td>R/s05_variant/first</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>f_frost</td><td>설원 추적</td><td>필드 탐색</td><td>기술 확장</td><td>F3</td><td>frostcore</td><td>서리 결정</td><td>지역 재료</td><td>성공마다</td><td>권장</td><td>R/f_frost/repeat</td><td>1</td><td>1</td><td>단계 계획 F3</td><td>1</td><td>권장 범위 안</td><td>숙련에는 서리 결정 3개가 든다.</td></tr><tr><td>f_frost</td><td>설원 추적</td><td>필드 탐색</td><td>기술 확장</td><td></td><td>xp</td><td>여정 경험치</td><td>진행 기록</td><td>성공마다</td><td>기준 없음</td><td>R/f_frost/repeat</td><td>26</td><td>기준 없음</td><td></td><td>26</td><td>계획 없음</td><td></td></tr><tr><td>f_frost</td><td>설원 추적</td><td>필드 탐색</td><td>기술 확장</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/f_frost/repeat</td><td>4</td><td>기준 없음</td><td></td><td>4</td><td>계획 없음</td><td></td></tr><tr><td>s06_upper</td><td>수문장 결투</td><td>스토리</td><td>기술 확장</td><td>S3</td><td>ap</td><td>기술점</td><td>공용 재화</td><td>계정 첫 성공 추가</td><td>권장</td><td>R/s06_upper/first</td><td>2</td><td>1~2</td><td>단계 계획 S3</td><td>2</td><td>권장 범위 안</td><td>교본과 설계도, 회차 첫 보너스를 따로 확인한다.</td></tr><tr><td>s06_upper</td><td>수문장 결투</td><td>스토리</td><td>기술 확장</td><td></td><td>xp</td><td>여정 경험치</td><td>진행 기록</td><td>성공마다</td><td>기준 없음</td><td>R/s06_upper/repeat</td><td>30</td><td>기준 없음</td><td></td><td>30</td><td>계획 없음</td><td></td></tr><tr><td>s06_upper</td><td>수문장 결투</td><td>스토리</td><td>기술 확장</td><td></td><td>frostcore</td><td>서리 결정</td><td>지역 재료</td><td>성공마다</td><td>기준 없음</td><td>R/s06_upper/repeat</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>s06_upper</td><td>수문장 결투</td><td>스토리</td><td>기술 확장</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/s06_upper/repeat</td><td>4</td><td>기준 없음</td><td></td><td>4</td><td>계획 없음</td><td></td></tr><tr><td>s06_upper</td><td>수문장 결투</td><td>스토리</td><td>기술 확장</td><td></td><td>bp_t2</td><td>서리 장비 설계도</td><td>보유 아이템</td><td>계정 첫 성공 추가</td><td>기준 없음</td><td>R/s06_upper/first</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>s06_upper</td><td>수문장 결투</td><td>스토리</td><td>기술 확장</td><td></td><td>ap</td><td>기술점</td><td>공용 재화</td><td>회차 첫 성공 추가</td><td>기준 없음</td><td>R/s06_upper/cycle</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>s07_deep</td><td>심화 훈련</td><td>스토리</td><td>기술 확장</td><td>S3</td><td>ap</td><td>기술점</td><td>공용 재화</td><td>계정 첫 성공 추가</td><td>권장</td><td>R/s07_deep/first</td><td>1</td><td>1~2</td><td>단계 계획 S3</td><td>1</td><td>권장 범위 안</td><td>교본과 설계도, 회차 첫 보너스를 따로 확인한다.</td></tr><tr><td>s07_deep</td><td>심화 훈련</td><td>스토리</td><td>기술 확장</td><td></td><td>xp</td><td>여정 경험치</td><td>진행 기록</td><td>성공마다</td><td>기준 없음</td><td>R/s07_deep/repeat</td><td>30</td><td>기준 없음</td><td></td><td>30</td><td>계획 없음</td><td></td></tr><tr><td>s07_deep</td><td>심화 훈련</td><td>스토리</td><td>기술 확장</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/s07_deep/repeat</td><td>5</td><td>기준 없음</td><td></td><td>5</td><td>계획 없음</td><td></td></tr><tr><td>s07_deep</td><td>심화 훈련</td><td>스토리</td><td>기술 확장</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>계정 첫 성공 추가</td><td>기준 없음</td><td>R/s07_deep/first</td><td>2</td><td>기준 없음</td><td></td><td>2</td><td>계획 없음</td><td></td></tr><tr><td>s07_deep</td><td>심화 훈련</td><td>스토리</td><td>기술 확장</td><td></td><td>deep_manual</td><td>심화 교본</td><td>보유 아이템</td><td>계정 첫 성공 추가</td><td>기준 없음</td><td>R/s07_deep/first</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>s08_final</td><td>등대 불 밝히기</td><td>스토리</td><td>후반 성장</td><td>S4</td><td>xp</td><td>여정 경험치</td><td>진행 기록</td><td>성공마다</td><td>권장</td><td>R/s08_final/repeat</td><td>36</td><td>8~36</td><td>단계 계획 S4</td><td>36</td><td>권장 범위 안</td><td>반복 경험치와 첫 도전 보상을 분리한다.</td></tr><tr><td>s08_final</td><td>등대 불 밝히기</td><td>스토리</td><td>후반 성장</td><td></td><td>abyss</td><td>등대 유리</td><td>지역 재료</td><td>성공마다</td><td>기준 없음</td><td>R/s08_final/repeat</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>s08_final</td><td>등대 불 밝히기</td><td>스토리</td><td>후반 성장</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/s08_final/repeat</td><td>5</td><td>기준 없음</td><td></td><td>5</td><td>계획 없음</td><td></td></tr><tr><td>s08_final</td><td>등대 불 밝히기</td><td>스토리</td><td>후반 성장</td><td></td><td>ap</td><td>기술점</td><td>공용 재화</td><td>계정 첫 성공 추가</td><td>기준 없음</td><td>R/s08_final/first</td><td>2</td><td>기준 없음</td><td></td><td>2</td><td>계획 없음</td><td></td></tr><tr><td>s08_final</td><td>등대 불 밝히기</td><td>스토리</td><td>후반 성장</td><td></td><td>trial_mark</td><td>도전 증표</td><td>공용 재화</td><td>회차 첫 성공 추가</td><td>기준 없음</td><td>R/s08_final/cycle</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>s08_final</td><td>등대 불 밝히기</td><td>스토리</td><td>후반 성장</td><td></td><td>ap</td><td>기술점</td><td>공용 재화</td><td>회차 첫 성공 추가</td><td>기준 없음</td><td>R/s08_final/cycle</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>e_abyss</td><td>지하 수로 정화</td><td>엔드게임</td><td>후반 성장</td><td>E4</td><td>abyss</td><td>등대 유리</td><td>지역 재료</td><td>성공마다</td><td>권장</td><td>R/e_abyss/repeat</td><td>2</td><td>2</td><td>단계 계획 E4</td><td>2</td><td>권장 범위 안</td><td>다회차 시작 때 이월량을 확인한다.</td></tr><tr><td>e_abyss</td><td>지하 수로 정화</td><td>엔드게임</td><td>후반 성장</td><td></td><td>xp</td><td>여정 경험치</td><td>진행 기록</td><td>성공마다</td><td>기준 없음</td><td>R/e_abyss/repeat</td><td>30</td><td>기준 없음</td><td></td><td>30</td><td>계획 없음</td><td></td></tr><tr><td>e_abyss</td><td>지하 수로 정화</td><td>엔드게임</td><td>후반 성장</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/e_abyss/repeat</td><td>6</td><td>기준 없음</td><td></td><td>6</td><td>계획 없음</td><td></td></tr><tr><td>o_select</td><td>봉인 탑 도전</td><td>선택 도전</td><td>후반 성장</td><td>O4</td><td>trial_mark</td><td>도전 증표</td><td>공용 재화</td><td>성공마다</td><td>권장</td><td>R/o_select/repeat</td><td>1</td><td>1~2</td><td>단계 계획 O4</td><td>1</td><td>권장 범위 안</td><td>회차 첫 보너스와 평균 누적량을 확인한다.</td></tr><tr><td>o_select</td><td>봉인 탑 도전</td><td>선택 도전</td><td>후반 성장</td><td></td><td>xp</td><td>여정 경험치</td><td>진행 기록</td><td>성공마다</td><td>기준 없음</td><td>R/o_select/repeat</td><td>28</td><td>기준 없음</td><td></td><td>28</td><td>계획 없음</td><td></td></tr><tr><td>o_select</td><td>봉인 탑 도전</td><td>선택 도전</td><td>후반 성장</td><td></td><td>abyss</td><td>등대 유리</td><td>지역 재료</td><td>성공마다</td><td>기준 없음</td><td>R/o_select/repeat</td><td>2</td><td>기준 없음</td><td></td><td>2</td><td>계획 없음</td><td></td></tr><tr><td>o_select</td><td>봉인 탑 도전</td><td>선택 도전</td><td>후반 성장</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/o_select/repeat</td><td>2</td><td>기준 없음</td><td></td><td>2</td><td>계획 없음</td><td></td></tr><tr><td>o_select</td><td>봉인 탑 도전</td><td>선택 도전</td><td>후반 성장</td><td></td><td>trial_mark</td><td>도전 증표</td><td>공용 재화</td><td>회차 첫 성공 추가</td><td>기준 없음</td><td>R/o_select/cycle</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>o_long</td><td>메아리 회랑</td><td>선택 도전</td><td>후반 성장</td><td>O4</td><td>trial_mark</td><td>도전 증표</td><td>공용 재화</td><td>성공마다</td><td>권장</td><td>R/o_long/repeat</td><td>2</td><td>1~2</td><td>단계 계획 O4</td><td>2</td><td>권장 범위 안</td><td>회차 첫 보너스와 평균 누적량을 확인한다.</td></tr><tr><td>o_long</td><td>메아리 회랑</td><td>선택 도전</td><td>후반 성장</td><td></td><td>xp</td><td>여정 경험치</td><td>진행 기록</td><td>성공마다</td><td>기준 없음</td><td>R/o_long/repeat</td><td>40</td><td>기준 없음</td><td></td><td>40</td><td>계획 없음</td><td></td></tr><tr><td>o_long</td><td>메아리 회랑</td><td>선택 도전</td><td>후반 성장</td><td></td><td>abyss</td><td>등대 유리</td><td>지역 재료</td><td>성공마다</td><td>기준 없음</td><td>R/o_long/repeat</td><td>3</td><td>기준 없음</td><td></td><td>3</td><td>계획 없음</td><td></td></tr><tr><td>o_long</td><td>메아리 회랑</td><td>선택 도전</td><td>후반 성장</td><td></td><td>ap</td><td>기술점</td><td>공용 재화</td><td>계정 첫 성공 추가</td><td>기준 없음</td><td>R/o_long/first</td><td>2</td><td>기준 없음</td><td></td><td>2</td><td>계획 없음</td><td></td></tr><tr><td>o_long</td><td>메아리 회랑</td><td>선택 도전</td><td>후반 성장</td><td></td><td>echo_sigil</td><td>회랑의 인장(장기 도전)</td><td>보유 아이템</td><td>계정 첫 성공 추가</td><td>기준 없음</td><td>R/o_long/first</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>s09_epilogue</td><td>다음 항해 준비</td><td>스토리</td><td>후반 성장</td><td>S4</td><td>xp</td><td>여정 경험치</td><td>진행 기록</td><td>성공마다</td><td>권장</td><td>R/s09_epilogue/repeat</td><td>8</td><td>8~36</td><td>단계 계획 S4</td><td>8</td><td>권장 범위 안</td><td>반복 경험치와 첫 도전 보상을 분리한다.</td></tr><tr><td>s09_epilogue</td><td>다음 항해 준비</td><td>스토리</td><td>후반 성장</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>회차 첫 성공 추가</td><td>기준 없음</td><td>R/s09_epilogue/cycle</td><td>4</td><td>기준 없음</td><td></td><td>4</td><td>계획 없음</td><td></td></tr><tr><td>f_return</td><td>옛 야영지 수색</td><td>필드 탐색</td><td>입문</td><td>F1B</td><td>grip_leather</td><td>방수 가죽</td><td>지역 재료</td><td>성공마다</td><td>권장</td><td>R/f_return/repeat</td><td>3</td><td>2~3</td><td>단계 계획 F1B</td><td>3</td><td>권장 범위 안</td><td>이전 회차 잔고를 함께 본다.</td></tr><tr><td>f_return</td><td>옛 야영지 수색</td><td>필드 탐색</td><td>입문</td><td></td><td>xp</td><td>여정 경험치</td><td>진행 기록</td><td>성공마다</td><td>기준 없음</td><td>R/f_return/repeat</td><td>16</td><td>기준 없음</td><td></td><td>16</td><td>계획 없음</td><td></td></tr><tr><td>f_return</td><td>옛 야영지 수색</td><td>필드 탐색</td><td>입문</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/f_return/repeat</td><td>4</td><td>기준 없음</td><td></td><td>4</td><td>계획 없음</td><td></td></tr><tr><td>f_return</td><td>옛 야영지 수색</td><td>필드 탐색</td><td>입문</td><td></td><td>ap</td><td>기술점</td><td>공용 재화</td><td>계정 첫 성공 추가</td><td>기준 없음</td><td>R/f_return/first</td><td>2</td><td>기준 없음</td><td></td><td>2</td><td>계획 없음</td><td></td></tr><tr><td>f_return</td><td>옛 야영지 수색</td><td>필드 탐색</td><td>입문</td><td></td><td>return_sigil</td><td>옛 야영지의 인장(2회차 복귀)</td><td>보유 아이템</td><td>계정 첫 성공 추가</td><td>기준 없음</td><td>R/f_return/first</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>x26_r1_jetty</td><td>부두 복구</td><td>반복 미션</td><td>입문</td><td>M1</td><td>grip_leather</td><td>방수 가죽</td><td>지역 재료</td><td>성공마다</td><td>권장</td><td>R/x26_r1_jetty/repeat</td><td>1</td><td>1~2</td><td>단계 계획 M1</td><td>1</td><td>권장 범위 안</td><td>첫 성공 추가분을 반복량에 넣지 않는다.</td></tr><tr><td>x26_r1_jetty</td><td>부두 복구</td><td>반복 미션</td><td>입문</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/x26_r1_jetty/repeat</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>x26_r1_jetty</td><td>부두 복구</td><td>반복 미션</td><td>입문</td><td></td><td>grip_leather</td><td>방수 가죽</td><td>지역 재료</td><td>계정 첫 성공 추가</td><td>기준 없음</td><td>R/x26_r1_jetty/first</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>x26_r1_drybank</td><td>갈대밭 추적</td><td>필드 탐색</td><td>입문</td><td>F1</td><td>grip_leather</td><td>방수 가죽</td><td>지역 재료</td><td>성공마다</td><td>권장</td><td>R/x26_r1_drybank/repeat</td><td>2</td><td>1~2</td><td>단계 계획 F1</td><td>2</td><td>권장 범위 안</td><td>같은 지역의 다른 탐색 시간과 비교한다.</td></tr><tr><td>x26_r1_drybank</td><td>갈대밭 추적</td><td>필드 탐색</td><td>입문</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/x26_r1_drybank/repeat</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>x26_r1_bell</td><td>방어 훈련</td><td>선택 도전</td><td>입문</td><td>O1</td><td>ap</td><td>기술점</td><td>공용 재화</td><td>성공마다</td><td>권장</td><td>R/x26_r1_bell/repeat</td><td>1</td><td>1</td><td>단계 계획 O1</td><td>1</td><td>권장 범위 안</td><td>첫 성공 추가분은 한 번만 준다.</td></tr><tr><td>x26_r1_bell</td><td>방어 훈련</td><td>선택 도전</td><td>입문</td><td></td><td>ap</td><td>기술점</td><td>공용 재화</td><td>계정 첫 성공 추가</td><td>기준 없음</td><td>R/x26_r1_bell/first</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>x26_r1_footbridge</td><td>널다리 수문장</td><td>보스</td><td>입문</td><td>B1</td><td>ap</td><td>기술점</td><td>공용 재화</td><td>성공마다</td><td>권장</td><td>R/x26_r1_footbridge/repeat</td><td>2</td><td>1~2</td><td>단계 계획 B1</td><td>2</td><td>권장 범위 안</td><td>입문 기술의 해금 조건을 유지한다.</td></tr><tr><td>x26_r1_footbridge</td><td>널다리 수문장</td><td>보스</td><td>입문</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/x26_r1_footbridge/repeat</td><td>3</td><td>기준 없음</td><td></td><td>3</td><td>계획 없음</td><td></td></tr><tr><td>x26_r1_footbridge</td><td>널다리 수문장</td><td>보스</td><td>입문</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>계정 첫 성공 추가</td><td>기준 없음</td><td>R/x26_r1_footbridge/first</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>x26_r1_hound</td><td>분실 우편 회수</td><td>반복 미션</td><td>입문</td><td>M1</td><td>grip_leather</td><td>방수 가죽</td><td>지역 재료</td><td>성공마다</td><td>권장</td><td>R/x26_r1_hound/repeat</td><td>2</td><td>1~2</td><td>단계 계획 M1</td><td>2</td><td>권장 범위 안</td><td>첫 성공 추가분을 반복량에 넣지 않는다.</td></tr><tr><td>x26_r1_hound</td><td>분실 우편 회수</td><td>반복 미션</td><td>입문</td><td></td><td>ap</td><td>기술점</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/x26_r1_hound/repeat</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>x26_r1_ebb</td><td>썰물길 탐사</td><td>필드 탐색</td><td>입문</td><td>F1</td><td>grip_leather</td><td>방수 가죽</td><td>지역 재료</td><td>성공마다</td><td>권장</td><td>R/x26_r1_ebb/repeat</td><td>2</td><td>1~2</td><td>단계 계획 F1</td><td>2</td><td>권장 범위 안</td><td>같은 지역의 다른 탐색 시간과 비교한다.</td></tr><tr><td>x26_r1_ebb</td><td>썰물길 탐사</td><td>필드 탐색</td><td>입문</td><td></td><td>ap</td><td>기술점</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/x26_r1_ebb/repeat</td><td>2</td><td>기준 없음</td><td></td><td>2</td><td>계획 없음</td><td></td></tr><tr><td>x26_r1_ebb</td><td>썰물길 탐사</td><td>필드 탐색</td><td>입문</td><td></td><td>grip_leather</td><td>방수 가죽</td><td>지역 재료</td><td>회차 첫 성공 추가</td><td>기준 없음</td><td>R/x26_r1_ebb/first</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>x26_r2_chain</td><td>광차 끌어올리기</td><td>반복 미션</td><td>첫 장비</td><td>M2</td><td>ore</td><td>철광석</td><td>지역 재료</td><td>성공마다</td><td>권장</td><td>R/x26_r2_chain/repeat</td><td>2</td><td>2</td><td>단계 계획 M2</td><td>2</td><td>권장 범위 안</td><td>첫 추가 1개를 합쳐 3번 성공하면 철광석 7개다.</td></tr><tr><td>x26_r2_chain</td><td>광차 끌어올리기</td><td>반복 미션</td><td>첫 장비</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/x26_r2_chain/repeat</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>x26_r2_chain</td><td>광차 끌어올리기</td><td>반복 미션</td><td>첫 장비</td><td></td><td>ore</td><td>철광석</td><td>지역 재료</td><td>계정 첫 성공 추가</td><td>기준 없음</td><td>R/x26_r2_chain/first</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>x26_r2_sieve</td><td>합금 선별</td><td>필드 탐색</td><td>첫 장비</td><td>F2B</td><td>alloy_chip</td><td>합금 조각</td><td>지역 재료</td><td>성공마다</td><td>권장</td><td>R/x26_r2_sieve/repeat</td><td>1</td><td>1</td><td>단계 계획 F2B</td><td>1</td><td>권장 범위 안</td><td>계정 첫 추가분까지 합치면 2개다.</td></tr><tr><td>x26_r2_sieve</td><td>합금 선별</td><td>필드 탐색</td><td>첫 장비</td><td></td><td>ore</td><td>철광석</td><td>지역 재료</td><td>성공마다</td><td>기준 없음</td><td>R/x26_r2_sieve/repeat</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>x26_r2_sieve</td><td>합금 선별</td><td>필드 탐색</td><td>첫 장비</td><td></td><td>alloy_chip</td><td>합금 조각</td><td>지역 재료</td><td>계정 첫 성공 추가</td><td>기준 없음</td><td>R/x26_r2_sieve/first</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>x26_r2_hammer</td><td>제련소 파수꾼</td><td>보스</td><td>첫 장비</td><td>B2B</td><td>alloy_chip</td><td>합금 조각</td><td>지역 재료</td><td>성공마다</td><td>권장</td><td>R/x26_r2_hammer/repeat</td><td>3</td><td>2~3</td><td>단계 계획 B2B</td><td>3</td><td>권장 범위 안</td><td>숙련을 바로 끝낼 수 있어 도전 시간과 접근성을 확인한다.</td></tr><tr><td>x26_r2_hammer</td><td>제련소 파수꾼</td><td>보스</td><td>첫 장비</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/x26_r2_hammer/repeat</td><td>2</td><td>기준 없음</td><td></td><td>2</td><td>계획 없음</td><td></td></tr><tr><td>x26_r2_guard</td><td>교대 훈련</td><td>선택 도전</td><td>첫 장비</td><td>O2</td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>권장</td><td>R/x26_r2_guard/repeat</td><td>1</td><td>1~2</td><td>단계 계획 O2</td><td>1</td><td>권장 범위 안</td><td>필수 장비는 다른 경로로도 만들 수 있어야 한다.</td></tr><tr><td>x26_r2_guard</td><td>교대 훈련</td><td>선택 도전</td><td>첫 장비</td><td></td><td>ap</td><td>기술점</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/x26_r2_guard/repeat</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>x26_r2_guard</td><td>교대 훈련</td><td>선택 도전</td><td>첫 장비</td><td></td><td>ap</td><td>기술점</td><td>공용 재화</td><td>계정 첫 성공 추가</td><td>기준 없음</td><td>R/x26_r2_guard/first</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>x26_r2_wagon</td><td>광차 호송</td><td>반복 미션</td><td>첫 장비</td><td>M2C</td><td>alloy_chip</td><td>합금 조각</td><td>지역 재료</td><td>성공마다</td><td>권장</td><td>R/x26_r2_wagon/repeat</td><td>1</td><td>1</td><td>단계 계획 M2C</td><td>1</td><td>권장 범위 안</td><td>경비대 장비 숙련에 필요한 2개를 두 번에 나눠 준다.</td></tr><tr><td>x26_r2_wagon</td><td>광차 호송</td><td>반복 미션</td><td>첫 장비</td><td></td><td>ore</td><td>철광석</td><td>지역 재료</td><td>성공마다</td><td>기준 없음</td><td>R/x26_r2_wagon/repeat</td><td>3</td><td>기준 없음</td><td></td><td>3</td><td>계획 없음</td><td></td></tr><tr><td>x26_r2_wagon</td><td>광차 호송</td><td>반복 미션</td><td>첫 장비</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/x26_r2_wagon/repeat</td><td>2</td><td>기준 없음</td><td></td><td>2</td><td>계획 없음</td><td></td></tr><tr><td>x26_r2_redoubt</td><td>산성 봉화 수리</td><td>선택 도전</td><td>첫 장비</td><td>O2</td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>권장</td><td>R/x26_r2_redoubt/repeat</td><td>1</td><td>1~2</td><td>단계 계획 O2</td><td>1</td><td>권장 범위 안</td><td>필수 장비는 다른 경로로도 만들 수 있어야 한다.</td></tr><tr><td>x26_r2_redoubt</td><td>산성 봉화 수리</td><td>선택 도전</td><td>첫 장비</td><td></td><td>ore</td><td>철광석</td><td>지역 재료</td><td>성공마다</td><td>기준 없음</td><td>R/x26_r2_redoubt/repeat</td><td>2</td><td>기준 없음</td><td></td><td>2</td><td>계획 없음</td><td></td></tr><tr><td>x26_r2_redoubt</td><td>산성 봉화 수리</td><td>선택 도전</td><td>첫 장비</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>회차 첫 성공 추가</td><td>기준 없음</td><td>R/x26_r2_redoubt/first</td><td>2</td><td>기준 없음</td><td></td><td>2</td><td>계획 없음</td><td></td></tr><tr><td>x26_r3_shunt</td><td>수문 방어</td><td>반복 미션</td><td>기술 확장</td><td>M3</td><td>ap</td><td>기술점</td><td>공용 재화</td><td>성공마다</td><td>권장</td><td>R/x26_r3_shunt/repeat</td><td>1</td><td>1</td><td>단계 계획 M3</td><td>1</td><td>권장 범위 안</td><td>서리 결정과 골드는 임무별 보조 보상이다.</td></tr><tr><td>x26_r3_shunt</td><td>수문 방어</td><td>반복 미션</td><td>기술 확장</td><td></td><td>frostcore</td><td>서리 결정</td><td>지역 재료</td><td>성공마다</td><td>기준 없음</td><td>R/x26_r3_shunt/repeat</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>x26_r3_glass</td><td>빙벽 결정 채집</td><td>필드 탐색</td><td>기술 확장</td><td>F3</td><td>frostcore</td><td>서리 결정</td><td>지역 재료</td><td>성공마다</td><td>권장</td><td>R/x26_r3_glass/repeat</td><td>1</td><td>1</td><td>단계 계획 F3</td><td>1</td><td>권장 범위 안</td><td>숙련에는 서리 결정 3개가 든다.</td></tr><tr><td>x26_r3_glass</td><td>빙벽 결정 채집</td><td>필드 탐색</td><td>기술 확장</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/x26_r3_glass/repeat</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>x26_r3_glass</td><td>빙벽 결정 채집</td><td>필드 탐색</td><td>기술 확장</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>계정 첫 성공 추가</td><td>기준 없음</td><td>R/x26_r3_glass/first</td><td>2</td><td>기준 없음</td><td></td><td>2</td><td>계획 없음</td><td></td></tr><tr><td>x26_r3_ringer</td><td>종탑 파수장</td><td>보스</td><td>기술 확장</td><td>B3</td><td>frostcore</td><td>서리 결정</td><td>지역 재료</td><td>성공마다</td><td>권장</td><td>R/x26_r3_ringer/repeat</td><td>2</td><td>1~2</td><td>단계 계획 B3</td><td>2</td><td>권장 범위 안</td><td>서리 장비 숙련 비용 3개와 비교한다.</td></tr><tr><td>x26_r3_ringer</td><td>종탑 파수장</td><td>보스</td><td>기술 확장</td><td></td><td>ap</td><td>기술점</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/x26_r3_ringer/repeat</td><td>3</td><td>기준 없음</td><td></td><td>3</td><td>계획 없음</td><td></td></tr><tr><td>x26_r3_ringer</td><td>종탑 파수장</td><td>보스</td><td>기술 확장</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>계정 첫 성공 추가</td><td>기준 없음</td><td>R/x26_r3_ringer/first</td><td>2</td><td>기준 없음</td><td></td><td>2</td><td>계획 없음</td><td></td></tr><tr><td>x26_r3_pursuit</td><td>추격 훈련</td><td>선택 도전</td><td>기술 확장</td><td>O3</td><td>ap</td><td>기술점</td><td>공용 재화</td><td>성공마다</td><td>권장</td><td>R/x26_r3_pursuit/repeat</td><td>2</td><td>2~3</td><td>단계 계획 O3</td><td>2</td><td>권장 범위 안</td><td>다회차 합동 훈련은 추가 증표를 분리한다.</td></tr><tr><td>x26_r3_pursuit</td><td>추격 훈련</td><td>선택 도전</td><td>기술 확장</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/x26_r3_pursuit/repeat</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>x26_r3_brazier</td><td>화로실 구조</td><td>반복 미션</td><td>기술 확장</td><td>M3</td><td>ap</td><td>기술점</td><td>공용 재화</td><td>성공마다</td><td>권장</td><td>R/x26_r3_brazier/repeat</td><td>1</td><td>1</td><td>단계 계획 M3</td><td>1</td><td>권장 범위 안</td><td>서리 결정과 골드는 임무별 보조 보상이다.</td></tr><tr><td>x26_r3_brazier</td><td>화로실 구조</td><td>반복 미션</td><td>기술 확장</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/x26_r3_brazier/repeat</td><td>6</td><td>기준 없음</td><td></td><td>6</td><td>계획 없음</td><td></td></tr><tr><td>x26_r3_echo</td><td>새벽 합동 훈련</td><td>선택 도전</td><td>기술 확장</td><td>O3</td><td>ap</td><td>기술점</td><td>공용 재화</td><td>성공마다</td><td>권장</td><td>R/x26_r3_echo/repeat</td><td>3</td><td>2~3</td><td>단계 계획 O3</td><td>3</td><td>권장 범위 안</td><td>다회차 합동 훈련은 추가 증표를 분리한다.</td></tr><tr><td>x26_r3_echo</td><td>새벽 합동 훈련</td><td>선택 도전</td><td>기술 확장</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/x26_r3_echo/repeat</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>x26_r3_echo</td><td>새벽 합동 훈련</td><td>선택 도전</td><td>기술 확장</td><td></td><td>trial_mark</td><td>도전 증표</td><td>공용 재화</td><td>회차 첫 성공 추가</td><td>기준 없음</td><td>R/x26_r3_echo/first</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>x26_r4_beacon</td><td>등대 봉인 해제</td><td>반복 미션</td><td>후반 성장</td><td>M4</td><td>abyss</td><td>등대 유리</td><td>지역 재료</td><td>성공마다</td><td>권장</td><td>R/x26_r4_beacon/repeat</td><td>1</td><td>1</td><td>단계 계획 M4</td><td>1</td><td>권장 범위 안</td><td>등대 유리 2개 중 절반을 지급한다.</td></tr><tr><td>x26_r4_beacon</td><td>등대 봉인 해제</td><td>반복 미션</td><td>후반 성장</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/x26_r4_beacon/repeat</td><td>2</td><td>기준 없음</td><td></td><td>2</td><td>계획 없음</td><td></td></tr><tr><td>x26_r4_beacon</td><td>등대 봉인 해제</td><td>반복 미션</td><td>후반 성장</td><td></td><td>ap</td><td>기술점</td><td>공용 재화</td><td>계정 첫 성공 추가</td><td>기준 없음</td><td>R/x26_r4_beacon/first</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>x26_r4_reeds</td><td>난파선 수색</td><td>필드 탐색</td><td>후반 성장</td><td>F4</td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>권장</td><td>R/x26_r4_reeds/repeat</td><td>5</td><td>4~5</td><td>단계 계획 F4</td><td>5</td><td>권장 범위 안</td><td>등대 유리 파밍과 역할을 나눈다.</td></tr><tr><td>x26_r4_reeds</td><td>난파선 수색</td><td>필드 탐색</td><td>후반 성장</td><td></td><td>ap</td><td>기술점</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/x26_r4_reeds/repeat</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>x26_r4_warden</td><td>해안 문지기</td><td>보스</td><td>후반 성장</td><td>B4</td><td>trial_mark</td><td>도전 증표</td><td>공용 재화</td><td>성공마다</td><td>권장</td><td>R/x26_r4_warden/repeat</td><td>2</td><td>1~2</td><td>단계 계획 B4</td><td>2</td><td>권장 범위 안</td><td>표식은 다음 회차에도 남는다.</td></tr><tr><td>x26_r4_warden</td><td>해안 문지기</td><td>보스</td><td>후반 성장</td><td></td><td>abyss</td><td>등대 유리</td><td>지역 재료</td><td>성공마다</td><td>기준 없음</td><td>R/x26_r4_warden/repeat</td><td>2</td><td>기준 없음</td><td></td><td>2</td><td>계획 없음</td><td></td></tr><tr><td>x26_r4_warden</td><td>해안 문지기</td><td>보스</td><td>후반 성장</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>계정 첫 성공 추가</td><td>기준 없음</td><td>R/x26_r4_warden/first</td><td>3</td><td>기준 없음</td><td></td><td>3</td><td>계획 없음</td><td></td></tr><tr><td>x26_r4_pillar</td><td>침수 발판 건너기</td><td>선택 도전</td><td>후반 성장</td><td>O4</td><td>trial_mark</td><td>도전 증표</td><td>공용 재화</td><td>성공마다</td><td>권장</td><td>R/x26_r4_pillar/repeat</td><td>1</td><td>1~2</td><td>단계 계획 O4</td><td>1</td><td>권장 범위 안</td><td>회차 첫 보너스와 평균 누적량을 확인한다.</td></tr><tr><td>x26_r4_pillar</td><td>침수 발판 건너기</td><td>선택 도전</td><td>후반 성장</td><td></td><td>ap</td><td>기술점</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/x26_r4_pillar/repeat</td><td>2</td><td>기준 없음</td><td></td><td>2</td><td>계획 없음</td><td></td></tr><tr><td>x26_r4_mirror</td><td>쌍둥이 파수장</td><td>엔드게임</td><td>후반 성장</td><td>E4</td><td>abyss</td><td>등대 유리</td><td>지역 재료</td><td>성공마다</td><td>권장</td><td>R/x26_r4_mirror/repeat</td><td>2</td><td>2</td><td>단계 계획 E4</td><td>2</td><td>권장 범위 안</td><td>다회차 시작 때 이월량을 확인한다.</td></tr><tr><td>x26_r4_mirror</td><td>쌍둥이 파수장</td><td>엔드게임</td><td>후반 성장</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/x26_r4_mirror/repeat</td><td>2</td><td>기준 없음</td><td></td><td>2</td><td>계획 없음</td><td></td></tr><tr><td>x26_r4_mirror</td><td>쌍둥이 파수장</td><td>엔드게임</td><td>후반 성장</td><td></td><td>ap</td><td>기술점</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/x26_r4_mirror/repeat</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>x26_r4_mirror</td><td>쌍둥이 파수장</td><td>엔드게임</td><td>후반 성장</td><td></td><td>trial_mark</td><td>도전 증표</td><td>공용 재화</td><td>회차 첫 성공 추가</td><td>기준 없음</td><td>R/x26_r4_mirror/first</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr><tr><td>x26_r4_lantern</td><td>마지막 부표 수리</td><td>엔드게임</td><td>후반 성장</td><td>E4B</td><td>trial_mark</td><td>도전 증표</td><td>공용 재화</td><td>성공마다</td><td>권장</td><td>R/x26_r4_lantern/repeat</td><td>3</td><td>2~3</td><td>단계 계획 E4B</td><td>3</td><td>권장 범위 안</td><td>회차 첫 추가 증표 1개는 별도다.</td></tr><tr><td>x26_r4_lantern</td><td>마지막 부표 수리</td><td>엔드게임</td><td>후반 성장</td><td></td><td>hanner</td><td>골드</td><td>공용 재화</td><td>성공마다</td><td>기준 없음</td><td>R/x26_r4_lantern/repeat</td><td>2</td><td>기준 없음</td><td></td><td>2</td><td>계획 없음</td><td></td></tr><tr><td>x26_r4_lantern</td><td>마지막 부표 수리</td><td>엔드게임</td><td>후반 성장</td><td></td><td>trial_mark</td><td>도전 증표</td><td>공용 재화</td><td>회차 첫 성공 추가</td><td>기준 없음</td><td>R/x26_r4_lantern/first</td><td>1</td><td>기준 없음</td><td></td><td>1</td><td>계획 없음</td><td></td></tr></table>\n<h2>예외</h2><table><tr><th>콘텐츠</th><th>품목</th><th>시점</th><th>허용</th><th>상태</th><th>사유</th><th>재검토</th></tr><tr><td colspan="7">예외 없음</td></tr></table>\n<h2>판 기록</h2><table><tr><th>판</th><th>저장</th><th>이름(기록용)</th><th>상태</th><th>사유</th></tr><tr><td>1</td><td>2026-12-15T00:23:50</td><td>기획A</td><td>draft</td><td>사본 만들기</td></tr><tr><td>2</td><td>2026-12-15T00:23:50</td><td>기획A</td><td>review</td><td>상태 초안 → 검토 요청</td></tr><tr><td>3</td><td>2026-12-15T00:23:50</td><td>리뷰B</td><td>final</td><td>상태 검토 요청 → 확정</td></tr></table>\n</body></html>'
+
+======================================================================
+FAIL: test_C02_round_trip_import_restart (tests.test_policy_integrity.C_Bundle.test_C02_round_trip_import_restart)
+C02(재현): 확정 JSON → 빈 앱 미리보기(쓰기 0) → 가져오기 → 재시작 → 다시 내보내기. 1개·0개 계획 각각.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 637, in test_C02_round_trip_import_restart
+    self.assertTrue(nb and nb != bid)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+AssertionError: None is not true
+
+======================================================================
+FAIL: test_C03_reimport_legacy_forged_atomic (tests.test_policy_integrity.C_Bundle.test_C03_reimport_legacy_forged_atomic)
+C03(보호): 같은 ID 재가져오기·예전 quantities·모르는 규칙·위조 해시·두 번째 파일 실패·저장 중 재시작.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 667, in test_C03_reimport_legacy_forged_atomic
+    self.assertTrue(any("이미" in c for c in pre["conflicts"]), pre)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : {'ok': True, 'errors': [], 'warnings': [], 'conflicts': [], 'saved': None, 'summary': {'types': 6, 'plans': 27, 'exceptions': 0}}
+
+======================================================================
+FAIL: test_C04_no_bad_final_or_active_exception (tests.test_policy_integrity.C_Bundle.test_C04_no_bad_final_or_active_exception)
+C04(재현): 일반 저장으로 확정 주입 · 검토 중 수량 바꿔치기 후 승인 · 잘못된 승인 예외 가져오기 → 0건.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 718, in test_C04_no_bad_final_or_active_exception
+    self.assertNotEqual(s["doc"]["review"]["state"], "final")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'final' == 'final'
+
+======================================================================
+FAIL: test_D01_successes_needed_with_first_extra (tests.test_policy_integrity.D_Judgement.test_D01_successes_needed_with_first_extra)
+D01(재현): 계정 첫 성공 가능, 시작 재고 0 → 처음 세 번 누적·필요 성공 수·첫 추가 뒤 기본만.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 847, in test_D01_successes_needed_with_first_extra
+    self.assertEqual(nd["successes"], need, cid)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 1 : x26_r1_jetty
+
+======================================================================
+FAIL: test_D02_zero_fail_stock_gate_blueprint_unknown (tests.test_policy_integrity.D_Judgement.test_D02_zero_fail_stock_gate_blueprint_unknown)
+D02(보호): 0회·실패 추가 0, 재고 충분 = 0회, 수문장 결투 ap 3/0/1, 설계도 중복 0, 별도 수령 자동 합산 없음, 모름 ≠ 0.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 861, in test_D02_zero_fail_stock_gate_blueprint_unknown
+    self.assertEqual(nd["successes"], 0)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+AssertionError: 4 != 0
+
+======================================================================
+FAIL: test_D03_timepoint_total_vs_rule_part (tests.test_policy_integrity.D_Judgement.test_D03_timepoint_total_vs_rule_part)
+D03(재현): 같은 광차 성공 시점에 합금 +3 규칙 추가, 원래 1을 0으로 → 시점 합계 4→3, 규칙 1→0, 기준 1이면 둘 다 초과.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 875, in test_D03_timepoint_total_vs_rule_part
+    self.assertEqual((tp["current"], tp["planned"]), (4, 3))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (1, 0) != (4, 3)
+
+First differing element 0:
+1
+4
+
+- (1, 0)
++ (4, 3)
+
+======================================================================
+FAIL: test_D04_forbid_wins (tests.test_policy_integrity.D_Judgement.test_D04_forbid_wins)
+D04(재현): 전역 철광석 금지 + 콘텐츠 허용 1–5 → 현행 3 위반, 계획 0이면 해소. 예외도 금지를 넘지 못한다.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 899, in test_D04_forbid_wins
+    self.assertEqual((ln["current"], ln["status"]), (3, "forbidden_hit"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (3, 'in') != (3, 'forbidden_hit')
+
+First differing element 1:
+'in'
+'forbidden_hit'
+
+- (3, 'in')
++ (3, 'forbidden_hit')
+
+======================================================================
+FAIL: test_D05_exception_date_inclusive (tests.test_policy_integrity.D_Judgement.test_D05_exception_date_inclusive)
+D05(재현): 초소장 첫 합금 2, 원래 기준 0–1, 승인 예외 0–2(재검토일). 전날·당일 허용, 다음날 1 초과. 화면 모두 일치.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 928, in test_D05_exception_date_inclusive
+    self.assertEqual(g.get("today"), day)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '2026-12-13'
+
+======================================================================
+FAIL: test_D06_archive_stage_and_unlink (tests.test_policy_integrity.D_Judgement.test_D06_archive_stage_and_unlink)
+D06(재현): 첫 장비 r2 단계 보관 → 그 단계 계획 비활성, 복원하면 연결 유지. 광차 연결 해제 → 미연결, 다른 계획 그대로.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 945, in test_D06_archive_stage_and_unlink
+    self.assertEqual(g["plans"], [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [{'id': 'M2C', 'goal': '장비 숙련에 필요한 합금 보충',[88 chars]r2'}] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+{'id': 'M2C', 'goal': '장비 숙련에 필요한 합금 보충', 'note': '경비대 장비 숙련에 필요한 2개를 두 번에 나눠 준다.', 'role': 'main', 'type': 'mission', 'stage': 'r2'}
+
++ []
+- [{'goal': '장비 숙련에 필요한 합금 보충',
+-   'id': 'M2C',
+-   'note': '경비대 장비 숙련에 필요한 2개를 두 번에 나눠 준다.',
+-   'role': 'main',
+-   'stage': 'r2',
+-   'type': 'mission'}]
+
+======================================================================
+FAIL: test_D08_cohort_selection_and_denominators (tests.test_policy_integrity.D_Ledger.test_D08_cohort_selection_and_denominators)
+D08: 초보·숙련 각 10명, 그다음 전체. T=150·99999. 공급·성장 분모가 선택과 같고, 기한까지 관측 수를 보인다.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 1007, in test_D08_cohort_selection_and_denominators
+    self.assertEqual((sup["n"], sup["in_total"], sup["out_total"]), (n, tally["in"], tally["out"]), (coh, T))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (20, 69, 58) != (10, 34, 28)
+
+First differing element 0:
+20
+10
+
+- (20, 69, 58)
++ (10, 34, 28) : ('novice_25', 150)
+
+======================================================================
+FAIL: test_E01_first_policy_for_empty_game (tests.test_policy_integrity.E_Server.test_E01_first_policy_for_empty_game)
+E01(재현): 정책 없는 캠페인 게임 → 「첫 정책 만들기」 템플릿 → 저장 → 다시 열기. 다른 게임 문서 노출 0.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 1043, in test_E01_first_policy_for_empty_game
+    with self.assertRaises(ERRS):
+         ~~~~~~~~~~~~~~~~~^^^^^^
+AssertionError: (<class 'growthsim.web.review_api.ReviewError'>, <class 'growthsim.web.app.ApiError'>) not raised
+
+======================================================================
+FAIL: test_E03_validation_and_hash_stability (tests.test_policy_integrity.E_Server.test_E03_validation_and_hash_stability)
+E03(보호): 정책만 고치면 출처·지급 해시 그대로. 음수·소수·최소>최대·빈칸·0. 예시는 읽기 전용.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<start-checkout>/tests/test_policy_integrity.py", line 1063, in test_E03_validation_and_hash_stability
+    self.assertEqual([(r["콘텐츠 ID"], r["지급 규칙 ID"], r["품목 ID"], r["현행"]) for r in rows1],
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                     [(r["콘텐츠 ID"], r["지급 규칙 ID"], r["품목 ID"], r["현행"]) for r in rows0])
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [('s0[77 chars]ogue/first', 'ap', '1'), ('s00_prologue', 'R/s[7876 chars]'1')] != [('s0[77 chars]ogue/repeat', 'xp', '10'), ('s01_training', 'R[7725 chars]'1')]
+
+First differing element 1:
+('s00_prologue', 'R/s00_prologue/first', 'ap', '1')
+('s00_prologue', 'R/s00_prologue/repeat', 'xp', '10')
+
+First list contains 3 additional elements.
+First extra element 145:
+('x26_r4_lantern', 'R/x26_r4_lantern/repeat', 'trial_mark', '3')
+
+Diff is 8453 characters long. Set self.maxDiff to None to see it.
+
+----------------------------------------------------------------------
+Ran 36 tests in 148.853s
+
+FAILED (failures=31, errors=1)

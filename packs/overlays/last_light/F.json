@@ -1,0 +1,38 @@
+{
+ "investments": {
+  "camp26_chart": {
+   "requires": [
+    {
+     "type": "cycle",
+     "min": 1
+    },
+    {
+     "type": "milestone",
+     "milestone": "P06"
+    }
+   ]
+  }
+ },
+ "policies": {
+  "groups": {
+   "guard_solo": {
+    "priority_first": [
+     "guard_sword.mod.base",
+     "guard_sword.mod.a",
+     "camp26_chart",
+     "camp26_cache",
+     "camp26_survey"
+    ]
+   },
+   "heavy_break": {
+    "priority_first": [
+     "heavy.mod.base",
+     "heavy.mod.a",
+     "camp26_chart",
+     "camp26_cache",
+     "camp26_survey"
+    ]
+   }
+  }
+ }
+}

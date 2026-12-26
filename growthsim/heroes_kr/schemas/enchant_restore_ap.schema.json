@@ -1,0 +1,43 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "items": {
+  "properties": {
+   "cost_item_id": {
+    "type": "string"
+   },
+   "enhance_stage": {
+    "type": "integer"
+   },
+   "equip_level": {
+    "type": "integer"
+   },
+   "evidence": {
+    "type": "object"
+   },
+   "qty": {
+    "type": [
+     "integer",
+     "null"
+    ]
+   },
+   "status": {
+    "enum": [
+     "OFFICIAL",
+     "EXPLICIT_NONE"
+    ]
+   }
+  },
+  "required": [
+   "cost_item_id",
+   "enhance_stage",
+   "equip_level",
+   "evidence",
+   "qty",
+   "status"
+  ],
+  "type": "object"
+ },
+ "minItems": 60,
+ "title": "heroes_kr seed: enchant_restore_ap",
+ "type": "array"
+}

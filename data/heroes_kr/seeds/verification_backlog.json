@@ -1,0 +1,1332 @@
+[
+ {
+  "backlog_id": "xp:90",
+  "blocks": "레벨업 시간(경험치 기반)",
+  "domain": "레벨",
+  "field": "exp_to_next",
+  "next_step": "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기",
+  "reason": "레벨별 필요 경험치 공식 표 미공개(가이드·패치·확률 문서 238건에서 미발견)",
+  "status": "UNVERIFIED",
+  "subject": "90→91"
+ },
+ {
+  "backlog_id": "xp:91",
+  "blocks": "레벨업 시간(경험치 기반)",
+  "domain": "레벨",
+  "field": "exp_to_next",
+  "next_step": "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기",
+  "reason": "레벨별 필요 경험치 공식 표 미공개(가이드·패치·확률 문서 238건에서 미발견)",
+  "status": "UNVERIFIED",
+  "subject": "91→92"
+ },
+ {
+  "backlog_id": "xp:92",
+  "blocks": "레벨업 시간(경험치 기반)",
+  "domain": "레벨",
+  "field": "exp_to_next",
+  "next_step": "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기",
+  "reason": "레벨별 필요 경험치 공식 표 미공개(가이드·패치·확률 문서 238건에서 미발견)",
+  "status": "UNVERIFIED",
+  "subject": "92→93"
+ },
+ {
+  "backlog_id": "xp:93",
+  "blocks": "레벨업 시간(경험치 기반)",
+  "domain": "레벨",
+  "field": "exp_to_next",
+  "next_step": "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기",
+  "reason": "레벨별 필요 경험치 공식 표 미공개(가이드·패치·확률 문서 238건에서 미발견)",
+  "status": "UNVERIFIED",
+  "subject": "93→94"
+ },
+ {
+  "backlog_id": "xp:94",
+  "blocks": "레벨업 시간(경험치 기반)",
+  "domain": "레벨",
+  "field": "exp_to_next",
+  "next_step": "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기",
+  "reason": "레벨별 필요 경험치 공식 표 미공개(가이드·패치·확률 문서 238건에서 미발견)",
+  "status": "UNVERIFIED",
+  "subject": "94→95"
+ },
+ {
+  "backlog_id": "xp:95",
+  "blocks": "레벨업 시간(경험치 기반)",
+  "domain": "레벨",
+  "field": "exp_to_next",
+  "next_step": "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기",
+  "reason": "레벨별 필요 경험치 공식 표 미공개(가이드·패치·확률 문서 238건에서 미발견)",
+  "status": "UNVERIFIED",
+  "subject": "95→96"
+ },
+ {
+  "backlog_id": "xp:96",
+  "blocks": "레벨업 시간(경험치 기반)",
+  "domain": "레벨",
+  "field": "exp_to_next",
+  "next_step": "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기",
+  "reason": "레벨별 필요 경험치 공식 표 미공개(가이드·패치·확률 문서 238건에서 미발견)",
+  "status": "UNVERIFIED",
+  "subject": "96→97"
+ },
+ {
+  "backlog_id": "xp:97",
+  "blocks": "레벨업 시간(경험치 기반)",
+  "domain": "레벨",
+  "field": "exp_to_next",
+  "next_step": "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기",
+  "reason": "레벨별 필요 경험치 공식 표 미공개(가이드·패치·확률 문서 238건에서 미발견)",
+  "status": "UNVERIFIED",
+  "subject": "97→98"
+ },
+ {
+  "backlog_id": "xp:98",
+  "blocks": "레벨업 시간(경험치 기반)",
+  "domain": "레벨",
+  "field": "exp_to_next",
+  "next_step": "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기",
+  "reason": "레벨별 필요 경험치 공식 표 미공개(가이드·패치·확률 문서 238건에서 미발견)",
+  "status": "UNVERIFIED",
+  "subject": "98→99"
+ },
+ {
+  "backlog_id": "xp:99",
+  "blocks": "레벨업 시간(경험치 기반)",
+  "domain": "레벨",
+  "field": "exp_to_next",
+  "next_step": "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기",
+  "reason": "레벨별 필요 경험치 공식 표 미공개(가이드·패치·확률 문서 238건에서 미발견)",
+  "status": "UNVERIFIED",
+  "subject": "99→100"
+ },
+ {
+  "backlog_id": "xp:100",
+  "blocks": "레벨업 시간(경험치 기반)",
+  "domain": "레벨",
+  "field": "exp_to_next",
+  "next_step": "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기",
+  "reason": "레벨별 필요 경험치 공식 표 미공개(가이드·패치·확률 문서 238건에서 미발견)",
+  "status": "UNVERIFIED",
+  "subject": "100→101"
+ },
+ {
+  "backlog_id": "xp:101",
+  "blocks": "레벨업 시간(경험치 기반)",
+  "domain": "레벨",
+  "field": "exp_to_next",
+  "next_step": "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기",
+  "reason": "레벨별 필요 경험치 공식 표 미공개(가이드·패치·확률 문서 238건에서 미발견)",
+  "status": "UNVERIFIED",
+  "subject": "101→102"
+ },
+ {
+  "backlog_id": "xp:102",
+  "blocks": "레벨업 시간(경험치 기반)",
+  "domain": "레벨",
+  "field": "exp_to_next",
+  "next_step": "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기",
+  "reason": "레벨별 필요 경험치 공식 표 미공개(가이드·패치·확률 문서 238건에서 미발견)",
+  "status": "UNVERIFIED",
+  "subject": "102→103"
+ },
+ {
+  "backlog_id": "xp:103",
+  "blocks": "레벨업 시간(경험치 기반)",
+  "domain": "레벨",
+  "field": "exp_to_next",
+  "next_step": "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기",
+  "reason": "레벨별 필요 경험치 공식 표 미공개(가이드·패치·확률 문서 238건에서 미발견)",
+  "status": "UNVERIFIED",
+  "subject": "103→104"
+ },
+ {
+  "backlog_id": "xp:104",
+  "blocks": "레벨업 시간(경험치 기반)",
+  "domain": "레벨",
+  "field": "exp_to_next",
+  "next_step": "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기",
+  "reason": "레벨별 필요 경험치 공식 표 미공개(가이드·패치·확률 문서 238건에서 미발견)",
+  "status": "UNVERIFIED",
+  "subject": "104→105"
+ },
+ {
+  "backlog_id": "xp:105",
+  "blocks": "레벨업 시간(경험치 기반)",
+  "domain": "레벨",
+  "field": "exp_to_next",
+  "next_step": "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기",
+  "reason": "레벨별 필요 경험치 공식 표 미공개(가이드·패치·확률 문서 238건에서 미발견)",
+  "status": "UNVERIFIED",
+  "subject": "105→106"
+ },
+ {
+  "backlog_id": "xp:106",
+  "blocks": "레벨업 시간(경험치 기반)",
+  "domain": "레벨",
+  "field": "exp_to_next",
+  "next_step": "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기",
+  "reason": "레벨별 필요 경험치 공식 표 미공개(가이드·패치·확률 문서 238건에서 미발견)",
+  "status": "UNVERIFIED",
+  "subject": "106→107"
+ },
+ {
+  "backlog_id": "xp:107",
+  "blocks": "레벨업 시간(경험치 기반)",
+  "domain": "레벨",
+  "field": "exp_to_next",
+  "next_step": "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기",
+  "reason": "레벨별 필요 경험치 공식 표 미공개(가이드·패치·확률 문서 238건에서 미발견)",
+  "status": "UNVERIFIED",
+  "subject": "107→108"
+ },
+ {
+  "backlog_id": "xp:108",
+  "blocks": "레벨업 시간(경험치 기반)",
+  "domain": "레벨",
+  "field": "exp_to_next",
+  "next_step": "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기",
+  "reason": "레벨별 필요 경험치 공식 표 미공개(가이드·패치·확률 문서 238건에서 미발견)",
+  "status": "UNVERIFIED",
+  "subject": "108→109"
+ },
+ {
+  "backlog_id": "xp:109",
+  "blocks": "레벨업 시간(경험치 기반)",
+  "domain": "레벨",
+  "field": "exp_to_next",
+  "next_step": "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기",
+  "reason": "레벨별 필요 경험치 공식 표 미공개(가이드·패치·확률 문서 238건에서 미발견)",
+  "status": "UNVERIFIED",
+  "subject": "109→110"
+ },
+ {
+  "backlog_id": "xp:110",
+  "blocks": "레벨업 시간(경험치 기반)",
+  "domain": "레벨",
+  "field": "exp_to_next",
+  "next_step": "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기",
+  "reason": "레벨별 필요 경험치 공식 표 미공개(가이드·패치·확률 문서 238건에서 미발견)",
+  "status": "UNVERIFIED",
+  "subject": "110→111"
+ },
+ {
+  "backlog_id": "xp:111",
+  "blocks": "레벨업 시간(경험치 기반)",
+  "domain": "레벨",
+  "field": "exp_to_next",
+  "next_step": "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기",
+  "reason": "레벨별 필요 경험치 공식 표 미공개(가이드·패치·확률 문서 238건에서 미발견)",
+  "status": "UNVERIFIED",
+  "subject": "111→112"
+ },
+ {
+  "backlog_id": "xp:112",
+  "blocks": "레벨업 시간(경험치 기반)",
+  "domain": "레벨",
+  "field": "exp_to_next",
+  "next_step": "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기",
+  "reason": "레벨별 필요 경험치 공식 표 미공개(가이드·패치·확률 문서 238건에서 미발견)",
+  "status": "UNVERIFIED",
+  "subject": "112→113"
+ },
+ {
+  "backlog_id": "xp:113",
+  "blocks": "레벨업 시간(경험치 기반)",
+  "domain": "레벨",
+  "field": "exp_to_next",
+  "next_step": "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기",
+  "reason": "레벨별 필요 경험치 공식 표 미공개(가이드·패치·확률 문서 238건에서 미발견)",
+  "status": "UNVERIFIED",
+  "subject": "113→114"
+ },
+ {
+  "backlog_id": "xp:114",
+  "blocks": "레벨업 시간(경험치 기반)",
+  "domain": "레벨",
+  "field": "exp_to_next",
+  "next_step": "인게임 경험치 표시값 수동 QA 또는 공식 표 공개 대기",
+  "reason": "레벨별 필요 경험치 공식 표 미공개(가이드·패치·확률 문서 238건에서 미발견)",
+  "status": "UNVERIFIED",
+  "subject": "114→115"
+ },
+ {
+  "backlog_id": "loot:G154",
+  "blocks": "전리품 기반 시간별 생산량",
+  "domain": "전리품",
+  "field": "qty·prob",
+  "next_step": "확률 공지(PR) 추가 공개 확인. 실험은 SCENARIO 가정으로만",
+  "reason": "가이드는 획득 가능 품목 목록(44행)만 공개. 회당 수량·확률 미공개",
+  "status": "UNVERIFIED",
+  "subject": "G154"
+ },
+ {
+  "backlog_id": "loot:G156",
+  "blocks": "전리품 기반 시간별 생산량",
+  "domain": "전리품",
+  "field": "qty·prob",
+  "next_step": "확률 공지(PR) 추가 공개 확인. 실험은 SCENARIO 가정으로만",
+  "reason": "가이드는 획득 가능 품목 목록(97행)만 공개. 회당 수량·확률 미공개",
+  "status": "UNVERIFIED",
+  "subject": "G156"
+ },
+ {
+  "backlog_id": "loot:G94",
+  "blocks": "전리품 기반 시간별 생산량",
+  "domain": "전리품",
+  "field": "qty·prob",
+  "next_step": "확률 공지(PR) 추가 공개 확인. 실험은 SCENARIO 가정으로만",
+  "reason": "가이드는 획득 가능 품목 목록(75행)만 공개. 회당 수량·확률 미공개",
+  "status": "UNVERIFIED",
+  "subject": "G94"
+ },
+ {
+  "backlog_id": "loot:G95",
+  "blocks": "전리품 기반 시간별 생산량",
+  "domain": "전리품",
+  "field": "qty·prob",
+  "next_step": "확률 공지(PR) 추가 공개 확인. 실험은 SCENARIO 가정으로만",
+  "reason": "가이드는 획득 가능 품목 목록(81행)만 공개. 회당 수량·확률 미공개",
+  "status": "UNVERIFIED",
+  "subject": "G95"
+ },
+ {
+  "backlog_id": "mission:assign",
+  "blocks": "기간 미션 보상의 품목별 시간 생산",
+  "domain": "기간 미션",
+  "field": "미션별 보상 배정·'/' 두 수량 조건",
+  "next_step": "인게임 미션 창 수동 QA",
+  "reason": "표는 보상 품목 목록. 어떤 미션이 어떤 품목을 주는지 미기재",
+  "status": "UNVERIFIED",
+  "subject": "G88 일일·주간·월간"
+ },
+ {
+  "backlog_id": "tower:15",
+  "blocks": "상자 개봉 기대값",
+  "domain": "미혹의 탑",
+  "field": "구성품 확률",
+  "next_step": "확률 공지 확인",
+  "reason": "구성품·수량 범위만 공개, 확률 미공개",
+  "status": "UNVERIFIED",
+  "subject": "15층 미지와 투쟁의 조각 상자"
+ },
+ {
+  "backlog_id": "shop_qty:G102:1",
+  "blocks": "해당 상점 교환 수량",
+  "domain": "상점",
+  "field": "qty_per_purchase",
+  "next_step": "인게임 상점 수동 QA",
+  "reason": "표에 획득 개수 열 없음(1개로 읽음)",
+  "status": "UNVERIFIED",
+  "subject": "길드 인장 상점 · 여신의 날개 이펙트 상자"
+ },
+ {
+  "backlog_id": "shop_qty:G102:2",
+  "blocks": "해당 상점 교환 수량",
+  "domain": "상점",
+  "field": "qty_per_purchase",
+  "next_step": "인게임 상점 수동 QA",
+  "reason": "표에 획득 개수 열 없음(1개로 읽음)",
+  "status": "UNVERIFIED",
+  "subject": "길드 인장 상점 · 오렌지 하트 날개"
+ },
+ {
+  "backlog_id": "shop_qty:G102:3",
+  "blocks": "해당 상점 교환 수량",
+  "domain": "상점",
+  "field": "qty_per_purchase",
+  "next_step": "인게임 상점 수동 QA",
+  "reason": "표에 획득 개수 열 없음(1개로 읽음)",
+  "status": "UNVERIFIED",
+  "subject": "길드 인장 상점 · 옐로우 하트 날개"
+ },
+ {
+  "backlog_id": "shop_qty:G102:4",
+  "blocks": "해당 상점 교환 수량",
+  "domain": "상점",
+  "field": "qty_per_purchase",
+  "next_step": "인게임 상점 수동 QA",
+  "reason": "표에 획득 개수 열 없음(1개로 읽음)",
+  "status": "UNVERIFIED",
+  "subject": "길드 인장 상점 · 그린 하트 날개"
+ },
+ {
+  "backlog_id": "shop_qty:G102:5",
+  "blocks": "해당 상점 교환 수량",
+  "domain": "상점",
+  "field": "qty_per_purchase",
+  "next_step": "인게임 상점 수동 QA",
+  "reason": "표에 획득 개수 열 없음(1개로 읽음)",
+  "status": "UNVERIFIED",
+  "subject": "길드 인장 상점 · 크리티컬 +1 정령석"
+ },
+ {
+  "backlog_id": "shop_qty:G102:6",
+  "blocks": "해당 상점 교환 수량",
+  "domain": "상점",
+  "field": "qty_per_purchase",
+  "next_step": "인게임 상점 수동 QA",
+  "reason": "표에 획득 개수 열 없음(1개로 읽음)",
+  "status": "UNVERIFIED",
+  "subject": "길드 인장 상점 · 밸런스 +1 정령석"
+ },
+ {
+  "backlog_id": "shop_qty:G102:7",
+  "blocks": "해당 상점 교환 수량",
+  "domain": "상점",
+  "field": "qty_per_purchase",
+  "next_step": "인게임 상점 수동 QA",
+  "reason": "표에 획득 개수 열 없음(1개로 읽음)",
+  "status": "UNVERIFIED",
+  "subject": "길드 인장 상점 · 게브네의 강화석"
+ },
+ {
+  "backlog_id": "shop_qty:G102:8",
+  "blocks": "해당 상점 교환 수량",
+  "domain": "상점",
+  "field": "qty_per_purchase",
+  "next_step": "인게임 상점 수동 QA",
+  "reason": "표에 획득 개수 열 없음(1개로 읽음)",
+  "status": "UNVERIFIED",
+  "subject": "길드 인장 상점 · 프리미엄 강화의 룬"
+ },
+ {
+  "backlog_id": "shop_qty:G102:9",
+  "blocks": "해당 상점 교환 수량",
+  "domain": "상점",
+  "field": "qty_per_purchase",
+  "next_step": "인게임 상점 수동 QA",
+  "reason": "표에 획득 개수 열 없음(1개로 읽음)",
+  "status": "UNVERIFIED",
+  "subject": "길드 인장 상점 · 길드 보물 상자"
+ },
+ {
+  "backlog_id": "shop_qty:G102:10",
+  "blocks": "해당 상점 교환 수량",
+  "domain": "상점",
+  "field": "qty_per_purchase",
+  "next_step": "인게임 상점 수동 QA",
+  "reason": "표에 획득 개수 열 없음(1개로 읽음)",
+  "status": "UNVERIFIED",
+  "subject": "길드 인장 상점 · AP 100 캡슐 (증정)"
+ },
+ {
+  "backlog_id": "shop_qty:G102:11",
+  "blocks": "해당 상점 교환 수량",
+  "domain": "상점",
+  "field": "qty_per_purchase",
+  "next_step": "인게임 상점 수동 QA",
+  "reason": "표에 획득 개수 열 없음(1개로 읽음)",
+  "status": "UNVERIFIED",
+  "subject": "길드 인장 상점 · 축제의 트로피"
+ },
+ {
+  "backlog_id": "shop_qty:G102:12",
+  "blocks": "해당 상점 교환 수량",
+  "domain": "상점",
+  "field": "qty_per_purchase",
+  "next_step": "인게임 상점 수동 QA",
+  "reason": "표에 획득 개수 열 없음(1개로 읽음)",
+  "status": "UNVERIFIED",
+  "subject": "길드 인장 상점 · 용사의 인장"
+ },
+ {
+  "backlog_id": "shop_qty:G102:13",
+  "blocks": "해당 상점 교환 수량",
+  "domain": "상점",
+  "field": "qty_per_purchase",
+  "next_step": "인게임 상점 수동 QA",
+  "reason": "표에 획득 개수 열 없음(1개로 읽음)",
+  "status": "UNVERIFIED",
+  "subject": "길드 인장 상점 · [길드] 모험친구 유치원 일반 간식"
+ },
+ {
+  "backlog_id": "shop_limit:옛 장인의 인장 상점:여명의 옷감",
+  "blocks": "상점 구매 상한",
+  "domain": "상점",
+  "field": "구매 한도",
+  "next_step": "인게임 상점 수동 QA",
+  "reason": "공지에 구매 한도 문구 없음(무제한으로 보지 않음)",
+  "status": "UNVERIFIED",
+  "subject": "옛 장인의 인장 상점 · 여명의 옷감"
+ },
+ {
+  "backlog_id": "shop_limit:옛 장인의 인장 상점:여명의 광석",
+  "blocks": "상점 구매 상한",
+  "domain": "상점",
+  "field": "구매 한도",
+  "next_step": "인게임 상점 수동 QA",
+  "reason": "공지에 구매 한도 문구 없음(무제한으로 보지 않음)",
+  "status": "UNVERIFIED",
+  "subject": "옛 장인의 인장 상점 · 여명의 광석"
+ },
+ {
+  "backlog_id": "shop_limit:옛 장인의 인장 상점:여명의 가죽",
+  "blocks": "상점 구매 상한",
+  "domain": "상점",
+  "field": "구매 한도",
+  "next_step": "인게임 상점 수동 QA",
+  "reason": "공지에 구매 한도 문구 없음(무제한으로 보지 않음)",
+  "status": "UNVERIFIED",
+  "subject": "옛 장인의 인장 상점 · 여명의 가죽"
+ },
+ {
+  "backlog_id": "pr_hold:PR28:1",
+  "blocks": "해당 확률의 적용",
+  "domain": "확률표",
+  "field": "적용 등급·대상",
+  "next_step": "원문 제목·등급 대조",
+  "reason": "55행: 대상 등급·레벨을 표에서 판별할 수 없음",
+  "status": "READ_PENDING",
+  "subject": "PR28 표1 1. 레지나 무기 가이드 - 확률 안내 - 어빌리티"
+ },
+ {
+  "backlog_id": "pr_hold:PR28:2",
+  "blocks": "해당 확률의 적용",
+  "domain": "확률표",
+  "field": "적용 등급·대상",
+  "next_step": "원문 제목·등급 대조",
+  "reason": "22행: 대상 등급·레벨을 표에서 판별할 수 없음",
+  "status": "READ_PENDING",
+  "subject": "PR28 표2 2. 레지나 상의 가이드 - 확률 안내 - 어빌리티"
+ },
+ {
+  "backlog_id": "pr_hold:PR28:3",
+  "blocks": "해당 확률의 적용",
+  "domain": "확률표",
+  "field": "적용 등급·대상",
+  "next_step": "원문 제목·등급 대조",
+  "reason": "80행: 대상 등급·레벨을 표에서 판별할 수 없음",
+  "status": "READ_PENDING",
+  "subject": "PR28 표3 3. 레지나 하의 가이드 - 확률 안내 - 어빌리티"
+ },
+ {
+  "backlog_id": "pr_hold:PR28:4",
+  "blocks": "해당 확률의 적용",
+  "domain": "확률표",
+  "field": "적용 등급·대상",
+  "next_step": "원문 제목·등급 대조",
+  "reason": "55행: 대상 등급·레벨을 표에서 판별할 수 없음",
+  "status": "READ_PENDING",
+  "subject": "PR28 표4 4. 브라하 무기 가이드 - 확률 안내 - 어빌리티"
+ },
+ {
+  "backlog_id": "pr_hold:PR28:5",
+  "blocks": "해당 확률의 적용",
+  "domain": "확률표",
+  "field": "적용 등급·대상",
+  "next_step": "원문 제목·등급 대조",
+  "reason": "55행: 대상 등급·레벨을 표에서 판별할 수 없음",
+  "status": "READ_PENDING",
+  "subject": "PR28 표5 5. 경계의 수호자 무기 가이드 - 확률 안내 - 어빌리티"
+ },
+ {
+  "backlog_id": "pr_hold:PR28:6",
+  "blocks": "해당 확률의 적용",
+  "domain": "확률표",
+  "field": "적용 등급·대상",
+  "next_step": "원문 제목·등급 대조",
+  "reason": "55행: 대상 등급·레벨을 표에서 판별할 수 없음",
+  "status": "READ_PENDING",
+  "subject": "PR28 표6 6. 루라바다 무기 가이드 - 확률 안내 - 어빌리티"
+ },
+ {
+  "backlog_id": "pr_hold:PR28:7",
+  "blocks": "해당 확률의 적용",
+  "domain": "확률표",
+  "field": "적용 등급·대상",
+  "next_step": "원문 제목·등급 대조",
+  "reason": "22행: 대상 등급·레벨을 표에서 판별할 수 없음",
+  "status": "READ_PENDING",
+  "subject": "PR28 표7 7. 브라하 상의 가이드 - 확률 안내 - 어빌리티"
+ },
+ {
+  "backlog_id": "pr_hold:PR28:8",
+  "blocks": "해당 확률의 적용",
+  "domain": "확률표",
+  "field": "적용 등급·대상",
+  "next_step": "원문 제목·등급 대조",
+  "reason": "22행: 대상 등급·레벨을 표에서 판별할 수 없음",
+  "status": "READ_PENDING",
+  "subject": "PR28 표8 8. 경계의 수호자 상의 가이드 - 확률 안내 - 어빌리티"
+ },
+ {
+  "backlog_id": "pr_hold:PR28:9",
+  "blocks": "해당 확률의 적용",
+  "domain": "확률표",
+  "field": "적용 등급·대상",
+  "next_step": "원문 제목·등급 대조",
+  "reason": "22행: 대상 등급·레벨을 표에서 판별할 수 없음",
+  "status": "READ_PENDING",
+  "subject": "PR28 표9 9. 루라바다 상의 가이드 - 확률 안내 - 어빌리티"
+ },
+ {
+  "backlog_id": "pr_hold:PR28:10",
+  "blocks": "해당 확률의 적용",
+  "domain": "확률표",
+  "field": "적용 등급·대상",
+  "next_step": "원문 제목·등급 대조",
+  "reason": "80행: 대상 등급·레벨을 표에서 판별할 수 없음",
+  "status": "READ_PENDING",
+  "subject": "PR28 표10 10. 브라하 하의 가이드 - 확률 안내 - 어빌리티"
+ },
+ {
+  "backlog_id": "pr_hold:PR28:11",
+  "blocks": "해당 확률의 적용",
+  "domain": "확률표",
+  "field": "적용 등급·대상",
+  "next_step": "원문 제목·등급 대조",
+  "reason": "80행: 대상 등급·레벨을 표에서 판별할 수 없음",
+  "status": "READ_PENDING",
+  "subject": "PR28 표11 11.경계의 수호자 하의 가이드 - 확률 안내 - 어빌리티"
+ },
+ {
+  "backlog_id": "pr_hold:PR28:12",
+  "blocks": "해당 확률의 적용",
+  "domain": "확률표",
+  "field": "적용 등급·대상",
+  "next_step": "원문 제목·등급 대조",
+  "reason": "80행: 대상 등급·레벨을 표에서 판별할 수 없음",
+  "status": "READ_PENDING",
+  "subject": "PR28 표12 12. 루라바다 하의 가이드 - 확률 안내 - 어빌리티"
+ },
+ {
+  "backlog_id": "pr_hold:PR28:13",
+  "blocks": "해당 확률의 적용",
+  "domain": "확률표",
+  "field": "적용 등급·대상",
+  "next_step": "원문 제목·등급 대조",
+  "reason": "55행: 대상 등급·레벨을 표에서 판별할 수 없음",
+  "status": "READ_PENDING",
+  "subject": "PR28 표13 13. 해비던트 무기 가이드 - 확률 안내 - 어빌리티"
+ },
+ {
+  "backlog_id": "pr_hold:PR28:14",
+  "blocks": "해당 확률의 적용",
+  "domain": "확률표",
+  "field": "적용 등급·대상",
+  "next_step": "원문 제목·등급 대조",
+  "reason": "55행: 대상 등급·레벨을 표에서 판별할 수 없음",
+  "status": "READ_PENDING",
+  "subject": "PR28 표14 14. 듀라한 무기 가이드 - 확률 안내 - 어빌리티"
+ },
+ {
+  "backlog_id": "pr_hold:PR28:15",
+  "blocks": "해당 확률의 적용",
+  "domain": "확률표",
+  "field": "적용 등급·대상",
+  "next_step": "원문 제목·등급 대조",
+  "reason": "55행: 대상 등급·레벨을 표에서 판별할 수 없음",
+  "status": "READ_PENDING",
+  "subject": "PR28 표15 15. 아스테라 무기 가이드 - 확률 안내 - 어빌리티"
+ },
+ {
+  "backlog_id": "pr_hold:PR28:16",
+  "blocks": "해당 확률의 적용",
+  "domain": "확률표",
+  "field": "적용 등급·대상",
+  "next_step": "원문 제목·등급 대조",
+  "reason": "55행: 대상 등급·레벨을 표에서 판별할 수 없음",
+  "status": "READ_PENDING",
+  "subject": "PR28 표16 16. 밀레시안 무기 가이드 - 확률 안내 - 어빌리티"
+ },
+ {
+  "backlog_id": "pr_hold:PR28:19",
+  "blocks": "해당 확률의 적용",
+  "domain": "확률표",
+  "field": "적용 등급·대상",
+  "next_step": "원문 제목·등급 대조",
+  "reason": "22행: 대상 등급·레벨을 표에서 판별할 수 없음",
+  "status": "READ_PENDING",
+  "subject": "PR28 표19 19. 밀레시안 상의 가이드 - 확률 안내 - 어빌리티"
+ },
+ {
+  "backlog_id": "pr_hold:PR28:22",
+  "blocks": "해당 확률의 적용",
+  "domain": "확률표",
+  "field": "적용 등급·대상",
+  "next_step": "원문 제목·등급 대조",
+  "reason": "60행: 대상 등급·레벨을 표에서 판별할 수 없음",
+  "status": "READ_PENDING",
+  "subject": "PR28 표22 22. 밀레시안 하의 가이드 - 확률 안내 - 어빌리티"
+ },
+ {
+  "backlog_id": "pr_hold:PR28:25",
+  "blocks": "해당 확률의 적용",
+  "domain": "확률표",
+  "field": "적용 등급·대상",
+  "next_step": "원문 제목·등급 대조",
+  "reason": "22행: 대상 등급·레벨을 표에서 판별할 수 없음",
+  "status": "READ_PENDING",
+  "subject": "PR28 표25 25. 해비던트 상의 가이드 - 확률 안내 - 어빌리티"
+ },
+ {
+  "backlog_id": "pr_hold:PR28:26",
+  "blocks": "해당 확률의 적용",
+  "domain": "확률표",
+  "field": "적용 등급·대상",
+  "next_step": "원문 제목·등급 대조",
+  "reason": "22행: 대상 등급·레벨을 표에서 판별할 수 없음",
+  "status": "READ_PENDING",
+  "subject": "PR28 표26 26. 듀라한 상의 가이드 - 확률 안내 - 어빌리티"
+ },
+ {
+  "backlog_id": "pr_hold:PR28:27",
+  "blocks": "해당 확률의 적용",
+  "domain": "확률표",
+  "field": "적용 등급·대상",
+  "next_step": "원문 제목·등급 대조",
+  "reason": "22행: 대상 등급·레벨을 표에서 판별할 수 없음",
+  "status": "READ_PENDING",
+  "subject": "PR28 표27 27. 아스테라 상의 가이드 - 확률 안내 - 어빌리티"
+ },
+ {
+  "backlog_id": "pr_hold:PR28:28",
+  "blocks": "해당 확률의 적용",
+  "domain": "확률표",
+  "field": "적용 등급·대상",
+  "next_step": "원문 제목·등급 대조",
+  "reason": "80행: 대상 등급·레벨을 표에서 판별할 수 없음",
+  "status": "READ_PENDING",
+  "subject": "PR28 표28 28. 해비던트 하의 가이드 - 확률 안내 - 어빌리티"
+ },
+ {
+  "backlog_id": "pr_hold:PR28:29",
+  "blocks": "해당 확률의 적용",
+  "domain": "확률표",
+  "field": "적용 등급·대상",
+  "next_step": "원문 제목·등급 대조",
+  "reason": "80행: 대상 등급·레벨을 표에서 판별할 수 없음",
+  "status": "READ_PENDING",
+  "subject": "PR28 표29 29. 듀라한 하의 가이드 - 확률 안내 - 어빌리티"
+ },
+ {
+  "backlog_id": "pr_hold:PR28:30",
+  "blocks": "해당 확률의 적용",
+  "domain": "확률표",
+  "field": "적용 등급·대상",
+  "next_step": "원문 제목·등급 대조",
+  "reason": "80행: 대상 등급·레벨을 표에서 판별할 수 없음",
+  "status": "READ_PENDING",
+  "subject": "PR28 표30 30. 아스테라 하의 가이드 - 확률 안내 - 어빌리티"
+ },
+ {
+  "backlog_id": "image:G149",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 9개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G149"
+ },
+ {
+  "backlog_id": "image:G49",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 7개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G49"
+ },
+ {
+  "backlog_id": "image:G59",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 7개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G59"
+ },
+ {
+  "backlog_id": "image:G60",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 1개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G60"
+ },
+ {
+  "backlog_id": "image:G63",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 6개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G63"
+ },
+ {
+  "backlog_id": "image:G144",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 2개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G144"
+ },
+ {
+  "backlog_id": "image:G151",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 1개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G151"
+ },
+ {
+  "backlog_id": "image:G65",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 3개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G65"
+ },
+ {
+  "backlog_id": "image:G76",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 4개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G76"
+ },
+ {
+  "backlog_id": "image:G77",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 14개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G77"
+ },
+ {
+  "backlog_id": "image:G79",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 4개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G79"
+ },
+ {
+  "backlog_id": "image:G80",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 5개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G80"
+ },
+ {
+  "backlog_id": "image:G85",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 3개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G85"
+ },
+ {
+  "backlog_id": "image:G87",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 3개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G87"
+ },
+ {
+  "backlog_id": "image:G94",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 49개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G94"
+ },
+ {
+  "backlog_id": "image:G154",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 19개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G154"
+ },
+ {
+  "backlog_id": "image:G156",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 21개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G156"
+ },
+ {
+  "backlog_id": "image:G166",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 30개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G166"
+ },
+ {
+  "backlog_id": "image:G95",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 33개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G95"
+ },
+ {
+  "backlog_id": "image:G99",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 16개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G99"
+ },
+ {
+  "backlog_id": "image:G105",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 6개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G105"
+ },
+ {
+  "backlog_id": "image:G150",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 1개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G150"
+ },
+ {
+  "backlog_id": "image:G108",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 2개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G108"
+ },
+ {
+  "backlog_id": "image:G117",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 10개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G117"
+ },
+ {
+  "backlog_id": "image:G118",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 5개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G118"
+ },
+ {
+  "backlog_id": "image:G124",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 5개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G124"
+ },
+ {
+  "backlog_id": "image:G126",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 17개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G126"
+ },
+ {
+  "backlog_id": "image:G134",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 13개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G134"
+ },
+ {
+  "backlog_id": "image:G136",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 6개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "G136"
+ },
+ {
+  "backlog_id": "image:PR20",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 1개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "PR20"
+ },
+ {
+  "backlog_id": "image:PR24",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 1개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "PR24"
+ },
+ {
+  "backlog_id": "image:P1179",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 2개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "P1179"
+ },
+ {
+  "backlog_id": "image:P1181",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 2개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "P1181"
+ },
+ {
+  "backlog_id": "image:N6913",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 6개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "N6913"
+ },
+ {
+  "backlog_id": "image:N7542",
+  "blocks": "이미지로만 제공되는 수치",
+  "domain": "원문 판독",
+  "field": "이미지 표",
+  "next_step": "이미지 호스트 허용 후 수동 판독",
+  "reason": "표 안 이미지 1개: 이미지 호스트 접근 불가(허용 목록 밖)·OCR 미실시",
+  "status": "READ_PENDING",
+  "subject": "N7542"
+ },
+ {
+  "backlog_id": "recipe:materials",
+  "blocks": "제작 경로 비용",
+  "domain": "제작",
+  "field": "재료 전체 목록",
+  "next_step": "인게임 제작창 수동 QA",
+  "reason": "가이드·패치에는 변경분(부분 레시피)만 공개",
+  "status": "UNVERIFIED",
+  "subject": "와드네 이상 장비·액세서리 제작 레시피"
+ },
+ {
+  "backlog_id": "supply:applicability",
+  "blocks": "보급 장비 지급",
+  "domain": "보급 장비",
+  "field": "2026 적용 여부",
+  "next_step": "현행 보급 상자 수동 QA",
+  "reason": "2025-12-18 가이드. 2026 적용성은 이후 변경 대조 필요(P1265 영웅의 길·보급 변경 확인)",
+  "status": "UNVERIFIED",
+  "subject": "G49 보급 장비"
+ },
+ {
+  "backlog_id": "st:P1182:4:1",
+  "blocks": "해당 행의 비용 계산",
+  "domain": "구조 표",
+  "field": "재료·가격 수량/화폐",
+  "next_step": "원문 문맥 수동 확인",
+  "reason": "표 칸만으로 화폐·수량 확정 불가: 5개",
+  "status": "UNVERIFIED",
+  "subject": "P1182 표4 +13강 부활 강화의 룬 (오르나 무기, 방어구)"
+ },
+ {
+  "backlog_id": "st:P1202:14:1",
+  "blocks": "해당 행의 비용 계산",
+  "domain": "구조 표",
+  "field": "재료·가격 수량/화폐",
+  "next_step": "원문 문맥 수동 확인",
+  "reason": "표 칸만으로 화폐·수량 확정 불가: 100개",
+  "status": "UNVERIFIED",
+  "subject": "P1202 표14 그림자의 성채 비밀의 상자"
+ },
+ {
+  "backlog_id": "st:P1202:14:2",
+  "blocks": "해당 행의 비용 계산",
+  "domain": "구조 표",
+  "field": "재료·가격 수량/화폐",
+  "next_step": "원문 문맥 수동 확인",
+  "reason": "표 칸만으로 화폐·수량 확정 불가: 30개",
+  "status": "UNVERIFIED",
+  "subject": "P1202 표14 에리우의 인장"
+ },
+ {
+  "backlog_id": "st:P1202:14:3",
+  "blocks": "해당 행의 비용 계산",
+  "domain": "구조 표",
+  "field": "재료·가격 수량/화폐",
+  "next_step": "원문 문맥 수동 확인",
+  "reason": "표 칸만으로 화폐·수량 확정 불가: 15개",
+  "status": "UNVERIFIED",
+  "subject": "P1202 표14 와드네의 인장"
+ },
+ {
+  "backlog_id": "st:P1202:14:4",
+  "blocks": "해당 행의 비용 계산",
+  "domain": "구조 표",
+  "field": "재료·가격 수량/화폐",
+  "next_step": "원문 문맥 수동 확인",
+  "reason": "표 칸만으로 화폐·수량 확정 불가: 4개",
+  "status": "UNVERIFIED",
+  "subject": "P1202 표14 고급 정령석 상자 (ID 공유 가능)"
+ },
+ {
+  "backlog_id": "st:P1202:14:5",
+  "blocks": "해당 행의 비용 계산",
+  "domain": "구조 표",
+  "field": "재료·가격 수량/화폐",
+  "next_step": "원문 문맥 수동 확인",
+  "reason": "표 칸만으로 화폐·수량 확정 불가: 4개",
+  "status": "UNVERIFIED",
+  "subject": "P1202 표14 힘이 주입된 뉴에라 재료 상자 (ID 공유 가능)"
+ },
+ {
+  "backlog_id": "st:P1202:14:6",
+  "blocks": "해당 행의 비용 계산",
+  "domain": "구조 표",
+  "field": "재료·가격 수량/화폐",
+  "next_step": "원문 문맥 수동 확인",
+  "reason": "표 칸만으로 화폐·수량 확정 불가: 2개",
+  "status": "UNVERIFIED",
+  "subject": "P1202 표14 중급 정령석"
+ },
+ {
+  "backlog_id": "st:P1202:14:7",
+  "blocks": "해당 행의 비용 계산",
+  "domain": "구조 표",
+  "field": "재료·가격 수량/화폐",
+  "next_step": "원문 문맥 수동 확인",
+  "reason": "표 칸만으로 화폐·수량 확정 불가: 2개",
+  "status": "UNVERIFIED",
+  "subject": "P1202 표14 뉴에라의 재료 상자 (ID 공유 가능)"
+ },
+ {
+  "backlog_id": "st:P1241:4:1",
+  "blocks": "해당 행의 비용 계산",
+  "domain": "구조 표",
+  "field": "재료·가격 수량/화폐",
+  "next_step": "원문 문맥 수동 확인",
+  "reason": "표 칸만으로 화폐·수량 확정 불가: 90",
+  "status": "UNVERIFIED",
+  "subject": "P1241 표4 타리안 강철 (귀속)"
+ },
+ {
+  "backlog_id": "st:P1241:4:2",
+  "blocks": "해당 행의 비용 계산",
+  "domain": "구조 표",
+  "field": "재료·가격 수량/화폐",
+  "next_step": "원문 문맥 수동 확인",
+  "reason": "표 칸만으로 화폐·수량 확정 불가: 20",
+  "status": "UNVERIFIED",
+  "subject": "P1241 표4 봉인의 힘: 파편"
+ },
+ {
+  "backlog_id": "st:P1241:4:3",
+  "blocks": "해당 행의 비용 계산",
+  "domain": "구조 표",
+  "field": "재료·가격 수량/화폐",
+  "next_step": "원문 문맥 수동 확인",
+  "reason": "표 칸만으로 화폐·수량 확정 불가: 10",
+  "status": "UNVERIFIED",
+  "subject": "P1241 표4 전승의 힘: 파편"
+ },
+ {
+  "backlog_id": "st:P1241:4:4",
+  "blocks": "해당 행의 비용 계산",
+  "domain": "구조 표",
+  "field": "재료·가격 수량/화폐",
+  "next_step": "원문 문맥 수동 확인",
+  "reason": "표 칸만으로 화폐·수량 확정 불가: 80",
+  "status": "UNVERIFIED",
+  "subject": "P1241 표4 와드네의 파편: 무기"
+ },
+ {
+  "backlog_id": "st:P1241:4:5",
+  "blocks": "해당 행의 비용 계산",
+  "domain": "구조 표",
+  "field": "재료·가격 수량/화폐",
+  "next_step": "원문 문맥 수동 확인",
+  "reason": "표 칸만으로 화폐·수량 확정 불가: 80",
+  "status": "UNVERIFIED",
+  "subject": "P1241 표4 와드네의 파편: 머리 방어구"
+ },
+ {
+  "backlog_id": "st:P1241:4:6",
+  "blocks": "해당 행의 비용 계산",
+  "domain": "구조 표",
+  "field": "재료·가격 수량/화폐",
+  "next_step": "원문 문맥 수동 확인",
+  "reason": "표 칸만으로 화폐·수량 확정 불가: 80",
+  "status": "UNVERIFIED",
+  "subject": "P1241 표4 와드네의 파편: 다리 방어구"
+ },
+ {
+  "backlog_id": "st:P1241:4:7",
+  "blocks": "해당 행의 비용 계산",
+  "domain": "구조 표",
+  "field": "재료·가격 수량/화폐",
+  "next_step": "원문 문맥 수동 확인",
+  "reason": "표 칸만으로 화폐·수량 확정 불가: 80",
+  "status": "UNVERIFIED",
+  "subject": "P1241 표4 와드네의 파편: 가슴 방어구"
+ },
+ {
+  "backlog_id": "st:P1241:4:8",
+  "blocks": "해당 행의 비용 계산",
+  "domain": "구조 표",
+  "field": "재료·가격 수량/화폐",
+  "next_step": "원문 문맥 수동 확인",
+  "reason": "표 칸만으로 화폐·수량 확정 불가: 80",
+  "status": "UNVERIFIED",
+  "subject": "P1241 표4 와드네의 파편: 손 방어구"
+ },
+ {
+  "backlog_id": "st:P1241:4:9",
+  "blocks": "해당 행의 비용 계산",
+  "domain": "구조 표",
+  "field": "재료·가격 수량/화폐",
+  "next_step": "원문 문맥 수동 확인",
+  "reason": "표 칸만으로 화폐·수량 확정 불가: 80",
+  "status": "UNVERIFIED",
+  "subject": "P1241 표4 와드네의 파편: 발 방어구"
+ },
+ {
+  "backlog_id": "st:P1241:4:11",
+  "blocks": "해당 행의 비용 계산",
+  "domain": "구조 표",
+  "field": "재료·가격 수량/화폐",
+  "next_step": "원문 문맥 수동 확인",
+  "reason": "표 칸만으로 화폐·수량 확정 불가: 60",
+  "status": "UNVERIFIED",
+  "subject": "P1241 표4 가벼운 와드네의 결정"
+ },
+ {
+  "backlog_id": "st:P1241:4:12",
+  "blocks": "해당 행의 비용 계산",
+  "domain": "구조 표",
+  "field": "재료·가격 수량/화폐",
+  "next_step": "원문 문맥 수동 확인",
+  "reason": "표 칸만으로 화폐·수량 확정 불가: 60",
+  "status": "UNVERIFIED",
+  "subject": "P1241 표4 안정된 와드네의 결정"
+ },
+ {
+  "backlog_id": "st:P1241:4:13",
+  "blocks": "해당 행의 비용 계산",
+  "domain": "구조 표",
+  "field": "재료·가격 수량/화폐",
+  "next_step": "원문 문맥 수동 확인",
+  "reason": "표 칸만으로 화폐·수량 확정 불가: 60",
+  "status": "UNVERIFIED",
+  "subject": "P1241 표4 오롯한 와드네의 결정"
+ },
+ {
+  "backlog_id": "st:P1241:4:15",
+  "blocks": "해당 행의 비용 계산",
+  "domain": "구조 표",
+  "field": "재료·가격 수량/화폐",
+  "next_step": "원문 문맥 수동 확인",
+  "reason": "표 칸만으로 화폐·수량 확정 불가: 20",
+  "status": "UNVERIFIED",
+  "subject": "P1241 표4 매끈한 와드네의 결정"
+ },
+ {
+  "backlog_id": "st:P1241:4:16",
+  "blocks": "해당 행의 비용 계산",
+  "domain": "구조 표",
+  "field": "재료·가격 수량/화폐",
+  "next_step": "원문 문맥 수동 확인",
+  "reason": "표 칸만으로 화폐·수량 확정 불가: 20",
+  "status": "UNVERIFIED",
+  "subject": "P1241 표4 견고한 와드네의 결정"
+ },
+ {
+  "backlog_id": "st:P1241:4:17",
+  "blocks": "해당 행의 비용 계산",
+  "domain": "구조 표",
+  "field": "재료·가격 수량/화폐",
+  "next_step": "원문 문맥 수동 확인",
+  "reason": "표 칸만으로 화폐·수량 확정 불가: 20",
+  "status": "UNVERIFIED",
+  "subject": "P1241 표4 굳건한 와드네의 결정"
+ },
+ {
+  "backlog_id": "st:P1241:4:18",
+  "blocks": "해당 행의 비용 계산",
+  "domain": "구조 표",
+  "field": "재료·가격 수량/화폐",
+  "next_step": "원문 문맥 수동 확인",
+  "reason": "표 칸만으로 화폐·수량 확정 불가: 1",
+  "status": "UNVERIFIED",
+  "subject": "P1241 표4 자르딘 강철 (귀속)"
+ },
+ {
+  "backlog_id": "claim:weekly_raid_choice",
+  "blocks": "미수령 보상 이월",
+  "domain": "수령",
+  "field": "미수령 보상 처리",
+  "next_step": "공지 추가 확인",
+  "reason": "공지에 미수령 보상 소멸·이월 문구 없음",
+  "status": "UNVERIFIED",
+  "subject": "주간 레이드 미션 보상"
+ }
+]

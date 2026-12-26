@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+webdata/
+tests/browser/node_modules/

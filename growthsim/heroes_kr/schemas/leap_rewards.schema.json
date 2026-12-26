@@ -1,0 +1,44 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "items": {
+  "properties": {
+   "bundle_reward": {
+    "type": "boolean"
+   },
+   "category": {
+    "type": "string"
+   },
+   "evidence": {
+    "type": "object"
+   },
+   "item_id": {
+    "type": "string"
+   },
+   "mission": {
+    "type": "string"
+   },
+   "qty": {
+    "type": [
+     "integer",
+     "null"
+    ]
+   },
+   "step": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "bundle_reward",
+   "category",
+   "evidence",
+   "item_id",
+   "mission",
+   "qty",
+   "step"
+  ],
+  "type": "object"
+ },
+ "minItems": 200,
+ "title": "heroes_kr seed: leap_rewards",
+ "type": "array"
+}

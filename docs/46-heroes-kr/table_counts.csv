@@ -1,0 +1,31 @@
+table,records,by_status
+bonus_curves,110,OFFICIAL 62 / EXPLICIT_NONE 48
+claim_rules,3,
+content_points,51,OFFICIAL 46 / EXPLICIT_NONE 5
+conversions,146,OFFICIAL 98 / TEST_SERVER 48
+cost_lines,2704,OFFICIAL 2104 / TEST_SERVER 600
+data_revisions,1,active 1
+field_conflicts,0,
+field_evidence,3293,OFFICIAL 2349 / TEST_SERVER 423 / EXPLICIT_NONE 320 / SUPERSEDED 161 / NOT_APPLICABLE 26 / OFFICIAL_GUIDE_2025 14
+growth_actions,722,OFFICIAL 582 / TEST_SERVER 140
+item_links,293,OFFICIAL 173 / TEST_SERVER 72 / SUPERSEDED 48
+level_stat_bonuses,4,
+limit_rules,5,
+master_contents,78,
+master_enhance_curves,583,OFFICIAL 334 / TEST_SERVER 140 / SUPERSEDED 83 / NOT_APPLICABLE 26
+master_items,840,
+master_levels,26,UNVERIFIED 25 / WINDOW_END 1
+master_recipes,338,OFFICIAL 176 / TEST_SERVER 115 / SUPERSEDED 47
+master_seals_shops,363,OFFICIAL 222 / TEST_SERVER 120 / SUPERSEDED 21
+outcome_lines,18,
+outcome_rules,1,
+prob_lines,3512,
+prob_tables,230,
+recipe_lines,1893,
+reward_lines,1599,QTY_PROB_UNVERIFIED 881 / OFFICIAL 450 / TEST_SERVER 129 / DRAW_UNVERIFIED 64 / PROB_UNVERIFIED 44 / SUPERSEDED 31
+reward_rules,1441,OFFICIAL 859 / TEST_SERVER 438 / SUPERSEDED 144
+scenarios,0,
+sources,253,FETCHED 253
+stat_effects,65,
+table_facts,124,OFFICIAL 65 / TEST_SERVER 45 / OFFICIAL_GUIDE_2025 14
+verification_backlog,133,UNVERIFIED 74 / READ_PENDING 59

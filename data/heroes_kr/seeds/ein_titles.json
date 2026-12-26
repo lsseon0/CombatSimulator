@@ -1,0 +1,65 @@
+[
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 1,
+   "table": 15
+  },
+  "removed": "크리티컬 +1, 밸런스 +1",
+  "title": "특공대장 · 금"
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 2,
+   "table": 15
+  },
+  "removed": "크리티컬 +1, 밸런스 +1",
+  "title": "돌격대장 · 금"
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 3,
+   "table": 15
+  },
+  "removed": "크리티컬 +1, 밸런스 +1",
+  "title": "혈혈단신"
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 4,
+   "table": 15
+  },
+  "removed": "크리티컬 +1",
+  "title": "특공대장 · 은"
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 5,
+   "table": 15
+  },
+  "removed": "밸런스 +1",
+  "title": "돌격대장 · 은"
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 6,
+   "table": 15
+  },
+  "removed": "밸런스 +1",
+  "title": "포션? 먹는 건가요?"
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 7,
+   "table": 15
+  },
+  "removed": "밸런스 +1",
+  "title": "포션? 바르는 건가요?"
+ }
+]

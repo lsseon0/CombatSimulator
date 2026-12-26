@@ -1,0 +1,41 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "items": {
+  "properties": {
+   "doc": {
+    "type": "string"
+   },
+   "fragment_sha256": {
+    "type": "string"
+   },
+   "header_rows": {
+    "type": "integer"
+   },
+   "logical_rows": {
+    "type": "integer"
+   },
+   "scope": {
+    "type": "string"
+   },
+   "table": {
+    "type": "integer"
+   },
+   "tr_count": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "doc",
+   "fragment_sha256",
+   "header_rows",
+   "logical_rows",
+   "scope",
+   "table",
+   "tr_count"
+  ],
+  "type": "object"
+ },
+ "minItems": 230,
+ "title": "heroes_kr seed: prob_tables",
+ "type": "array"
+}

@@ -1,0 +1,29 @@
+[
+ {
+  "evidence": {
+   "doc": "G88",
+   "row": 0,
+   "table": 5
+  },
+  "mission": "일일 미션",
+  "reset": "매일 오전 9시"
+ },
+ {
+  "evidence": {
+   "doc": "G88",
+   "row": 1,
+   "table": 5
+  },
+  "mission": "주간 미션",
+  "reset": "매주 목요일 오전 9시"
+ },
+ {
+  "evidence": {
+   "doc": "G88",
+   "row": 2,
+   "table": 5
+  },
+  "mission": "월간 미션",
+  "reset": "매월 1일 오전 9시"
+ }
+]

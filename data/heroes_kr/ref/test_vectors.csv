@@ -1,0 +1,5 @@
+﻿case_id,label,iron_start,gold_start,ap_start,fragment_start,elixir_start,stage_end,seal_end,ore_end,gold_end,ap_end,fragment_end,elixir_end
+A,기준,3,60000,30,3,3,3,24,0,0,0,0,0
+B,구형 철광석 부족,2,60000,30,3,3,2,16,0,35000,10,1,1
+C,골드 1 부족,3,59999,30,3,3,2,24,1,34999,10,1,1
+D,AP 1 부족,3,60000,29,3,3,2,24,1,35000,9,1,1

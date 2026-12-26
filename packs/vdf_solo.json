@@ -1,0 +1,1344 @@
+{
+ "pack": {
+  "id": "vdf_solo",
+  "version": "1.0.0",
+  "schema": "growth-pack/2",
+  "title": "디파잉 페이트 기본 성장 팩(솔로): 입문 → 지역 제작 → 상위 장비 → 반복 엔드게임",
+  "data_notice": "구조 규칙 일부는 공식 자료(docs/01)로 확인했지만, 모든 비용·보상·시간·성공률·레벨 곡선·기한은 가상 수치입니다. 디파잉 페이트의 공식 수치가 아닙니다."
+ },
+ "provenance": {
+  "legend": {
+   "official_rule": "공식 자료로 확인한 구조 규칙(수치 아님)",
+   "requested_spec": "요청 사양으로 정한 구조·수치(가상)",
+   "virtual": "가상 수치·가정"
+  },
+  "official_rules": [
+   {
+    "id": "journey_shared",
+    "rule": "여정 레벨은 모든 캐릭터가 공유한다",
+    "source": "2026-04 공식 AMA (docs/01)"
+   },
+   {
+    "id": "abilities_split",
+    "rule": "어빌리티는 공용과 캐릭터 전용으로 나뉘고 어빌리티 포인트를, 중요한 노드는 계열 재료를 쓴다",
+    "source": "2025 알파 성장 가이드 (docs/01)"
+   },
+   {
+    "id": "blueprint_or",
+    "rule": "설계도는 보스 처치 또는 특수 임무 완료로 얻고 계정 단위로 해금된다. 제작은 캐릭터별",
+    "source": "2025 알파 성장 가이드 (docs/01)"
+   },
+   {
+    "id": "weapon_upgrade",
+    "rule": "무기 강화(숙련)에는 재료와 Hanner가 든다",
+    "source": "2025 알파 성장 가이드 (docs/01)"
+   },
+   {
+    "id": "supply_level",
+    "rule": "지역 임무로 보급 크레딧을 모아 보급 레벨을 올리고 Hanner·재료를 받는다",
+    "source": "2025 알파 칼브람 보급 (docs/01)"
+   },
+   {
+    "id": "companion_shared",
+    "rule": "동료는 플레이 캐릭터와 같은 성장 항목을 쓰고 역할을 바꿔도 강화 진행이 남는다",
+    "source": "동료 공식 공지 (docs/01)"
+   },
+   {
+    "id": "stat_gear",
+    "rule": "외형을 바꾸지 않는 스탯 장비가 성장 요소에 있다",
+    "source": "2026-04 공식 AMA (docs/01)"
+   }
+  ],
+  "unsupported": [
+   "보스 재도전 대기(Trial Recall 5분)",
+   "탐색 상자·소모 회복품",
+   "멀티 특수 임무 보상표",
+   "동료 투입 시 최종 피해 조정",
+   "외형 커스터마이징"
+  ]
+ },
+ "currencies": {
+  "xp": {
+   "name": "여정 XP",
+   "spendable": false,
+   "role": "여정 레벨(계정)"
+  },
+  "ap": {
+   "name": "AP(어빌리티 포인트)",
+   "role": "공용·전용 노드, 액티브"
+  },
+  "ore": {
+   "name": "광석",
+   "role": "무기 제작·스탯 장비"
+  },
+  "hanner": {
+   "name": "Hanner",
+   "role": "공용 재화: 무기·스탯 장비가 경쟁"
+  },
+  "emblem": {
+   "name": "휘장",
+   "role": "T1 숙련"
+  },
+  "frostcore": {
+   "name": "서리핵",
+   "role": "T2 숙련"
+  },
+  "char_mat": {
+   "name": "전용 재료",
+   "role": "액티브 해금(캐릭터 계열 재료)"
+  },
+  "credit": {
+   "name": "보급 크레딧",
+   "spendable": false,
+   "role": "지역 보급 단계(3·6·10)"
+  },
+  "abyss": {
+   "name": "심연 조각",
+   "role": "반복 엔드게임: 장기 성장"
+  }
+ },
+ "items": {
+  "bp_t1": {
+   "name": "T1 설계도",
+   "scope": "account"
+  },
+  "bp_t2": {
+   "name": "T2 설계도",
+   "scope": "account"
+  }
+ },
+ "stats": {
+  "attack": {
+   "name": "공격",
+   "lines": {
+    "weapon": "무기",
+    "exclusive_node": "전용 노드",
+    "active": "액티브 스킬"
+   }
+  },
+  "survival": {
+   "name": "생존",
+   "lines": {
+    "common_node": "공용 노드",
+    "stat_gear": "스탯 장비"
+   }
+  }
+ },
+ "slots": {
+  "weapon": {
+   "name": "무기"
+  },
+  "stat_gear": {
+   "name": "스탯 장비"
+  }
+ },
+ "gear": {
+  "t1_weapon": {
+   "name": "T1 무기",
+   "slot": "weapon",
+   "ilvl": 10,
+   "tier": 1,
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "weapon",
+     "value": 0
+    }
+   ],
+   "note": "제작만으로는 공격 0. 숙련이 이 무기에 +2",
+   "basis": "requested_spec"
+  },
+  "t2_weapon": {
+   "name": "T2 무기",
+   "slot": "weapon",
+   "ilvl": 20,
+   "tier": 2,
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "weapon",
+     "value": 0
+    }
+   ],
+   "note": "숙련 후 공격 4로 T1(2)을 교체. 더하지 않는다(4, 6 아님)",
+   "basis": "requested_spec"
+  },
+  "statgear_1": {
+   "name": "스탯 장비 I",
+   "slot": "stat_gear",
+   "ilvl": 10,
+   "tier": 1,
+   "effects": [
+    {
+     "stat": "survival",
+     "line": "stat_gear",
+     "value": 2
+    }
+   ],
+   "basis": "virtual"
+  },
+  "statgear_2": {
+   "name": "스탯 장비 II",
+   "slot": "stat_gear",
+   "ilvl": 20,
+   "tier": 2,
+   "effects": [
+    {
+     "stat": "survival",
+     "line": "stat_gear",
+     "value": 4
+    }
+   ],
+   "basis": "virtual"
+  }
+ },
+ "levels": {
+  "name": "여정 레벨",
+  "currency": "xp",
+  "thresholds": [
+   30,
+   70,
+   120,
+   180,
+   250,
+   330,
+   420,
+   520,
+   640
+  ],
+  "basis": "virtual",
+  "note": "레벨 2~10의 누적 XP. 곡선은 가상(공식 미공개)"
+ },
+ "characters": {
+  "lisita": {
+   "name": "리시타(조작)",
+   "share_group": "account"
+  },
+  "delia": {
+   "name": "델리아(동료)",
+   "share_group": "account"
+  }
+ },
+ "calendar": {
+  "sessions_per_day": 1,
+  "days_per_week": 7,
+  "note": "주기 제한 옵션용. 하루 한 회차 가정(가상)"
+ },
+ "contents": {
+  "intro": {
+   "name": "입문: 용병 훈련",
+   "kind": "field",
+   "minutes": {
+    "success": 5,
+    "fail": 3
+   },
+   "unlock": []
+  },
+  "region_field": {
+   "name": "지역 임무: 폐허 초소",
+   "kind": "field",
+   "minutes": {
+    "success": 8,
+    "fail": 5
+   },
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "intro"
+    }
+   ]
+  },
+  "ore_scout": {
+   "name": "지역 임무: 광맥 정찰",
+   "kind": "field",
+   "minutes": {
+    "success": 7,
+    "fail": 4
+   },
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "region_field"
+    }
+   ]
+  },
+  "region_boss": {
+   "name": "지역 보스: 초소 대장",
+   "kind": "boss",
+   "minutes": {
+    "success": 11,
+    "fail": 7
+   },
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "region_field"
+    }
+   ]
+  },
+  "special_mission": {
+   "name": "특수 임무: 보급로 탈환",
+   "kind": "field",
+   "minutes": {
+    "success": 12,
+    "fail": 8
+   },
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "region_field"
+    },
+    {
+     "type": "level",
+     "min": 3
+    }
+   ]
+  },
+  "frost_chase": {
+   "name": "상위 지역: 설원 추격",
+   "kind": "field",
+   "minutes": {
+    "success": 13,
+    "fail": 8
+   },
+   "unlock": [
+    {
+     "type": "any",
+     "of": [
+      {
+       "type": "cleared",
+       "content": "region_boss"
+      },
+      {
+       "type": "cleared",
+       "content": "special_mission"
+      }
+     ]
+    }
+   ]
+  },
+  "frost_final": {
+   "name": "설원 결전",
+   "kind": "boss",
+   "minutes": {
+    "success": 16,
+    "fail": 10
+   },
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "frost_chase"
+    },
+    {
+     "type": "level",
+     "min": 6
+    }
+   ]
+  },
+  "abyss_trial": {
+   "name": "반복 엔드게임: 심연 시련",
+   "kind": "field",
+   "minutes": {
+    "success": 15,
+    "fail": 10
+   },
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "frost_final"
+    }
+   ]
+  }
+ },
+ "reward_rules": {
+  "R/intro/repeat": {
+   "content": "intro",
+   "when": "success",
+   "grant": {
+    "xp": 12,
+    "ore": 1,
+    "hanner": 2
+   },
+   "basis": "virtual"
+  },
+  "R/intro/first": {
+   "content": "intro",
+   "when": "first_success",
+   "grant": {
+    "ap": 1
+   },
+   "basis": "virtual"
+  },
+  "R/region_field/repeat": {
+   "content": "region_field",
+   "when": "success",
+   "grant": {
+    "xp": 20,
+    "ore": 2,
+    "hanner": 3,
+    "credit": 1
+   },
+   "basis": "virtual"
+  },
+  "R/region_field/first": {
+   "content": "region_field",
+   "when": "first_success",
+   "grant": {
+    "ore": 2
+   },
+   "basis": "virtual"
+  },
+  "R/ore_scout/repeat": {
+   "content": "ore_scout",
+   "when": "success",
+   "grant": {
+    "xp": 14,
+    "ore": 4,
+    "hanner": 2,
+    "credit": 1
+   },
+   "basis": "virtual"
+  },
+  "R/region_boss/repeat": {
+   "content": "region_boss",
+   "when": "success",
+   "grant": {
+    "xp": 25,
+    "ore": 1,
+    "hanner": 3,
+    "emblem": 1,
+    "char_mat": 1,
+    "credit": 1
+   },
+   "basis": "virtual"
+  },
+  "R/region_boss/first": {
+   "content": "region_boss",
+   "when": "first_success",
+   "grant": {
+    "ap": 1
+   },
+   "items": [
+    "bp_t1"
+   ],
+   "note": "설계도 경로 1(보스). 이미 있으면 설계도는 다시 주지 않는다",
+   "basis": "official_rule"
+  },
+  "R/special_mission/repeat": {
+   "content": "special_mission",
+   "when": "success",
+   "grant": {
+    "xp": 22,
+    "hanner": 4,
+    "emblem": 1,
+    "credit": 2
+   },
+   "limit": {
+    "period": "week",
+    "count": 3,
+    "scope": "account"
+   },
+   "basis": "virtual"
+  },
+  "R/special_mission/first": {
+   "content": "special_mission",
+   "when": "first_success",
+   "grant": {
+    "char_mat": 2
+   },
+   "items": [
+    "bp_t1"
+   ],
+   "note": "설계도 경로 2(특수 임무). 같은 T1 설계도",
+   "basis": "official_rule"
+  },
+  "R/frost_chase/repeat": {
+   "content": "frost_chase",
+   "when": "success",
+   "grant": {
+    "xp": 28,
+    "frostcore": 1,
+    "hanner": 3
+   },
+   "basis": "virtual"
+  },
+  "R/frost_chase/first": {
+   "content": "frost_chase",
+   "when": "first_success",
+   "grant": {
+    "ap": 1
+   },
+   "basis": "virtual"
+  },
+  "R/frost_final/repeat": {
+   "content": "frost_final",
+   "when": "success",
+   "grant": {
+    "xp": 35,
+    "frostcore": 1,
+    "hanner": 4,
+    "char_mat": 1
+   },
+   "basis": "virtual"
+  },
+  "R/frost_final/first": {
+   "content": "frost_final",
+   "when": "first_success",
+   "grant": {
+    "ap": 2
+   },
+   "items": [
+    "bp_t2"
+   ],
+   "basis": "virtual"
+  },
+  "R/abyss_trial/repeat": {
+   "content": "abyss_trial",
+   "when": "success",
+   "grant": {
+    "xp": 30,
+    "abyss": 2,
+    "hanner": 5
+   },
+   "limit": {
+    "period": "day",
+    "count": 1,
+    "scope": "account"
+   },
+   "basis": "virtual"
+  }
+ },
+ "claims": {
+  "C/level_2": {
+   "name": "여정 레벨 2 AP",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "level",
+     "min": 2
+    }
+   ],
+   "grant": {
+    "ap": 1
+   },
+   "basis": "virtual"
+  },
+  "C/level_3": {
+   "name": "여정 레벨 3 AP",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "level",
+     "min": 3
+    }
+   ],
+   "grant": {
+    "ap": 1
+   },
+   "basis": "virtual"
+  },
+  "C/level_4": {
+   "name": "여정 레벨 4 AP",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "level",
+     "min": 4
+    }
+   ],
+   "grant": {
+    "ap": 1
+   },
+   "basis": "virtual"
+  },
+  "C/level_5": {
+   "name": "여정 레벨 5 AP",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "level",
+     "min": 5
+    }
+   ],
+   "grant": {
+    "ap": 1
+   },
+   "basis": "virtual"
+  },
+  "C/level_6": {
+   "name": "여정 레벨 6 AP",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "level",
+     "min": 6
+    }
+   ],
+   "grant": {
+    "ap": 1
+   },
+   "basis": "virtual"
+  },
+  "C/level_7": {
+   "name": "여정 레벨 7 AP",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "level",
+     "min": 7
+    }
+   ],
+   "grant": {
+    "ap": 1
+   },
+   "basis": "virtual"
+  },
+  "C/level_8": {
+   "name": "여정 레벨 8 AP",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "level",
+     "min": 8
+    }
+   ],
+   "grant": {
+    "ap": 1
+   },
+   "basis": "virtual"
+  },
+  "C/level_9": {
+   "name": "여정 레벨 9 AP",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "level",
+     "min": 9
+    }
+   ],
+   "grant": {
+    "ap": 1
+   },
+   "basis": "virtual"
+  },
+  "C/level_10": {
+   "name": "여정 레벨 10 AP",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "level",
+     "min": 10
+    }
+   ],
+   "grant": {
+    "ap": 1
+   },
+   "basis": "virtual"
+  },
+  "C/supply_1": {
+   "name": "지역 보급 1단계(크레딧 3)",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "earned",
+     "currency": "credit",
+     "min": 3
+    }
+   ],
+   "grant": {
+    "hanner": 4,
+    "char_mat": 1
+   },
+   "basis": "official_rule",
+   "note": "단계별 1회. 문턱 3·6·10은 요청 사양, 보상 수량은 가상"
+  },
+  "C/supply_2": {
+   "name": "지역 보급 2단계(크레딧 6)",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "earned",
+     "currency": "credit",
+     "min": 6
+    }
+   ],
+   "grant": {
+    "ore": 4,
+    "ap": 1
+   },
+   "basis": "official_rule",
+   "note": "단계별 1회. 문턱 3·6·10은 요청 사양, 보상 수량은 가상"
+  },
+  "C/supply_3": {
+   "name": "지역 보급 3단계(크레딧 10)",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "earned",
+     "currency": "credit",
+     "min": 10
+    }
+   ],
+   "grant": {
+    "char_mat": 2,
+    "hanner": 6
+   },
+   "basis": "official_rule",
+   "note": "단계별 1회. 문턱 3·6·10은 요청 사양, 보상 수량은 가상"
+  }
+ },
+ "investments": {
+  "active_1": {
+   "name": "첫 액티브(입문 지급)",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "cleared",
+     "content": "intro"
+    }
+   ],
+   "cost": {},
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "active",
+     "value": 1
+    }
+   ],
+   "basis": "requested_spec",
+   "note": "입문 클리어로 캐릭터마다 한 번 지급(비용 없음)"
+  },
+  "node_common_1": {
+   "name": "공용 노드: 회복",
+   "scope": "account",
+   "requires": [],
+   "cost": {
+    "ap": 1
+   },
+   "effects": [
+    {
+     "stat": "survival",
+     "line": "common_node",
+     "value": 1
+    }
+   ],
+   "basis": "official_rule"
+  },
+  "node_common_2": {
+   "name": "공용 노드: 체력",
+   "scope": "account",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "node_common_1"
+    }
+   ],
+   "cost": {
+    "ap": 2
+   },
+   "effects": [
+    {
+     "stat": "survival",
+     "line": "common_node",
+     "value": 1
+    }
+   ],
+   "basis": "virtual"
+  },
+  "node_excl_1": {
+   "name": "전용 노드: 반격",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "node_common_1"
+    }
+   ],
+   "cost": {
+    "ap": 1
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "exclusive_node",
+     "value": 1
+    }
+   ],
+   "basis": "official_rule"
+  },
+  "node_excl_2": {
+   "name": "전용 노드: 연계",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "node_excl_1"
+    }
+   ],
+   "cost": {
+    "ap": 2
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "exclusive_node",
+     "value": 1
+    }
+   ],
+   "basis": "virtual"
+  },
+  "active_2": {
+   "name": "액티브 2",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "node_excl_1"
+    }
+   ],
+   "cost": {
+    "ap": 1,
+    "char_mat": 2
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "active",
+     "value": 1
+    }
+   ],
+   "basis": "requested_spec"
+  },
+  "active_3": {
+   "name": "액티브 3",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "active_2"
+    },
+    {
+     "type": "invested",
+     "investment": "node_excl_2"
+    }
+   ],
+   "cost": {
+    "ap": 2,
+    "char_mat": 3
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "active",
+     "value": 1
+    }
+   ],
+   "basis": "requested_spec"
+  },
+  "active_4": {
+   "name": "액티브 4",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "active_3"
+    }
+   ],
+   "cost": {
+    "ap": 3,
+    "char_mat": 4
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "active",
+     "value": 1
+    }
+   ],
+   "basis": "requested_spec"
+  },
+  "t1_craft": {
+   "name": "T1 제작",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "item",
+     "item": "bp_t1"
+    }
+   ],
+   "cost": {
+    "ore": 7,
+    "hanner": 5
+   },
+   "effects": [],
+   "makes_gear": "t1_weapon",
+   "basis": "requested_spec",
+   "note": "외형 해금. 공격 0"
+  },
+  "t1_mastery": {
+   "name": "T1 숙련",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "t1_craft"
+    },
+    {
+     "type": "gear",
+     "gear": "t1_weapon"
+    }
+   ],
+   "cost": {
+    "emblem": 3,
+    "hanner": 2
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "weapon",
+     "value": 2,
+     "gear": "t1_weapon"
+    }
+   ],
+   "basis": "requested_spec"
+  },
+  "t2_craft": {
+   "name": "T2 제작",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "item",
+     "item": "bp_t2"
+    },
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    }
+   ],
+   "cost": {
+    "ore": 5,
+    "hanner": 5
+   },
+   "effects": [],
+   "makes_gear": "t2_weapon",
+   "basis": "requested_spec",
+   "note": "T1 숙련 AND T2 설계도. 제작 직후엔 공격 0이라 T1을 계속 장착"
+  },
+  "t2_mastery": {
+   "name": "T2 숙련",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "t2_craft"
+    },
+    {
+     "type": "gear",
+     "gear": "t2_weapon"
+    }
+   ],
+   "cost": {
+    "frostcore": 3,
+    "hanner": 3
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "weapon",
+     "value": 4,
+     "gear": "t2_weapon"
+    }
+   ],
+   "basis": "requested_spec",
+   "note": "T2 무기 공격 4로 T1을 교체(총 기여 4)"
+  },
+  "statgear_1": {
+   "name": "스탯 장비 I",
+   "scope": "character",
+   "requires": [],
+   "cost": {
+    "ore": 3,
+    "hanner": 6
+   },
+   "effects": [],
+   "makes_gear": "statgear_1",
+   "basis": "official_rule"
+  },
+  "statgear_2": {
+   "name": "스탯 장비 II",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "statgear_1"
+    },
+    {
+     "type": "cleared",
+     "content": "frost_final"
+    }
+   ],
+   "cost": {
+    "abyss": 4,
+    "hanner": 8
+   },
+   "effects": [],
+   "makes_gear": "statgear_2",
+   "basis": "virtual",
+   "note": "결전 후 장기 성장. I을 교체"
+  },
+  "t2_refine": {
+   "name": "T2 강화 +1",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "t2_mastery"
+    },
+    {
+     "type": "cleared",
+     "content": "frost_final"
+    }
+   ],
+   "cost": {
+    "abyss": 3,
+    "hanner": 5
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "weapon",
+     "value": 1,
+     "gear": "t2_weapon"
+    }
+   ],
+   "basis": "virtual",
+   "note": "결전 후 장기 성장"
+  },
+  "t2_refine_2": {
+   "name": "T2 강화 +2",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "t2_refine"
+    }
+   ],
+   "cost": {
+    "abyss": 5,
+    "hanner": 6
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "weapon",
+     "value": 1,
+     "gear": "t2_weapon"
+    }
+   ],
+   "basis": "virtual",
+   "note": "반복 엔드게임 재화 흐름 관측용"
+  },
+  "t2_refine_3": {
+   "name": "T2 강화 +3",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "invested",
+     "investment": "t2_refine_2"
+    }
+   ],
+   "cost": {
+    "abyss": 8,
+    "hanner": 8
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "weapon",
+     "value": 1,
+     "gear": "t2_weapon"
+    }
+   ],
+   "basis": "virtual",
+   "note": "반복 엔드게임 재화 흐름 관측용"
+  }
+ },
+ "goals": {
+  "G0": {
+   "stage": "G0",
+   "name": "공용 노드 1(계정)",
+   "population": "all",
+   "scope": "account",
+   "required_investments": [
+    "node_common_1"
+   ],
+   "target": {
+    "stat": "survival",
+    "lines": [
+     "common_node"
+    ],
+    "min": 1
+   },
+   "deadline": {
+    "unit": "play_minutes",
+    "value": 25
+   },
+   "basis": "virtual"
+  },
+  "G1": {
+   "stage": "G1",
+   "name": "T1 숙련: 무기 공격 +2",
+   "population": "all",
+   "scope": "character",
+   "required_investments": [
+    "t1_craft",
+    "t1_mastery"
+   ],
+   "target": {
+    "stat": "attack",
+    "lines": [
+     "weapon"
+    ],
+    "min": 2
+   },
+   "deadline": {
+    "unit": "play_minutes",
+    "value": 100
+   },
+   "basis": "requested_spec"
+  },
+  "X1": {
+   "stage": "X1",
+   "name": "첫 제작 무기 장착",
+   "population": "all",
+   "scope": "character",
+   "required_investments": [
+    "t1_craft"
+   ],
+   "target": {
+    "type": "gear_tier",
+    "slot": "weapon",
+    "min": 1
+   },
+   "deadline": {
+    "unit": "play_minutes",
+    "value": 100
+   },
+   "basis": "requested_spec",
+   "compare_key": "craft_weapon_equipped"
+  },
+  "G2": {
+   "stage": "G2",
+   "name": "T2 교체: 무기 공격 +4",
+   "population": "all",
+   "scope": "character",
+   "required_investments": [
+    "t2_craft",
+    "t2_mastery"
+   ],
+   "target": {
+    "stat": "attack",
+    "lines": [
+     "weapon"
+    ],
+    "min": 4
+   },
+   "deadline": {
+    "unit": "play_minutes",
+    "value": 200
+   },
+   "basis": "requested_spec"
+  },
+  "X2": {
+   "stage": "X2",
+   "name": "상위 무기 장착",
+   "population": "all",
+   "scope": "character",
+   "required_investments": [
+    "t2_craft"
+   ],
+   "target": {
+    "type": "gear_tier",
+    "slot": "weapon",
+    "min": 2
+   },
+   "deadline": {
+    "unit": "play_minutes",
+    "value": 200
+   },
+   "basis": "requested_spec",
+   "compare_key": "upper_weapon_equipped"
+  },
+  "G3": {
+   "stage": "G3",
+   "name": "액티브 4종",
+   "population": "all",
+   "scope": "character",
+   "required_investments": [
+    "active_2",
+    "active_3",
+    "active_4"
+   ],
+   "target": {
+    "stat": "attack",
+    "lines": [
+     "active"
+    ],
+    "min": 4
+   },
+   "deadline": {
+    "unit": "play_minutes",
+    "value": 260
+   },
+   "basis": "requested_spec"
+  },
+  "G4": {
+   "stage": "G4",
+   "name": "장기 성장: 스탯 장비 II",
+   "population": "all",
+   "scope": "character",
+   "required_investments": [
+    "statgear_2"
+   ],
+   "target": {
+    "stat": "survival",
+    "lines": [
+     "stat_gear"
+    ],
+    "min": 4
+   },
+   "deadline": {
+    "unit": "play_minutes",
+    "value": 360
+   },
+   "basis": "virtual"
+  }
+ },
+ "profiles": {
+  "novice": {
+   "name": "초보",
+   "success": {
+    "intro": 0.85,
+    "region_field": 0.75,
+    "ore_scout": 0.8,
+    "region_boss": 0.55,
+    "special_mission": 0.6,
+    "frost_chase": 0.5,
+    "frost_final": 0.4,
+    "abyss_trial": 0.5
+   }
+  },
+  "expert": {
+   "name": "숙련",
+   "success": {
+    "intro": 0.97,
+    "region_field": 0.92,
+    "ore_scout": 0.95,
+    "region_boss": 0.8,
+    "special_mission": 0.85,
+    "frost_chase": 0.75,
+    "frost_final": 0.65,
+    "abyss_trial": 0.75
+   }
+  }
+ },
+ "cohorts": {
+  "novice_25": {
+   "profile": "novice",
+   "session_minutes": 25,
+   "label": "초보·25분"
+  },
+  "expert_25": {
+   "profile": "expert",
+   "session_minutes": 25,
+   "label": "숙련·25분"
+  },
+  "novice_50": {
+   "profile": "novice",
+   "session_minutes": 50,
+   "label": "초보·50분"
+  },
+  "expert_50": {
+   "profile": "expert",
+   "session_minutes": 50,
+   "label": "숙련·50분"
+  }
+ },
+ "combat": {
+  "stat_bonus_per_point": 0.0,
+  "min_rate": 0.05,
+  "max_rate": 0.95,
+  "note": "성공률은 프로필·콘텐츠별 고정"
+ },
+ "observation": {
+  "max_sessions": 40,
+  "min_minutes": 420,
+  "note": "마지막 기한(360분) 뒤 결전 이후 장기 성장·재화 흐름을 420분까지 관측"
+ },
+ "policies": {
+  "choice": {
+   "type": "goal_directed",
+   "item_weight": 1000
+  },
+  "investment_priority": {
+   "weapon_first": [
+    "active_1",
+    "node_common_1",
+    "t1_craft",
+    "t1_mastery",
+    "node_excl_1",
+    "active_2",
+    "t2_craft",
+    "t2_mastery",
+    "statgear_1",
+    "node_common_2",
+    "node_excl_2",
+    "active_3",
+    "active_4",
+    "statgear_2",
+    "t2_refine",
+    "t2_refine_2",
+    "t2_refine_3"
+   ],
+   "skills_first": [
+    "active_1",
+    "node_common_1",
+    "node_excl_1",
+    "active_2",
+    "node_excl_2",
+    "active_3",
+    "active_4",
+    "t1_craft",
+    "t1_mastery",
+    "t2_craft",
+    "t2_mastery",
+    "statgear_1",
+    "node_common_2",
+    "statgear_2",
+    "t2_refine",
+    "t2_refine_2",
+    "t2_refine_3"
+   ]
+  },
+  "investment_timing": {
+   "immediate": "우선순위대로 즉시",
+   "reserve": "상위 항목 비용 보호",
+   "hold": "투자 안 함(검증용)"
+  },
+  "defaults": {
+   "plan": "A",
+   "priority": "weapon_first",
+   "timing": "immediate",
+   "claims": true,
+   "options": {
+    "limits": false
+   }
+  }
+ },
+ "reward_plans": {
+  "A": {
+   "name": "기본 지급",
+   "note": "가상"
+  }
+ }
+}

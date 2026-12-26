@@ -1,0 +1,39 @@
+scope,key,count
+table,bonus_curves,110
+table,claim_rules,3
+table,content_points,51
+table,conversions,146
+table,cost_lines,2704
+table,data_revisions,1
+table,field_conflicts,0
+table,field_evidence,3293
+table,growth_actions,722
+table,item_links,293
+table,level_stat_bonuses,4
+table,limit_rules,5
+table,master_contents,78
+table,master_enhance_curves,583
+table,master_items,840
+table,master_levels,26
+table,master_recipes,338
+table,master_seals_shops,363
+table,outcome_lines,18
+table,outcome_rules,1
+table,prob_lines,3512
+table,prob_tables,230
+table,recipe_lines,1893
+table,reward_lines,1599
+table,reward_rules,1441
+table,scenarios,0
+table,sources,253
+table,stat_effects,65
+table,table_facts,124
+table,verification_backlog,133
+source_inventory,검증 완료,38
+source_inventory,부분 반영,17
+source_inventory,제외,156
+source_inventory,판독 보류,42
+item_coverage,1회 수지 검산만,371
+item_coverage,가정 필요,265
+item_coverage,계산 불가,52
+item_coverage,시간별 실행 가능,106

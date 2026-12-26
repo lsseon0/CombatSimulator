@@ -1,0 +1,4959 @@
+[
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 1,
+   "doc": "N7527",
+   "row": 2,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "100",
+  "stage_from": 0,
+  "stage_to": 1,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 2,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "100",
+  "stage_from": 0,
+  "stage_to": 1,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 3,
+   "doc": "N7527",
+   "row": 2,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "100",
+  "stage_from": 0,
+  "stage_to": 1,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 4,
+   "doc": "N7527",
+   "row": 2,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "100",
+  "stage_from": 0,
+  "stage_to": 1,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "85레벨",
+  "colors": "",
+  "equip_level": 85,
+  "evidence": {
+   "col": 5,
+   "doc": "N7527",
+   "row": 2,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 0,
+  "stage_to": 1,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨",
+  "colors": "",
+  "equip_level": 90,
+  "evidence": {
+   "col": 6,
+   "doc": "N7527",
+   "row": 2,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 0,
+  "stage_to": 1,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 2,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 0,
+  "stage_to": 1,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "105레벨",
+  "colors": "",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 2,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 0,
+  "stage_to": 1,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "110레벨",
+  "colors": "",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 2,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 0,
+  "stage_to": 1,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "115레벨",
+  "colors": "",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 2,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 0,
+  "stage_to": 1,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "120레벨 이상",
+  "colors": "#000000",
+  "equip_level": 120,
+  "evidence": {
+   "col": 11,
+   "doc": "N7527",
+   "row": 2,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 0,
+  "stage_to": 1,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 1,
+   "doc": "N7527",
+   "row": 3,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "100",
+  "stage_from": 1,
+  "stage_to": 2,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 3,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "100",
+  "stage_from": 1,
+  "stage_to": 2,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 3,
+   "doc": "N7527",
+   "row": 3,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "100",
+  "stage_from": 1,
+  "stage_to": 2,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 4,
+   "doc": "N7527",
+   "row": 3,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "100",
+  "stage_from": 1,
+  "stage_to": 2,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "85레벨",
+  "colors": "",
+  "equip_level": 85,
+  "evidence": {
+   "col": 5,
+   "doc": "N7527",
+   "row": 3,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 1,
+  "stage_to": 2,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨",
+  "colors": "",
+  "equip_level": 90,
+  "evidence": {
+   "col": 6,
+   "doc": "N7527",
+   "row": 3,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 1,
+  "stage_to": 2,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 3,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 1,
+  "stage_to": 2,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "105레벨",
+  "colors": "",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 3,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 1,
+  "stage_to": 2,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "110레벨",
+  "colors": "",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 3,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 1,
+  "stage_to": 2,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "115레벨",
+  "colors": "",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 3,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 1,
+  "stage_to": 2,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "120레벨 이상",
+  "colors": "#000000",
+  "equip_level": 120,
+  "evidence": {
+   "col": 11,
+   "doc": "N7527",
+   "row": 3,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 1,
+  "stage_to": 2,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 1,
+   "doc": "N7527",
+   "row": 4,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "100",
+  "stage_from": 2,
+  "stage_to": 3,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 4,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "100",
+  "stage_from": 2,
+  "stage_to": 3,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 3,
+   "doc": "N7527",
+   "row": 4,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "100",
+  "stage_from": 2,
+  "stage_to": 3,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 4,
+   "doc": "N7527",
+   "row": 4,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "100",
+  "stage_from": 2,
+  "stage_to": 3,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "85레벨",
+  "colors": "",
+  "equip_level": 85,
+  "evidence": {
+   "col": 5,
+   "doc": "N7527",
+   "row": 4,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 2,
+  "stage_to": 3,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨",
+  "colors": "",
+  "equip_level": 90,
+  "evidence": {
+   "col": 6,
+   "doc": "N7527",
+   "row": 4,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 2,
+  "stage_to": 3,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 4,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 2,
+  "stage_to": 3,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "105레벨",
+  "colors": "",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 4,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 2,
+  "stage_to": 3,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "110레벨",
+  "colors": "",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 4,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 2,
+  "stage_to": 3,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "115레벨",
+  "colors": "",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 4,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 2,
+  "stage_to": 3,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "120레벨 이상",
+  "colors": "#000000",
+  "equip_level": 120,
+  "evidence": {
+   "col": 11,
+   "doc": "N7527",
+   "row": 4,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 2,
+  "stage_to": 3,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 1,
+   "doc": "N7527",
+   "row": 5,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "90",
+  "stage_from": 3,
+  "stage_to": 4,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 5,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "90",
+  "stage_from": 3,
+  "stage_to": 4,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 3,
+   "doc": "N7527",
+   "row": 5,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "90",
+  "stage_from": 3,
+  "stage_to": 4,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 4,
+   "doc": "N7527",
+   "row": 5,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "90",
+  "stage_from": 3,
+  "stage_to": 4,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "85레벨",
+  "colors": "",
+  "equip_level": 85,
+  "evidence": {
+   "col": 5,
+   "doc": "N7527",
+   "row": 5,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 3,
+  "stage_to": 4,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨",
+  "colors": "",
+  "equip_level": 90,
+  "evidence": {
+   "col": 6,
+   "doc": "N7527",
+   "row": 5,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 3,
+  "stage_to": 4,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 5,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 3,
+  "stage_to": 4,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 5,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "90",
+  "stage_from": 3,
+  "stage_to": 4,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 5,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 3,
+  "stage_to": 4,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 5,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "90",
+  "stage_from": 3,
+  "stage_to": 4,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 5,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 3,
+  "stage_to": 4,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 5,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "90",
+  "stage_from": 3,
+  "stage_to": 4,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 5,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 3,
+  "stage_to": 4,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 5,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "90",
+  "stage_from": 3,
+  "stage_to": 4,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "120레벨 이상",
+  "colors": "",
+  "equip_level": 120,
+  "evidence": {
+   "col": 11,
+   "doc": "N7527",
+   "row": 5,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "90",
+  "stage_from": 3,
+  "stage_to": 4,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 1,
+   "doc": "N7527",
+   "row": 6,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "90",
+  "stage_from": 4,
+  "stage_to": 5,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 6,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "90",
+  "stage_from": 4,
+  "stage_to": 5,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 3,
+   "doc": "N7527",
+   "row": 6,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "90",
+  "stage_from": 4,
+  "stage_to": 5,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 4,
+   "doc": "N7527",
+   "row": 6,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "90",
+  "stage_from": 4,
+  "stage_to": 5,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "85레벨",
+  "colors": "",
+  "equip_level": 85,
+  "evidence": {
+   "col": 5,
+   "doc": "N7527",
+   "row": 6,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 4,
+  "stage_to": 5,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨",
+  "colors": "",
+  "equip_level": 90,
+  "evidence": {
+   "col": 6,
+   "doc": "N7527",
+   "row": 6,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 4,
+  "stage_to": 5,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 6,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 4,
+  "stage_to": 5,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 6,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "90",
+  "stage_from": 4,
+  "stage_to": 5,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 6,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 4,
+  "stage_to": 5,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 6,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "90",
+  "stage_from": 4,
+  "stage_to": 5,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 6,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 4,
+  "stage_to": 5,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 6,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "90",
+  "stage_from": 4,
+  "stage_to": 5,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 6,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 4,
+  "stage_to": 5,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 6,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "90",
+  "stage_from": 4,
+  "stage_to": 5,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "120레벨 이상",
+  "colors": "",
+  "equip_level": 120,
+  "evidence": {
+   "col": 11,
+   "doc": "N7527",
+   "row": 6,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "90",
+  "stage_from": 4,
+  "stage_to": 5,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 1,
+   "doc": "N7527",
+   "row": 7,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "80",
+  "stage_from": 5,
+  "stage_to": 6,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 7,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "80",
+  "stage_from": 5,
+  "stage_to": 6,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 3,
+   "doc": "N7527",
+   "row": 7,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "80",
+  "stage_from": 5,
+  "stage_to": 6,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 4,
+   "doc": "N7527",
+   "row": 7,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "80",
+  "stage_from": 5,
+  "stage_to": 6,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "85레벨",
+  "colors": "",
+  "equip_level": 85,
+  "evidence": {
+   "col": 5,
+   "doc": "N7527",
+   "row": 7,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 5,
+  "stage_to": 6,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨",
+  "colors": "",
+  "equip_level": 90,
+  "evidence": {
+   "col": 6,
+   "doc": "N7527",
+   "row": 7,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 5,
+  "stage_to": 6,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 7,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 5,
+  "stage_to": 6,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 7,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "80",
+  "stage_from": 5,
+  "stage_to": 6,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 7,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 5,
+  "stage_to": 6,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 7,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "80",
+  "stage_from": 5,
+  "stage_to": 6,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 7,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 5,
+  "stage_to": 6,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 7,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "80",
+  "stage_from": 5,
+  "stage_to": 6,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 7,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 5,
+  "stage_to": 6,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 7,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "90",
+  "stage_from": 5,
+  "stage_to": 6,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "120레벨 이상",
+  "colors": "",
+  "equip_level": 120,
+  "evidence": {
+   "col": 11,
+   "doc": "N7527",
+   "row": 7,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "80",
+  "stage_from": 5,
+  "stage_to": 6,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 1,
+   "doc": "N7527",
+   "row": 8,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "70",
+  "stage_from": 6,
+  "stage_to": 7,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 8,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "70",
+  "stage_from": 6,
+  "stage_to": 7,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 3,
+   "doc": "N7527",
+   "row": 8,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "70",
+  "stage_from": 6,
+  "stage_to": 7,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 4,
+   "doc": "N7527",
+   "row": 8,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "70",
+  "stage_from": 6,
+  "stage_to": 7,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "85레벨",
+  "colors": "",
+  "equip_level": 85,
+  "evidence": {
+   "col": 5,
+   "doc": "N7527",
+   "row": 8,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 6,
+  "stage_to": 7,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨",
+  "colors": "",
+  "equip_level": 90,
+  "evidence": {
+   "col": 6,
+   "doc": "N7527",
+   "row": 8,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 6,
+  "stage_to": 7,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 8,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 6,
+  "stage_to": 7,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 8,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "70",
+  "stage_from": 6,
+  "stage_to": 7,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 8,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 6,
+  "stage_to": 7,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 8,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "70",
+  "stage_from": 6,
+  "stage_to": 7,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 8,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 6,
+  "stage_to": 7,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 8,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "70",
+  "stage_from": 6,
+  "stage_to": 7,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 8,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 6,
+  "stage_to": 7,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 8,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "70",
+  "stage_from": 6,
+  "stage_to": 7,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "120레벨 이상",
+  "colors": "",
+  "equip_level": 120,
+  "evidence": {
+   "col": 11,
+   "doc": "N7527",
+   "row": 8,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "70",
+  "stage_from": 6,
+  "stage_to": 7,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 1,
+   "doc": "N7527",
+   "row": 9,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "60",
+  "stage_from": 7,
+  "stage_to": 8,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 9,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "60",
+  "stage_from": 7,
+  "stage_to": 8,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 3,
+   "doc": "N7527",
+   "row": 9,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "60",
+  "stage_from": 7,
+  "stage_to": 8,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 4,
+   "doc": "N7527",
+   "row": 9,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "60",
+  "stage_from": 7,
+  "stage_to": 8,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "85레벨",
+  "colors": "",
+  "equip_level": 85,
+  "evidence": {
+   "col": 5,
+   "doc": "N7527",
+   "row": 9,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 7,
+  "stage_to": 8,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨",
+  "colors": "",
+  "equip_level": 90,
+  "evidence": {
+   "col": 6,
+   "doc": "N7527",
+   "row": 9,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 7,
+  "stage_to": 8,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 9,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 7,
+  "stage_to": 8,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 9,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "60",
+  "stage_from": 7,
+  "stage_to": 8,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 9,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 7,
+  "stage_to": 8,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 9,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "60",
+  "stage_from": 7,
+  "stage_to": 8,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 9,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 7,
+  "stage_to": 8,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 9,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "60",
+  "stage_from": 7,
+  "stage_to": 8,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 9,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 7,
+  "stage_to": 8,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 9,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "60",
+  "stage_from": 7,
+  "stage_to": 8,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "120레벨 이상",
+  "colors": "",
+  "equip_level": 120,
+  "evidence": {
+   "col": 11,
+   "doc": "N7527",
+   "row": 9,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "60",
+  "stage_from": 7,
+  "stage_to": 8,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 1,
+   "doc": "N7527",
+   "row": 10,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "55",
+  "stage_from": 8,
+  "stage_to": 9,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 10,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "55",
+  "stage_from": 8,
+  "stage_to": 9,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 3,
+   "doc": "N7527",
+   "row": 10,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "55",
+  "stage_from": 8,
+  "stage_to": 9,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 4,
+   "doc": "N7527",
+   "row": 10,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "55",
+  "stage_from": 8,
+  "stage_to": 9,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "85레벨",
+  "colors": "",
+  "equip_level": 85,
+  "evidence": {
+   "col": 5,
+   "doc": "N7527",
+   "row": 10,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 8,
+  "stage_to": 9,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨",
+  "colors": "",
+  "equip_level": 90,
+  "evidence": {
+   "col": 6,
+   "doc": "N7527",
+   "row": 10,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 8,
+  "stage_to": 9,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 10,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 8,
+  "stage_to": 9,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 10,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "55",
+  "stage_from": 8,
+  "stage_to": 9,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 10,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 8,
+  "stage_to": 9,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 10,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "55",
+  "stage_from": 8,
+  "stage_to": 9,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 10,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 8,
+  "stage_to": 9,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 10,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "55",
+  "stage_from": 8,
+  "stage_to": 9,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 10,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 8,
+  "stage_to": 9,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 10,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "55",
+  "stage_from": 8,
+  "stage_to": 9,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "120레벨 이상",
+  "colors": "",
+  "equip_level": 120,
+  "evidence": {
+   "col": 11,
+   "doc": "N7527",
+   "row": 10,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "55",
+  "stage_from": 8,
+  "stage_to": 9,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 1,
+   "doc": "N7527",
+   "row": 11,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "50",
+  "stage_from": 9,
+  "stage_to": 10,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 11,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "50",
+  "stage_from": 9,
+  "stage_to": 10,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 3,
+   "doc": "N7527",
+   "row": 11,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "50",
+  "stage_from": 9,
+  "stage_to": 10,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 4,
+   "doc": "N7527",
+   "row": 11,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "50",
+  "stage_from": 9,
+  "stage_to": 10,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "85레벨",
+  "colors": "",
+  "equip_level": 85,
+  "evidence": {
+   "col": 5,
+   "doc": "N7527",
+   "row": 11,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 9,
+  "stage_to": 10,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨",
+  "colors": "",
+  "equip_level": 90,
+  "evidence": {
+   "col": 6,
+   "doc": "N7527",
+   "row": 11,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 9,
+  "stage_to": 10,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 11,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 9,
+  "stage_to": 10,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 11,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "50",
+  "stage_from": 9,
+  "stage_to": 10,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 11,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 9,
+  "stage_to": 10,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 11,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "50",
+  "stage_from": 9,
+  "stage_to": 10,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 11,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 9,
+  "stage_to": 10,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 11,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "50",
+  "stage_from": 9,
+  "stage_to": 10,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 11,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 9,
+  "stage_to": 10,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 11,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "50",
+  "stage_from": 9,
+  "stage_to": 10,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "120레벨 이상",
+  "colors": "",
+  "equip_level": 120,
+  "evidence": {
+   "col": 11,
+   "doc": "N7527",
+   "row": 11,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "50",
+  "stage_from": 9,
+  "stage_to": 10,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 1,
+   "doc": "N7527",
+   "row": 12,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "45",
+  "stage_from": 10,
+  "stage_to": 11,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 12,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "45",
+  "stage_from": 10,
+  "stage_to": 11,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 3,
+   "doc": "N7527",
+   "row": 12,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "45",
+  "stage_from": 10,
+  "stage_to": 11,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 4,
+   "doc": "N7527",
+   "row": 12,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "45",
+  "stage_from": 10,
+  "stage_to": 11,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "85레벨",
+  "colors": "",
+  "equip_level": 85,
+  "evidence": {
+   "col": 5,
+   "doc": "N7527",
+   "row": 12,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 10,
+  "stage_to": 11,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨",
+  "colors": "",
+  "equip_level": 90,
+  "evidence": {
+   "col": 6,
+   "doc": "N7527",
+   "row": 12,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 10,
+  "stage_to": 11,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 12,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 10,
+  "stage_to": 11,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 12,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "45",
+  "stage_from": 10,
+  "stage_to": 11,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 12,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 10,
+  "stage_to": 11,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 12,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "45",
+  "stage_from": 10,
+  "stage_to": 11,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 12,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 10,
+  "stage_to": 11,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 12,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "45",
+  "stage_from": 10,
+  "stage_to": 11,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#008000",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 12,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 10,
+  "stage_to": 11,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#008000",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 12,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "45",
+  "stage_from": 10,
+  "stage_to": 11,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "120레벨 이상",
+  "colors": "",
+  "equip_level": 120,
+  "evidence": {
+   "col": 11,
+   "doc": "N7527",
+   "row": 12,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "45",
+  "stage_from": 10,
+  "stage_to": 11,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 1,
+   "doc": "N7527",
+   "row": 13,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "40",
+  "stage_from": 11,
+  "stage_to": 12,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 13,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "40",
+  "stage_from": 11,
+  "stage_to": 12,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 3,
+   "doc": "N7527",
+   "row": 13,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "40",
+  "stage_from": 11,
+  "stage_to": 12,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 4,
+   "doc": "N7527",
+   "row": 13,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "40",
+  "stage_from": 11,
+  "stage_to": 12,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "85레벨",
+  "colors": "",
+  "equip_level": 85,
+  "evidence": {
+   "col": 5,
+   "doc": "N7527",
+   "row": 13,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 11,
+  "stage_to": 12,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨",
+  "colors": "",
+  "equip_level": 90,
+  "evidence": {
+   "col": 6,
+   "doc": "N7527",
+   "row": 13,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 11,
+  "stage_to": 12,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 13,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 11,
+  "stage_to": 12,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 13,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "40",
+  "stage_from": 11,
+  "stage_to": 12,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 13,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 11,
+  "stage_to": 12,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 13,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "40",
+  "stage_from": 11,
+  "stage_to": 12,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 13,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 11,
+  "stage_to": 12,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 13,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "40",
+  "stage_from": 11,
+  "stage_to": 12,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 13,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 11,
+  "stage_to": 12,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 13,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "40",
+  "stage_from": 11,
+  "stage_to": 12,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "120레벨 이상",
+  "colors": "",
+  "equip_level": 120,
+  "evidence": {
+   "col": 11,
+   "doc": "N7527",
+   "row": 13,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "40",
+  "stage_from": 11,
+  "stage_to": 12,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "#ffa500",
+  "equip_level": null,
+  "evidence": {
+   "col": 1,
+   "doc": "N7527",
+   "row": 14,
+   "table": 1
+  },
+  "family": "weapon",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "#ffa500",
+  "equip_level": null,
+  "evidence": {
+   "col": 1,
+   "doc": "N7527",
+   "row": 14,
+   "table": 1
+  },
+  "family": "weapon",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "20",
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#006400",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 14,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "35",
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#006400",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 14,
+   "table": 1
+  },
+  "family": "weapon",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "20",
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "#ffa500",
+  "equip_level": null,
+  "evidence": {
+   "col": 3,
+   "doc": "N7527",
+   "row": 14,
+   "table": 1
+  },
+  "family": "armor",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "#ffa500",
+  "equip_level": null,
+  "evidence": {
+   "col": 3,
+   "doc": "N7527",
+   "row": 14,
+   "table": 1
+  },
+  "family": "armor",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "35",
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 4,
+   "doc": "N7527",
+   "row": 14,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "35",
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "85레벨",
+  "colors": "",
+  "equip_level": 85,
+  "evidence": {
+   "col": 5,
+   "doc": "N7527",
+   "row": 14,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨",
+  "colors": "",
+  "equip_level": 90,
+  "evidence": {
+   "col": 6,
+   "doc": "N7527",
+   "row": 14,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 14,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 14,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "35",
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 14,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 14,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "35",
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 14,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 14,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "35",
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 14,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 14,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "35",
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "120레벨 이상",
+  "colors": "",
+  "equip_level": 120,
+  "evidence": {
+   "col": 11,
+   "doc": "N7527",
+   "row": 14,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "35",
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 1,
+   "doc": "N7527",
+   "row": 15,
+   "table": 1
+  },
+  "family": "weapon",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#008000",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 15,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "30",
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#008000",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 15,
+   "table": 1
+  },
+  "family": "weapon",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "16",
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 3,
+   "doc": "N7527",
+   "row": 15,
+   "table": 1
+  },
+  "family": "armor",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 4,
+   "doc": "N7527",
+   "row": 15,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "30",
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "85레벨",
+  "colors": "",
+  "equip_level": 85,
+  "evidence": {
+   "col": 5,
+   "doc": "N7527",
+   "row": 15,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨",
+  "colors": "",
+  "equip_level": 90,
+  "evidence": {
+   "col": 6,
+   "doc": "N7527",
+   "row": 15,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 15,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 15,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "30",
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 15,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 15,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "30",
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 15,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 15,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "30",
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 15,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 15,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "30",
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "120레벨 이상",
+  "colors": "",
+  "equip_level": 120,
+  "evidence": {
+   "col": 11,
+   "doc": "N7527",
+   "row": 15,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "30",
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 1,
+   "doc": "N7527",
+   "row": 16,
+   "table": 1
+  },
+  "family": "weapon",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#006400",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 16,
+   "table": 1
+  },
+  "family": "weapon",
+  "rate_pct": "25",
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#006400",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 16,
+   "table": 1
+  },
+  "family": "weapon",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "15",
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 3,
+   "doc": "N7527",
+   "row": 16,
+   "table": 1
+  },
+  "family": "armor",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 4,
+   "doc": "N7527",
+   "row": 16,
+   "table": 1
+  },
+  "family": "armor",
+  "rate_pct": "25",
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "85레벨",
+  "colors": "",
+  "equip_level": 85,
+  "evidence": {
+   "col": 5,
+   "doc": "N7527",
+   "row": 16,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨",
+  "colors": "",
+  "equip_level": 90,
+  "evidence": {
+   "col": 6,
+   "doc": "N7527",
+   "row": 16,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 16,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 16,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "25",
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 16,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 16,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "25",
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 16,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 16,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "25",
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 16,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 16,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "25",
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "120레벨 이상",
+  "colors": "",
+  "equip_level": 120,
+  "evidence": {
+   "col": 11,
+   "doc": "N7527",
+   "row": 16,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "25",
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 1,
+   "doc": "N7527",
+   "row": 17,
+   "table": 1
+  },
+  "family": "weapon",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 15,
+  "stage_to": 16,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#00ff00",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 17,
+   "table": 1
+  },
+  "family": "weapon",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 15,
+  "stage_to": 16,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#00ff00",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 17,
+   "table": 1
+  },
+  "family": "weapon",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "5",
+  "stage_from": 15,
+  "stage_to": 16,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 3,
+   "doc": "N7527",
+   "row": 17,
+   "table": 1
+  },
+  "family": "armor",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 15,
+  "stage_to": 16,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#00ff00",
+  "equip_level": null,
+  "evidence": {
+   "col": 4,
+   "doc": "N7527",
+   "row": 17,
+   "table": 1
+  },
+  "family": "armor",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 15,
+  "stage_to": 16,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#00ff00",
+  "equip_level": null,
+  "evidence": {
+   "col": 4,
+   "doc": "N7527",
+   "row": 17,
+   "table": 1
+  },
+  "family": "armor",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "5",
+  "stage_from": 15,
+  "stage_to": 16,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "85레벨",
+  "colors": "",
+  "equip_level": 85,
+  "evidence": {
+   "col": 5,
+   "doc": "N7527",
+   "row": 17,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 15,
+  "stage_to": 16,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨",
+  "colors": "",
+  "equip_level": 90,
+  "evidence": {
+   "col": 6,
+   "doc": "N7527",
+   "row": 17,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 15,
+  "stage_to": 16,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 17,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 15,
+  "stage_to": 16,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 17,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "20",
+  "stage_from": 15,
+  "stage_to": 16,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 17,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 15,
+  "stage_to": 16,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 17,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "20",
+  "stage_from": 15,
+  "stage_to": 16,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 17,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 15,
+  "stage_to": 16,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 17,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "20",
+  "stage_from": 15,
+  "stage_to": 16,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 17,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 15,
+  "stage_to": 16,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 17,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "20",
+  "stage_from": 15,
+  "stage_to": 16,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "120레벨 이상",
+  "colors": "",
+  "equip_level": 120,
+  "evidence": {
+   "col": 11,
+   "doc": "N7527",
+   "row": 17,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "20",
+  "stage_from": 15,
+  "stage_to": 16,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 1,
+   "doc": "N7527",
+   "row": 18,
+   "table": 1
+  },
+  "family": "weapon",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 16,
+  "stage_to": 17,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#00ff00",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 18,
+   "table": 1
+  },
+  "family": "weapon",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 16,
+  "stage_to": 17,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#00ff00",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 18,
+   "table": 1
+  },
+  "family": "weapon",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "4",
+  "stage_from": 16,
+  "stage_to": 17,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 3,
+   "doc": "N7527",
+   "row": 18,
+   "table": 1
+  },
+  "family": "armor",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 16,
+  "stage_to": 17,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#00ff00",
+  "equip_level": null,
+  "evidence": {
+   "col": 4,
+   "doc": "N7527",
+   "row": 18,
+   "table": 1
+  },
+  "family": "armor",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 16,
+  "stage_to": 17,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#00ff00",
+  "equip_level": null,
+  "evidence": {
+   "col": 4,
+   "doc": "N7527",
+   "row": 18,
+   "table": 1
+  },
+  "family": "armor",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "4",
+  "stage_from": 16,
+  "stage_to": 17,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "85레벨",
+  "colors": "",
+  "equip_level": 85,
+  "evidence": {
+   "col": 5,
+   "doc": "N7527",
+   "row": 18,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 16,
+  "stage_to": 17,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨",
+  "colors": "",
+  "equip_level": 90,
+  "evidence": {
+   "col": 6,
+   "doc": "N7527",
+   "row": 18,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 16,
+  "stage_to": 17,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 18,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 16,
+  "stage_to": 17,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 18,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "15",
+  "stage_from": 16,
+  "stage_to": 17,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 18,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 16,
+  "stage_to": 17,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 18,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "15",
+  "stage_from": 16,
+  "stage_to": 17,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 18,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 16,
+  "stage_to": 17,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 18,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "15",
+  "stage_from": 16,
+  "stage_to": 17,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#008000",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 18,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 16,
+  "stage_to": 17,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#008000",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 18,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "15",
+  "stage_from": 16,
+  "stage_to": 17,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "120레벨 이상",
+  "colors": "",
+  "equip_level": 120,
+  "evidence": {
+   "col": 11,
+   "doc": "N7527",
+   "row": 18,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "15",
+  "stage_from": 16,
+  "stage_to": 17,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 1,
+   "doc": "N7527",
+   "row": 19,
+   "table": 1
+  },
+  "family": "weapon",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 17,
+  "stage_to": 18,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#00ff00",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 19,
+   "table": 1
+  },
+  "family": "weapon",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 17,
+  "stage_to": 18,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#00ff00",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 19,
+   "table": 1
+  },
+  "family": "weapon",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "3",
+  "stage_from": 17,
+  "stage_to": 18,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 3,
+   "doc": "N7527",
+   "row": 19,
+   "table": 1
+  },
+  "family": "armor",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 17,
+  "stage_to": 18,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#00ff00",
+  "equip_level": null,
+  "evidence": {
+   "col": 4,
+   "doc": "N7527",
+   "row": 19,
+   "table": 1
+  },
+  "family": "armor",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 17,
+  "stage_to": 18,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#00ff00",
+  "equip_level": null,
+  "evidence": {
+   "col": 4,
+   "doc": "N7527",
+   "row": 19,
+   "table": 1
+  },
+  "family": "armor",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "3",
+  "stage_from": 17,
+  "stage_to": 18,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "85레벨",
+  "colors": "",
+  "equip_level": 85,
+  "evidence": {
+   "col": 5,
+   "doc": "N7527",
+   "row": 19,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 17,
+  "stage_to": 18,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨",
+  "colors": "",
+  "equip_level": 90,
+  "evidence": {
+   "col": 6,
+   "doc": "N7527",
+   "row": 19,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 17,
+  "stage_to": 18,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 19,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 17,
+  "stage_to": 18,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 19,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "10",
+  "stage_from": 17,
+  "stage_to": 18,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 19,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 17,
+  "stage_to": 18,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 19,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "10",
+  "stage_from": 17,
+  "stage_to": 18,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 19,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 17,
+  "stage_to": 18,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 19,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "10",
+  "stage_from": 17,
+  "stage_to": 18,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 19,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "100",
+  "stage_from": 17,
+  "stage_to": 18,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 19,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "10",
+  "stage_from": 17,
+  "stage_to": 18,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "120레벨 이상",
+  "colors": "",
+  "equip_level": 120,
+  "evidence": {
+   "col": 11,
+   "doc": "N7527",
+   "row": 19,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "10",
+  "stage_from": 17,
+  "stage_to": 18,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 1,
+   "doc": "N7527",
+   "row": 20,
+   "table": 1
+  },
+  "family": "weapon",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 18,
+  "stage_to": 19,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#00ff00",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 20,
+   "table": 1
+  },
+  "family": "weapon",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 18,
+  "stage_to": 19,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#00ff00",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 20,
+   "table": 1
+  },
+  "family": "weapon",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "2",
+  "stage_from": 18,
+  "stage_to": 19,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 3,
+   "doc": "N7527",
+   "row": 20,
+   "table": 1
+  },
+  "family": "armor",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 18,
+  "stage_to": 19,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#00ff00",
+  "equip_level": null,
+  "evidence": {
+   "col": 4,
+   "doc": "N7527",
+   "row": 20,
+   "table": 1
+  },
+  "family": "armor",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 18,
+  "stage_to": 19,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#00ff00",
+  "equip_level": null,
+  "evidence": {
+   "col": 4,
+   "doc": "N7527",
+   "row": 20,
+   "table": 1
+  },
+  "family": "armor",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "2",
+  "stage_from": 18,
+  "stage_to": 19,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "85레벨",
+  "colors": "",
+  "equip_level": 85,
+  "evidence": {
+   "col": 5,
+   "doc": "N7527",
+   "row": 20,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "10",
+  "stage_from": 18,
+  "stage_to": 19,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨",
+  "colors": "",
+  "equip_level": 90,
+  "evidence": {
+   "col": 6,
+   "doc": "N7527",
+   "row": 20,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "10",
+  "stage_from": 18,
+  "stage_to": 19,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 20,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "10",
+  "stage_from": 18,
+  "stage_to": 19,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 20,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "7",
+  "stage_from": 18,
+  "stage_to": 19,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 20,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "10",
+  "stage_from": 18,
+  "stage_to": 19,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 20,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "7",
+  "stage_from": 18,
+  "stage_to": 19,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 20,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "10",
+  "stage_from": 18,
+  "stage_to": 19,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 20,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "7",
+  "stage_from": 18,
+  "stage_to": 19,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 20,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "10",
+  "stage_from": 18,
+  "stage_to": 19,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 20,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "7",
+  "stage_from": 18,
+  "stage_to": 19,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "120레벨 이상",
+  "colors": "",
+  "equip_level": 120,
+  "evidence": {
+   "col": 11,
+   "doc": "N7527",
+   "row": 20,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "7",
+  "stage_from": 18,
+  "stage_to": 19,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 1,
+   "doc": "N7527",
+   "row": 21,
+   "table": 1
+  },
+  "family": "weapon",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 19,
+  "stage_to": 20,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#00ff00",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 21,
+   "table": 1
+  },
+  "family": "weapon",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 19,
+  "stage_to": 20,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#00ff00",
+  "equip_level": null,
+  "evidence": {
+   "col": 2,
+   "doc": "N7527",
+   "row": 21,
+   "table": 1
+  },
+  "family": "weapon",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "1",
+  "stage_from": 19,
+  "stage_to": 20,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "90레벨 미만",
+  "colors": "",
+  "equip_level": null,
+  "evidence": {
+   "col": 3,
+   "doc": "N7527",
+   "row": 21,
+   "table": 1
+  },
+  "family": "armor",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 19,
+  "stage_to": 20,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#00ff00",
+  "equip_level": null,
+  "evidence": {
+   "col": 4,
+   "doc": "N7527",
+   "row": 21,
+   "table": 1
+  },
+  "family": "armor",
+  "note": "강화 불가",
+  "rate_pct": null,
+  "stage_from": 19,
+  "stage_to": 20,
+  "status": "NOT_APPLICABLE"
+ },
+ {
+  "band": "90레벨 이상",
+  "colors": "#00ff00",
+  "equip_level": null,
+  "evidence": {
+   "col": 4,
+   "doc": "N7527",
+   "row": 21,
+   "table": 1
+  },
+  "family": "armor",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "1",
+  "stage_from": 19,
+  "stage_to": 20,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "85레벨",
+  "colors": "",
+  "equip_level": 85,
+  "evidence": {
+   "col": 5,
+   "doc": "N7527",
+   "row": 21,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "5",
+  "stage_from": 19,
+  "stage_to": 20,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "90레벨",
+  "colors": "",
+  "equip_level": 90,
+  "evidence": {
+   "col": 6,
+   "doc": "N7527",
+   "row": 21,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "5",
+  "stage_from": 19,
+  "stage_to": 20,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 21,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "5",
+  "stage_from": 19,
+  "stage_to": 20,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "100레벨",
+  "colors": "#00ff00",
+  "equip_level": 100,
+  "evidence": {
+   "col": 7,
+   "doc": "N7527",
+   "row": 21,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "3",
+  "stage_from": 19,
+  "stage_to": 20,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 21,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "5",
+  "stage_from": 19,
+  "stage_to": 20,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "105레벨",
+  "colors": "#0000ff",
+  "equip_level": 105,
+  "evidence": {
+   "col": 8,
+   "doc": "N7527",
+   "row": 21,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "3",
+  "stage_from": 19,
+  "stage_to": 20,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 21,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "5",
+  "stage_from": 19,
+  "stage_to": 20,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "110레벨",
+  "colors": "#cc00cc",
+  "equip_level": 110,
+  "evidence": {
+   "col": 9,
+   "doc": "N7527",
+   "row": 21,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "3",
+  "stage_from": 19,
+  "stage_to": 20,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 21,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "5",
+  "stage_from": 19,
+  "stage_to": 20,
+  "status": "OFFICIAL"
+ },
+ {
+  "band": "115레벨",
+  "colors": "#006400",
+  "equip_level": 115,
+  "evidence": {
+   "col": 10,
+   "doc": "N7527",
+   "row": 21,
+   "table": 1
+  },
+  "family": "accessory",
+  "note": "취소선(변경 전 값)",
+  "rate_pct": "3",
+  "stage_from": 19,
+  "stage_to": 20,
+  "status": "SUPERSEDED"
+ },
+ {
+  "band": "120레벨 이상",
+  "colors": "",
+  "equip_level": 120,
+  "evidence": {
+   "col": 11,
+   "doc": "N7527",
+   "row": 21,
+   "table": 1
+  },
+  "family": "accessory",
+  "rate_pct": "3",
+  "stage_from": 19,
+  "stage_to": 20,
+  "status": "OFFICIAL"
+ }
+]

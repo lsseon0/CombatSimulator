@@ -1,0 +1,29 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "items": {
+  "properties": {
+   "evidence": {
+    "type": "object"
+   },
+   "kind": {
+    "enum": [
+     "rate_bonus_pct",
+     "stat_bonus_pct",
+     "guarantee"
+    ]
+   },
+   "stage_to": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "evidence",
+   "kind",
+   "stage_to"
+  ],
+  "type": "object"
+ },
+ "minItems": 50,
+ "title": "heroes_kr seed: gear_fail_bonus",
+ "type": "array"
+}
