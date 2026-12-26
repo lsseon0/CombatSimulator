@@ -3,7 +3,7 @@
 // 새 위치나 이전 자료(읽기 전용)로 옮긴다. 계산은 하지 않는다.
 'use strict';
 
-const SH = { sources: null, pol: null, polFor: null, dirty: {}, saveErr: null, showTest: false };
+const SH = { sources: null, fixtures: false, pol: null, polFor: null, dirty: {}, saveErr: null, showTest: false };
 const SOURCE_TABS = [['overview', '개요'], ['contents', '콘텐츠'], ['items', '품목'], ['growth', '성장'], ['time', '시간표'],
   ['map', '지도'], ['policy', '보상 정책']];
 const SH_GUIDE = {
@@ -46,7 +46,7 @@ function shParts() { return (location.hash || '#/').replace(/^#\/?/, '').split('
 function currentPage() { return shParts()[0] || 'start'; }
 
 async function shSources(force) {
-  if (!SH.sources || force) SH.sources = (await api('GET', '/api/roadmap/sources')).sources;
+  if (!SH.sources || force) { const d = await api('GET', '/api/roadmap/sources'); SH.sources = d.sources; SH.fixtures = !!d.fixtures; }
   return SH.sources;
 }
 function shSrcLabel(s) { return `${s.kind === 'upload' ? '올린 파일 · ' : '예시 · '}${s.label || s.name}`; }

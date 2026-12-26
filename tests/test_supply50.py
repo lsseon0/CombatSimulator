@@ -290,11 +290,15 @@ class TimingColumn(unittest.TestCase):
         self.assertEqual(self.build("reserve", [{"var": "투자 정책", "target": None, "item": None, "stage": None, "value": "now"}]), "immediate")
 
     def test_other_examples_do_not_change(self):
-        """다른 예시는 모두 「즉시」라 실행이 그대로다."""
+        """50차 원본과 거기서 파생한 51차 두 경로만 「예산 보호」이고, 다른 예시는 모두 「즉시」라 실행이 그대로다."""
+        want = {"heroes_kr_supply": "reserve", "heroes_kr_route_a": "reserve", "heroes_kr_route_b": "reserve"}
+        seen = set()
         for key, f, _label in W.EXAMPLES:
             p = W.compile_source((W.WB_DIR / f).read_bytes())["pack"]
-            if p is not None and key != "heroes_kr_supply":
-                self.assertEqual(p["policies"]["defaults"]["timing"], "immediate", f)
+            if p is not None:
+                seen.add(key)
+                self.assertEqual(p["policies"]["defaults"]["timing"], want.get(key, "immediate"), f)
+        self.assertLessEqual(set(want), seen)
 
 
 class RuleChecks(unittest.TestCase):
@@ -342,7 +346,8 @@ class SupplyWeb(unittest.TestCase):
             app = App(Path(d), workers=2)
             src = {s["id"]: s for s in app.roadmap.list_sources()["sources"]}
             self.assertIn(SRC, src)
-            self.assertEqual([k for k, s in src.items() if s["first_cycle"]], ["ex-heroes_kr_first", SRC])          # 시작 화면에 둘 다 나온다
+            self.assertEqual([k for k, s in src.items() if s["first_cycle"]], 
+                             ["ex-heroes_kr_route_a", "ex-heroes_kr_route_b", "ex-heroes_kr_first", SRC])          # 시작 화면에 모두 나온다(51차 두 경로가 앞)
             rid = app.tempo.run({"source": SRC, "keys": ["F00"], "cohorts": ["base_120"], "samples": 6})["run"]
             t0 = time.time()
             while app.tempo.job(rid)["state"] in ("queued", "running"):

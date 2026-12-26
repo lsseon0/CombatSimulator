@@ -413,7 +413,7 @@ class CampaignSim(GrowthSim):
 
     def pending(self):
         # 다음 회차에야 열리는 투자는 이번 회차 목표 묶음(needs)에 넣지 않는다(얻을 수 없는 재화를 좇지 않게).
-        return [i for i in self.priority if i not in self.done and i not in self.stops and self._owner_here(self.invs[i])
+        return [i for i in self._prio() if i not in self.done and i not in self.stops and self._owner_here(self.invs[i])
                 and not self._future_cycle(self.invs[i]) and not self._sibling_done(i)]
 
     def _sibling_done(self, iid):
@@ -583,11 +583,11 @@ class CampaignSim(GrowthSim):
                 if n > 0:
                     need[c] += n
         cost = self.invs[iid].get("cost", {})
-        short = sorted(c for c in cost if cost[c] > 0 and need.get(c, 0) > 0 and self.bal[c] - cost[c] < need[c])
+        short = sorted(c for c in cost if cost[c] > 0 and need.get(c, 0) > 0 and self.have(c) - cost[c] < need[c])
         if not short:
             return None
         return ("gear_first:" + ",".join(short),
-                {c: {"keep": need[c], "have": self.bal[c], "cost": cost[c], "for": gear} for c in short})
+                {c: {"keep": need[c], "have": self.have(c), "cost": cost[c], "for": gear} for c in short})
 
     def _reserve_only(self, iid):
         # 목표 밖의 원정 공용 성장은 상위 우선순위(기존 성장·목표 투자) 비용을 보호한 뒤에만 산다.
@@ -917,6 +917,7 @@ class CampaignSim(GrowthSim):
                 for (gg, s, ln), v in ch["bonus"].items():
                     if gg == g and s == stat and (lines is None or ln in lines):
                         tot += v
+            tot += self._buff_sum(a, stat, lines)
         return tot
 
     def success_rate(self, content):
@@ -1039,7 +1040,7 @@ class CampaignSim(GrowthSim):
                 if self._cg_due(iid, k, cg):
                     grant.update(cg["grant"])
         site_open = [cid for cid, c in self.claims.items() if c.get("site") and content in c["site"].get("earn_on", [])
-                     and self.claim_open(cid) and (cid, self.cycle) not in self.site_ok
+                     and (cid, self.cycle) not in self.site_ok and self.claim_open(cid)
                      and check_all(c.get("requires", []), self) and self.mission_done(c)]
         for cid in site_open:                  # 이미 조건을 채운 현지 수령: 자격 활동 성공으로 바로 받는다
             grant.update(self.claims[cid].get("grant", {}))

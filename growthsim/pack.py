@@ -56,10 +56,11 @@ DEADLINE_UNITS = ("play_minutes", "sessions", "cycle_minutes")
 SCOPES = ("account", "character")
 TOP_KEYS = {"pack", "currencies", "items", "stats", "contents", "reward_rules", "claims", "investments", "goals",
             "profiles", "cohorts", "combat", "observation", "policies", "reward_plans", "experiments", "validation",
-            "start_stock", "conversions"}
+            "start_stock", "conversions", "wallets"}
 V2_KEYS = {"levels", "characters", "slots", "gear", "calendar", "provenance"}
 V3_KEYS = {"actors", "actions", "milestones", "regions", "campaign", "party", "builds", "opportunity_types"}
 PERIODS = ("day", "week")
+CLOCK_PERIODS = ("day", "week", "month")   # 51차: 월간은 실제 시각 달력(calendar.clock)이 있을 때만
 LIMIT_SCOPES = ("account", "share_group")
 CLAIM_LIMITS = ("account_once", "character_once", "period", "cycle")
 
@@ -311,7 +312,7 @@ def validate_pack(p):
     v3 = schema == "growth-pack/3"
     v2 = schema in ("growth-pack/2", "growth-pack/3")
     v.known(p, TOP_KEYS | (V2_KEYS if v2 else set()) | (V3_KEYS if v3 else set()), "")
-    for k in TOP_KEYS - {"experiments", "claims", "items", "validation", "start_stock", "conversions"}:
+    for k in TOP_KEYS - {"experiments", "claims", "items", "validation", "start_stock", "conversions", "wallets"}:
         if k not in p:
             v.err(k, "필수 항목이 없습니다")
     if v.errors:
@@ -330,6 +331,7 @@ def validate_pack(p):
     gear = p.get("gear", {})
     slots = p.get("slots", {})
     chars = p.get("characters", {})
+    periods = CLOCK_PERIODS if (p.get("calendar") or {}).get("clock") else PERIODS
     v2keys = lambda *ks: set(ks) if v2 else set()
     v3keys = lambda *ks: set(ks) if v3 else set()
 
@@ -381,7 +383,7 @@ def validate_pack(p):
             continue
         v.known(c, {"name", "kind", "minutes", "unlock", "note",
                     *v3keys("region", "cycle_reset", "opportunities", "interrupt", "optional", "basis", "pattern",
-                            "design", "act", "stage", "purpose", "reward_role", "alt_source", "profile")}, path)
+                            "design", "act", "stage", "purpose", "reward_role", "alt_source", "profile", "entry")}, path)
         if not isinstance(c.get("name"), str):
             v.err(f"{path}.name", "문자열이어야 합니다")
         m = c.get("minutes")
@@ -397,7 +399,9 @@ def validate_pack(p):
         if not v.obj(r, path):
             continue
         v.known(r, {"content", "when", "grant", "items", "plans", "sequence", "then", "after", "at_count", "note",
-                    "draws", "rolls", *v2keys("limit", "option", "basis", "chance")}, path)
+                    "draws", "rolls", *v2keys("limit", "option", "basis", "chance"), *v3keys("bound")}, path)
+        if "bound" in r:
+            _check_bound(r["bound"], path, p, v)
         if "chance" in r:
             v.prob(r["chance"], f"{path}.chance")
         for i, d in enumerate(r.get("draws") or []):        # 47차 확률 결과표
@@ -411,11 +415,13 @@ def validate_pack(p):
         if "limit" in r:
             lp = f"{path}.limit"
             if v.obj(r["limit"], lp):
-                v.known(r["limit"], {"period", "count", "scope", "per"}, lp)
+                v.known(r["limit"], {"period", "count", "scope", "per", *v3keys("cap")}, lp)
+                if "cap" in r["limit"]:
+                    _check_cap(r, f"{lp}.cap", periods, v)
                 if r["limit"].get("per", "grant") not in ("grant", "clear"):
                     v.err(f"{lp}.per", "grant(지급할 때 센다) 또는 clear(완수할 때 센다 — 확률 전리품이 빗나가도 한 번)")
-                if r["limit"].get("period") not in PERIODS:
-                    v.err(f"{lp}.period", f"{', '.join(PERIODS)} 중 하나여야 합니다")
+                if r["limit"].get("period") not in periods:
+                    v.err(f"{lp}.period", f"{', '.join(periods)} 중 하나여야 합니다")
                 if r["limit"].get("scope", "account") not in LIMIT_SCOPES:
                     v.err(f"{lp}.scope", f"{', '.join(LIMIT_SCOPES)} 중 하나여야 합니다")
                 if isinstance(r["limit"].get("count"), bool) or not isinstance(r["limit"].get("count"), int) or r["limit"]["count"] < 1:
@@ -454,13 +460,15 @@ def validate_pack(p):
         if not v.obj(c, path):
             continue
         v.known(c, {"name", "limit", "requires", "grant", "note",
-                    *v2keys("gear", "choose", "period", "scope", "option", "basis"), *v3keys("site", "mission")}, path)
+                    *v2keys("gear", "choose", "period", "scope", "option", "basis"), *v3keys("site", "mission", "bound", "pick", "buff")}, path)
+        if "bound" in c:
+            _check_bound(c["bound"], path, p, v)
         lims = CLAIM_LIMITS if v3 else CLAIM_LIMITS[:3] if v2 else ("account_once",)
         if c.get("limit") not in lims:
             v.err(f"{path}.limit", f"{', '.join(lims)}만 지원합니다")
         if c.get("limit") == "period":
-            if c.get("period") not in PERIODS:
-                v.err(f"{path}.period", f"{', '.join(PERIODS)} 중 하나여야 합니다")
+            if c.get("period") not in periods:
+                v.err(f"{path}.period", f"{', '.join(periods)} 중 하나여야 합니다")
             if c.get("scope", "account") not in LIMIT_SCOPES:
                 v.err(f"{path}.scope", f"{', '.join(LIMIT_SCOPES)} 중 하나여야 합니다")
             if not p.get("calendar"):
@@ -662,7 +670,9 @@ def validate_pack(p):
         if not v.obj(c, path):
             continue
         v.known(c, {"name", "kind", "trigger", "inputs", "outputs", "draws", "rolls", "limit", "requires", "status",
-                    "enabled", "basis", "note"}, path)
+                    "enabled", "basis", "note", "pay", "first", "valid"}, path)
+        if c.get("pay") not in (None, "free"):
+            v.err(f"{path}.pay", "free(거래소 전용: 일반 재화만)만 적을 수 있습니다")
         if not c.get("inputs"):
             v.err(f"{path}.inputs", "입력이 없는 변환은 무한 지급이 된다")
         for side in ("inputs", "outputs"):
@@ -680,13 +690,39 @@ def validate_pack(p):
             v.err(f"{path}.trigger", "need / always / off")
         lim = c.get("limit")
         if lim is not None and (not isinstance(lim, dict) or not isinstance(lim.get("count"), int) or lim["count"] < 1
-                                or lim.get("period") not in ("day", "week", "none")):
+                                or lim.get("period") not in (*periods, "none")):
             v.err(f"{path}.limit", "{count: 1 이상 정수, period: day/week/none}")
     if v.errors:
         raise PackError("팩 검증 실패:\n  " + "\n  ".join(v.errors))
     errors, _warnings = supply_check(p)
     if errors:
         raise PackError("팩 검증 실패(해금·공급 도달성):\n  " + "\n  ".join(errors))
+
+
+def _check_bound(x, path, p, v):
+    """51차 귀속 비율: 지급하는 일반 재화 가운데 귀속분(%)."""
+    if isinstance(x, bool) or not isinstance(x, (int, float)) or not 0 <= x <= 100:
+        v.err(f"{path}.bound", "귀속 비율은 0~100(%)입니다")
+    if not p.get("wallets"):
+        v.err(f"{path}.bound", "귀속 비율에는 지갑(wallets) 정의가 필요합니다")
+
+
+def _check_cap(r, path, periods, v):
+    """51차 묶음 한도: 여러 규칙이 함께 쓰는 기간 상한(지급 수량으로 센다)."""
+    cap = r["limit"]["cap"]
+    if not v.obj(cap, path):
+        return
+    v.known(cap, {"group", "count", "period", "scope"}, path)
+    if not isinstance(cap.get("group"), str) or not cap["group"]:
+        v.err(f"{path}.group", "묶음 이름이 필요합니다")
+    if isinstance(cap.get("count"), bool) or not isinstance(cap.get("count"), int) or cap["count"] < 1:
+        v.err(f"{path}.count", "1 이상의 정수여야 합니다")
+    if cap.get("period") not in periods:
+        v.err(f"{path}.period", f"{', '.join(periods)} 중 하나여야 합니다")
+    if cap.get("scope", "account") not in LIMIT_SCOPES:
+        v.err(f"{path}.scope", f"{', '.join(LIMIT_SCOPES)} 중 하나여야 합니다")
+    if r.get("draws") or r.get("sequence"):
+        v.err(path, "묶음 한도는 수량이 정해진 지급(grant)에만 둡니다")
 
 
 def _check_mission(c, path, contents, v):
@@ -789,6 +825,8 @@ def _validate_v2(p, v):
     for k, x in p["policies"]["defaults"].get("options", {}).items():
         if not isinstance(x, bool):
             v.err(f"policies.defaults.options.{k}", "true/false여야 합니다")
+    from .economy_rules import check_rules
+    check_rules(p, v)
 
 
 # ---------------------------------------------------------------- 해금·공급 도달성

@@ -136,8 +136,9 @@ def _pool(workers, packs, evals):
     return ctx.Pool(workers, initializer=_init, initargs=(packs, evals))
 
 
-def run_cells(root, built, tempo, run, workers=1, progress=None, cancel=None, on_cell=None):
+def run_cells(root, built, tempo, run, workers=1, progress=None, cancel=None, on_cell=None, parents=None):
     """built = {조건 키: (팩, 그 조건의 실행 설정)}. 조건 × 유형 × 순서 칸마다 표본을 (필요한 만큼만) 실행하고 평가 문서를 만든다.
+    parents = {조건: 부모 조건}이면 첫 조건과의 비교에 더해 부모안과도 짝지어 견준다(한 가지만 바꾼 효과를 보려고).
     progress(끝난 표본, 전체, 재사용한 표본, 단계) · on_cell(조건, 유형, 순서, 문서) · cancel() → True면 묶음 사이에서 멈춘다."""
     packs = {cid: p for cid, (p, _r) in built.items()}
     keys = {cid: behaviour(p) for cid, p in packs.items()}
@@ -190,7 +191,9 @@ def run_cells(root, built, tempo, run, workers=1, progress=None, cancel=None, on
                 on_cell(cid, co, o, doc)
         pairs = {}
         base = next(iter(built))
-        for cid in list(built)[1:]:
+        duo = [(base, cid) for cid in list(built)[1:]]
+        duo += [(p, cid) for cid, p in (parents or {}).items() if cid in built and p in built and p != cid and (p, cid) not in duo]
+        for base, cid in duo:
             for co in run["cohorts"]:
                 for o in run["orders"]:
                     say(done, total, reused, "전후 비교")

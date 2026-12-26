@@ -356,6 +356,8 @@ def combat_base(B):
     c["provenance"]["unsupported"] = ["전투 미모델(콘텐츠 성공률 1 고정). 장비·액션 성장은 다음 전투의 입장 조건으로만 진행에 쓰인다",
                                       "인챈트 실패 미모델(복원은 조건으로만 켠다)",
                                       "90레벨 이전 구간 미구현(공식 자료는 일부 있음: docs/48-first-cycle/README.md)"]
+    if hasattr(B, "combat_extra"):       # 파생 원본이 부위·능력치를 더한다(48·50차 원본에는 없다)
+        B.combat_extra(c)
     return c
 
 

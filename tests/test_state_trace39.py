@@ -51,6 +51,19 @@ class ReplaySlotEquip(unittest.TestCase):
         st = _replay_last(pack, sim)
         for a in sim.char:
             self.assertEqual(st.stat_of(a, "atk"), sim.stat_of(a, "atk"), a)
+        for c in pack["currencies"]:
+            self.assertEqual(st.have(c), sim.have(c), c)           # 51차: 잔고를 읽는 함수가 바뀌어도 재생 상태에서 같은 값
+
+    def test_rules_missing_from_the_trace_are_refused(self):
+        """51차: 귀속 지갑·기간 효과는 판정 시점 기록에 없다. 빠진 값으로 판정하지 않고 「기록 부족」으로 답한다."""
+        from growthsim.review import Rec, RecordGap
+        base = {"main": None, "end": 0.0, "ledger": [], "trace": [[0.0, 0, {}]], "trace_kind": "growth"}
+        solo = load_pack(ROOT / "packs" / "vdf_solo.json")
+        self.assertEqual(Rec(base, solo).replay([("x", lambda st: 1)]), [[1]])          # 규칙이 꺼진 팩은 예전대로 재생한다
+        for name, extra in (("지갑", {"wallets": {"free": "g", "bound": "bg", "on": True}}),
+                            ("기간 효과", {"claims": {"k": {"buff": {"stat": "atk", "line": "x", "value": 1, "minutes": 5}}}})):
+            with self.subTest(name), self.assertRaises(RecordGap):
+                Rec(base, {**solo, **extra}).replay([("x", lambda st: 1)])
 
 
 if __name__ == "__main__":

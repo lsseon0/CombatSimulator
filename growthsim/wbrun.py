@@ -25,6 +25,7 @@ from .workbook import compile_book
 ROOT = Path(__file__).resolve().parents[1]
 WB_DIR = ROOT / "packs" / "workbook"
 ENGINE = "wbrun/10"         # 48차(10): 상태 전이(glog)·활동(acts)·접속 시작(ses) 기록, 첫 회차 종료 사유. 행동은 9와 같다. 9: 하루 단위 실행은 남은 분을 대기로 흘려 요청 일수 = 접속 일수. 47차(8): 강화 실패 되돌림 기록(back)·결제 횟수. 47차: 초기 보유(기초 잔고)·변환(교환·제작·분해·개봉)·확률 결과표·확률 강화 단계·요청/실제 종료·대기 기록.          # 41차: 거래 원장(tx)·지급 확률·시뮬레이션 시간 기록 추가(행동은 그대로). 40차: 확률 실행 전승 결함 수정(3) + 장비 우선 비용 보호·마감 압박 선택(4) + 회차별 해금 이력(5). 이전 판 결과는 재사용하지 않는다
+RECORD = 2                  # 51차: 콘텐츠 첫 성공 시각에 대기 분을 넣었다(행동·원장은 그대로). 결과 화면의 표본 재사용만 가른다
 SETTLE = "fixed_point"      # 같은 시각 고정점 정산(실행 식별에 넣는다)
 MODES = {"prob": "원본 확률", "fixed": "성공 고정(100%)"}
 EXAMPLES = [
@@ -36,11 +37,15 @@ EXAMPLES = [
     ("check_C", "last_light_check_C.xlsx", "검산판 C · 폐갱 구조 7분·기술점 2"),
     ("check_D", "last_light_check_D.xlsx", "검산판 D · 폐갱 구조 7분·기술점 1"),
     ("errors", "last_light_expansion_39_errors.xlsx", "오류 검증용 사본(일부러 틀린 셀)"),
+    ("heroes_kr_route_a", "heroes_kr_route_a_51.xlsx", "마영전 KR 비시즌 경로 A · 90레벨 시작(51차 가설: 여정의 인장·달력·귀속 골드·입장 능력치·방어구 다섯 부위)"),
+    ("heroes_kr_route_b", "heroes_kr_route_b_51.xlsx", "마영전 KR 비시즌 경로 B · 영웅의 길 시즌 3 완료 직후 120레벨(51차 가설)"),
     ("heroes_kr", "heroes_kr_econ_47.xlsx", "마영전 KR 90~115 · 경제 실험 원본(47차, 공식 값 + 근거를 단 가정)"),
     ("heroes_kr_first", "heroes_kr_first_48.xlsx", "마영전 KR 90~115 · 첫 회차 전체(48차 가설, 90레벨 시작 → 115레벨 첫 주력 장비)"),
     ("heroes_kr_supply", "heroes_kr_supply_50.xlsx", "마영전 KR 90~115 · 첫 회차, 보급 장비 경로(50차 가설, 레벨마다 공식 +12 장비 → 오르나 무기 +15)"),
     ("heroes_kr_46", "heroes_kr_90_115.xlsx", "마영전 KR 90~115 · 46차 공식 검산 팩(경로 A·D 검산)"),
 ]
+# 51차: 마영전이 아닌 가상 게임 예시. 앱 목록에서는 뺐고, 회귀 시험과 이 파일로 만든 예전 결과를 다시 열 때만 쓴다(파일·ID는 그대로)
+FIXTURES = ("expansion", "economy", "expansion_adj", "base", "check_B", "check_C", "check_D", "errors")
 COHORTS = ("novice_25", "expert_25", "novice_50", "expert_50")
 ORDERS = ("gear_first", "choice_first")
 ORDER_NAMES = {"gear_first": "장비 우선", "choice_first": "선택 우선"}
@@ -128,9 +133,12 @@ def sample_record(sim, pack):
     first = {}
     cfirst = {}                                # 42차: 회차별 첫 성공(이전 회차 성공을 새 회차 결과로 다시 세지 않는다)
     marks = []
+    # 51차: 시각은 활동 기록의 시작 분 + 소요 분(대기 포함)이다. 소요 분만 더하면 대기가 있는 실행에서 실제보다 이르게 나온다
+    ends = iter([a[0] + a[1] for a in getattr(sim, "act_log", [])])
+    whole = len(getattr(sim, "act_log", [])) == sum(1 for e in sim.log if e[0] in pack["contents"])
     t = 0.0
     for e in sim.log:
-        t += e[3]
+        t = next(ends) if whole and e[0] in pack["contents"] else t + e[3]
         if e[0] not in pack["contents"]:
             marks.append([e[0], e[1], round(t, 2)])       # 회차 전환 등 표시 행: 전투(시도·성공)가 아니다
             continue
@@ -205,7 +213,7 @@ def sample_record(sim, pack):
             # 접속 시작 분. 목표 최초 달성·시점 보유·챕터 경계를 저장된 기록만으로 다시 집계한다
             "glog": [list(x) for x in getattr(sim, "glog", [])],
             "acts": [list(x) for x in getattr(sim, "act_log", [])],
-            "ses": [round(x, 4) for x in getattr(sim, "session_starts", [])]}
+            "ses": [round(x, 4) for x in getattr(sim, "session_starts", [])], **sim.rules_record()}
 
 
 def _growth_track(sim, pack):
@@ -292,7 +300,7 @@ def _wtask(args):
 # ---------------------------------------------------------------- 작업(진행률·재개·캐시)
 def plan_key(pack_sha, cohort, order, seed, idx, mode):
     """실행 식별: 엔진·기록 판, 팩 해시(내용·전투 기반·정책·회차 한도 포함), 정산, 비교군, 순서, 시드, 번호, 실행 모드."""
-    return f"{ENGINE}|{pack_sha}|{SETTLE}|{cohort}|{order}|{seed}|{idx}|{run_mode(mode)}"
+    return f"{ENGINE}.{RECORD}|{pack_sha}|{SETTLE}|{cohort}|{order}|{seed}|{idx}|{run_mode(mode)}"
 
 
 def spec_mode(spec):

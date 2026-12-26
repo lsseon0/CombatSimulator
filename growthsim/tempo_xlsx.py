@@ -1,9 +1,11 @@
 """48차 첫 회차 결과 엑셀: 화면과 같은 칸 문서(tempo.cell_doc)를 표로 옮긴다. 계산하지 않는다(원본은 덮어쓰지 않는 별도 파일).
 
+시트(51차 결과): 성장순서표 · 목표별수지 · 교환양쪽 · 규칙근거 · 입장능력치 · 구매가능시점 · 플레이테스트후보
 시트: 실행정보 · 조건이력 · 챕터흐름 · 목표별결과 · 묶음 · 성장수준 · 원인 · 필요비용 · 챕터수지 · 계획시각수지 · 성장경험 · 전후비교 · 표본별시각 · 가정 · 실플레이질문
 """
 from __future__ import annotations
 
+from . import journey as J
 from . import tempo as T
 from .xlsx import SheetSpec, saved_stamp, write_book
 
@@ -60,6 +62,7 @@ def export_xlsx(meta, cells, pairs):
     def lab(k):
         return [conds[k[0]], cohorts[k[1]]]
     src = meta["source"]
+    route = src.get("label") or src.get("name")
     info = [("원본", src.get("label") or src.get("name")), ("원본 파일", src.get("name")), ("원본 해시", src.get("sha")), ("엔진", meta["engine"]), ("계산 판", meta["calc"]),
             ("시드", meta["seed"]), ("표본 수(조건 × 유형마다)", meta["samples"]), ("전역 표본 번호", f"{meta['sample_ids'][0]}~{meta['sample_ids'][1]}"),
             ("실행 구분", "본 실행" if meta["main"] else "미리보기(1,000명 미만)"), ("관측 설정", f"{meta['days']}일" if meta.get("days") else f"{meta['minutes']:g}분"),
@@ -72,8 +75,12 @@ def export_xlsx(meta, cells, pairs):
             ("표본 짝", next((p["basis"] for p in pairs), "비교안 없음"))]
     info += [(f"행동 해시 · {conds.get(k, k)}", v) for k, v in (meta.get("behaviour") or {}).items()]
     sheet("실행정보", "첫 회차 성장 템포 · 실행 정보", "같은 원본 해시·조건·시드·표본 번호·엔진이면 같은 결과가 나온다", ["항목", "값"], [[a, b] for a, b in info], {0: 26, 1: 90})
+    if meta.get("evidence") and cells and all("steps" in d["summary"] for _k, d in cells):       # 「규칙근거」 시트가 있는 원본만. 앞 차수 원본의 결과 엑셀은 시트 구성이 그대로다
+        _steps(sheet, lab, route, cells, meta)
     rows = []
     for c in meta["conds"]:
+        if c.get("parent"):
+            rows.append([c["name"], "부모안", None, None, conds.get(c["parent"], c["parent"]), "이 조건은 부모안의 값을 모두 이어받고 아래 줄을 더 바꾼다"])
         if not c.get("changes"):
             rows.append([c["name"], "(바꾼 값 없음)", None, None, None, c.get("desc")])
         for x in c.get("changes") or []:
@@ -207,6 +214,62 @@ def export_xlsx(meta, cells, pairs):
                 rows.append([x["name"] if i == 0 else None, x["gap_p90"] if i == 0 else None, x["repeat"] if i == 0 else None, q])
     sheet("실플레이질문", "실제 플레이 테스트에서 대조할 질문", "수치만으로 재미·체감을 판정하지 않는다. 공백이 긴 구간부터 확인한다", ["구간", "최장 공백 P90 분", "반복 파밍 비중", "질문"], rows, {0: 26, 1: 16, 2: 14, 3: 90})
     return write_book(out, title="첫 회차 성장 템포 결과", created=saved_stamp(meta.get("finished")))
+
+
+def _steps(sheet, lab, route, cells, meta):
+    """51차 성장 순서표와 그 근거 시트. 화면(steps·flow·fires)과 같은 문서를 옮긴다."""
+    S0 = cells[0][1]["summary"]["steps"]
+    rs = {k: v["name"] for k, v in S0["reasons"].items()}
+    rs["none"] = "막힌 조건 없음"
+    rows, flows, conv, gates, shop, play = [], [], [], [], [], []
+    for k, d in cells:
+        S, chs, fires = d["summary"]["steps"], d["summary"]["chapters"], d.get("fires") or {}
+        for n, r in enumerate(S["rows"]):
+            t = r["time"]["play"]
+            ml, mv = mean_text(t)
+            rep = max(r["rep"], key=lambda x: x[1], default=None)
+            rows.append([route] + lab(k) + [r["no"], chs[r["ch"]]["name"], r["name"], r["cond"], r["plan"] if r["plan"] is not None else "미설정", r["n"],
+                                            None if r["by_plan"] is None else r2(r["by_plan"] / r["n"], 4), ml, mv or None, q_text(t, "p50"), q_text(t, "p90"), q_text(t, "p95"),
+                                            r["miss"], r["state"]["cycle_end"], r["state"]["window"], r["state"]["tech"], r2(r["since"]["p50"]), r2(r["since"]["p90"]), r["since"]["rev"],
+                                            r2(r["gap"]["p50"]), r2(r["gap"]["p90"]), r2(r["gap"]["max"]), f"{rs[rep[0]]} {rep[1]}/{r['stalled']}명" if rep else "멈춘 구간 없음",
+                                            " · ".join(f"{rs[a]} {b}" for a, b in r["multi"]), " · ".join(f"{x['text']} {x['n']}명" for x in r["texts"][:3]), r["cell"], q_text(r["time"]["day"], "p50"), q_text(r["time"]["day"], "p90")])
+            f = d["flow"][n]
+            for x in (f or {}).get("rows") or []:
+                flows.append(lab(k) + [r["no"], r["name"], f["n"], x["name"]] + [r2(v) for v in x["v"]] + ["맞음" if not f["bad"] else "틀림"])
+            for x in (f or {}).get("conv") or []:
+                for side, ys in (("낸 것", x["pay"]), ("받은 것", x["get"])):
+                    for y in ys or [{"name": "(재화 없음 · 상태만 바뀜)", "mean": None}]:
+                        conv.append(lab(k) + [r["no"], r["name"], x["name"], f"{x['n']}/{f['n']}", side, y["name"], r2(y["mean"])])
+        for g in S["gates"]:
+            gates.append(lab(k) + [g["name"], " · ".join(f"{x['stat']} {x['min']:g}" for x in g["need"]), g["n"], g["blocked"], g["short"], g["opened"], r2(g["open"]["p50"]),
+                                   r2(g["open"]["p90"]), r2(g["wait"]["p50"]), r2(g["wait"]["p90"])])
+        for s in S["shop"]:
+            shop.append(lab(k) + [s["name"], s["cur_name"], s["price"], s["n"], s["of"], r2(s["play"]["p50"]), r2(s["play"]["p90"]), r2(s["day"]["p50"]), (fires.get(s["key"]) or [0])[0]])
+        for x in J.candidates(S):
+            play.append(lab(k) + [x["kind_name"], x["name"], x.get("n"), r2(x["p50"]), r2(x["p90"]), r2(x["at"]), " · ".join(f"{rs[a]} {b}" for a, b in x["why"]), x["ask"]])
+    sheet("성장순서표", "성장 순서표 · 한 행 = 성장 목표 하나(목표 분 순서)", "누적 플레이 분(대기 제외). 들어갈 수 있는 전투가 적으면 하루에 쌓이는 분이 줄어드니 빨라졌는지는 경과일과 함께 본다. 직전 이후 시간은 표본마다 뺀 뒤 줄 세운 값이다. " + S0["rule"],
+          ["경로", "조건", "플레이 유형", "순서", "챕터", "목표", "성장 조건", "목표 분", "전체 N", "기한 내 달성률", "평균 종류", "평균 분", "P50", "P90", "P95", "미달", "첫 회차 종료 미달", "기간 끝 미달",
+           "기술 오류", "직전 이후 P50", "직전 이후 P90", "순서 바뀜", "최장 무투자 P50", "최장 무투자 P90", "최장 무투자 최대", "대표 정체 이유", "겹친 이유 모두", "내용", "원본 칸", "경과일 P50", "경과일 P90"], rows,
+          {0: 30, 1: 24, 2: 20, 4: 24, 5: 24, 6: 30, 10: 18, 25: 24, 26: 40, 27: 60, 28: 14})
+    sheet("목표별수지", "직전 목표부터 이 목표까지의 품목별 수지(표본 평균)", "시작 재고 + 들어온 것 − 나간 것 = 기말 재고. 품목마다 단위가 달라 더하지 않는다",
+          ["조건", "플레이 유형", "순서", "목표", "표본", "품목"] + list(J.COLS.values()) + ["항등식(모든 표본)"], flows, {0: 24, 1: 20, 3: 24, 5: 30})
+    sheet("교환양쪽", "교환·상점·상자의 양쪽 거래(표본 평균)", "한 표본 = 이 구간에서 그 교환을 한 번이라도 한 표본", ["조건", "플레이 유형", "순서", "목표", "교환", "한 표본", "구분", "품목", "수량"], conv,
+          {0: 24, 1: 20, 3: 24, 4: 44, 7: 34})
+    sheet("입장능력치", "전투 입장 최소 능력치 · 막힘과 열림(누적 플레이 분)", "막힌 표본 = 다른 조건은 되었는데 능력치만 모자라 들어가지 못한 적이 있는 표본",
+          ["조건", "플레이 유형", "전투", "필요 능력치", "표본", "막힌 표본", "부족(중앙)", "조건을 채운 표본", "채운 때 P50", "채운 때 P90", "막힌 뒤 P50", "막힌 뒤 P90"], gates, {0: 24, 1: 20, 2: 34, 3: 24})
+    sheet("구매가능시점", "교환을 처음 살 수 있게 된 때", "잔고가 값에 처음 닿은 때다. 샀다는 뜻이 아니다(실제 거래한 표본은 마지막 열)",
+          ["조건", "플레이 유형", "교환", "지불 품목", "값", "살 수 있던 표본", "전체", "플레이 분 P50", "플레이 분 P90", "경과일 P50", "실제 거래한 표본"], shop, {0: 24, 1: 20, 2: 44, 3: 18})
+    ev = []
+    for k, d in cells:
+        for e in J.evidence_doc(meta.get("evidence"), d.get("fires") or {}, d["summary"]["n"]):
+            ev.append(lab(k) + [e["key"], e["name"], e.get("route"), e.get("patch"), e.get("valid"), e.get("status_name"), e.get("value"), e.get("unit"), e.get("why"), e.get("url"), e.get("title"),
+                                e.get("run_key"), e.get("test"), e["stage"], e["who"], e["of"], e["fired"], e.get("impact"), e["cell"]])
+    if ev:
+        sheet("규칙근거", "규칙 근거와 이 실행에서의 실제 발동", "발동 표본·줄 수가 빈 칸이면 거래로 세지 않는 규칙이다(시험으로 확인). 줄 수는 거래·판정 기록의 줄을 센 것이라, 여러 품목이 오간 교환 한 번은 여러 줄이다. 미확인 값은 빈칸과 사유로 둔다",
+              ["조건", "플레이 유형", "규칙 키", "규칙", "적용 경로", "패치", "유효 기간", "근거 상태", "근거값", "단위", "빈칸·가정의 사유", "출처 URL", "표·문단 제목", "실행 키", "시험", "단계", "발동 표본", "전체",
+               "발동한 기록 줄 수", "영향 범위", "원본 칸"], [[_plain(v) for v in r] for r in ev], {0: 24, 1: 20, 3: 40, 7: 16, 8: 30, 10: 44, 11: 46, 12: 30, 13: 30, 14: 40, 19: 40})
+    sheet("플레이테스트후보", "직접 플레이해 확인할 구간", "오래 멈추거나 재료를 남겨 두는 자리만 고른다. 재미있다·없다를 판정하지 않는다",
+          ["조건", "플레이 유형", "고른 이유", "목표", "보류 표본", "무투자 P50", "무투자 P90", "시작 분 P50", "대표 원인", "확인할 질문"], play, {0: 24, 1: 20, 3: 24, 8: 44, 9: 70})
 
 
 def _plain(v):

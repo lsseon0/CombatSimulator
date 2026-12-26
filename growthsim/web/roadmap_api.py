@@ -83,8 +83,8 @@ def cond_text(c, names):
 
 
 TEST_EXAMPLES = {"check_B", "check_C", "check_D", "errors"}       # 검산판·일부러 틀린 사본
-FIRST_CYCLE = ("heroes_kr_first", "heroes_kr_supply")              # 첫 회차 성장 템포 예시(첫 화면에서 바로 연다): 48차 · 50차
-REPRESENTATIVE = "economy"                                        # 첫 화면 대표 예시
+FIRST_CYCLE = ("heroes_kr_route_a", "heroes_kr_route_b", "heroes_kr_first", "heroes_kr_supply")   # 첫 회차 성장 템포 예시(첫 화면에서 바로 연다): 51차 · 48차 · 50차
+REPRESENTATIVE = ("economy", "heroes_kr_route_a")                 # 첫 화면 대표 예시: 목록에 있는 것 가운데 앞의 것(시험용 목록 · 제품 목록)
 
 
 class RoadmapAPI:
@@ -142,12 +142,13 @@ class RoadmapAPI:
 
     def list_sources(self):
         out = []
-        for k, fn, label in W.EXAMPLES:
-            if (W.WB_DIR / fn).exists():
-                # 45차: 검산·오류 검증 전용 예시는 일반 선택지에서 뺀다(목록에는 표시만 남겨 이전 기록이 그대로 열린다)
-                out.append({"id": f"ex-{k}", "kind": "example", "name": fn, "label": label,
-                            "test_only": k in TEST_EXAMPLES, "representative": k == REPRESENTATIVE, "first_cycle": k in FIRST_CYCLE,
-                            "has_status": (W.WB_DIR / (fn[:-5] + ".status.json")).exists()})
+        rows = [x for x in W.EXAMPLES if (W.WB_DIR / x[1]).exists() and (self.app.fixtures or x[0] not in W.FIXTURES)]
+        rep = next((r for r in REPRESENTATIVE if any(x[0] == r for x in rows)), None)
+        for k, fn, label in rows:
+            # 45차: 검산·오류 검증 전용 예시는 일반 선택지에서 뺀다(목록에는 표시만 남겨 이전 기록이 그대로 열린다)
+            out.append({"id": f"ex-{k}", "kind": "example", "name": fn, "label": label,
+                        "test_only": k in TEST_EXAMPLES, "representative": k == rep, "first_cycle": k in FIRST_CYCLE,
+                        "has_status": (W.WB_DIR / (fn[:-5] + ".status.json")).exists()})
         ups = []
         for m in self.src_dir.glob("u-*.json"):
             try:
@@ -158,7 +159,7 @@ class RoadmapAPI:
                         "uploaded_at": d.get("uploaded_at"), "size": d.get("size"), "errors": d.get("errors"),
                         "parent": d.get("parent")})
         ups.sort(key=lambda d: d.get("uploaded_at") or "", reverse=True)
-        return {"sources": out + ups, "presets": [{"id": k, "label": v["label"], "samples": len(W.expand_spec(v))}
+        return {"sources": out + ups, "fixtures": bool(self.app.fixtures), "presets": [{"id": k, "label": v["label"], "samples": len(W.expand_spec(v))}
                                                  for k, v in PRESETS.items()]}
 
     def upload(self, b):

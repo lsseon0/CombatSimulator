@@ -225,7 +225,7 @@ def cmd_serve(args, argv):
     # 포트를 직접 정하지 않은 원클릭 실행(--port 생략 또는 --auto-port)은 기본 포트가 막혀 있으면 다음 빈 포트로 연다
     auto = bool(args.open and (args.auto_port or args.port is None))
     return serve(args.host, args.port or 8765, args.data_dir, args.workers, open_browser=args.open,
-                 legacy=getattr(args, "legacy", False), auto_port=auto)
+                 legacy=getattr(args, "legacy", False), auto_port=auto, fixtures=getattr(args, "fixtures", False))
 
 
 def cmd_growth_compare(args, argv):
@@ -388,6 +388,8 @@ def build_parser():
     w.add_argument("--legacy", action="store_true",
                    help="호환 모드: 이전 화면(legacy.html)을 첫 화면으로 열고 이전 화면의 쓰기를 허용한다(회귀 시험용). "
                         "기본은 원본·실험·결과 화면이고 이전 자료는 읽기 전용")
+    w.add_argument("--fixtures", action="store_true",
+                   help="회귀 시험용: 마영전이 아닌 가상 게임 예시(마지막 등대 등)도 목록에 보인다. 기본은 마영전 원본만")
     w.set_defaults(func=cmd_serve)
 
     g = sub.add_parser("growth", help="성장 팩: 성장 목표 달성률, 보상안 지급표 재생, 교차 실험")

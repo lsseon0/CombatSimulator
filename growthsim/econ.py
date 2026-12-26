@@ -50,12 +50,14 @@ VARS = OrderedDict([
     ("플레이 일수", {"group": "플레이", "target": "", "value": "달력 일수(유형마다 하루 플레이 분 × 일수)"}),
     ("초기 보유", {"group": "생산", "target": "품목 키", "value": "시각 0 보유 수량(0 = 없음)"}),
     ("변환 실행 시점", {"group": "생산", "target": "변환 키", "value": "부족할 때 / 보유하면 바로 / 사용 안 함"}),
-    ("변환 한도", {"group": "생산", "target": "변환 키", "value": "기간당 횟수(정수)"}),
+    ("변환 한도", {"group": "생산", "target": "변환 키", "value": "기간당 횟수(정수). 처음부터 끝까지 n번만이면 n/전체"}),
     ("확률 결과 횟수", {"group": "생산", "target": "변환 키 또는 지급 규칙 키", "value": "한 번에 뽑는 횟수(정수)"}),
     ("지급 배율", {"group": "생산", "target": "품목 키",
                "value": "배수(콘텐츠 지급 행의 그 품목 최종 수량 × 배수, 정수 반올림(0.5 올림). 확률·한도는 그대로)"}),
     ("기간 보상 횟수", {"group": "생산", "target": "지급 규칙 키", "value": "하루·주 등 정해진 기간에 보상을 받는 횟수(정수)"}),
+    ("미션 횟수", {"group": "생산", "target": "수령 키", "value": "기간 미션을 마치려면 이겨야 하는 횟수(정수)"}),
     ("변환 수량", {"group": "생산", "target": "변환 키", "value": "한 번 실행해 받는 수량(정수, 품목 칸 필수)"}),
+    ("변환 비용", {"group": "소비", "target": "변환 키", "value": "한 번 실행에 내는 수량(상점 가격, 1 이상의 정수, 품목 칸 필수)"}),
     ("전리품 가정", {"group": "생산", "target": "콘텐츠 키", "value": "수량@확률(예: 1@0.05, 품목 칸 필수). 공개되지 않은 전리품의 실험 가정"}),
     ("실패 결과", {"group": "소비", "target": "성장 대상 키", "value": "단계 유지 / 1단계 하락 / 초기 단계로(단계 칸 필수)"}),
     ("시작 단계", {"group": "소비", "target": "성장 대상 키",
@@ -165,7 +167,7 @@ PHASE = {"설정 변경": PH_SET,
          "성장 시스템 활성": PH_EDIT, "투자 순서": PH_EDIT, "파밍 정책": PH_EDIT, "지급 수량": PH_EDIT,
          "단계 비용": PH_EDIT, "성장 가능 시점": PH_EDIT,
          "비용 배율": PH_SCALE, "재료 비용 배율": PH_SCALE, "재화 비용 배율": PH_SCALE, "지급 배율": PH_SCALE,
-         "변환 수량": PH_EDIT, "실패 결과": PH_EDIT, "지급 한도": PH_LIMIT}
+         "변환 수량": PH_EDIT, "변환 비용": PH_EDIT, "실패 결과": PH_EDIT, "지급 한도": PH_LIMIT}
 MULS = ("비용 배율", "재료 비용 배율", "재화 비용 배율")
 
 
@@ -324,7 +326,7 @@ def resolve(tables, cond):
                 keys = [("reward", tgt, item, name)]
             elif name in ("지급 확률", "지급 사건", "지급 한도", "기간 보상 횟수"):
                 keys = [("reward", tgt, name)]
-            elif name in ("변환 수량", "전리품 가정"):
+            elif name in ("변환 수량", "변환 비용", "전리품 가정"):
                 if not item:
                     raise EconError("품목 칸이 필요합니다")
                 keys = [(name, tgt, item)]
@@ -354,7 +356,7 @@ def resolve(tables, cond):
                 if tgt is None:
                     raise EconError("대상이 비어 있습니다(비워 두면 전체에 적용하지 않습니다)")
                 keys = [(name, tgt)]
-            elif name in ("초기 보유", "변환 실행 시점", "변환 한도", "확률 결과 횟수"):
+            elif name in ("초기 보유", "변환 실행 시점", "변환 한도", "확률 결과 횟수", "미션 횟수"):
                 if tgt is None:
                     raise EconError("대상이 비어 있습니다(비워 두면 전체에 적용하지 않습니다)")
                 keys = [(name, tgt)]
@@ -722,17 +724,30 @@ def resolve(tables, cond):
                 for r in hit:
                     r["rule_extra"] = dict(r["rule_extra"], limit=dict(r["rule_extra"]["limit"], count=n))
                 change(i, v, "기간 보상 횟수", b, n)
-            elif name == "변환 수량":
+            elif name == "미션 횟수":
+                n = _int(val)
+                if n < 1:
+                    raise EconError("1 이상")
+                hit = [c for c in T.get("claims") or [] if c.get("key") == tgt and (c.get("extra") or {}).get("mission")]
+                if not hit:
+                    raise EconError(f"기간 미션이 있는 수령이 아닙니다: {tgt}")
+                ex = hit[0]["extra"]
+                b = ex["mission"].get("count")
+                hit[0]["extra"] = dict(ex, mission=dict(ex["mission"], count=n))
+                hit[0]["name"] = str(hit[0].get("name") or tgt).replace(f"{b}회", f"{n}회")
+                change(i, v, "미션 횟수", b, n)
+            elif name in ("변환 수량", "변환 비용"):
+                side, word = ("out", "받는") if name == "변환 수량" else ("in", "내는")
                 q = _int(val)
                 if q < 1:
-                    raise EconError("1 이상(받지 않게 하려면 「변환 실행 시점」을 「사용 안 함」으로)")
+                    raise EconError("1 이상(교환을 막으려면 「변환 실행 시점」을 「사용 안 함」으로)")
                 hit = [r for r in T.get("conv_lines") or [] if r.get("conv") == tgt and r.get("item") == item
-                       and r.get("side") == "out"]
+                       and r.get("side") == side]
                 if not hit:
-                    raise EconError(f"변환 {tgt}에 받는 품목 {item}이 없습니다")
+                    raise EconError(f"변환 {tgt}에 {word} 품목 {item}이 없습니다")
                 b = hit[0].get("qty")
                 hit[0]["qty"] = q
-                change(i, v, "받는 수량", b, q)
+                change(i, v, f"{word} 수량", b, q)
             elif name == "전리품 가정":
                 hit = [r for r in T.get("loot") or [] if r.get("content") == tgt and r.get("item") == item]
                 if not hit:
@@ -794,13 +809,15 @@ def resolve(tables, cond):
                     r0["trigger"] = t
                     change(i, v, "실행 시점", CONV_TRIGGER.get(b, b), CONV_TRIGGER.get(t, t))
                 elif name == "변환 한도":
-                    n = _int(val)
-                    if n < 1:
-                        raise EconError("1 이상")
+                    num, _s, per = str(val).partition("/")
+                    n = _int(num)
+                    if n < 1 or per.strip() not in ("", "전체"):
+                        raise EconError("1 이상의 정수, 또는 n/전체")
                     b = r0.get("limit_count")
                     r0["limit_count"] = n
-                    r0.setdefault("limit_period", "none")
-                    change(i, v, "한도 횟수", b, n)
+                    if per or not r0.get("limit_period"):
+                        r0["limit_period"] = "none"
+                    change(i, v, "한도 횟수", b, val if per else n)
                 else:
                     n = _int(val)
                     if n < 0:
@@ -909,6 +926,7 @@ def list_conditions(economy):
                     "cons": e.get("cons"), "desc": e.get("desc"), "vars": list(e.get("vars") or []),
                     # 42차: 추가 성장 고정(비우면 원본의 활성 설정 — 41차 파일 호환)
                     "growth": e.get("growth") or "source", "systems": list(e.get("systems") or []),
+                    "parent": e.get("parent"),
                     "cell": e.get("_cell")})
     return out or [baseline_condition()]
 
@@ -1026,6 +1044,8 @@ KEEP = ("tx", "gtr", "invo", "bal", "play", "cycles", "starts", "ovf", "gres", "
 
 def trim(rec, cohort, order, idx):
     out = {k: rec.get(k) for k in KEEP}
+    if rec.get("rules"):
+        out["rules"] = rec["rules"]          # 51차: 귀속 잔고·입장 부족·밀린 교환(규칙이 켜진 원본만)
     out.update(cohort=cohort, order=order, idx=idx)
     return out
 

@@ -821,6 +821,7 @@ function tpReset() {
   clearTimeout(TP.poll);
   Object.assign(TP, { ov: null, ovFor: null, run: null, cond: null, cohort: null, order: null, ref: null, act: null, ch: null, crit: null, exp: {}, res: null, seg: null, led: null,
     ledItem: '', poll: null, plan: null, edits: {}, note: null, lever: null, err: null });
+  stReset();
 }
 async function tpOverview(force) {
   if (!force && TP.ov && TP.ovFor === EC.src) return TP.ov;
@@ -1013,15 +1014,15 @@ async function tpResult(b) {
   }
   if (!o.ready && !TP.run) return head(tpMissing(o));
   if (!TP.run) return head(`<div class="card" id="tp-none"><span class="badge v-none">미실행</span> 이 원본으로 실행한 첫 회차 결과가 아직 없어요. <a href="#/exp" class="btnlink primary">실험에서 실행하기</a></div>${tpPlanTable(o)}`);
-  try { if (!TP.res || TP.res.head.run !== TP.run) await tpLoad(); if (TP.res) await tpLoadSeg(); } catch (e) {
+  try { if (!TP.res || TP.res.head.run !== TP.run) await tpLoad(); if (TP.res) { await tpLoadSeg(); await stLoad(); } } catch (e) {
     if (e.status === 409) return head(tpWaiting());
     return head(`<div class="errbox" id="tp-err">${esc(e.message)}</div>`);
   }
   const R = TP.res;
   if (!R) return head('<p class="muted">결과를 읽는 중…</p>');
-  return head(`${tpFilters(R, o)}${tpInfo(R)}${tpLead(R)}
+  return head(`${tpFilters(R, o)}${tpInfo(R)}${stTable(R)}${tpLead(R)}
     <div class="card" id="tp-flow">${tpFlowChart(R)}</div>${R.ref ? tpDelta(R) : ''}
-    ${tpTable(R)}${TP.seg ? tpSegment(R) : `<div class="small muted" id="tp-hint">챕터 막대나 표의 챕터 이름을 누르면 필요한 재료와 막힌 이유를 볼 수 있어요.</div>`}${tpGrowth(R)}`);
+    ${tpTable(R)}${TP.seg ? tpSegment(R) : `<div class="small muted" id="tp-hint">챕터 막대나 표의 챕터 이름을 누르면 필요한 재료와 막힌 이유를 볼 수 있어요.</div>`}${tpGrowth(R)}${stMore(R)}`);
 }
 function tpWaiting() {
   return `<div class="card"><b>실행이 아직 끝나지 않았어요</b><div class="row"><button id="tp-cancel">취소</button><span class="badge s-running" id="tp-state" data-state="running">실행 중</span><span class="small" id="tp-progress"></span></div>
@@ -1180,7 +1181,7 @@ function tpStep(id, title, series, o) {
     ${(o.refs || []).map(([y, l]) => `<line x1="${L}" x2="${W - Rr}" y1="${Y(y)}" y2="${Y(y)}" stroke="#d8dee4"/><text x="${W - Rr + 4}" y="${Y(y) + 4}" font-size="10.5" fill="#57606a">${esc(l)}</text>`).join('')}
     ${[0, 0.5, 1].map((k) => `<text x="${L - 6}" y="${Y(k * o.yMax) + 4}" text-anchor="end" font-size="10.5" fill="#57606a">${esc(o.yFmt(k * o.yMax))}</text>`).join('')}<line x1="${L}" x2="${W - Rr}" y1="${H - B}" y2="${H - B}" stroke="#afb8c1"/>
     ${tk.map((x) => `<text x="${X(x)}" y="${H - B + 15}" text-anchor="middle" font-size="10.5" fill="#57606a">${tpN(x, 0)}</text>`).join('')}<text x="${(L + W - Rr) / 2}" y="${H - 4}" text-anchor="middle" font-size="10.5" fill="#57606a">${esc(o.xName)}</text>
-    ${(o.marks || []).map(([x, l]) => `<line x1="${X(x)}" x2="${X(x)}" y1="${Tt}" y2="${H - B}" stroke="#1f2328" stroke-width="1.4" stroke-dasharray="4 3"/><text x="${X(x)}" y="${Tt - 4}" text-anchor="middle" font-size="10.5" fill="#1f2328">${esc(l)}</text>`).join('')}
+    ${(o.marks || []).map(([x, l, soft]) => (soft ? `<line class="tp-wk" x1="${X(x)}" x2="${X(x)}" y1="${Tt}" y2="${H - B}" stroke="#8c959f" stroke-width="1" stroke-dasharray="1 3"/><text x="${X(x) + 3}" y="${H - B - 4}" font-size="10" fill="#57606a">${esc(l)}</text>` : `<line x1="${X(x)}" x2="${X(x)}" y1="${Tt}" y2="${H - B}" stroke="#1f2328" stroke-width="1.4" stroke-dasharray="4 3"/><text x="${X(x)}" y="${Tt - 4}" text-anchor="middle" font-size="10.5" fill="#1f2328">${esc(l)}</text>`)).join('')}
     ${series.map((s) => `<path d="${path(s)}" fill="none" stroke="${s.color}" stroke-width="${s.w || 2}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''}/>`).join('')}
     ${series.filter((s) => !s.quiet).map((s) => s.pts.filter((p) => p[1] != null).filter((p, i, a) => a.length <= 60 || i % Math.ceil(a.length / 60) === 0).map((p) => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="7" fill="transparent" ${tpTip(`${s.name}\n${tpN(p[0])}${o.unit} · ${o.yFmt(p[1])}`)}/>`).join('')).join('')}</svg>
     <div class="ec-legend small">${series.map((s) => `<span><i style="background:${s.color}${s.dash ? ';opacity:.6' : ''}"></i>${esc(s.name)}</span>`).join('')}</div></figure>`;
@@ -1219,12 +1220,13 @@ function tpSegment(R) {
     <h3>느린 표본의 거래</h3><div class="row small" id="tp-slow">${S.slow.map((s) => `<button data-slow="${s.idx}" class="${TP.led && TP.led.idx === s.idx && TP.led.chKey === c.key ? 'primary' : ''}">#${s.idx}${s.median ? '(중앙)' : ''} · ${s.exit ? `${tpN(s.exit[0], 0)}분` : '못 끝냄'}</button>`).join('')}</div>${TP.led && TP.led.chKey === c.key ? tpLedger(TP.led) : ''}</div>`;
 }
 function tpLever(S) {
-  const items = S.levers.filter((l) => l.rewards.length || l.costs.length);
+  const items = S.levers.filter((l) => l.rewards.length || l.costs.length || l.prices.length);
   if (!items.length) return '';
   const opts = items.flatMap((l) => l.rewards.map((r) => (r.kind === 'limit'
     ? { v: ['limit', r.target, '', '', r.qty].join('|'), n: `${l.name} · 보상 횟수: ${r.name}(${r.period === 'day' ? '하루' : '주'}) 현재 ${tpN(r.qty, 0)}회${r.mean ? ` · 이 챕터 평균 ${tpN(r.mean)}개` : ''}` }
     : { v: ['reward', r.target, r.item, '', r.qty].join('|'), n: `${l.name}${r.via ? `(${r.via})` : ''} · 지급: ${r.name}(${EC_WHEN[r.when] || r.when}) 현재 ${tpN(r.qty, 0)}${r.mean ? ` · 이 챕터 평균 ${tpN(r.mean)}` : ''}` }))
-    .concat(l.costs.map((r) => ({ v: ['cost', r.target, l.item, r.stage, r.qty].join('|'), n: `${l.name} · 비용: ${r.name} 현재 ${tpN(r.qty, 0)}${r.mean ? ` · 이 챕터 평균 ${tpN(r.mean)}` : ''}` }))));
+    .concat(l.costs.map((r) => ({ v: ['cost', r.target, l.item, r.stage, r.qty].join('|'), n: `${l.name} · 비용: ${r.name} 현재 ${tpN(r.qty, 0)}${r.mean ? ` · 이 챕터 평균 ${tpN(r.mean)}` : ''}` })))
+    .concat(l.prices.map((r) => ({ v: ['price', r.target, r.item, '', r.qty].join('|'), n: `${l.name} · 교환 가격: ${r.name}(${r.item_name}) 현재 ${tpN(r.qty, 0)}${r.mean ? ` · 이 챕터 평균 ${tpN(r.mean)}개 받음` : ''}` }))));
   if (!opts.some((o) => o.v === (TP.lever || {}).v)) TP.lever = { v: opts[0].v, q: '' };
   const cur = TP.lever.v.split('|')[4];
   return `<div class="card tp-lever" id="tp-lever"><b>한 값만 바꿔 비교하기</b> <span class="small muted">실험 조건으로 복사해 숫자 하나만 바꾸고 같은 표본으로 다시 돌려요. 원본 엑셀은 그대로예요.</span>
@@ -1234,13 +1236,18 @@ function tpLever(S) {
 function tpLedger(D) {
   const ev = D.events.map((e) => ({ seq: e.seq, e })), tx = D.rows.map((r) => ({ seq: r.seq, r }));
   const all = (TP.ledItem ? tx : tx.concat(ev)).sort((a, b) => a.seq - b.seq || (a.r ? 0 : 1) - (b.r ? 0 : 1)), cap = 400;
-  return `<div id="tp-led" data-idx="${D.idx}"><div class="row small"><b>표본 #${D.idx}</b> 이 챕터 ${D.enter ? `${tpN(D.enter[0], 0)}분` : '-'} → ${D.exit ? `${tpN(D.exit[0], 0)}분` : '끝내지 못함'} · 거래 ${tpN(D.total_rows, 0)}건 · 전체 수지 ${D.identity_ok ? '맞음' : '<b class="bad">틀림</b>'}
+  return `<div id="tp-led" data-idx="${D.idx}"><div class="row small"><b>표본 #${D.idx}</b> ${D.goal ? '이 구간' : '이 챕터'} ${D.enter ? `${tpN(D.enter[0], 0)}분` : '-'} → ${D.exit ? `${tpN(D.exit[0], 0)}분` : '끝내지 못함'} · 거래 ${tpN(D.total_rows, 0)}건 · 전체 수지 ${D.identity_ok ? '맞음' : '<b class="bad">틀림</b>'}
     <label>품목 <select id="tp-led-item"><option value="">모두 + 성장</option>${(D.allItems || D.items).map(([k, n]) => `<option value="${esc(k)}" ${k === TP.ledItem ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>
-    ${tpScroll(`<table id="tp-led-rows"><thead><tr><th class="num">순번</th><th class="num">플레이 분</th><th class="num">경과일</th><th>구분</th><th>내용</th><th class="num">들어옴</th><th class="num">나감</th><th class="num">잔고</th></tr></thead><tbody>${all.slice(0, cap).map(({ r, e }) => (r ? `<tr><td class="num">${r.seq}</td><td class="num">${tpN(r.play)}</td><td class="num">${r.day}</td><td>${esc(r.reason)}</td><td>${esc(r.item_name)} <span class="small muted">· ${esc(r.source_name)}</span></td><td class="num">${r.in ? `+${tpN(r.in, 0)}` : ''}</td><td class="num">${r.out ? `−${tpN(r.out, 0)}` : ''}</td><td class="num">${tpN(r.before, 0)} → ${tpN(r.after, 0)}</td></tr>`
+    ${tpScroll(`<table id="tp-led-rows"><thead><tr><th class="num">순번</th><th class="num">플레이 분</th><th class="num">경과일</th><th>구분</th><th>내용</th><th class="num">들어옴</th><th class="num">나감</th><th class="num">잔고</th></tr></thead><tbody>${all.slice(0, cap).map(({ r, e }) => (r ? `<tr><td class="num">${r.seq}</td><td class="num">${tpN(r.play)}</td><td class="num">${r.day}</td><td>${esc(r.reason)}</td><td>${esc(r.item_name)} <span class="small muted">· ${D.goal ? `<button class="link st-src" data-row-key="${esc(r.source)}">${esc(r.source_name)}</button>` : esc(r.source_name)}</span></td><td class="num">${r.in ? `+${tpN(r.in, 0)}` : ''}</td><td class="num">${r.out ? `−${tpN(r.out, 0)}` : ''}</td><td class="num">${tpN(r.before, 0)} → ${tpN(r.after, 0)}</td></tr>`
       : `<tr class="tp-ev" data-ev="${esc(e.kind)}"><td class="num">${e.seq}</td><td class="num">${tpN(e.play)}</td><td class="num">${e.day}</td><td><b>${esc(e.kind_name)}</b></td><td colspan="4"><b>${esc(e.name)}</b></td></tr>`)).join('')}</tbody></table>`)}${all.length > cap ? `<div class="small muted">앞 ${cap}줄만 보여요. 품목을 고르면 좁혀 볼 수 있어요.</div>` : ''}</div>`;
 }
 
 // ------------------------------------------------------------ 연결
+// 표본 하나의 거래. 범위는 챕터 하나(ch) 또는 성장 순서표 한 줄(goal)
+async function tpLedLoad(idx, item, at) {
+  const base = `/api/tempo/ledger?run=${TP.run}&cond=${encodeURIComponent(TP.cond)}&cohort=${encodeURIComponent(TP.cohort)}&order=${encodeURIComponent(TP.order)}&idx=${idx}&${at.goal ? 'goal' : 'ch'}=${encodeURIComponent(at.goal || at.ch)}`;
+  try { const keep = item && TP.led ? TP.led.allItems || TP.led.items : null; const d = await api('GET', base + (item ? `&item=${encodeURIComponent(item)}` : '')); d.chKey = at.goal ? null : at.ch; d.allItems = keep || d.items; TP.led = d; TP.ledItem = item || ''; await route(); const el = $('#tp-led'); if (el) el.scrollIntoView({ block: 'nearest' }); } catch (e) { toast(e.message); }
+}
 function tpBind() {
   const re = (o) => { Object.assign(TP, o); route(); };
   tpTips();
@@ -1266,12 +1273,9 @@ function tpBind() {
     TP.exp = { ...TP.exp, [k]: !TP.exp[k] }; route(); }; });
   $$('[data-pick-crit]').forEach((b) => { b.onclick = () => re({ crit: b.dataset.pickCrit, lever: null }); });
   const cl = $('#tp-seg-close'); if (cl) cl.onclick = () => re({ ch: null, seg: null, led: null });
-  const led = async (idx, item) => {
-    const base = `/api/tempo/ledger?run=${TP.run}&cond=${encodeURIComponent(TP.cond)}&cohort=${encodeURIComponent(TP.cohort)}&order=${encodeURIComponent(TP.order)}&idx=${idx}&ch=${encodeURIComponent(TP.ch)}`;
-    try { const keep = item && TP.led ? TP.led.allItems || TP.led.items : null; const d = await api('GET', base + (item ? `&item=${encodeURIComponent(item)}` : '')); d.chKey = TP.ch; d.allItems = keep || d.items; TP.led = d; TP.ledItem = item || ''; await route(); const el = $('#tp-led'); if (el) el.scrollIntoView({ block: 'nearest' }); } catch (e) { toast(e.message); }
-  };
-  $$('[data-slow]').forEach((b) => { b.onclick = () => led(Number(b.dataset.slow), ''); });
-  f('#tp-led-item', (v) => led(TP.led.idx, v));
+  $$('[data-slow]').forEach((b) => { b.onclick = () => tpLedLoad(Number(b.dataset.slow), '', { ch: TP.ch }); });
+  f('#tp-led-item', (v) => tpLedLoad(TP.led.idx, v, TP.led.goal ? { goal: TP.led.goal } : { ch: TP.led.chKey }));
+  stBind();
   const lv = $('#tp-lv'); if (lv) {
     lv.onchange = () => re({ lever: { v: lv.value, q: '' } });
     const lq = $('#tp-lq'); lq.onchange = () => { TP.lever.q = lq.value; };
@@ -1280,8 +1284,8 @@ function tpBind() {
       if (q === '' || Number(q) < 0 || !Number.isInteger(Number(q))) { toast('새 값은 0 이상의 정수로 적어 주세요'); return null; }
       if (Number(q) === Number(qty)) { toast('현재 값과 같아요. 다른 값을 적어 주세요'); return null; }
       ecRunDefaults();
-      const v = kind === 'limit' ? { var: '기간 보상 횟수', target, item: null, stage: null, value: q } : kind === 'reward' ? { _kind: 'reward', var: '지급 수량', target, item, stage: null, value: q } : { _kind: 'cost', var: '단계 비용', target, stage: Number(stage), item, value: q };
-      const nm = lv.selectedOptions[0].textContent.split(' 현재 ')[0].replace(' · 지급: ', ' 지급 · ').replace(' · 비용: ', ' 비용 · ').replace(' · 보상 횟수: ', ' 보상 횟수 · ');
+      const v = kind === 'limit' ? { var: '기간 보상 횟수', target, item: null, stage: null, value: q } : kind === 'reward' ? { _kind: 'reward', var: '지급 수량', target, item, stage: null, value: q } : kind === 'price' ? { var: '변환 비용', target, item, stage: null, value: q } : { _kind: 'cost', var: '단계 비용', target, stage: Number(stage), item, value: q };
+      const nm = lv.selectedOptions[0].textContent.split(' 현재 ')[0].replace(' · 지급: ', ' 지급 · ').replace(' · 비용: ', ' 비용 · ').replace(' · 교환 가격: ', ' 교환 가격 · ').replace(' · 보상 횟수: ', ' 보상 횟수 · ');
       const hit = EC.custom.find((c) => c.vars.length === 1 && ['var', 'target', 'item', 'stage', 'value'].every((k) => String(c.vars[0][k] ?? '') === String(v[k] ?? '')));
       const c = hit || { key: ecNewKey(), name: `${nm} ${tpN(qty, 0)}→${tpN(q, 0)}`.slice(0, 80), base: null, growth: 'source', systems: [], vars: [ecTagVar(v)] };
       if (!hit) { EC.custom.push(c); ecInvalidatePlan(); ecCustomSave(); }
@@ -1313,4 +1317,111 @@ function tpTips() {
     el.addEventListener('mousemove', (e) => { box.textContent = el.dataset.tip; box.hidden = false; box.style.position = 'fixed'; box.style.left = `${Math.min(e.clientX + 14, innerWidth - 260)}px`; box.style.top = `${Math.min(e.clientY + 14, innerHeight - 110)}px`; });
     el.addEventListener('mouseleave', () => { box.hidden = true; });
   });
+}
+
+// ============================================================ 51차 성장 순서표: 성장 목표 하나가 한 줄(시간순). 줄을 누르면 누적 달성 곡선·주간 수령 시점·품목별 수지·교환 양쪽 거래·막힌 표본의 원장·원본 엑셀 행까지 내려간다.
+// 수치는 모두 서버(journey.py)가 표본마다 잰 값이다. 화면은 나눗셈(기한 내 달성률 = 기한 내 달성 수 ÷ 전체 N)만 한다.
+const ST = { goal: null, d: null, row: null, rowKey: null, err: null };
+const stReset = () => Object.assign(ST, { goal: null, d: null, row: null, rowKey: null, err: null });
+
+async function stLoad() {
+  if (!ST.goal) { ST.d = null; return; }
+  const key = [TP.run, ST.goal, TP.cond, TP.cohort, TP.order, TP.ref || ''].join('|');
+  if (ST.d && ST.d._key === key) return;
+  ST.err = null;
+  try {
+    const d = await api('GET', `/api/tempo/step?run=${TP.run}&goal=${encodeURIComponent(ST.goal)}&cond=${encodeURIComponent(TP.cond)}&cohort=${encodeURIComponent(TP.cohort)}&order=${encodeURIComponent(TP.order)}&ref=${encodeURIComponent(TP.ref || '')}`);
+    d._key = key; ST.d = d;
+  } catch (e) { ST.d = null; ST.err = e.message; }
+}
+const stReason = (S, k) => (k === 'none' ? '막힌 조건 없음(다음 활동 진행 중)' : S.reasons[k].name);
+function stWhy(S, r) {
+  if (!r.stalled) return '<span class="muted">멈춘 구간 없음</span>';
+  const [k, n] = r.rep.slice().sort((a, b) => b[1] - a[1])[0], t = r.texts.find((x) => x.code === k);
+  return `<b>${esc(stReason(S, k))}</b> ${tpN(n, 0)}/${tpN(r.stalled, 0)}명${t ? `<div class="small muted">${esc(t.text)}</div>` : ''}`;
+}
+function stMiss(r) {
+  const s = r.state, x = [];
+  if (s.cycle_end) x.push(`첫 회차 종료 ${tpN(s.cycle_end, 0)}`);
+  if (s.window) x.push(`기간 끝 ${tpN(s.window, 0)}`);
+  if (s.tech) x.push(`<span class="bad">기술 오류 ${tpN(s.tech, 0)}</span>`);
+  return `${tpN(r.miss, 0)}${x.length ? `<div class="small muted">${x.join(' · ')}</div>` : ''}`;
+}
+function stTable(R) {
+  const S = R.summary.steps;
+  if (!S) return '';
+  const cs = R.summary.chapters, c = R.head.conds.find((x) => x.key === R.cond), par = c.parent && R.head.conds.find((x) => x.key === c.parent);
+  const rs = R.ref_summary && R.ref_summary.steps ? Object.fromEntries(R.ref_summary.steps.rows.map((r) => [r.key, r])) : null, rn = rs && R.head.conds.find((x) => x.key === R.ref).name;
+  const q = (r, k) => `${tpQ(r.time.play, k)}${rs && rs[r.key] ? `<div class="small muted">${rs[r.key].time.play[k] == null ? '미도달' : tpN(rs[r.key].time.play[k], 0)}</div>` : ''}`;
+  const chg = (c.changes || []).map((x) => `${esc(x.desc)} ${esc(x.before_name || ecVal(x.before))} → ${esc(x.after_name || ecVal(x.after))}`);
+  return `<div class="card" id="st-card"><div class="row"><h2>성장 순서표</h2><span class="small muted">한 줄 = 성장 목표 하나 · 목표 분 순서 · 누적 플레이 분(대기 제외) · 분모는 시작할 때 배정한 전체 표본</span></div>
+    <div class="small">경로 <b>${esc(R.head.source.label || R.head.source.name || '')}</b> · 조건 <b>${esc(c.name)}</b>${par ? ` · 부모안 <b>${esc(par.name)}</b>` : ''}${rs ? ` · 옅은 숫자는 견줄 조건 「${esc(rn)}」` : ''}</div>
+    ${chg.length ? `<details class="small" id="st-chg"><summary>원본에서 바꾼 값 ${chg.length}개</summary>${chg.join('<br>')}</details>` : ''}
+    ${tw(`<table id="st-table"><thead><tr><th class="num">순서</th><th>챕터</th><th>성장 조건</th><th class="num">목표 분</th><th class="num">전체 N</th><th class="num">기한 내 달성률</th><th class="num">달성자 평균</th><th class="num">P50</th><th class="num">P90</th><th class="num">P95</th><th class="num">미달</th><th class="num">경과일 P50 · P90</th><th class="num">직전 목표 뒤 P50</th><th class="num">최장 무투자 P50 · P90</th><th>주요 정체 이유</th></tr></thead><tbody>${S.rows.map((r) => `<tr class="st-row ${ST.goal === r.key ? 'on' : ''}" data-goal="${esc(r.key)}" tabindex="0" role="button">
+      <td class="num">${r.no}</td><td class="small">${esc(cs[r.ch].name)}</td><td><b>${esc(r.name)}</b><div class="small muted">${esc(r.cond)}${r.need === 'optional' ? ' · 선택' : ''}</div></td><td class="num">${r.plan == null ? '<span class="na">미설정</span>' : tpN(r.plan, 0)}</td><td class="num">${tpN(r.n, 0)}</td>
+      <td class="num">${r.by_plan == null ? '-' : ecP(r.by_plan / r.n)}${rs && rs[r.key] && rs[r.key].by_plan != null ? `<div class="small muted">${ecP(rs[r.key].by_plan / rs[r.key].n)}</div>` : ''}</td><td class="num">${tpMean(r.time.play)}</td><td class="num">${q(r, 'p50')}</td><td class="num">${q(r, 'p90')}</td><td class="num">${q(r, 'p95')}</td><td class="num">${stMiss(r)}</td><td class="num">${tpQ(r.time.day, 'p50')} · ${tpQ(r.time.day, 'p90')}</td>
+      <td class="num">${r.since.p50 == null ? '-' : tpN(r.since.p50, 0)}${r.since.rev ? `<div class="small muted">먼저 이룸 ${tpN(r.since.rev, 0)}명</div>` : ''}</td><td class="num">${tpN(r.gap.p50, 0)} · ${tpN(r.gap.p90, 0)}</td><td>${stWhy(S, r)}</td></tr>`).join('')}</tbody></table>`)}
+    <div class="small muted">플레이 분은 전투한 시간만 세요. 들어갈 수 있는 전투가 적으면 하루에 쌓이는 분이 줄어 같은 날에 닿아도 분이 작아지니, 빨라졌는지는 경과일로 함께 보세요. 직전 목표 뒤 시간은 표본마다 두 시각의 차이를 구한 뒤 줄 세운 값이에요(분위수끼리 빼지 않아요). 미도달은 관측 기간 안에 그 비율이 이루지 못했다는 뜻이에요. ${esc(S.rule)}.</div>
+    ${ST.err ? `<div class="errbox" id="st-err">${esc(ST.err)}</div>` : ''}${ST.d ? stDetail(R) : ''}</div>`;
+}
+function stFlow(F, cols) {
+  if (!F) return '<div class="small muted">이 구간이 있던 표본이 없어요</div>';
+  const n = cols.length, move = (r) => r.v.slice(1, n - 1).some((x) => x), spend = (r) => ['enhance', 'train', 'craft', 'paid', 'opened'].some((k) => r.v[cols.findIndex((c) => c[0] === k)]);
+  const use = cols.map((c, i) => i).filter((i) => i === 0 || i === n - 1 || F.rows.some((r) => r.v[i]));
+  const tb = (rows, id) => tw(`<table id="${id}"><thead><tr><th>품목</th>${use.map((i) => `<th class="num">${esc(cols[i][1])}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr data-flow-item="${esc(r.item)}"><td>${esc(r.name)}</td>${use.map((i) => `<td class="num">${r.v[i] ? tpN(r.v[i]) : i === 0 || i === n - 1 ? '0' : '-'}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
+  const a = F.rows.filter((r) => move(r) && spend(r)), b = F.rows.filter((r) => move(r) && !spend(r));
+  return `${a.length ? tb(a, 'st-flow') : '<div class="small muted">이 구간에서 쓴 재화가 없어요</div>'}${b.length ? `<details><summary class="small">쓰지 않고 모이기만 한 품목 ${b.length}개</summary>${tb(b, 'st-flow-idle')}</details>` : ''}
+    <div class="small muted">표본 ${tpN(F.n, 0)}명 평균 · 시작 재고 + 들어온 것 − 나간 것 = 기말 재고${F.bad ? ` · <b class="bad">맞지 않는 줄 ${F.bad}개</b>` : '(모든 표본에서 맞음)'} · 품목마다 단위가 달라 더하지 않아요</div>`;
+}
+// 상자처럼 여러 품목이 드물게 나오는 교환: 한 사람 평균이 0.05개 미만인 품목은 이름만 한 줄로 묶는다(전체 값은 결과 엑셀의 「교환양쪽」)
+function stGet(xs) {
+  if (!xs.length) return '<span class="muted">재화 없음(상태만 바뀜)</span>';
+  const big = xs.filter((x) => x.mean >= 0.05), few = xs.filter((x) => x.mean < 0.05);
+  return big.map((x) => `${esc(x.name)} ${tpN(x.mean)}`).join('<br>') + (few.length ? `${big.length ? '<br>' : ''}<span class="small muted">한 사람 평균 0.05개 미만 ${few.length}종: ${few.map((x) => esc(x.name)).join(' · ')}</span>` : '');
+}
+const stRowBtn = (k, n) => `<button class="link st-src" data-row-key="${esc(k)}">${esc(n)}</button>`;
+function stSource() {
+  if (!ST.rowKey) return '';
+  return `<div class="card" id="st-row"><div class="row"><b>원본 엑셀 행</b><button class="link" id="st-row-close">닫기</button></div>${ST.row.error ? `<div class="errbox">${esc(ST.row.error)}</div>` : ST.row.rows.length ? ST.row.rows.map((r) => `<div class="small"><b>${esc(r.sheet)} ${r.row}행</b> ${r.cells.map(([l, , v]) => `<span class="tag">${esc(l)}</span> ${esc(Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? JSON.stringify(v) : v)}${ST.row.names[v] ? `(${esc(ST.row.names[v])})` : ''}`).join(' · ')}</div>`).join('') : '<div class="small muted">이 키로 적힌 행이 원본에 없어요(시작 상태처럼 엔진이 만든 거래)</div>'}</div>`;
+}
+function stDetail(R) {
+  const D = ST.d, M = D.main, r = M.row, S = R.summary.steps, nm = Object.fromEntries(R.head.conds.map((x) => [x.key, x.name])), ax = TP.axis === 'len' ? 'play' : TP.axis, U = TP_AX[ax][1];
+  const line = (P, k, col, dash) => ({ name: nm[k], color: col, dash, pts: ((P.curves || {})[ax] || []).map(([t, n]) => [t, n / P.n]) });
+  const top = Math.max(ax === 'play' ? r.plan || 0 : 0, ...((M.curves || {})[ax] || []).map((x) => x[0]), ...(D.ref ? ((D.ref.curves || {})[ax] || []).map((x) => x[0]) : []));
+  const wk = M.weekly.filter((w) => w[ax] != null && w[ax] <= top);
+  const why = (xs, all) => xs.map(([k, n]) => `<li data-why="${k}"><span class="tag">${esc(stReason(S, k))}</span> <b>${tpN(n, 0)}명</b>${all ? '' : ` (${ecP(n / r.stalled)})`} <span class="muted">${k === 'none' ? '' : esc(S.reasons[k].desc)}</span></li>`).join('');
+  return `<div class="card" id="st-detail" data-goal="${esc(D.goal)}"><div class="row"><h3>${r.no}. ${esc(r.name)}</h3><span class="small muted">${esc(r.cond)} · 원본 ${stRowBtn(r.key, r.cell)}</span><button class="link" id="st-close">닫기</button></div>
+    ${stSource()}
+    <div class="grid2">${tpStep('st-curve', `누적 달성률 · ${wk.length ? '세로 점선은 주간 보상 수령(중앙값)' : '주간 보상 수령 없음'}`, [line(M, D.cond, tpColor(R.head, D.cond, D.ref_key), null), ...(D.ref ? [line(D.ref, D.ref_key, tpColor(R.head, D.ref_key, D.cond), '6 4')] : [])],
+      { yMax: 1, yFmt: (v) => `${Math.round(v * 100)}%`, refs: [[0.5, '50%'], [0.9, '90%'], [0.95, '95%']], marks: [...(ax === 'play' && r.plan != null ? [[r.plan, `목표 ${tpN(r.plan, 0)}분`]] : []), ...wk.map((w) => [w[ax], `${w.k}주`, 'soft'])], unit: U, xName: TP_AX[ax][0] })}
+    <div><h3>멈춘 까닭 <span class="small muted">가장 긴 무투자 구간의 한가운데 상태 · ${tpN(r.stalled, 0)}명</span></h3><div class="small"><b>대표 원인</b>(합계 = 멈춘 표본)</div><ul class="tp-causes" id="st-rep">${why(r.rep)}</ul>
+      <details><summary class="small">겹친 원인까지 모두(합계가 표본 수를 넘을 수 있어요)</summary><ul class="tp-causes" id="st-multi">${why(r.multi, true) || '<li>없음</li>'}</ul></details>
+      ${r.texts.length ? `<div class="small">${r.texts.slice(0, 4).map((t) => `${esc(stReason(S, t.code))}: ${esc(t.text)} <b>${tpN(t.n, 0)}명</b>`).join('<br>')}</div>` : ''}
+      <div class="small muted">무투자 구간 최장 ${tpN(r.gap.max, 0)}분 · 경과일 P90 ${tpN(r.gap.days, 0)}일 · 이 값은 원인 후보예요. 확인은 한 값만 바꾼 비교로 해요.</div></div></div>
+    <h3>직전 목표부터 이 목표까지의 재화 <span class="small muted">${r.since.from_ ? `${esc(r.since.from_)} 다음부터` : '처음부터'} · 이루지 못한 표본은 관측 끝까지</span></h3>${stFlow(M.flow, D.cols)}
+    ${M.flow && M.flow.conv.length ? `<h3>교환의 양쪽 거래</h3>${tw(`<table id="st-conv"><thead><tr><th>교환</th><th class="num">한 표본</th><th>낸 것(표본 평균)</th><th>받은 것(표본 평균)</th></tr></thead><tbody>${M.flow.conv.map((c) => `<tr data-conv="${esc(c.key)}"><td>${stRowBtn(c.key, c.name)}</td><td class="num">${tpN(c.n, 0)}/${tpN(M.flow.n, 0)}명</td><td>${c.pay.map((x) => `${esc(x.name)} ${tpN(x.mean)}`).join('<br>') || '-'}</td><td>${stGet(c.get)}</td></tr>`).join('')}</tbody></table>`)}` : ''}
+    <h3>오래 멈춘 표본</h3><div class="row small" id="st-slow">${D.slow.map((s) => `<button data-step-slow="${s.idx}" class="${TP.led && TP.led.goal === D.goal && TP.led.idx === s.idx ? 'primary' : ''}" title="${esc(s.text || '')}">#${s.idx} · ${s.at ? `${tpN(s.at[0], 0)}분` : '못 이룸'} · 무투자 ${tpN(s.gap, 0)}분</button>`).join('')}</div>${TP.led && TP.led.goal === D.goal ? tpLedger(TP.led) : ''}</div>`;
+}
+// 입장 능력치 · 구매 가능 시점 · 규칙 근거와 실제 발동 · 플레이 테스트 후보
+function stMore(R) {
+  const S = R.summary.steps, d = (t, k, u) => (t[k] == null ? '-' : tpN(t[k], 0) + (u || ''));
+  if (!S) return '';
+  const gate = S.gates.length ? `<details class="card" id="st-gates" open><summary><b>입장 능력치</b> <span class="small muted">전투 ${S.gates.length}곳</span></summary>${tw(`<table><thead><tr><th>전투</th><th>필요 능력치</th><th class="num">막힌 표본</th><th class="num">부족(중앙)</th><th class="num">입장 조건을 채운 표본</th><th class="num">채운 때 P50 · P90</th><th class="num">막힌 뒤 P50</th></tr></thead><tbody>${S.gates.map((g) => `<tr data-gate="${esc(g.key)}"><td>${stRowBtn(g.key, g.name)}</td><td class="small">${g.need.map((x) => `${esc(x.stat)} ${tpN(x.min, 0)}`).join(' · ')}</td><td class="num">${tpN(g.blocked, 0)}/${tpN(g.n, 0)}명</td><td class="num">${g.short == null ? '-' : tpN(g.short, 0)}</td><td class="num">${tpN(g.opened, 0)}명</td><td class="num">${d(g.open, 'p50')} · ${d(g.open, 'p90')}</td><td class="num">${d(g.wait, 'p50', '분')}</td></tr>`).join('')}</tbody></table>`)}</details>` : '';
+  const shop = S.shop.length ? `<details class="card" id="st-shop"><summary><b>교환을 처음 살 수 있게 된 때</b> <span class="small muted">${S.shop.length}개 · 살 수 있었다는 뜻이고 샀다는 뜻이 아니에요</span></summary>${tw(`<table><thead><tr><th>교환</th><th class="num">값</th><th class="num">살 수 있던 표본</th><th class="num">플레이 분 P50 · P90</th><th class="num">경과일 P50</th><th class="num">실제 거래한 표본</th></tr></thead><tbody>${S.shop.map((s) => `<tr data-shop="${esc(s.key)}"><td>${stRowBtn(s.key, s.name)}</td><td class="num">${esc(s.cur_name)} ${tpN(s.price, 0)}</td><td class="num">${tpN(s.n, 0)}/${tpN(s.of, 0)}명</td><td class="num">${d(s.play, 'p50')} · ${d(s.play, 'p90')}</td><td class="num">${d(s.day, 'p50', '일')}</td><td class="num">${tpN((R.fires[s.key] || [0])[0], 0)}명</td></tr>`).join('')}</tbody></table>`)}</details>` : '';
+  const ev = (R.evidence || []).length ? `<details class="card" id="st-evidence"><summary><b>규칙 근거와 실제 발동</b> <span class="small muted">${R.evidence.length}개 · 발동 확인 ${R.evidence.filter((e) => e.fired).length}개</span></summary>${tw(`<table><thead><tr><th>규칙</th><th>적용 경로</th><th>근거 상태</th><th>근거값</th><th>출처</th><th>이 실행에서</th><th class="num">발동 표본</th><th class="num">발동한 기록 줄 수</th></tr></thead><tbody>${R.evidence.map((e) => `<tr data-ev-key="${esc(e.key)}" data-ev-status="${esc(e.status)}"><td>${esc(e.name)}<div class="small muted">${esc(e.cell)}</div></td><td class="small">${esc(e.route || '')}</td><td><span class="badge ${{ OFFICIAL: 'v-pass', UNVERIFIED: 'v-fail' }[e.status] || 'v-hold'}">${esc(e.status_name || e.status)}</span></td><td class="small">${esc(e.value || '')} ${esc(e.unit || '')}${e.why ? `<div class="muted">${esc(e.why)}</div>` : ''}</td><td class="small">${/^https:/.test(e.url || '') ? `<a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">${esc(e.title || '열기')}</a>` : esc(e.title || '-')}</td><td class="small">${esc(e.stage)}</td><td class="num">${e.who == null ? '-' : `${tpN(e.who, 0)}/${tpN(e.of, 0)}`}</td><td class="num">${e.fired == null ? '-' : tpN(e.fired, 0)}</td></tr>`).join('')}</tbody></table>`)}<div class="small muted">기록 줄 수는 거래·판정 기록의 줄을 센 거예요. 여러 품목이 오간 교환 한 번은 여러 줄이에요.</div></details>` : '';
+  const pt = R.candidates.length ? `<details class="card" id="st-play" open><summary><b>직접 플레이해 볼 구간</b> <span class="small muted">오래 멈추거나 재료를 남겨 두는 곳 ${R.candidates.length}개 · 재미있다·없다를 판정하지 않아요</span></summary>${tw(`<table><thead><tr><th>고른 이유</th><th>성장 목표</th><th class="num">무투자 P50 · P90</th><th class="num">시작 분 P50</th><th>대표 원인</th><th>확인할 질문</th></tr></thead><tbody>${R.candidates.map((x) => `<tr data-cand="${esc(x.kind)}"><td>${esc(x.kind_name)}${x.n ? ` ${tpN(x.n, 0)}명` : ''}</td><td>${esc(x.name)}</td><td class="num">${tpN(x.p50, 0)} · ${tpN(x.p90, 0)}</td><td class="num">${tpN(x.at, 0)}</td><td class="small">${x.why.map(([k, n]) => `${esc(stReason(S, k))} ${tpN(n, 0)}`).join(' · ')}</td><td class="small">${esc(x.ask)}</td></tr>`).join('')}</tbody></table>`)}</details>` : '';
+  return gate + shop + ev + pt;
+}
+function stBind() {
+  const go = (g) => { ST.goal = ST.goal === g ? null : g; ST.row = ST.rowKey = null; TP.led = null; route().then(() => { const s = $('#st-detail'); if (s) s.scrollIntoView({ block: 'nearest', behavior: 'instant' }); }); };
+  $$('.st-row').forEach((x) => { x.onclick = () => go(x.dataset.goal); x.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(x.dataset.goal); } }; });
+  const cl = $('#st-close'); if (cl) cl.onclick = () => go(ST.goal);
+  const rc = $('#st-row-close'); if (rc) rc.onclick = () => { ST.row = ST.rowKey = null; route(); };
+  $$('[data-row-key]').forEach((b) => { b.onclick = async (e) => {
+    e.stopPropagation();
+    const k = b.dataset.rowKey;
+    try { ST.row = await api('GET', `/api/tempo/row?run=${TP.run}&key=${encodeURIComponent(k)}`); } catch (x) { ST.row = { error: x.message, rows: [], names: {} }; }
+    ST.rowKey = k; if (!ST.goal && TP.res.summary.steps.rows.length) ST.goal = TP.res.summary.steps.rows[0].key;
+    await route(); const s = $('#st-row'); if (s) s.scrollIntoView({ block: 'nearest' }); }; });
+  $$('[data-step-slow]').forEach((b) => { b.onclick = () => tpLedLoad(Number(b.dataset.stepSlow), '', { goal: ST.goal }); });
 }

@@ -251,7 +251,7 @@ def _styles_xml():
            (3, 0, 0, 0, 1), (0, 6, 1, 0, 0), (0, 3, 1, 1, 0)]
     xf = "".join(
         f'<xf numFmtId="{n}" fontId="{f}" fillId="{fi}" borderId="{b}" xfId="0" applyFont="1" applyFill="1" '
-        f'applyBorder="1"{" applyNumberFormat=\"1\"" if n else ""}>'
+        f'applyBorder="1"' + (' applyNumberFormat="1"' if n else '') + '>'
         + ('<alignment wrapText="1" vertical="top"/>' if w else '<alignment vertical="top"/>') + '</xf>'
         for f, fi, b, n, w in xfs)
     return ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'

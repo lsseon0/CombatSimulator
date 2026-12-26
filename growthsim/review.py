@@ -313,7 +313,9 @@ class Rec:
         if need:
             if not self.has_trace():
                 raise RecordGap("state_trace")
-            from .state_trace import Replay
+            from .state_trace import Replay, untraced
+            if untraced(self.pack):
+                raise RecordGap("state_trace")
             rp = Replay(self.pack, self.r.get("trace_kind", "campaign") == "campaign", self.main)
             outs = {k: [] for k, _f in need}
             for _t, _lp, diff in self.r["trace"]:

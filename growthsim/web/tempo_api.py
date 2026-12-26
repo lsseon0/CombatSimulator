@@ -18,6 +18,7 @@ from pathlib import Path
 
 from .. import econ as E
 from .. import source_policy as SP
+from .. import journey as J
 from .. import tempo as T
 from .. import tempo_run as R
 from .. import wbrun as W
@@ -211,7 +212,7 @@ class TempoAPI:
         inp = {"source_sha": meta["sha"], "conds": [{k: c.get(k) for k in ("key", "name", "vars", "growth", "systems")} for c in conds],
                "cohorts": run["cohorts"], "orders": run["orders"], "seed": run["seed"], "samples": n, "minutes": run["minutes"],
                "days": run.get("days"), "engine": W.ENGINE, "calc": T.CALC}
-        return {"sid": sid, "tables": tables, "resolved": resolved, "eco": eco, "tempo": tempo, "meta": meta, "conds": conds, "built": built,
+        return {"sid": sid, "tables": tables, "resolved": resolved, "eco": eco, "tempo": tempo, "meta": meta, "evidence": res.get("evidence") or [], "conds": conds, "built": built,
                 "applied": applied, "run": run, "input": inp, "id": "t-" + R.sha(inp)[:16], "like": old}
 
     def plan(self, b):
@@ -280,7 +281,7 @@ class TempoAPI:
         x = j.spec
         j.state, j.started = "running", time.time()
         meta = {"run": j.id, "source": {k: x["meta"].get(k) for k in ("id", "name", "label", "sha")}, "input": x["input"],
-                "conds": [dict({k: c.get(k) for k in ("key", "name", "desc", "base", "prod", "cons", "vars", "cell")},
+                "conds": [dict({k: c.get(k) for k in ("key", "name", "desc", "base", "prod", "cons", "vars", "cell", "parent")},
                                **x["applied"][c["key"]]) for c in x["conds"]],
                 "cohorts": [{"key": k, "name": x["built"][x["conds"][0]["key"]][0]["cohorts"][k].get("label") or k,
                              "session": x["built"][x["conds"][0]["key"]][0]["cohorts"][k]["session_minutes"]} for k in x["run"]["cohorts"]],
@@ -290,7 +291,7 @@ class TempoAPI:
                 "engine": W.ENGINE, "calc": T.CALC, "settle": W.SETTLE, "total": j.total,
                 "assumptions": [{"key": a["key"], "name": a.get("name") or a.get("what"), "base": a.get("base"), "unit": a.get("unit")}
                                 for a in x["eco"].get("assumptions") or []],
-                "tempo": x["tempo"], "started": self._now()}
+                "tempo": x["tempo"], "evidence": x["evidence"], "started": self._now()}
         try:
             meta["policy"] = self.app.econ.policy_verdicts(x["sid"], x["tables"], x["resolved"])
         except Exception as e:                                      # 정책 판정은 참고 표시라 실행을 막지 않는다(실패 사실은 남긴다)
@@ -310,7 +311,7 @@ class TempoAPI:
                 cells.append([cid, co, o])
                 self._write_meta(j.id, dict(meta, state="running", cells=cells))
             res = R.run_cells(self.shards, x["built"], x["tempo"], x["run"], workers=self.workers, progress=prog,
-                              cancel=lambda: j.cancel, on_cell=on_cell)
+                              cancel=lambda: j.cancel, on_cell=on_cell, parents={c["key"]: c.get("parent") for c in x["conds"] if c.get("parent")})
             pairs = [dict(v, a=k[0], b=k[1], cohort=k[2], order=k[3]) for k, v in res["pairs"].items()]
             R.write_gz(d / "pairs.json.gz", pairs)
             meta.update(cells=cells, behaviour=res["keys"], reused=res["reused"], errors=res["errors"])
@@ -465,7 +466,47 @@ class TempoAPI:
         rk, rd, pair = self._ref(m, key, ref)
         return {"head": self._head(m), "cond": key[0], "cohort": key[1], "order": key[2], "summary": d["summary"], "horizon": d["horizon"],
                 "timeline": d["timeline"], "playtest": T.playtest(d["summary"]), "causes": T.CAUSES, "ref": rk[0] if rk else None,
-                "ref_summary": rd["summary"] if rd else None, "pair": pair}
+                "ref_summary": rd["summary"] if rd else None, "pair": pair, "fires": d.get("fires") or {},
+                "candidates": J.candidates(d["summary"]["steps"]) if "steps" in d["summary"] else [],
+                "evidence": J.evidence_doc(m.get("evidence"), d.get("fires") or {}, d["summary"]["n"])}
+
+    def step(self, rid, goal, cond=None, cohort=None, order=None, ref=None):
+        """성장 순서표의 줄 하나: 누적 달성 곡선 · 목표선 · 주간 수령 시점 · 직전 목표부터의 품목별 수지 · 교환의 양쪽 거래 · 오래 막힌 표본."""
+        m = self._meta(rid)
+        key, d = self._cell(m, cond, cohort, order)
+        if "steps" not in d["summary"]:
+            raise ReviewError(409, "이전 계산 판의 결과라 성장 순서표가 없습니다. 같은 조건으로 다시 실행하면 저장된 표본으로 다시 셉니다", state="old")
+        n = next((i for i, r in enumerate(d["summary"]["steps"]["rows"]) if r["key"] == goal), None)
+        if n is None:
+            raise ReviewError(400, "이 조건에서 재지 않는 목표입니다")
+
+        def part(x, k):
+            i = next((i for i, r in enumerate(x["summary"]["steps"]["rows"]) if r["key"] == k), None)
+            return None if i is None else {"row": x["summary"]["steps"]["rows"][i], "curves": x["curves"].get(k), "flow": x["flow"][i], "n": x["summary"]["n"],
+                                           "weekly": x["summary"]["steps"]["weekly"]}
+        rk = self._cell(m, ref, key[1], key[2]) if ref and ref != key[0] else None
+        rows = [(r["st"][n], r["cr"][d["summary"]["steps"]["rows"][n]["i"]]["first"], r["i"]) for r in d["rows"] if not r.get("tech")]
+        rows.sort(key=lambda x: (x[1] is not None, -x[0][2], x[2]))
+        return {"head": self._head(m), "cond": key[0], "cohort": key[1], "order": key[2], "goal": goal, "main": part(d, goal),
+                "ref": part(rk[1], goal) if rk and "steps" in rk[1]["summary"] else None, "ref_key": rk[0][0] if rk else None,
+                "cols": list(J.COLS.items()), "reasons": d["summary"]["steps"]["reasons"], "rule": d["summary"]["steps"]["rule"],
+                "slow": [{"idx": i, "at": f, "gap": s[2], "gap_at": s[3], "days": s[4], "why": s[5], "text": s[6][0] if s[6] else None} for s, f, i in rows[:8]]}
+
+    def row(self, rid, key):
+        """거래 출처·성장 단계·목표의 키 하나가 적힌 원본 엑셀 행(실행한 원본과 같은 파일일 때만)."""
+        m = self._meta(rid)
+        key = str(key or "")
+        if not 0 < len(key) <= 120:
+            raise ReviewError(400, "키 형식이 아닙니다")
+        data, _x = self.app.roadmap._load(m["source"]["id"])
+        res, meta = self.app.econ._source(m["source"]["id"])
+        if meta["sha"] != m["source"]["sha"]:
+            raise ReviewError(409, "이 결과를 만든 뒤 원본이 바뀌었습니다. 결과의 원본 해시와 다른 파일의 행은 보이지 않습니다", conflict="source", sha=meta["sha"])
+        from ..workbook import source_rows
+        rows = source_rows(data, W.combat_for(res["info"]), key)
+        nm = self.app.econ._names(res["pack"])
+        return {"key": key, "source": m["source"], "rows": rows,
+                "names": {v: nm[v] for r in rows for _l, _c, v in r["cells"] if isinstance(v, str) and v in nm and nm[v] != v}}
 
     def segment(self, rid, ch, cond=None, cohort=None, order=None, ref=None):
         """구간 하나: 달성 곡선 · 성장 범위 · 필요 비용→보유→부족→받은 곳·쓴 곳 · 수지 · 느린 표본 · 바꿔 볼 수 있는 값."""
@@ -545,13 +586,16 @@ class TempoAPI:
                                    "qty": c["grant"][k], "mean": src.get(c["name"]) if k == it else None})
             cs = [{"target": v["growth_target"], "stage": v["growth_stage"], "name": v["name"], "qty": v["cost"][it], "mean": snk.get(v["name"])}
                   for v in pack["investments"].values() if v.get("growth_target") and (v.get("cost") or {}).get(it)]
-            rw.sort(key=lambda x: -(x["mean"] or 0))
-            cs.sort(key=lambda x: -(x["mean"] or 0))
-            out.append({"item": it, "name": names[it], "rewards": rw[:30], "costs": cs[:12]})
+            pr = [{"target": k, "item": cur, "item_name": names[cur], "name": c["name"], "qty": n, "mean": src.get(c["name"])}    # 51차: 이 재료로 바꾸는 상점·교환의 가격
+                  for k, c in (pack.get("conversions") or {}).items() if c.get("trigger") != "off" and c.get("kind") in ("exchange", "buy")
+                  and any((c.get("outputs") or {}).get(x) for x in {it} | boxes) for cur, n in (c.get("inputs") or {}).items()]
+            for x in (rw, cs, pr):
+                x.sort(key=lambda x: -(x["mean"] or 0))
+            out.append({"item": it, "name": names[it], "rewards": rw[:30], "costs": cs[:12], "prices": pr[:12]})
         return out
 
-    def ledger(self, rid, cond=None, cohort=None, order=None, idx=0, ch=None, item=None):
-        """표본 하나의 거래(챕터 구간). 저장된 표본 기록에서 읽는다. 잔고는 첫 회차 처음부터 이어진 값이다."""
+    def ledger(self, rid, cond=None, cohort=None, order=None, idx=0, ch=None, item=None, goal=None):
+        """표본 하나의 거래(챕터 구간, 또는 성장 순서표 한 줄의 구간). 저장된 표본 기록에서 읽는다. 잔고는 첫 회차 처음부터 이어진 값이다."""
         m = self._meta(rid)
         key, d = self._cell(m, cond, cohort, order)
         try:
@@ -580,23 +624,34 @@ class TempoAPI:
                 raise ReviewError(400, "이 표본은 이 챕터에 들어가지 못했습니다")
             lo = L.ev[L.events[c["enter"]]][0] if c.get("enter") else 0
             hi = L.ev[L.events[c["exit"]]][0] if row["ch"][i][1] is not None else hi
+        elif goal:
+            st = d["summary"].get("steps") or {"rows": []}
+            n = next((k for k, r in enumerate(st["rows"]) if r["key"] == goal), None)
+            if n is None:
+                raise ReviewError(400, "이 조건에서 재지 않는 목표입니다")
+            at = [row["cr"][r["i"]]["first"] for r in st["rows"][:n + 1]]
+            win = [max([f for f in at[:n] if f is not None and (at[n] is None or f[1] <= at[n][1])], default=[0.0, 0.0, 1]), at[n]]
+            lo = sum(1 for x in rec["tx"] if x[0] <= win[0][1] + 1e-6) if win[0][1] else 0
+            hi = sum(1 for x in rec["tx"] if x[0] <= win[1][1] + 1e-6) if win[1] is not None else hi
         if item and item not in pack["currencies"]:
             raise ReviewError(400, "없는 품목입니다")
         names = {k: v["name"] for k, v in pack["currencies"].items()}
         label = T._source_namer(pack)
-        rows = [dict(r, item_name=names[r["item"]], source_name=label(r["source"]), play=round(L.play(r["t"]), 2), day=L.day(r["t"]))
+        rows = [dict(r, item_name=names[r["item"]], source_name=label(r["source"]), play=round(L.play(r["t"]), 2), day=L.day_tx(r["seq"] - 1, r["t"]))
                 for r in E.ledger_rows(pack, rec, item or None) if lo < r["seq"] <= hi]
         gn = {**{k: v["name"] for k, v in pack["investments"].items()}, **{k: v["name"] for k, v in (pack.get("gear") or {}).items()},
-              **{x["id"]: x["name"] for x in pack.get("milestones") or []}, **{k: v["name"] for k, v in pack["contents"].items()}}
+              **{x["id"]: x["name"] for x in pack.get("milestones") or []}, **{k: v["name"] for k, v in pack["contents"].items()},
+              **{k: v["name"] for k, v in (pack.get("claims") or {}).items()}}
         kn = {"ok": "성장 성공", "fail": "강화 실패", "gear": "장비 획득", "ungear": "장비 사라짐", "event": "챕터 사건", "level": "레벨", "equip": "장착",
-              "unlock": "해금", "done": "첫 회차 완료", "reset": "초기화"}
+              "unlock": "해금", "done": "첫 회차 완료", "reset": "초기화", "gate": "입장 막힘(능력치 부족)", "enter": "입장 능력치 충족", "claim": "보상 수령",
+              "alt": "룬·쿠폰 사용"}
         evs = [{"seq": p, "t": c, "play": round(pl, 2), "day": dy, "kind": k, "kind_name": kn.get(k, k), "name": gn.get(o, f"레벨 {o}" if k == "level" else o),
                 "lost": [gn.get(u, u) for u in ex] if k == "fail" and isinstance(ex, list) else None}
                for (p, c, pl, dy, k, _a, o, ex) in L.ev if lo < p <= hi or (p == lo == 0)]
         idn = E.identity(pack, rec)
-        return {"run": rid, "cond": key[0], "cohort": key[1], "order": key[2], "idx": idx, "ch": i, "seed": m["seed"], "rows": rows[:3000],
-                "total_rows": len(rows), "events": evs, "enter": row["ch"][i][0] if i is not None else [0, 0, 1],
-                "exit": row["ch"][i][1] if i is not None else row["end"], "end": row["end"], "fin": row["fin"],
+        return {"run": rid, "cond": key[0], "cohort": key[1], "order": key[2], "idx": idx, "ch": i, "goal": goal, "seed": m["seed"], "rows": rows[:3000],
+                "total_rows": len(rows), "events": evs, "enter": row["ch"][i][0] if i is not None else win[0] if goal else [0, 0, 1],
+                "exit": row["ch"][i][1] if i is not None else win[1] if goal else row["end"], "end": row["end"], "fin": row["fin"],
                 "identity_ok": all(v["ok"] for v in idn.values()), "items": sorted({(r["item"], r["item_name"]) for r in rows}, key=lambda x: x[1])}
 
     def export(self, rid):

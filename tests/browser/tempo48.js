@@ -56,7 +56,7 @@ const stop = (proc) => new Promise((res) => { proc.once('exit', res); proc.kill(
   await p.waitForSelector('#open-first');
   // 시작 화면의 첫 회차 예시는 원본마다 버튼이 하나씩 있고, 누르면 그 원본의 실험 화면이 열린다
   const firsts = await p.$$eval('.start-first button', (bs) => bs.map((b) => [b.id, b.dataset.openSrc]));
-  check(firsts.map((x) => x[1]).join(' ') === 'ex-heroes_kr_first ex-heroes_kr_supply', '[T48-START] 시작 화면에 첫 회차 예시 두 개', JSON.stringify(firsts));
+  check(firsts.map((x) => x[1]).join(' ') === 'ex-heroes_kr_route_a ex-heroes_kr_route_b ex-heroes_kr_first ex-heroes_kr_supply', '[T48-START] 시작 화면에 첫 회차 예시 네 개(51차 두 경로 · 48차 · 50차)', JSON.stringify(firsts));
   for (const [id, src] of firsts) {
     await p.goto(BASE + '/#/start'); await p.waitForSelector(`#${id}`); await p.click(`#${id}`);
     await p.waitForFunction((x) => document.querySelector('#ec-src') && document.querySelector('#ec-src').value === x && document.querySelector('#tp-go'), src);

@@ -162,12 +162,23 @@ class BrowserRegression(unittest.TestCase):
         for tag in self.T48:
             self.assertIn(tag, out)
 
+    def test_heroes51(self):
+        """51차 제품 화면(1366×768): 시작 화면은 마영전 원본만 → 비시즌 경로 A 실행 → 성장 순서표 → 줄 상세(곡선·주간 수령·수지·교환 양쪽·원본 행·원장) →
+        인장 가격을 고친 엑셀 올리기 → 다시 실행 → 구매 수·재고·원장 변동 → 내보내기 → 서버 재시작. 스크립트가 자기 서버를 띄운다."""
+        out = self._run("heroes51.js", "ALL OK")
+        for tag in ("[H51-START]", "[H51-RUN]", "[H51-STEP]", "[H51-ROW]", "[H51-LEDGER]", "[H51-PRICE]", "[H51-XLSX]", "[H51-RESTART]"):
+            self.assertIn(tag, out)
+
     T48 = ("[T48-START]", "[T48-LOAD]", "[T48-CRIT]", "[T48-PLAN]", "[T48-FLOW]", "[T48-SEG]", "[T48-LEDGER]", "[T48-DELTA]", "[T48-XLSX]", "[T48-RESTART]", "[T48-ECON]")
 
     # 45차: 이전 화면 시험(흐름 편집·플레이 실험·검토·보상 정책 문서·로드맵 실행)은 그 화면이 「이전 자료」로 옮겨져
     # 기본 서버에서 쓰기가 막히므로, 같은 단언 그대로 호환 모드(serve --legacy, legacy.html)에서 돌린다.
     # 기본 서버의 쓰기 차단과 새 화면은 econ41·econ42·econ45가 기본 모드에서 확인한다.
     LEGACY_SCRIPTS = ("ui_regression.js", "review_scenario.js", "policy_scenario.js", "policy_integrity.js", "roadmap39.js")
+
+    # 51차: 제품 서버는 마영전 원본만 목록에 보인다. 마지막 등대 예시로 짠 화면 시험은 단언을 그대로 두고 시험용 목록(--fixtures)에서 돌린다.
+    # 제품 목록(마영전만)은 heroes51.js가 확인한다.
+    FIXTURE_SCRIPTS = ("econ41.js", "econ42.js", "econ45.js")
 
     def _run(self, script, ok_mark, servers=1, **extra):
         env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost"}
@@ -179,7 +190,8 @@ class BrowserRegression(unittest.TestCase):
                 port = _free_port()
                 procs.append(subprocess.Popen([sys.executable, "-m", "growthsim", "serve", "--host", "127.0.0.1", "--port", str(port),
                                                "--data-dir", d.name, "--workers", "2"]
-                                              + (["--legacy"] if script in self.LEGACY_SCRIPTS else []), cwd=ROOT, env=env,
+                                              + (["--legacy"] if script in self.LEGACY_SCRIPTS else [])
+                                              + (["--fixtures"] if script in self.FIXTURE_SCRIPTS else []), cwd=ROOT, env=env,
                                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
                 bases.append(f"http://127.0.0.1:{port}")
             op = urllib.request.build_opener(urllib.request.ProxyHandler({}))

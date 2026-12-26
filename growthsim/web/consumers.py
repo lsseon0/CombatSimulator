@@ -72,6 +72,9 @@ METRIC = {
                           "tests": [("tests/test_tempo48.py", ".result("), ("tests/browser/tempo48.js", "[T48-FLOW]")]},
     "/api/tempo/segment": {"via": "tempo.cell_doc(곡선·수지·필요 비용·원인)", "screens": ["econ.js"],
                            "tests": [("tests/test_tempo48.py", ".segment("), ("tests/browser/tempo48.js", "[T48-SEG]")]},
+    # 51차: 성장 순서표 한 줄 — 같은 칸 문서의 journey 집계(직전 목표부터의 수지·교환 양쪽·무투자 구간·막힌 까닭)
+    "/api/tempo/step": {"via": "tempo.cell_doc(steps·flow·curves) · journey.summarize", "screens": ["econ.js"],
+                        "tests": [("tests/test_heroes51.py", ".step("), ("tests/browser/heroes51.js", "[H51-STEP]")]},
     "/api/tempo/ledger": {"via": "econ.ledger_rows · econ.identity · tempo.Line(저장된 표본)", "screens": ["econ.js"],
                           "tests": [("tests/test_tempo48.py", ".ledger("), ("tests/browser/tempo48.js", "[T48-LEDGER]")]},
     "/api/tempo/export.xlsx": {"via": "tempo_xlsx.export_xlsx(같은 칸 문서)", "screens": ["econ.js"],
@@ -165,6 +168,7 @@ OTHER = {
     "/api/tempo/overview": "첫 회차 기준표(엑셀 입력: 챕터·성장 기준·조건·유형, 시뮬레이션 수치 없음)과 실행 목록",
     "/api/tempo/runs": "첫 회차 실행 목록(이름·상태·시각, 수치 없음)", "/api/tempo/run": "첫 회차 실행 요청(입력 고정·요청 키·대기열)",
     "/api/tempo/job": "첫 회차 실행 진행률·상태", "/api/tempo/cancel": "첫 회차 실행 취소",
+    "/api/tempo/row": "결과의 거래 출처·성장 단계·목표가 적힌 원본 엑셀 행(입력 값 그대로, 시뮬레이션 수치 없음)",
     "/api/tempo/criteria": "성장 기준 칸 고치기 → 새 원본(원본 해시 확인·409, 수치 없음)",
     "/api/econ/job": "실험 진행률·상태", "/api/econ/cancel": "실험 취소",
     "/api/econ/jobs": "실험 기록 목록(저장 폴더의 결과 파일에서 다시 만든 이름·상태·시각, 수치 없음)",

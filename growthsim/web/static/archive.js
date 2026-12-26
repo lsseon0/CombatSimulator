@@ -59,17 +59,20 @@ async function viewArchive(parts) {
   return arList(kind, gone);
 }
 
+// 51차: 마영전이 아닌 가상 게임의 저장소 예시는 제품 화면에 보이지 않는다(사용자가 저장한 자료는 그대로 보인다). 예시는 회귀 시험 서버(--fixtures)에서만
+async function arMine(url) { const d = arArr(await api('GET', url)); return SH.fixtures ? d : d.filter((x) => !x.example); }
 async function arStudies() {
   try { return (await api('GET', '/api/studies')).map((s) => s.id); } catch (e) { return []; }
 }
 
 async function arHome(gone) {
+  await shSources();
   const studies = await arStudies();
   const counts = {};
   for (const k of AR_KINDS) {
     try {
-      if (k.perStudy) { let n = 0; for (const s of studies) { try { n += arArr(await api('GET', k.list(s))).length; } catch (e) { /* 그 게임은 없음 */ } } counts[k.k] = n; }
-      else counts[k.k] = arArr(await api('GET', k.list)).length;
+      if (k.perStudy) { let n = 0; for (const s of studies) { try { n += (await arMine(k.list(s))).length; } catch (e) { /* 그 게임은 없음 */ } } counts[k.k] = n; }
+      else counts[k.k] = (await arMine(k.list)).length;
     } catch (e) { counts[k.k] = null; }
   }
   if (gone()) return;
@@ -79,17 +82,18 @@ async function arHome(gone) {
   ${nloc ? `<div class="warnbox" id="ar-local"><b>이 브라우저에만 남은 예전 임시 저장 ${nloc}개</b> — 다른 PC나 브라우저에서는 보이지 않아요. 먼저 파일로 내보내 두세요(지우지 않아요).
     <div class="row"><button class="primary" id="ar-local-export">임시 저장 내보내기(JSON)</button><span class="small muted">${Object.keys(loc).slice(0, 6).map(esc).join(', ')}${nloc > 6 ? ' …' : ''}</span></div></div>` : ''}
   <div class="grid3" id="ar-kinds">${AR_KINDS.map((k) => `<a class="card ar-kind" href="#/old/${k.k}" data-ar="${k.k}"><b>${esc(k.label)}</b><div class="small muted">${counts[k.k] == null ? '읽지 못함' : `${counts[k.k]}개`}</div></a>`).join('')}
-    <a class="card ar-kind" href="#/old/players" data-ar="players"><b>플레이 성향 비교(저장본)</b><div class="small muted">보기만</div></a>
-    <a class="card ar-kind" href="#/old/styles" data-ar="styles"><b>이전 실험 비교(저장본)</b><div class="small muted">보기만</div></a></div>
+    ${SH.fixtures ? `<a class="card ar-kind" href="#/old/players" data-ar="players"><b>플레이 성향 비교(저장본)</b><div class="small muted">보기만</div></a>
+    <a class="card ar-kind" href="#/old/styles" data-ar="styles"><b>이전 실험 비교(저장본)</b><div class="small muted">보기만</div></a>` : ''}</div>
   <div class="small muted">새 실험은 「실험」, 정책 편집은 「원본 → 보상 정책」에서 해요. 예전 웹 보상 정책 문서는 보상 정책 화면에서 비교해 가져올 수 있어요.</div>`;
   const le = $('#ar-local-export'); if (le) le.onclick = () => arDownload(`browser_drafts_${new Date().toISOString().slice(0, 10)}.json`, { format: 'browser-local/1', exported: new Date().toISOString(), items: loc });
 }
 
 async function arList(kind, gone) {
   let rows = [];
+  await shSources();
   if (kind.perStudy) {
-    for (const s of await arStudies()) { try { rows = rows.concat(arArr(await api('GET', kind.list(s))).map((x) => ({ ...x, _study: s }))); } catch (e) { /* 없음 */ } }
-  } else rows = arArr(await api('GET', kind.list));
+    for (const s of await arStudies()) { try { rows = rows.concat((await arMine(kind.list(s))).map((x) => ({ ...x, _study: s }))); } catch (e) { /* 없음 */ } }
+  } else rows = await arMine(kind.list);
   if (gone()) return;
   app().innerHTML = `<h1>${esc(kind.label)} <span class="small muted">${rows.length}개 · 읽기 전용</span></h1><div><a href="#/old">← 이전 자료</a></div>
   ${rows.length ? tw(`<table id="ar-list" data-kind="${kind.k}"><thead><tr><th>이름</th><th>ID</th><th>시각</th><th></th></tr></thead><tbody>${rows.map((x) => `<tr data-id="${esc(arId(x))}">

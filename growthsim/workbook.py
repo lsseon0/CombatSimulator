@@ -82,9 +82,11 @@ def C(*a, **k):
 TABLES = OrderedDict()
 
 
-def table(tid, sheet, title, cols, key=None, help=""):
+def table(tid, sheet, title, cols, key=None, help="", opt=False):
     TABLES[tid] = {"id": tid, "sheet": sheet, "name": "T_" + tid, "title": title, "cols": cols, "key": key,
                    "help": help}
+    if opt:
+        TABLES[tid]["opt"] = True      # 51차: 행이 있을 때만 시트를 만든다(이전 판 원본의 시트 목록·바이트를 그대로 둔다)
 
 
 # 47차: 자료 상태(공식 확인 / 가정 적용 / 일부 확인 / 추가 입력 필요 / 계산 불가 / 적용 범위 외)
@@ -302,7 +304,8 @@ table("experiments", "실험조건", "실험 조건 · 한 행 = 한 경우(기�
     C("prod", "생산 조건", width=20), C("cons", "소비 조건", width=24), C("desc", "설명", width=30),
     C("growth", "추가 성장", enum=GROWTH_MODE, width=14,
       note="추가 성장 없음 / 선택한 성장만 / 원본의 활성 설정 사용. 비우면 원본의 활성 설정(41차 파일 호환)"),
-    C("systems", "선택 성장", "list", ref="growth_systems", width=30, note="「선택한 성장만」일 때 켤 성장 시스템 키")],
+    C("systems", "선택 성장", "list", ref="growth_systems", width=30, note="「선택한 성장만」일 때 켤 성장 시스템 키"),
+    C("parent", "부모 조건", width=12, opt=True, note="견주는 바탕 조건의 키. 두 조건의 변수 차이가 이 조건이 바꾼 것이다")],
     key="key", help="변수는 「실험변수」 표(조건 키별 여러 행). 웹에서 조합 생성도 할 수 있다")
 table("exp_vars", "실험변수", "실험 변수 · 조건 키 × 변수", [
     C("exp", "조건 키", kind="key", ref="experiments", width=12), C("seq", "순번", "int", width=5),
@@ -329,6 +332,32 @@ table("conv_lines", "교환제작줄", "교환·제작 줄 · 변환 × 입력/�
     C("item", "품목", ref="items", width=16), C("qty", "수량", "int", width=8),
     C("chance", "확률", "num", width=7, note="확률 결과 줄만: 0~1. 한 번 뽑을 때 결과 하나"),
     C("basis", "근거", width=30)], key=None)
+
+
+# 51차: 전투 입장 능력치 · 룬·쿠폰 같은 대체 지급 · 규칙마다의 근거
+EVIDENCE = OrderedDict([("OFFICIAL", "공식 공지·가이드"), ("MANUAL_QA", "직접 확인"), ("COMMUNITY", "커뮤니티 글"),
+                        ("ASSUMPTION", "가정"), ("UNVERIFIED", "미확인")])
+table("entry", "입장능력치", "입장 능력치 · 전투 × 능력치(최소값)", [
+    C("content", "콘텐츠", kind="key", ref="contents", width=16), ORDER, C("stat", "능력치", width=10),
+    C("min", "최소값", "num", width=10, note="장비 강화 등 지금 장착 상태의 합과 견준다. 기간 효과·상태 효과는 넣지 않는다"),
+    C("use", "입장 판정에 씀", "bool", width=10, note="N = 최소값은 공식이지만 내 능력치를 셀 자료가 없어 표시만 한다"),
+    C("status", "근거 상태", enum=EVIDENCE, width=12), C("basis", "근거", width=50)], key=None, opt=True,
+    help="입장하려는 순간마다 다시 센다. 모자라면 들어갈 수 없고 보상도 없다")
+table("alt_pay", "대체지급", "대체 지급 · 룬·쿠폰으로 강화 비용이나 확률을 바꾸는 방식", [
+    C("plan", "방식 키", kind="key", width=16), ORDER, C("name", "방식 이름", width=30),
+    C("growth", "성장 키", ref="growth", width=22, note="성장대상 표의 대상 키"), C("stage", "단계", "int", width=6, note="이 단계로 올릴 때 쓴다"),
+    C("item", "품목", ref="items", width=16, note="룬·쿠폰"), C("qty", "수량", "int", width=6),
+    C("cost", "원래 비용도 냄", "bool", width=10, note="Y = 원래 강화 비용 1회분을 함께 낸다"),
+    C("rate", "성공 확률", "num", width=8), C("status", "근거 상태", enum=EVIDENCE, width=12), C("basis", "근거", width=50)], key=None, opt=True,
+    help="설정 policies.alt_plan에 적은 방식 하나만 쓴다(none = 쓰지 않음). 구매는 교환제작 표에서 한다")
+table("evidence", "근거표", "규칙 근거 · 한 행 = 규칙 하나", [
+    C("key", "규칙 키", kind="key", width=16), ORDER, C("name", "규칙", width=40), C("route", "적용 경로", width=12),
+    C("patch", "패치", width=12), C("valid", "유효 기간", width=24), C("url", "출처 URL", width=46), C("title", "표·문단 제목", width=36),
+    C("value", "근거값", width=34), C("unit", "단위", width=8), C("status", "근거 상태", enum=EVIDENCE, width=12),
+    C("why", "빈칸·가정의 사유", width=50), C("run_key", "실행 키", width=34),
+    C("fires", "발동 집계 키", "list", width=30, note="결과의 규칙 발동 수를 셀 거래 출처·상태 전이. 끝의 *는 앞부분이 같은 모든 키. 비우면 세지 않는다(시험으로 확인)"),
+    C("test", "시험", width=44), C("impact", "영향 범위", width=40)], key="key", opt=True,
+    help="미확인 값은 빈칸으로 두고 사유를 적는다. 0원·100%·무조건 통과로 바꾸지 않는다")
 
 
 # 공식 값이 없는 칸의 실험 가정. 「적용값」을 적으면 「가정적용위치」가 가리키는 칸이 모두 바뀌고, 비우면 기준값이다
@@ -879,7 +908,8 @@ def write_workbook(tables, combat, title="", lists=None, created=None):
              [("행을 추가·삽입·정렬·복사·삭제해도 됩니다. 계산 순서는 「순서」 열과 키로 정해집니다.", "note")],
              [("조건은 「조건」 시트에 한 행씩 적습니다(대상 표·대상 키·칸). 문장은 계산에 쓰지 않습니다.", "note")], [],
              [("시트", "header"), ("내용", "header")]]
-    for tid, tdef in TABLES.items():
+    shown = OrderedDict((tid, t) for tid, t in TABLES.items() if not t.get("opt") or tables.get(tid))
+    for tid, tdef in shown.items():
         guide.append([tdef["sheet"], tdef["title"] + (" — " + tdef["help"] if tdef["help"] else "")])
     sheets.append(SheetSpec("안내", guide, widths={0: 14, 1: 110}))
     names = {}
@@ -901,7 +931,7 @@ def write_workbook(tables, combat, title="", lists=None, created=None):
         r0.append((lname, "header"))
         if vals:
             names["목록_" + lname] = f"'목록'!${col_letter(i)}$2:${col_letter(i)}${len(vals) + 1}"
-    for tid, tdef in TABLES.items():
+    for tid, tdef in shown.items():
         cols = [c for c in _dynamic_cols(tid, combat)
                 if not c.opt or any(d.get(c.key) not in (None, "", []) for d in tables.get(tid) or [])]
         rows = [[(tdef["title"], "title")], [(tdef["help"] or " ", "note")],
@@ -1291,6 +1321,44 @@ def _system_order(gsys, ipol):
     return first + rest
 
 
+CLOSED = 999                      # 「콘텐츠 활성 N」이 적는 입장 조건: 이 회차부터 열림(= 이번 실행에서는 닫힘)
+
+
+def _drop_off_events(conds, mils, roadmap, goals, contents, gen_keys, gtgt, gsys, errs):
+    """51차: 꺼진 성장 시스템의 단계를 요구하는 사건은 이번 조건에서 일어날 수 없다 → 그 사건과, 그 사건으로 끝나는 마지막 챕터·그 사건을 재는
+    기준을 뺀다(적용 범위 외). 회차 완료 조건이 뺀 사건이면 남은 마지막 챕터의 종료 사건으로 바꾼다.
+    꺼진 콘텐츠의 완수를 보는 사건도 같다. 단 중간 챕터가 그 완수로 끝나면 빼지 않는다(진행이 정말로 막힌 것을 숨기지 않는다)."""
+    exits = [r["v"].get("exit") for r in roadmap.values()]
+    shut = {o[1] for o, cs in conds.items() if o[0] == "contents" and o[2] == "unlock" and
+            any(c["type"] == "cycle" and (c.get("min") or 0) >= CLOSED for c in cs)}
+    off = []
+    for k in list(mils):
+        cs = conds.get(("milestones", k, "when"), [])
+        if any(c["type"] == "invested" and _off_system(c["investment"], gen_keys, gtgt, gsys) or
+               c["type"] == "cleared" and c.get("content") in shut and k not in exits[:-1] or
+               c["type"] == "milestone" and c["milestone"] in off for c in cs):
+            off.append(k)
+            del mils[k]
+            conds.pop(("milestones", k, "when"), None)
+    if not off:
+        return off
+    gone = [k for k, r in roadmap.items() if r["v"].get("exit") in off]
+    for k in gone:
+        del roadmap[k]
+    for k in [k for k, r in goals.items() if r["v"].get("measure") in off or r["v"].get("stage") in gone]:
+        del goals[k]
+    for r in contents.values():                          # 소개 단계는 표시용 칸이다: 뺀 챕터를 가리키면 비운다
+        if r["v"].get("stage") in gone:
+            r["v"]["stage"] = None
+    left = [r["v"]["exit"] for r in roadmap.values() if r["v"].get("exit")]
+    key = ("campaign", "campaign", "complete_when")
+    if left and any(c.get("milestone") in off for c in conds.get(key, [])):
+        conds[key] = [c for c in conds[key] if c.get("milestone") not in off] or [{"type": "milestone", "milestone": left[-1]}]
+    errs.add(f"꺼진 성장 시스템·콘텐츠를 보는 사건({', '.join(off)})과 챕터({', '.join(gone) or '없음'})를 이번 실행에서 제외(적용 범위 외)",
+             "milestones", None, key=off[0], severity="warning")
+    return off
+
+
 def _off_system(key, gen, gtgt, gsys):
     """생성 성장 키가 꺼진 성장 시스템의 것인가."""
     if key not in gen:
@@ -1356,7 +1424,10 @@ def _gen_growth(gsys, gtgt, srows, gen, conds, costs, effects, ipol, errs):
                 if sv.get("effects_on"):
                     for e in effects.get(key, []):
                         if e.get("kind") == "stat":
-                            effs.append({"stat": e.get("stat"), "line": e.get("line"), "value": e.get("value")})
+                            x = {"stat": e.get("stat"), "line": e.get("line"), "value": e.get("value")}
+                            if e.get("gear"):
+                                x["gear"] = e["gear"]      # 51차: 그 장비를 입고 있을 때만 더한다(갈아입으면 빠진다)
+                            effs.append(x)
                 inv["effects"] = effs
                 if tv.get("slot"):
                     inv["design"] = {"slot": tv["slot"]}
@@ -1397,7 +1468,7 @@ def _gen_growth(gsys, gtgt, srows, gen, conds, costs, effects, ipol, errs):
 NEED_TARGET = ("콘텐츠 활성", "콘텐츠 소요 분", "지급 수량", "지급 품목", "지급 확률", "지급 사건", "지급 한도",
                "성장 시스템 활성", "단계 비용", "비용 배율", "재료 비용 배율", "재화 비용 배율", "성장 가능 시점",
                "최대 단계", "승계", "설정 변경", "지급 배율", "시작 단계", "가정값", "기간 보상 횟수", "변환 수량",
-               "실패 결과", "전리품 가정")
+               "실패 결과", "전리품 가정", "미션 횟수", "변환 비용")
 
 
 def _check_experiments(T, gsys, errs):
@@ -1498,6 +1569,10 @@ def _compile(T, combat, errs):
     roadmap = _keyed(T, "roadmap", errs) if T.get("roadmap") is not None else OrderedDict()
     settings = {r["v"]["field"]: r["v"].get("value") for r in T["settings"] if r["v"].get("field")}
     conds = build_conds(T["conditions"], errs)
+    off = _drop_off_events(conds, mils, roadmap, goals, contents, gen_keys, gtgt, gsys, errs)
+    if off:                                              # 뺀 사건의 조건 행과, 완료 조건에서 뺀 사건을 가리키는 행은 검사하지 않는다
+        T = dict(T, conditions=[r for r in T["conditions"] if not (r["v"].get("owner") == "milestones" and r["v"].get("owner_key") in off
+                                                                  or r["v"].get("owner") == "campaign" and r["v"].get("ref") in off)])
     actors = set((combat.get("actors") or {}))
     actions = set((combat.get("actions") or {}))
     # 참조 검사
@@ -2023,6 +2098,7 @@ def _compile(T, combat, errs):
         if x.startswith("policies.") and x[9:] not in pol:
             pol[x[9:]] = val
     pack["policies"] = pol
+    _compile51(T, pack, settings, gen_keys, errs)
     camp = OrderedDict(settings.get("campaign") or {})
     camp_full = OrderedDict()
     for x in ("max_cycles",):
@@ -2099,6 +2175,8 @@ def _compile(T, combat, errs):
            "cells": {"|".join(map(str, k)): v for k, v in cells.items()}, "roadmap": road, "policy": policy,
            "policy_check": pcheck, "economy": econ_meta, "tempo": tempo,
            "info": info, "calc_version": CALC_VERSION}
+    if T.get("evidence"):                               # 51차: 근거표는 실행에 쓰지 않는다. 결과의 규칙 발동 수와 나란히 보이려고 넘긴다
+        out["evidence"] = [dict(r["v"], status_name=EVIDENCE.get(r["v"].get("status"), r["v"].get("status")), cell=f"{TABLES['evidence']['sheet']}!{r['ref'].get('key')}") for r in T["evidence"]]
     if errs.errors():
         out["pack"] = None
         return out
@@ -2306,6 +2384,56 @@ def _compile47(T, pack, errs):
             errs.add(f"지급 확률 결과표의 합이 1을 넘습니다: {rid} ({tot:.4f})", "rewards", None, key=rid)
 
 
+def _compile51(T, pack, settings, gen_keys, errs):
+    """51차: 달력 시각·지갑(설정 표) · 입장 능력치 · 대체 지급 방식 → 실행 팩. 근거표는 실행에 쓰지 않고 키만 검사한다."""
+    if settings.get("calendar.clock") is not None:
+        pack["calendar"] = dict(pack.get("calendar") or {}, clock=settings["calendar.clock"])
+    if settings.get("wallets") is not None:
+        pack["wallets"] = settings["wallets"]
+    for r in T.get("entry") or []:
+        v = r["v"]
+        c = pack["contents"].get(v.get("content"))
+        if c is None:
+            errs.add(f"입장 능력치의 콘텐츠가 없습니다: {v.get('content')}", "entry", r["ref"].get("content"), key=v.get("content"),
+                     fix="콘텐츠 표에 있는 키")
+            continue
+        if v.get("stat") not in pack["stats"] or v.get("min") is None:
+            errs.add("입장 능력치에는 있는 능력치 키와 최소값이 필요합니다", "entry", r["ref"].get("stat") or r["ref"].get("content"),
+                     key=v.get("content"), value=v.get("stat"), fix=f"능력치 키: {', '.join(pack['stats'])}")
+            continue
+        e = {"stat": v["stat"], "min": v["min"], "use": v.get("use") is not False}
+        if v.get("basis"):
+            e["basis"] = v["basis"]
+        c.setdefault("entry", []).append(e)
+    plans = OrderedDict()
+    for r in T.get("alt_pay") or []:
+        v = r["v"]
+        key = stage_key(v.get("growth"), v.get("stage"))
+        if key not in gen_keys:
+            errs.add(f"대체 지급의 성장 단계가 없습니다: {key}", "alt_pay", r["ref"].get("growth") or r["ref"].get("plan"), key=v.get("plan"),
+                     fix="성장대상 표의 대상 키와 그 범위 안의 단계")
+            continue
+        rows = plans.setdefault(v.get("plan"), [])
+        inv = pack["investments"].get(key)
+        if inv is None:                          # 꺼진 성장 시스템의 단계(이번 조건에서는 쓰지 않는다)
+            continue
+        if v.get("item") not in pack["currencies"] or not v.get("qty") or v["qty"] < 0:
+            errs.add("대체 지급에는 품목 표의 품목과 1 이상의 수량이 필요합니다", "alt_pay", r["ref"].get("item") or r["ref"].get("plan"),
+                     key=v.get("plan"), value=v.get("item"))
+            continue
+        if v.get("rate") is None:
+            errs.add("성공 확률이 비어 있습니다. 확인하지 못했으면 이 방식을 켜지 말고 근거표에 사유를 적으세요", "alt_pay",
+                     r["ref"].get("rate") or r["ref"].get("plan"), key=v.get("plan"), fix="0 초과 1 이하")
+            continue
+        cost = {v["item"]: v["qty"]}
+        if v.get("cost"):
+            for c, n in inv["cost"].items():
+                cost[c] = cost.get(c, 0) + n
+        rows.append({"id": v["item"], "investment": key, "cost": cost, "rate": v["rate"]})
+    if plans:
+        pack["policies"]["alt_plans"] = plans
+
+
 def _semantic(pack, items, contents, rules, meta, cells, errs, T):
     """원산지 위반, 누적 지표 소비, 보유품 중복 부여(반복 지급), 회차 조건. 다른 품목이 정상이어도 각 행에 표시."""
     ref = {}
@@ -2475,6 +2603,33 @@ def source_tables(data, combat):
     """엑셀 원본 → 표별 입력 행(dict 목록). 계산 열은 버린다. 없는 표는 빠진다(구버전 원본)."""
     T, _ = load_rows(read_book(data), combat)
     return OrderedDict((tid, [dict(r["v"]) for r in rows]) for tid, rows in T.items() if rows is not None)
+
+
+ROW_KEYS = {"rewards": "rule", "costs": "growth", "growth_stages": "target", "reward_plans": "key"}
+
+
+def source_rows(data, combat, key, limit=40):
+    """51차: 결과의 키(콘텐츠·지급 규칙·교환·수령·성장 단계·목표) 하나가 적힌 원본 표 행들. 화면에서 거래를 원본 칸까지 거슬러 볼 때 쓴다.
+    반환 [{"sheet", "row", "table", "cells": [(열 이름, 칸 주소, 값)]}] — 값이 있는 칸만."""
+    T, _ = load_rows(read_book(data), combat)
+    base, _, stage = str(key).partition("@")
+    out = []
+    for tid, rows in T.items():
+        cols = TABLES[tid]["cols"]
+        kc = ROW_KEYS.get(tid) or next((c.key for c in cols if c.kind == "key"), None)
+        if not rows or not kc:
+            continue
+        for r in rows:
+            v = r["v"]
+            if v.get(kc) != key and not (stage and v.get(kc) == base and (str(v.get("stage")) == stage or tid == "growth_targets")):
+                continue
+            ref = r["ref"].get(kc) or next(iter(r["ref"].values()), None)
+            out.append({"table": tid, "sheet": TABLES[tid]["sheet"], "row": int(re.sub(r"\D", "", ref)) if ref else None,
+                        "cells": [(c.label, f"{TABLES[tid]['sheet']}!{r['ref'].get(c.key)}", v[c.key]) for c in cols
+                                  if v.get(c.key) not in (None, "", []) and r["ref"].get(c.key)]})
+            if len(out) >= limit:
+                return out
+    return out
 
 
 def write_source(tables, combat, pack, title="", created=None):

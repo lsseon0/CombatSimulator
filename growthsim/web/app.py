@@ -275,7 +275,7 @@ class Store:
             return ex
         raise ApiError(404, "흐름 문서가 없습니다")
 
-    def list_flows(self):
+    def list_flows(self, examples=True):
         out, mine = [], set()
         for p in self.flows.glob("*.json"):
             r = _read_json(p)
@@ -286,7 +286,7 @@ class Store:
                         "copied_from": r.get("copied_from")})
         out.sort(key=lambda r: r["updated"], reverse=True)
         ex = []
-        for p in sorted(EXAMPLE_FLOWS.glob("*.json")) if EXAMPLE_FLOWS.exists() else []:
+        for p in sorted(EXAMPLE_FLOWS.glob("*.json")) if EXAMPLE_FLOWS.exists() and examples else []:
             r = _read_json(p)
             if r["id"] in mine:
                 continue
@@ -504,6 +504,7 @@ def legacy_write_blocked(app, method, path):
 
 
 class App:
+    fixtures = True                   # 51차: 마영전이 아닌 가상 게임 예시를 목록에 넣을지. 단위 시험은 그대로 쓰고 제품 serve()는 False(--fixtures면 True)
     legacy = True                     # App()을 바로 쓰는 단위 시험은 예전 API를 그대로 시험한다. 제품 serve()는 False
 
     def __init__(self, data_dir, workers=1):
@@ -628,7 +629,7 @@ class App:
 
     def list_results(self):
         out = []
-        for sid, s in STUDIES.items():
+        for sid, s in STUDIES.items() if self.fixtures else ():
             if (ROOT / s["example"]).exists():
                 out.append({"id": f"example:{sid}", "study": sid, "title": f"저장된 대표 결과: {s['label']}",
                             "kind": "example"})
@@ -1742,7 +1743,7 @@ def make_handler(app: App):
                     if path == "/api/health":
                         return self._json(app.health())
                     if path == "/api/flows":
-                        return self._json(app.store.list_flows())
+                        return self._json(app.store.list_flows(app.fixtures))
                     m = re.fullmatch(r"/api/flows/(\w+)", path)
                     if m:
                         return self._json(app.store.get_flow(m.group(1)))
@@ -1867,8 +1868,12 @@ def make_handler(app: App):
                             return self._json(tpa.result(g("run"), g("cond"), g("cohort"), g("order"), g("ref")))
                         if path == "/api/tempo/segment":
                             return self._json(tpa.segment(g("run"), g("ch"), g("cond"), g("cohort"), g("order"), g("ref")))
+                        if path == "/api/tempo/step":
+                            return self._json(tpa.step(g("run"), g("goal"), g("cond"), g("cohort"), g("order"), g("ref")))
+                        if path == "/api/tempo/row":
+                            return self._json(tpa.row(g("run"), g("key")))
                         if path == "/api/tempo/ledger":
-                            return self._json(tpa.ledger(g("run"), g("cond"), g("cohort"), g("order"), g("idx") or 0, g("ch"), g("item")))
+                            return self._json(tpa.ledger(g("run"), g("cond"), g("cohort"), g("order"), g("idx") or 0, g("ch"), g("item"), g("goal")))
                         if path == "/api/tempo/export.xlsx":
                             data, name = tpa.export(g("run"))
                             return self._send(200, data, XLSX_MIME, {"Content-Disposition": _attach(name)})
@@ -2365,7 +2370,7 @@ def _auto_port(host, port, inst):
     return next((p for p, k in seen if k == "free"), None), used
 
 
-def serve(host="127.0.0.1", port=8765, data_dir="webdata", workers=1, open_browser=False, legacy=False, auto_port=False):
+def serve(host="127.0.0.1", port=8765, data_dir="webdata", workers=1, open_browser=False, legacy=False, auto_port=False, fixtures=False):
     """서버 실행. open_browser=True면 준비된 뒤 기본 브라우저를 열고, 같은 폴더의 시뮬레이터가 이미 그 포트에서
     돌고 있으면 새로 띄우지 않고 브라우저만 연다. 단 그 서버가 예전 코드(pull 전)면 진행 중 실행이 없을 때 끄고 새로 띄운다.
     auto_port=True(포트를 직접 정하지 않은 원클릭 실행)면 기본 포트를 다른 프로그램·다른 사본이 쓸 때 이어지는 빈 포트로 연다.
@@ -2422,6 +2427,7 @@ def serve(host="127.0.0.1", port=8765, data_dir="webdata", workers=1, open_brows
     try:
         app = App(Path(data_dir), workers)
         app.legacy = bool(legacy)                           # 45차: 기본은 이전 화면 쓰기 차단(읽기 전용 보관)
+        app.fixtures = bool(fixtures or legacy)             # 51차: 기본은 마영전 원본만 목록에 보인다
         app.legacy_ui = bool(legacy)                        # 호환 모드는 예전 첫 화면(legacy.html)을 연다(이전 화면 회귀 시험용)
         httpd.RequestHandlerClass = make_handler(app)
         app.runner.start()

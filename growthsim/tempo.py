@@ -16,15 +16,17 @@ from bisect import bisect_right
 from collections import Counter, OrderedDict, defaultdict
 
 from . import econ as E
+from .economy_rules import clock_of
 from .pack import describe, level_need
 
-CALC = "tempo-3"
+CALC = "tempo-4"            # 51차(4): 성장 순서표(직전 단계 이후 시간·무투자 구간·막힌 까닭·구간 수지)와 규칙 발동 수를 함께 낸다. 예전 값은 그대로
 EPS = 1e-6
 BASES = OrderedDict([("play", "누적 플레이 분"), ("clock", "누적 접속 분(대기 포함)"), ("day", "경과일")])
 QS = (("p50", 0.5), ("p90", 0.9), ("p95", 0.95))
 CAUSES = OrderedDict([
     ("prereq", "선행 조건 미충족"), ("supply", "공급 부족"), ("compete", "선택 소비"), ("limit", "입장 한도"), ("fail", "강화 실패"),
-    ("stop", "투자 정책상 보류"), ("nodata", "데이터 누락(획득처 없음)"), ("obs", "관측 기간 부족"), ("order", "같은 시각 처리 순서")])
+    ("stop", "투자 정책상 보류"), ("nodata", "데이터 누락(획득처 없음)"), ("obs", "관측 기간 부족"), ("order", "같은 시각 처리 순서"),
+    ("gate", "입장 능력치 부족"), ("wallet", "귀속 골드로 살 수 없음")])       # 51차: 능력치 입장 조건·지갑이 있는 원본에서만 나온다
 STATES = OrderedDict([("in_time", "기한 내 달성"), ("late", "기한 뒤 달성"), ("cycle_end", "첫 회차 종료까지 미달"),
                       ("window", "관측 기간 부족"), ("tech", "기술적 중단")])
 NONE, GONE = "none", "gone"            # 미보유 / 상위 장비로 교체되어 사라짐
@@ -105,6 +107,7 @@ def spec_of(tempo, pack):
     pos = {c["key"]: i for i, c in enumerate(chapters)}
     ix = index_of(pack)
     actors = list((pack.get("actors") or {}))
+    events = {m["id"] for m in pack.get("milestones") or []}
     crit = []
     for c in tempo.get("criteria") or []:
         if c.get("chapter") not in pos:
@@ -113,7 +116,8 @@ def spec_of(tempo, pack):
                  (c.get("actor") or (actors[0] if len(actors) == 1 else None)))
         d["unset"] = c.get("value") is None
         d["off"] = c["kind"] == "target" and c["measure"] not in ix["targets"] or \
-            c["kind"] == "once" and c["measure"] not in pack["investments"]
+            c["kind"] == "once" and c["measure"] not in pack["investments"] or \
+            c["kind"] == "event" and c["measure"] not in events          # 51차: 꺼진 성장의 단계를 보던 사건은 이 조건에 없다
         crit.append(d)
     crit.sort(key=lambda d: (d["ch"], d["order"]))
     comps = []
@@ -128,7 +132,8 @@ def spec_of(tempo, pack):
                 comps.append(_comp(f"{ch['key']}:{nm}", nm, i, mem, crit, False))
         if req:
             comps.append(_comp(f"{ch['key']}:*", "필수 기준 전체", i, req, crit, True))
-    return {"chapters": chapters, "criteria": crit, "comps": comps}
+    from . import journey as J
+    return {"chapters": chapters, "criteria": crit, "comps": comps, "steps": J.order_of(crit)}
 
 
 def _same(vals):
@@ -154,6 +159,7 @@ def _reserve_order(pack):
 
 def index_of(pack):
     """팩에서 성장 대상·장비 제작·품목 분류·획득처 조회표를 만든다(대상 키·장비 키는 데이터에서만 읽는다)."""
+    from . import journey as J
     inv = pack["investments"]
     targets, of, makes = OrderedDict(), {}, {}
     for iid, d in inv.items():
@@ -194,11 +200,25 @@ def index_of(pack):
             convs[it].append((ck, c.get("limit")))
     return {"targets": targets, "of": of, "makes": makes, "progress": prog, "level_cur": lv, "rules": rules, "convs": convs,
             "stops": set(pack["policies"].get("invest_stops") or []),
-            "reserve": _reserve_order(pack),
+            "reserve": _reserve_order(pack), "clock": clock_of(pack), "alias": _alias(pack), "gates": _gates(pack),
             "off_content": {k for k, c in pack["contents"].items()
                             if any(u.get("type") == "cycle" and (u.get("min") or 0) >= 999 for u in c.get("unlock") or [])},
+            "journey": J.index_of(pack),
             "days_per_week": int((pack.get("calendar") or {}).get("days_per_week") or 7),
             "per_day": int((pack.get("calendar") or {}).get("sessions_per_day") or 1)}
+
+
+def _alias(pack):
+    """귀속 재화 → 함께 쓰는 일반 재화. 비용·부족을 볼 때 두 지갑을 합쳐 센다(원장은 지갑마다 따로 남는다)."""
+    w = pack.get("wallets")
+    return {w["bound"]: w["free"]} if w and w.get("on", True) is not False else {}
+
+
+def _gates(pack):
+    """콘텐츠 → [(능력치, 최소)] 판정에 쓰는 줄만. 판정을 끈 실행이면 비어 있다."""
+    if pack["policies"].get("entry_gate", True) is False:
+        return {}
+    return {c: g for c, d in pack["contents"].items() if (g := [(e["stat"], e["min"]) for e in d.get("entry") or [] if e.get("use", True)])}
 
 
 # ---------------------------------------------------------------- 표본 하나의 시간·상태
@@ -215,6 +235,8 @@ class Line:
             self.a_end.append(round(a[0] + a[1], 4))
             self.a_cum.append(tot)
         self.ses = rec.get("ses") or [0.0]
+        pos = (rec.get("rules") or {}).get("ses_pos") or []    # 51차: 접속마다 시작할 때의 [원장 줄 수, 상태 전이 수]
+        self.tx_pos, self.gl_pos = [x[0] for x in pos], [x[1] for x in pos]
         end = rec.get("end") or {}
         self.clock_end = float(end.get("actual") if end.get("actual") is not None else rec.get("play") or 0.0)
         self.reason = end.get("reason")
@@ -233,11 +255,12 @@ class Line:
                     acc += q
                     while k < len(th) and acc >= th[k]:
                         k += 1
-                        ev.append((n, 0, float(t), "level", a, lv0 + k, None))
+                        ev.append((n, 0, float(t), "level", a, lv0 + k, None, self.day_tx(n - 1, t)))
         for j, g in enumerate(rec.get("glog") or []):
-            ev.append((g[0], j + 1, float(g[1]), g[3], g[2], g[4], g[5]))
+            day = self.day(g[1]) if not pos else (max(1, bisect_right(self.gl_pos, j)) - 1) // ix["per_day"] + 1
+            ev.append((g[0], j + 1, float(g[1]), g[3], g[2], g[4], g[5], day))
         ev.sort(key=lambda x: (x[0], x[1]))
-        self.ev = [(p, c, self.play(c), self.day(c), kind, a, key, ex) for (p, _j, c, kind, a, key, ex) in ev]
+        self.ev = [(p, c, self.play(c), day, kind, a, key, ex) for (p, _j, c, kind, a, key, ex, day) in ev]
         self.events = {}
         for j, e in enumerate(self.ev):
             if e[4] == "event" and e[6] not in self.events:
@@ -256,6 +279,18 @@ class Line:
         else:
             s = max(1, bisect_right(self.ses, clock + 1e-4))
         return (int(s) - 1) // self.ix["per_day"] + 1
+
+    def ses_tx(self, n):
+        """원장 n번째 줄(0부터)이 일어난 접속 번호. 접속하자마자 받은 줄은 전날의 끝과 분이 같아도 새 접속에 속한다."""
+        return max(1, bisect_right(self.tx_pos, n)) if self.tx_pos else None
+
+    def day_tx(self, n, clock):
+        s = self.ses_tx(n)
+        return self.day(clock) if s is None else (s - 1) // self.ix["per_day"] + 1
+
+    def wall(self, clock, ses):
+        """접속 분과 접속 번호 → 실제 시각(시작 날짜 0시부터 센 분). 실제 시각 달력이 있는 원본에서만 쓴다."""
+        return self.ix["clock"].wall(ses, clock - self.ses[min(ses, len(self.ses)) - 1])
 
     def at(self, j):
         e = self.ev[j]
@@ -338,6 +373,7 @@ class Snap:
     def __init__(self, line, clock, j, pos):
         self.line, self.clock, self.j, self.pos = line, clock, j, pos
         self.play, self.day = line.play(clock), line.day(clock)
+        self.ses = max(line.ses_tx(pos - 1) if pos else 1, int(line.acts[k - 1][5]) if (k := bisect_right(line.a_end, clock + 1e-4)) else 1) if line.tx_pos else None
         self.bal = Counter(line.rec.get("open") or {})
         self.earned = Counter()
         for (t, k, src, cur, q, _a, _cy) in line.rec["tx"][:pos]:
@@ -347,7 +383,11 @@ class Snap:
                     self.earned[cur] += q
             else:
                 self.bal[cur] -= q
-        self.done, self.gear, self.lost, self.events = set(), set(), set(), set()
+        self.raw = Counter(self.bal)                          # 지갑마다의 잔고
+        for b, f in line.ix["alias"].items():
+            self.bal[f] += self.bal.pop(b, 0)
+            self.earned[f] += self.earned.pop(b, 0)
+        self.done, self.gear, self.lost, self.events, self.worn = set(), set(), set(), set(), {}
         for (_p, _c, _pl, _d, kind, _a, key, ex) in line.ev[:j + 1]:
             if kind == "ok":
                 self.done.add(key)
@@ -360,7 +400,16 @@ class Snap:
                 self.lost.add(key)
             elif kind == "event":
                 self.events.add(key)
+            elif kind == "equip":
+                self.worn[ex] = key
         self.cleared = {a[2] for a, e in zip(line.acts, line.a_end) if a[3] and e <= clock + 1e-4}
+
+    def stat(self, st):
+        """장착한 장비의 기본값 + 그 장비에 붙은(또는 장비와 무관한) 끝난 성장의 효과 합."""
+        pack, on = self.line.pack, set(self.worn.values())
+        return sum(e["value"] for g in on for e in (pack.get("gear") or {}).get(g, {}).get("effects") or [] if e["stat"] == st) + \
+            sum(e["value"] for i in self.done if i in pack["investments"] for e in pack["investments"][i].get("effects") or []
+                if e.get("stat") == st and (e.get("gear") is None or e["gear"] in on))
 
     def met(self, c):
         t = c["type"]
@@ -469,9 +518,16 @@ def diagnose(snap, since, required, crit):
             elif t == "cleared":
                 c = x["content"]
                 un = [u for u in pack["contents"][c].get("unlock") or [] if not snap.met(u)]
+                gap = [] if un else [(st, n - snap.stat(st)) for st, n in ix["gates"].get(c, ()) if snap.stat(st) < n]
                 if un and c not in seen:
                     seen.add(c)
                     todo += [("cond", u) for u in un]
+                elif gap and c not in seen:
+                    # 해금은 됐지만 능력치가 모자라다: 그 능력치를 올릴 다음 투자의 부족을 이어서 본다
+                    seen.add(c)
+                    nm = ", ".join((pack["stats"][st].get("name") or st) for st, _n in gap)
+                    out.append(("gate", f"{pack['contents'][c]['name']} 입장 {nm}", None, max(n for _s, n in gap)))
+                    todo += [("inv", i) for i in _raisers(snap, {st for st, _n in gap})[:1]]
                 elif c not in seen or not un:
                     out.append(("prereq", f"{pack['contents'][c]['name']} 미완료", None, None))
             elif t == "gear":
@@ -512,6 +568,8 @@ def diagnose(snap, since, required, crit):
                 out.append(("nodata", names[cur], cur, n))
                 continue
             out.append(("supply", names[cur], cur, n))
+            if _free_only(snap, cur):
+                out.append(("wallet", names[cur], cur, n))
             opt, failed = spent
             if opt[cur] and sum(opt[cur].values()) >= n:
                 who = max(opt[cur].items(), key=lambda kv: (kv[1], kv[0]))[0]
@@ -521,6 +579,24 @@ def diagnose(snap, since, required, crit):
             if _exhausted(snap, cur):
                 out.append(("limit", names[cur], cur, n))
     return out
+
+
+def _raisers(snap, stats):
+    """지금 입은 장비에 붙어 이 능력치를 올리는, 아직 안 했고 할 단계인 투자(투자 순서대로)."""
+    pack, ix, on = snap.line.pack, snap.line.ix, set(snap.worn.values())
+    order = ix["reserve"] or list(pack["investments"])
+    return [i for i in order if i in pack["investments"] and i not in snap.done and i not in ix["stops"] and
+            any(e.get("stat") in stats and (e.get("gear") is None or e["gear"] in on) for e in pack["investments"][i].get("effects") or [])]
+
+
+def _free_only(snap, cur):
+    """그 품목을 사는 길이 있고 두 지갑을 합치면 살 수 있지만, 일반 재화만으로는 모자라 막혔는가."""
+    pack = snap.line.pack
+    for ck, _lim in snap.line.ix["convs"].get(cur, ()):
+        c = pack["conversions"][ck]
+        if c.get("pay") == "free" and all(snap.bal[x] >= q for x, q in c["inputs"].items()) and any(snap.raw[x] < q for x, q in c["inputs"].items()):
+            return True
+    return False
 
 
 def _held(snap, iid):
@@ -562,6 +638,7 @@ def _spend_since(snap, since, required):
             continue
         tk = ix["of"].get(src, (src,))[0]
         if tk not in required:
+            cur = ix["alias"].get(cur, cur)
             opt[cur][pack["investments"][src].get("category") or pack["investments"][src]["name"]] += q
     for iid, n in bad.items():
         for cur, q in (pack["investments"][iid].get("cost") or {}).items():
@@ -578,7 +655,7 @@ def _source_state(snap, cur, seen):
     """그 품목을 지금 더 얻을 수 있는가: open 이번 기간에 더 얻을 길이 있음 / capped 열린 길이 모두 기간 한도를 다 씀 / none 열린 길이 없음.
     49차: 변환(교환·개봉)은 넣을 재료까지 거슬러 본다. 재료를 더 얻을 수 없으면 교환 횟수가 남아도 열린 길이 아니다."""
     line, pack, ix = snap.line, snap.line.pack, snap.line.ix
-    day, wk, out = snap.day - 1, ix["days_per_week"], "none"
+    out, kinds = "none", ("day", "week", "month", "none") if ix["clock"] else ("day", "week")
     for (rid, c, lim) in ix["rules"].get(cur, ()):
         if c in ix["off_content"] or any(not snap.met(u) for u in pack["contents"][c].get("unlock") or []):
             continue
@@ -586,18 +663,24 @@ def _source_state(snap, cur, seen):
             if c not in snap.cleared:
                 return "open"
             continue
-        if not lim or lim.get("period") not in ("day", "week"):
+        if not lim or lim.get("period") not in kinds:
             return "open"
-        n = sum(1 for a, e in zip(line.acts, line.a_end) if a[2] == c and a[3] and e <= snap.clock + 1e-4 and _in(line, e, day, lim, wk))
-        if n < lim["count"]:
+        n = sum(1 for a, e in zip(line.acts, line.a_end) if a[2] == c and a[3] and e <= snap.clock + 1e-4 and _in(line, e, int(a[5]), snap, lim))
+        if n < lim["count"] and not _cap_full(snap, lim):
             return "open"
         out = "capped"
     for ck, lim in ix["convs"].get(cur, ()):
         if ck in seen:
             continue
-        if lim and lim.get("period") in ("day", "week"):
-            one = next(iter(pack["conversions"][ck]["inputs"]))         # 실행 1회 = 첫 재료의 지출 거래 한 줄
-            n = sum(1 for (t, k, s, x, _q, _a, _cy) in line.rec["tx"][:snap.pos] if s == ck and k == 1 and x == one and _in(line, t, day, lim, wk))
+        if lim and lim.get("period") in kinds:
+            one, each = next(iter(pack["conversions"][ck]["inputs"].items()))
+            if one in ix["alias"].values():                              # 지갑이 둘이면 한 번의 결제가 두 줄일 수 있어 합계로 센다
+                pay = {one} | {b for b, f in ix["alias"].items() if f == one}
+                n = sum(q for i, (t, k, s, x, q, _a, _cy) in enumerate(line.rec["tx"][:snap.pos]) if s == ck and k == 1 and x in pay and
+                        _in(line, t, line.ses_tx(i), snap, lim)) // each
+            else:                                                        # 실행 1회 = 첫 재료의 지출 거래 한 줄
+                n = sum(1 for i, (t, k, s, x, _q, _a, _cy) in enumerate(line.rec["tx"][:snap.pos]) if s == ck and k == 1 and x == one and
+                        _in(line, t, line.ses_tx(i), snap, lim))
             if n >= lim["count"]:
                 out = "capped"
                 continue
@@ -609,9 +692,26 @@ def _source_state(snap, cur, seen):
     return out
 
 
-def _in(line, clock, day, lim, wk):
-    d = line.day(clock) - 1
-    return d == day if lim["period"] == "day" else d // wk == day // wk
+def _in(line, t, ses, snap, lim):
+    """시각 t가 이 시점과 같은 기간(하루·주·월·평생)에 드는가. 실제 시각 달력이 있으면 09시·목요일 같은 경계로 센다."""
+    per, c = lim["period"], line.ix["clock"]
+    if per == "none":
+        return True
+    if c:
+        return c.number(per, line.wall(t, ses)) == c.number(per, line.wall(snap.clock, snap.ses))
+    d, day, wk = line.day(t) - 1, snap.day - 1, line.ix["days_per_week"]
+    return d == day if per == "day" else d // wk == day // wk
+
+
+def _cap_full(snap, lim):
+    """여러 전투가 함께 쓰는 지급 상한(하루 인장 등)을 이번 기간에 다 채웠는가."""
+    cap = lim.get("cap")
+    if not cap:
+        return False
+    line = snap.line
+    rules = {rid for rid, r in line.pack["reward_rules"].items() if ((r.get("limit") or {}).get("cap") or {}).get("group") == cap["group"]}
+    got = sum(q for i, (t, k, s, _x, q, _a, _cy) in enumerate(line.rec["tx"][:snap.pos]) if k == 0 and s in rules and _in(line, t, line.ses_tx(i), snap, cap))
+    return got >= cap["count"]
 
 
 # ---------------------------------------------------------------- 표본 하나의 평가
@@ -629,6 +729,8 @@ def sample_eval(rec, spec, pack, ix, grid=()):
     last = L.events.get(chs[-1]["exit"]) if chs else None
     fin = last is not None
     jend = last if fin else nev - 1                       # 첫 회차 종료 뒤의 일은 세지 않는다
+    while fin and jend + 1 < nev and L.ev[jend + 1][0] == L.ev[last][0] and L.ev[jend + 1][4] == "event":
+        jend += 1                                         # 51차: 끝난 바로 그 순간에 함께 일어난 사건(같은 조건을 보는 다른 목표)까지는 센다
     # 1) 챕터 경계(실제 사건)
     bounds = []
     for i, ch in enumerate(chs):
@@ -726,6 +828,10 @@ def sample_eval(rec, spec, pack, ix, grid=()):
                 req_t[k] |= _targets_of(c, ix, pack)
     out["why"], out["chain"] = _why(L, spec, bounds, firsts, req_t, seen, jend)
     out["delay"] = _delay(L, spec, bounds, firsts, req_t, jend)
+    # 8) 성장 순서표: 직전 목표 이후 시간 · 무투자 구간 · 막힌 까닭 · 구간 수지 · 규칙 발동 수
+    from . import journey as J
+    mine, out["jr"] = J.sample(L, spec, firsts, req_t, jend, end_play, ix["journey"])
+    out.update(mine, gt=J.gate_rows(L))
     return out
 
 
@@ -971,6 +1077,7 @@ def _chain(L, snap, c, req, p0, p1):
     if not out:
         return {}
     for (_t, k, src, cur, q, _a, _cy) in L.rec["tx"][p0:p1]:
+        cur = ix["alias"].get(cur, cur)
         if cur not in out:
             continue
         out[cur][3 if k else 2][src] += q
@@ -981,10 +1088,10 @@ def _chain(L, snap, c, req, p0, p1):
 
 def _trigger(L, cost, p0, p1):
     """기준을 처음 이룬 순간 직전에 마지막으로 들어온 필요 재료(품목, 출처). 달성 시각을 정한 유입을 보인다."""
-    tx = L.rec["tx"]
+    tx, al = L.rec["tx"], L.ix["alias"]
     for n in range(min(p1, len(tx)) - 1, p0 - 1, -1):
-        if tx[n][1] == 0 and tx[n][3] in cost:
-            return [tx[n][3], tx[n][2]]
+        if tx[n][1] == 0 and al.get(tx[n][3], tx[n][3]) in cost:
+            return [al.get(tx[n][3], tx[n][3]), tx[n][2]]
     return None
 
 
@@ -1059,6 +1166,7 @@ def _delay(L, spec, bounds, firsts, req_t, jend):
             continue
         opt, prod = defaultdict(Counter), Counter()
         for (_t, k, src, cur, q, _a, _cy) in L.rec["tx"][p0:L.ev[j1][0]]:
+            cur = ix["alias"].get(cur, cur)
             if cur not in cost:
                 continue
             if k == 0:
@@ -1081,12 +1189,17 @@ def _delay(L, spec, bounds, firsts, req_t, jend):
 
 # ---------------------------------------------------------------- 묶음(분할 실행) 합치기: 표본별 값을 모으고 수지는 합으로 접는다
 def new_acc():
-    return {"rows": [], "grid": {}, "led": {}, "pled": {}, "idle": {}, "chain": {}, "bad": 0}
+    from . import journey as J
+    return {"rows": [], "grid": {}, "led": {}, "pled": {}, "idle": {}, "chain": {}, "bad": 0, "jr": J.new_acc()}
 
 
 def fold(acc, x):
     """표본 평가 하나를 더한다. 분위수에 쓰는 값은 표본별로 남기고(묶음 분위수를 평균 내지 않는다) 수지는 합계로 접는다."""
+    from . import journey as J
     x = dict(x)
+    if x.get("jr"):
+        J.fold(acc["jr"], x["jr"])
+    x.pop("jr", None)
     for k, vs in (x.pop("grid", None) or {}).items():
         cs = acc["grid"].setdefault(k, [Counter() for _ in vs])
         for c, v in zip(cs, vs):
@@ -1135,8 +1248,10 @@ def fold(acc, x):
 
 
 def merge(a, b):
+    from . import journey as J
     a["rows"] += b["rows"]
     a["bad"] += b["bad"]
+    J.merge(a["jr"], b["jr"])
     for k, cs in b["grid"].items():
         if k in a["grid"]:
             for c, d in zip(a["grid"][k], cs):
@@ -1214,6 +1329,7 @@ def _state(row, x):
 
 def summarize(acc, spec, pack):
     """합친 평가 자료 → 화면·엑셀·보고서가 함께 쓰는 결과 하나."""
+    from . import journey as J
     rows = sorted(acc["rows"], key=lambda r: (r["i"] is None, r["i"]))
     n = len(rows)
     ids = [r["i"] for r in rows]
@@ -1349,7 +1465,7 @@ def summarize(acc, spec, pack):
         d["comp"] = next((x["key"] for x in spec["comps"] if x["ch"] == i and x["whole"]), None)
         chapters.append(d)
     return {"calc": CALC, "n": n, "ends": dict(ends), "bad": acc["bad"], "chapters": chapters, "criteria": out_c, "comps": comps,
-            "growth": _growth_sum(ok, len(spec["chapters"])), "over": _over_sum(ok, acc, spec, names),
+            "steps": J.summarize(rows, spec, pack, out_c), "growth": _growth_sum(ok, len(spec["chapters"])), "over": _over_sum(ok, acc, spec, names),
             "waits": _dist([r["end"][1] - r["end"][0] for r in ok if r["fin"]]),
             "finish": times(lambda r: r["ch"][-1][1] if r["ch"] else None)[0] if spec["chapters"] else None}
 
@@ -1590,6 +1706,7 @@ def chain_doc(acc, spec, pack, top=5):
 
 def cell_doc(acc, spec, pack, grid):
     """조건 × 플레이 유형 하나의 결과 문서(화면·엑셀·보고서가 모두 이것만 읽는다). 표본별 값(rows)을 남겨 같은 표본 쌍을 비교한다."""
+    from . import journey as J
     sm = summarize(acc, spec, pack)
     curves, bands = {}, {}
     ok = [r for r in acc["rows"] if not r.get("tech")]
@@ -1601,7 +1718,7 @@ def cell_doc(acc, spec, pack, grid):
     for i, m in enumerate(spec["comps"]):
         curves[m["key"]] = {b: cum_curve([r["cp"][i]["first"][k] for r in ok if r["cp"][i]["first"] is not None]) for k, b in enumerate(BASES)}
     return {"summary": sm, "curves": curves, "bands": bands, "ledger": ledger_doc(acc, spec, pack), "plan_ledger": plan_ledger(acc, spec, pack),
-            "chain": chain_doc(acc, spec, pack), "timeline": timeline(ok), "rows": sorted(acc["rows"], key=lambda r: r["i"]), "grid": list(grid)}
+            "chain": chain_doc(acc, spec, pack), "flow": J.flow_doc(acc["jr"], spec, pack), "fires": acc["jr"]["fires"], "timeline": timeline(ok), "rows": sorted(acc["rows"], key=lambda r: r["i"]), "grid": list(grid)}
 
 
 def timeline(ok):

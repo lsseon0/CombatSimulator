@@ -103,6 +103,13 @@ class Tracer:
 
 # ---------------------------------------------------------------- 재생
 
+def untraced(pack):
+    """판정 시점 기록에 상태가 남지 않는 규칙(51차 귀속 지갑·기간 효과). 하나라도 켜진 팩은 재생으로 판정하면 값이 빠진다."""
+    w = pack.get("wallets")
+    out = ["wallets"] if w and w.get("on", True) is not False else []
+    return out + (["buffs"] if any(c.get("buff") for c in (pack.get("claims") or {}).values()) else [])
+
+
 class Replay:
     """기록된 판정 시점의 상태를 엔진 객체 모양으로 되살린다. 엔진 클래스의 조건 메서드를 그대로 쓴다
     (object.__new__로 만든 엔진 인스턴스에 상태만 채운다: 실행·난수·정책은 없다)."""
@@ -125,6 +132,7 @@ class Replay:
         r.first_clear, r.items, r.acc_done, r.claimed = {}, {}, {}, {}
         r.acc_lines = Counter()
         r.claim_keys = set()
+        r.clock, r.wallet, r.bound, r.buffs, r.gates = None, None, Counter(), {}, {}      # 51차 규칙은 꺼진 상태(켜진 팩은 untraced로 거른다)
         r.char = {}
         if campaign:
             r.actions = pack["actions"]

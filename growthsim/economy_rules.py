@@ -1,0 +1,568 @@
+"""51차 성장 경제 규칙: 실제 시각 달력 · 귀속/일반 지갑 · 입장 능력치 · 대체 지급(룬·쿠폰) · 투자 순서 규칙.
+
+모두 팩에 정의가 있을 때만 켜진다. 정의가 없는 팩(이전 차수 원본)은 예전과 같은 순서로 같은 값을 계산한다.
+품목·콘텐츠 키나 게임 수치는 여기에 두지 않는다(전부 팩에서 읽는다).
+"""
+from __future__ import annotations
+
+import math
+from collections import Counter
+from datetime import date, timedelta
+
+from .pack import check_all, unmet
+
+DAY = 1440
+CLAIM_AT = ("battle", "login")             # 기간이 바뀐 뒤 받는 때: 첫 전투를 마친 뒤 / 접속하자마자
+INVEST_RULES = ("order", "by_stage", "entry_first")
+CLOCK_KEYS = {"on", "start_date", "start_minute", "reset_minute", "week_day", "claim_at"}
+WALLET_KEYS = {"on", "free", "bound"}
+
+
+class Clock:
+    """접속 번호·접속 안에서 지난 분 → 실제 시각(시작 날짜 0시부터 센 분)과 하루·주·월 기간 번호.
+    하루는 reset_minute(예: 09시)에, 주는 week_day(월=0)의 그 시각에, 월은 1일의 그 시각에 바뀐다."""
+
+    def __init__(self, d):
+        self.start = date.fromisoformat(d["start_date"])
+        self.at = int(d.get("start_minute", 0))
+        self.reset = int(d.get("reset_minute", 0))
+        self.week_day = int(d.get("week_day", 0))
+        self.claim_at = d.get("claim_at", "battle")
+
+    def wall(self, session, used):
+        return (max(1, session) - 1) * DAY + self.at + used
+
+    def day(self, wall):
+        return math.floor((wall - self.reset + 1e-9) / DAY)
+
+    def number(self, kind, wall):
+        d = self.day(wall)
+        if kind == "day":
+            return d
+        if kind == "week":
+            return (d + (self.start.weekday() - self.week_day) % 7) // 7
+        if kind == "month":
+            g = self.start + timedelta(days=d)
+            return g.year * 12 + g.month - 1
+        return 0
+
+    def opened(self, kind, wall):
+        """이 시각이 속한 기간이 시작된 시각(권리가 생긴 시각)."""
+        d, n = self.day(wall), self.number(kind, wall)
+        while self.number(kind, (d - 1) * DAY + self.reset) == n and kind in ("day", "week", "month"):
+            d -= 1
+        return d * DAY + self.reset
+
+    def date(self, wall):
+        return self.start + timedelta(days=math.floor(wall / DAY))
+
+    def text(self, wall):
+        g = self.start + timedelta(days=math.floor(wall / DAY))
+        m = wall % DAY
+        return f"{g.isoformat()}({'월화수목금토일'[g.weekday()]}) {int(m // 60):02d}:{int(m % 60):02d}"
+
+
+def clock_of(pack):
+    c = (pack.get("calendar") or {}).get("clock")
+    return Clock(c) if c and c.get("on", True) is not False else None
+
+
+def expected_attempts(chance):
+    """성공할 때까지 드는 기대 시도 횟수(연속 실패 표 포함). 확률이 없으면 1."""
+    if not chance:
+        return 1.0
+    rate, after = float(chance.get("rate", 1)), list(chance.get("after_fail") or [])
+    out, left = 0.0, 1.0
+    for p in [rate] + after:
+        out += left
+        left *= 1 - p
+    return out + (left / (after[-1] if after else rate) if left > 0 else 0)
+
+
+class EconomyRules:
+    """GrowthSim이 섞어 쓰는 규칙. 켜지지 않은 규칙은 예전 식을 그대로 돌려준다."""
+
+    def _init_rules(self):
+        p, pol = self.pack, self.pack["policies"]
+        self.clock = clock_of(p)
+        w = p.get("wallets")
+        self.wallet = w if w and w.get("on", True) is not False else None
+        self.bound = Counter()                 # 캐릭터 -> 귀속 재화 보유량(합계는 self.bal[귀속 재화])
+        if self.wallet and self.bal[self.wallet["bound"]]:
+            self.bound[self.active] = self.bal[self.wallet["bound"]]
+        gate = pol.get("entry_gate", True) is not False
+        self.gates = {}                        # 콘텐츠 -> [(능력치, 최소)] 판정에 쓰는 줄만(자료 미확인 줄은 표시만)
+        for cid, c in self.contents.items():
+            rows = [(e["stat"], e["min"]) for e in c.get("entry") or [] if e.get("use", True)]
+            if rows and gate:
+                self.gates[cid] = rows
+        self.gate_log = {}                     # 콘텐츠 -> {"blocked": 처음 막힌 분, "short": {능력치: 부족}, "open": 처음 열린 분}
+        self.invest_rule = self.settings.get("invest_rule") or pol.get("invest_rule") or "order"
+        self.stage_group = set(pol.get("stage_group") or [])
+        plan = self.settings.get("alt_plan") or pol.get("alt_plan")
+        self.alts = {}
+        for a in (pol.get("alt_plans") or {}).get(plan) or []:
+            self.alts.setdefault(a["investment"], []).append(a)
+        self.alt_n = Counter()                 # (투자, 대체 지급) -> 쓴 횟수
+        self.delayed = {}                      # 변환 -> [처음 밀린 분, 밀린 횟수, 앞세운 변환]
+        self.free_short = {}                   # 거래소 전용 변환 -> [처음 막힌 분, 막힌 횟수](귀속분까지 합치면 충분했던 경우)
+        self.buffs = {}                        # (캐릭터, 효과 이름) -> (끝나는 분, 효과). 같은 이름은 갱신만 한다
+        self.equip_rule = self.settings.get("equip_rule") or pol.get("equip_rule") or "power"
+        self.gate_only = set(pol.get("gate_only") or [])
+        self.gear_path = pol.get("gear_path") is True
+        self.try_new = pol.get("try_new") is True
+        self._prio_memo = None
+        if not self.clock:                     # 달력을 끈 실행: 월 단위 수령은 셀 수 없어 받지 않는다
+            self.claims = {k: c for k, c in self.claims.items() if c.get("period") != "month"}
+
+    # ------------------------------------------------------------ 실제 시각
+    def wall_now(self):
+        return self.clock.wall(self.session, self.session_used)
+
+    def _until(self):
+        return self.wall_now() if self.clock else self.play
+
+    # ------------------------------------------------------------ 기간마다 하나 고르기 · 기간 효과
+    def _pick_key(self, cid):
+        c = self.claims[cid]
+        return ("pick", c["pick"], self.scope_key(c.get("scope", "account")), c["period"], self.period(c["period"]))
+
+    def _add_buff(self, cid, b):
+        """기간 효과(버프). 같은 이름이면 끝나는 시각만 새로 잡고 값은 더하지 않는다."""
+        self.buffs[(self.active, b.get("id") or cid)] = (self._until() + b["minutes"], b)
+
+    def _buff_sum(self, a, stat, lines=None):
+        if not self.buffs:
+            return 0
+        now = self._until()
+        return sum(b["value"] for (who, _k), (end, b) in self.buffs.items()
+                   if who == a and end > now + 1e-9 and b["stat"] == stat and (lines is None or b["line"] in lines))
+
+    # ------------------------------------------------------------ 지갑
+    def have(self, cur, free_only=False):
+        """지금 조작 캐릭터가 쓸 수 있는 양. 일반 재화는 자기 귀속분까지 합친다(일반 전용 결제는 일반만)."""
+        w = self.wallet
+        if w:
+            if cur == w["free"] and not free_only:
+                return self.bal[cur] + self.bound[self.active]
+            if cur == w["bound"]:
+                return self.bound[self.active]
+        return self.bal[cur]
+
+    def _pay(self, src, cur, n, free_only=False):
+        """결제 한 줄. 귀속분을 먼저 쓰고 모자란 만큼만 일반에서 뺀다(원장에는 지갑마다 한 줄)."""
+        t, s = self.now()
+        w = self.wallet
+        parts = [(cur, n)]
+        if w and cur == w["free"] and not free_only:
+            b = min(self.bound[self.active], n)
+            parts = [(w["bound"], b), (cur, n - b)]
+        for c, q in parts:
+            if q <= 0:
+                continue
+            self.bal[c] -= q
+            if w and c == w["bound"]:
+                self.bound[self.active] -= q
+            self.ledger_out.append((t, s, src, c, q))
+            self._lmark(1)
+
+    def _split(self, grant, pct):
+        """지급 묶음의 일반 재화를 귀속 비율(%)로 나눈다. 귀속분은 내림(가정: 원문에 반올림 규칙이 없다)."""
+        w = self.wallet
+        if not w or not pct or not grant.get(w["free"]):
+            return grant
+        g = dict(grant)
+        q = g[w["free"]]
+        b = int(q * pct // 100)
+        g[w["free"]] = q - b
+        g[w["bound"]] = g.get(w["bound"], 0) + b
+        return g
+
+    def _fold(self, grant):
+        """선택 정책의 미리보기: 귀속분도 일반 결제의 부족을 메운다."""
+        w = self.wallet
+        if w and grant.get(w["bound"]):
+            grant[w["free"]] += grant[w["bound"]]
+        return grant
+
+    # ------------------------------------------------------------ 지급 한도 묶음(여러 전투가 함께 쓰는 하루 상한)
+    def _cap_key(self, lim):
+        cap = lim.get("cap")
+        if not cap:
+            return None
+        return ("cap", self.scope_key(cap.get("scope", "account")), cap["group"], cap["period"], self.period(cap["period"]))
+
+    def _cap_full(self, r):
+        lim = r.get("limit") or {}
+        k = self._cap_key(lim)
+        return k is not None and self.limit_n[k] + sum(r.get("grant", {}).values()) > lim["cap"]["count"]
+
+    # ------------------------------------------------------------ 입장 능력치
+    def stat_now(self, st):
+        return self.stat_of(self.active, st) if hasattr(self, "stat_of") else self.stat(st)
+
+    def entry_short(self, cid, now=None):
+        """모자란 능력치 {능력치: 부족량}. 매번 지금 장착 상태로 다시 센다(장비를 바꾸거나 효과가 빠지면 다시 막힌다).
+        now = 같은 순간에 여러 전투를 볼 때 이미 센 능력치."""
+        out = {}
+        for st, need in self.gates.get(cid, ()):
+            if now is None:
+                v = self.stat_now(st)
+            else:
+                v = now[st] if st in now else now.setdefault(st, self.stat_now(st))
+            if v < need:
+                out[st] = need - v
+        return out
+
+    def _note_entry(self):
+        now = {}
+        for cid in self.gates:
+            if cid not in self.unlocked:
+                continue
+            short = self.entry_short(cid, now)
+            g = self.gate_log.setdefault(cid, {"blocked": None, "short": None, "open": None})
+            if short and g["blocked"] is None and g["open"] is None:
+                g["blocked"], g["short"] = self.play, short
+                self._mark("gate", cid, dict(short))
+            elif not short and g["open"] is None:
+                g["open"] = self.play
+                self._mark("enter", cid, {st: self.stat_now(st) for st, _n in self.gates[cid]})
+
+    def _entry_gap(self):
+        """해금은 됐지만 능력치가 모자란 콘텐츠 가운데 부족량이 가장 작은 것: (콘텐츠, {능력치: 부족}).
+        지금 입은 장비를 행동 목표 단계까지 키워도 닿지 않는 전투는 목표로 삼지 않는다(그 부족은 다음 장비가 메운다)."""
+        best, room = None, None
+        for cid in self.gates:
+            if cid in self.unlocked:
+                short = self.entry_short(cid)
+                if not short:
+                    continue
+                if room is None:
+                    room = Counter()
+                    for i in self.priority:
+                        if i not in self.done and i not in self.stops:
+                            for e in self.invs[i].get("effects", []):
+                                if e.get("stat") and self._worn(e):
+                                    room[e["stat"]] += e["value"]
+                if any(room[st] < n for st, n in short.items()):
+                    continue
+                if best is None or sum(short.values()) < sum(best[1].values()):
+                    best = (cid, short)
+        return best
+
+    def _gear_path(self, gear):
+        """아직 없는 장비를 수령으로 얻는 길: 그 장비를 주는 수령 가운데 하나의 채우지 못한 조건들(없으면 None).
+        이 규칙을 켜면 「다음 장비를 받으려고 레벨을 올리는 것」이 활동 선택의 이유가 된다(끄면 장비 조건은 기다리기만 한다)."""
+        for cid, c in self.claims.items():
+            if gear in (c.get("gear") or ()) and self.claim_open(cid):
+                return unmet(c.get("requires", []), self)
+        return None
+
+    def _on_sale(self, c):
+        """교환·구매가 파는 기간 안인가. 날짜는 실제 시각 달력을 켠 실행에서만 안다(끄면 기간을 보지 않는다)."""
+        w = c.get("valid")
+        if not w or not self.clock:
+            return True
+        d = self.clock.date(self.wall_now()).isoformat()
+        return (not w[0] or d >= w[0]) and (not w[1] or d < w[1])
+
+    # ------------------------------------------------------------ 투자 순서
+    def _prio(self):
+        """지금의 투자 순서. 순서 규칙(invest_rule)과 「입장이 막혔을 때만 하는 성장」(gate_only)을 반영한다."""
+        if self.invest_rule == "order" and not self.gate_only:
+            return self.priority
+        if self._prio_memo is None:
+            out = {"order": lambda: self.priority, "by_stage": self._by_stage, "entry_first": self._by_entry}[self.invest_rule]()
+            if self.gate_only:
+                # 곧 갈아입을 장비는 막힌 전투를 여는 만큼만 키운다
+                gap = {st for st in (self._entry_gap() or (None, {}))[1]}
+                out = [i for i in out if self.invs[i].get("growth_system") not in self.gate_only
+                       or any(e.get("stat") in gap and self._worn(e) for e in self.invs[i].get("effects", []))]
+            self._prio_memo = out
+        return self._prio_memo
+
+    def _worn(self, e):
+        """그 효과가 지금 쓰는 장비에 붙는가(갈아입은 옛 장비를 키우지 않는다)."""
+        g = e.get("gear")
+        return g is None or self.char[self.active]["equipped"].get(self.gear_defs[g]["slot"]) == g
+
+    def _by_stage(self):
+        """정한 시스템들끼리는 단계가 낮은 것부터(모든 부위를 한 단계씩). 나머지 순서는 그대로."""
+        at = [n for n, i in enumerate(self.priority) if self.invs[i].get("growth_system") in self.stage_group]
+        ids = sorted((self.priority[n] for n in at), key=lambda i: self.invs[i].get("growth_stage") or 0)
+        out = list(self.priority)
+        for n, i in zip(at, ids):
+            out[n] = i
+        return out
+
+    def _by_entry(self):
+        """입장이 막힌 콘텐츠가 있으면 그 부족을 메우는 성장을 앞으로. 메우는 데 드는 기대 시도 수가 적은 것부터."""
+        gap = self._entry_gap()
+        if gap is None:
+            return self.priority
+        cands = []
+        for n, i in enumerate(self.priority):
+            if i in self.done or i in self.stops or not self.prereq_met(i):
+                continue
+            inv = self.invs[i]
+            runs = []
+            for st, short in gap[1].items():
+                g = sum(e["value"] for e in inv.get("effects", []) if e.get("stat") == st and self._worn(e))
+                if g > 0:
+                    runs.append(math.ceil(short / g))
+            if runs:
+                a = 1.0 if self._alt_want(i) else expected_attempts(inv.get("chance"))
+                cands.append((max(runs) * a, n, i))
+        first = [i for _r, _n, i in sorted(cands)]
+        return first + [i for i in self.priority if i not in set(first)]
+
+    # ------------------------------------------------------------ 대체 지급(룬·쿠폰)
+    def _alt_ok(self, a):
+        return all(self.have(c) >= n for c, n in a["cost"].items())
+
+    def _alt_reachable(self, a):
+        """대체 지급 재료를 이번 기간에 더 얻을 수 있는가: 이미 갖고 있거나, 한도가 남은 변환이 만든다."""
+        for cur, n in a["cost"].items():
+            if self.have(cur) >= n:
+                continue
+            makes = [k for k, c in self.convs.items() if (c.get("trigger") or "need") != "off" and self._on_sale(c)
+                     and (c.get("outputs") or {}).get(cur, 0) > 0
+                     and (not c.get("limit") or self.conv_n[self._conv_key(k, c)] < int(c["limit"]["count"]))]
+            if not makes and cur in (a.get("special") or ()):
+                return False
+            if not makes and not self._cur_source(cur):
+                return False
+        return True
+
+    def _alt_want(self, iid):
+        """이 투자에 쓰려는 대체 지급(없으면 None)."""
+        for a in self.alts.get(iid, ()):
+            if self._alt_reachable(a):
+                return a
+        return None
+
+    def _want_cost(self, iid):
+        a = self._alt_want(iid) if self.alts else None
+        return a["cost"] if a else (self.invs[iid].get("cost") or {})
+
+    def _pay_cost(self, iid):
+        """지금 낼 수 있는 비용 묶음: (비용, 대체 지급 또는 None)."""
+        if self.alts:
+            a = self._alt_want(iid)
+            if a:
+                return a["cost"], a
+        return self.invs[iid].get("cost") or {}, None
+
+    def _wanted(self, k, c, demand):
+        """지금 쓰려고 하는데 재료만 모자란 변환인가(한도가 남았을 때만). 「보유하면 바로」는 부족한 성장이 없어도 늘 쓰려는 변환이다."""
+        lim = c.get("limit")
+        if not self._on_sale(c) or lim and self.conv_n[self._conv_key(k, c)] >= int(lim["count"]) or not check_all(c.get("requires", []), self):
+            return False
+        if c.get("trigger") == "always":
+            return True
+        demand = self._conv_demand() if demand is None else demand
+        return any(demand[cur] > 0 for cur in c.get("outputs") or {})
+
+    def _free_short(self, k, c):
+        """거래소 전용 결제가 막혔는데 귀속분까지 합치면 낼 수 있는 경우: 총액 부족과 다른 사유로 센다."""
+        w = self.wallet
+        if w and all(self.have(cur) >= n for cur, n in c["inputs"].items()):
+            d = self.free_short.setdefault(k, [round(self.play, 4), 0])
+            d[1] += 1
+
+    def rules_record(self):
+        """51차 규칙이 켜진 실행에만 붙는 기록(꺼져 있으면 빈 사전 — 예전 기록과 같다)."""
+        out = {}
+        if self.wallet:
+            out["bound"] = {a: n for a, n in self.bound.items() if n}
+            out["free_short"] = {k: list(v) for k, v in self.free_short.items()}
+        if self.gates:
+            out["gates"] = {c: dict(g) for c, g in self.gate_log.items()}
+        if self.clock:
+            out["ses_pos"] = [list(x) for x in self.session_marks]
+        if out:
+            out["choice"] = dict(self.choice_reasons)       # 활동을 고른 이유별 횟수
+        if self.delayed:
+            out["delayed"] = {k: list(v) for k, v in self.delayed.items()}
+        capped = {r: n for r, n in self.capped.items() if n and (self.pack["reward_rules"][r].get("limit") or {}).get("cap")}
+        if capped:
+            out["seal_capped"] = capped
+        return {"rules": out} if out else {}
+
+    def _delay(self, k, first):
+        d = self.delayed.setdefault(k, [round(self.play, 4), 0, first])
+        d[1] += 1
+
+
+def check_rules(pack, v):
+    """validate_pack이 부르는 검사(달력 시각·지갑·입장 능력치·대체 지급)."""
+    ck = (pack.get("calendar") or {}).get("clock")
+    if ck is not None and v.obj(ck, "calendar.clock"):
+        v.known(ck, CLOCK_KEYS, "calendar.clock")
+        try:
+            date.fromisoformat(str(ck.get("start_date")))
+        except ValueError:
+            v.err("calendar.clock.start_date", "YYYY-MM-DD 날짜여야 합니다")
+        for k, hi in (("start_minute", DAY - 1), ("reset_minute", DAY - 1), ("week_day", 6)):
+            x = ck.get(k, 0)
+            if isinstance(x, bool) or not isinstance(x, int) or not 0 <= x <= hi:
+                v.err(f"calendar.clock.{k}", f"0~{hi} 정수여야 합니다")
+        if ck.get("claim_at", "battle") not in CLAIM_AT:
+            v.err("calendar.clock.claim_at", f"{', '.join(CLAIM_AT)} 중 하나")
+        if pack["calendar"].get("sessions_per_day") != 1:
+            v.err("calendar.clock", "실제 시각 달력은 하루 접속 1회(sessions_per_day=1)에서만 씁니다")
+        for cid, c in pack.get("cohorts", {}).items():
+            if (c.get("session_minutes") or 0) > DAY:
+                v.err(f"cohorts.{cid}.session_minutes", "하루(1440분)를 넘을 수 없습니다")
+    w = pack.get("wallets")
+    cur = pack["currencies"]
+    if w is not None and v.obj(w, "wallets"):
+        v.known(w, WALLET_KEYS, "wallets")
+        for k in ("free", "bound"):
+            if w.get(k) not in cur:
+                v.err(f"wallets.{k}", f"정의되지 않은 재화: {w.get(k)}")
+        if w.get("free") == w.get("bound"):
+            v.err("wallets.bound", "일반 재화와 귀속 재화는 서로 다른 품목이어야 합니다")
+        for iid, inv in pack["investments"].items():
+            if w.get("bound") in (inv.get("cost") or {}):
+                v.err(f"investments.{iid}.cost", "귀속 재화는 비용에 직접 적지 않습니다(일반 재화로 적으면 귀속분을 먼저 씁니다)")
+    stats = pack["stats"]
+    for cid, c in pack["contents"].items():
+        for i, e in enumerate((c.get("entry") if isinstance(c, dict) else None) or []):
+            ep = f"contents.{cid}.entry[{i}]"
+            if not v.obj(e, ep):
+                continue
+            v.known(e, {"stat", "min", "use", "basis"}, ep)
+            if e.get("stat") not in stats:
+                v.err(f"{ep}.stat", f"정의되지 않은 능력치: {e.get('stat')}")
+            if isinstance(e.get("min"), bool) or not isinstance(e.get("min"), (int, float)):
+                v.err(f"{ep}.min", "숫자여야 합니다")
+    for cid, c in pack.get("claims", {}).items():
+        b = c.get("buff")
+        if b is not None and v.obj(b, f"claims.{cid}.buff"):
+            v.known(b, {"id", "stat", "line", "value", "minutes"}, f"claims.{cid}.buff")
+            if b.get("stat") not in stats or b.get("line") not in (stats.get(b.get("stat")) or {}).get("lines", {}):
+                v.err(f"claims.{cid}.buff", "정의된 능력치·계통이어야 합니다")
+            for k in ("value", "minutes"):
+                if isinstance(b.get(k), bool) or not isinstance(b.get(k), (int, float)) or b[k] <= 0:
+                    v.err(f"claims.{cid}.buff.{k}", "0보다 큰 숫자여야 합니다")
+        if c.get("pick") is not None and (not isinstance(c["pick"], str) or c.get("limit") != "period"):
+            v.err(f"claims.{cid}.pick", "기간 수령(limit=period)에 묶음 이름(글자)으로 적습니다")
+    pol = pack["policies"]
+    for k in ("stage_group", "gate_only"):
+        if pol.get(k) is not None and not (isinstance(pol[k], list) and all(isinstance(x, str) for x in pol[k])):
+            v.err(f"policies.{k}", "성장 시스템 키 목록이어야 합니다")
+    if pol.get("equip_rule", "power") not in ("power", "ilvl"):
+        v.err("policies.equip_rule", "power 또는 ilvl")
+    for k in ("gear_path", "try_new"):
+        if pol.get(k) not in (None, True, False):
+            v.err(f"policies.{k}", "참 또는 거짓이어야 합니다")
+    if pol.get("invest_rule", "order") not in INVEST_RULES:
+        v.err("policies.invest_rule", f"{', '.join(INVEST_RULES)} 중 하나")
+    for k, c in (pack.get("conversions") or {}).items():
+        w = c.get("valid")
+        if w is None:
+            continue
+        try:
+            ok = isinstance(w, list) and len(w) == 2 and any(w) and all(x is None or date.fromisoformat(str(x)) for x in w)
+        except ValueError:
+            ok = False
+        if not ok or w[0] and w[1] and w[0] >= w[1]:
+            v.err(f"conversions.{k}.valid", "[파는 첫날, 팔지 않게 된 날] YYYY-MM-DD(한쪽은 비울 수 있음)")
+    plans = pol.get("alt_plans") or {}
+    if pol.get("alt_plan") not in (None, "none") and pol["alt_plan"] not in plans:
+        v.err("policies.alt_plan", f"없는 대체 지급 방식: {pol['alt_plan']} (있는 것: {', '.join(plans) or '없음'})")
+    for pk, rows in plans.items():
+        for i, a in enumerate(rows):
+            ap = f"policies.alt_plans.{pk}[{i}]"
+            v.known(a, {"id", "investment", "cost", "rate", "special"}, ap)
+            if a.get("investment") not in pack["investments"]:
+                v.err(f"{ap}.investment", f"정의되지 않은 투자: {a.get('investment')}")
+            for c, n in (a.get("cost") or {}).items():
+                if c not in cur or isinstance(n, bool) or not isinstance(n, int) or n <= 0:
+                    v.err(f"{ap}.cost.{c}", "정의된 품목과 1 이상의 정수여야 합니다")
+            if not a.get("cost"):
+                v.err(f"{ap}.cost", "대체 지급에도 비용이 있어야 합니다")
+            v.prob(a.get("rate", 1), f"{ap}.rate")
+    _gate_cycles(pack, v)
+
+
+def _reach(pack, gates, free=False):
+    """확률·한도·수량을 보지 않고 「언젠가 얻을 수 있는 것」을 넓혀 간다. free = 비용을 묻지 않는다(능력치 상한 계산용).
+    반환 (들어갈 수 있는 콘텐츠, 능력치 상한 함수)."""
+    invs, convs = pack["investments"], pack.get("conversions") or {}
+    lv_cur = (pack.get("levels") or {}).get("currency")
+    top = (pack.get("campaign") or {}).get("max_cycles") or 1
+    have, done, gear, opened = set(pack.get("start_stock") or {}), set(), set(), set()
+    stops = set(pack["policies"].get("invest_stops") or [])
+
+    def ok(c):
+        t = c["type"]
+        if t == "any":
+            return any(ok(x) for x in c["of"])
+        return {"cleared": lambda: c["content"] in opened, "cleared_in_cycle": lambda: c["content"] in opened,
+                "invested": lambda: c["investment"] in done, "gear": lambda: c["gear"] in gear,
+                "item": lambda: ("item", c["item"]) in have, "earned": lambda: c["currency"] in have,
+                "balance": lambda: c["currency"] in have, "level": lambda: lv_cur in have or c["min"] <= 1,
+                "cycle": lambda: c["min"] <= top}.get(t, lambda: True)()
+
+    def best(stat):
+        tot = sum(e["value"] for i in done for e in invs[i].get("effects", []) if e.get("stat") == stat and "gear" not in e)
+        slots = {}
+        for g in gear:
+            d = pack["gear"][g]
+            x = sum(e["value"] for e in d.get("effects", []) if e["stat"] == stat) + sum(
+                e["value"] for i in done for e in invs[i].get("effects", []) if e.get("gear") == g and e.get("stat") == stat)
+            slots[d["slot"]] = max(slots.get(d["slot"], 0), x)
+        return tot + sum(slots.values())
+
+    def give(g):
+        have.update(k for k, n in (g or {}).items() if n)
+
+    while True:
+        before = (len(have), len(done), len(gear), len(opened))
+        for cid, c in pack["contents"].items():
+            if cid not in opened and all(ok(x) for x in c.get("unlock", [])) and (
+                    free or all(best(st) >= n for st, n in gates.get(cid, ()))):
+                opened.add(cid)
+        for r in pack["reward_rules"].values():
+            if r["content"] in opened:
+                for g in [r.get("grant"), r.get("then")] + list(r.get("sequence") or []) + [d.get("grant") for d in r.get("draws") or []]:
+                    give(g)
+                have.update(("item", x) for x in r.get("items") or [])
+        for c in pack.get("claims", {}).values():
+            if all(ok(x) for x in c.get("requires", [])) and all(
+                    x in opened for x in (c.get("mission") or {}).get("contents", [])[:1]):
+                for g in [c.get("grant")] + list(c.get("choose") or []):
+                    give(g)
+                gear.update(c.get("gear") or [])
+        for c in convs.values():
+            if c.get("trigger") != "off" and all(k in have for k in c["inputs"]):
+                for g in [c.get("outputs")] + [d.get("grant") for d in c.get("draws") or []]:
+                    give(g)
+        for i, inv in invs.items():
+            if i not in done and i not in stops and all(ok(x) for x in inv.get("requires", [])) and (
+                    free or all(k in have for k, n in (inv.get("cost") or {}).items() if n)):
+                done.add(i)
+                if inv.get("makes_gear"):
+                    gear.add(inv["makes_gear"])
+        if (len(have), len(done), len(gear), len(opened)) == before:
+            return opened, best
+
+
+def _gate_cycles(pack, v):
+    """순환 입장 조건: 부족 능력치를 채울 성장이 막힌 콘텐츠에서만 나오는 재료를 요구하면 영원히 열리지 않는다."""
+    if pack["policies"].get("entry_gate", True) is False:
+        return
+    gates = {cid: [(e["stat"], e["min"]) for e in c.get("entry") or [] if e.get("use", True) and e.get("stat")]
+             for cid, c in pack["contents"].items() if isinstance(c, dict)}
+    if v.errors or not any(gates.values()):
+        return
+    opened, _best = _reach(pack, gates)
+    everything, top = _reach(pack, gates, free=True)
+    for cid, rows in gates.items():
+        if rows and cid not in opened and cid in everything and all(top(st) >= n for st, n in rows):
+            v.err(f"contents.{cid}.entry", "순환 입장 조건: 능력치를 채울 성장의 재료가 막힌 콘텐츠에서만 나옵니다")
+
+
+__all__ = ["Clock", "EconomyRules", "check_rules", "clock_of", "expected_attempts", "DAY"]
