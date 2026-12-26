@@ -1,17 +1,17 @@
 {
  "설명": "이 데모의 숫자를 만든 원본. 커밋의 파일을 읽어 같은 해시가 나오면 같은 원본이다.",
  "저장소": "https://github.com/lsseon0/combatsimulator",
- "커밋": "f6ab8ae705b00fe1c1003c430110ce2c946cb49c",
+ "커밋": "d878245c5532bba845099f39e610deb1b9bf86b3",
  "원본": [
   {
    "파일": "docs/52-money-flow/comparison.xlsx",
-   "sha256": "cb9ee322ca7b07953e7bdf5a4aaca2d66cc91ba8461f477c0ea2044dafd9a170",
-   "크기": 175772
+   "sha256": "a7f079fa9a134541e1bdf902f7514a727ab13ad411de640b2f9f5a05f746c584",
+   "크기": 176116
   },
   {
    "파일": "docs/52-money-flow/report.md",
-   "sha256": "4d67887b1ded19e6f4930ab6714feb80ae570511a3643ea0f9537d3365b27b0e",
-   "크기": 118082
+   "sha256": "f9fe187ebfe409780b01ea382ff6dec880ccf125c8ef86a233aba34d87893629",
+   "크기": 118094
   },
   {
    "파일": "docs/52-money-flow/README.md",
@@ -20,18 +20,38 @@
   },
   {
    "파일": "packs/workbook/heroes_kr_route_a_52.xlsx",
-   "sha256": "ae86394e32699f4d791c6931864249b5058c81a72c3fe7549b29d162751540c7",
-   "크기": 296263
+   "sha256": "868a0edf43fcb4a66db60a79814843e2100baff647424af3a19178f2a89ca896",
+   "크기": 297939
   },
   {
    "파일": "packs/workbook/heroes_kr_route_b_52.xlsx",
-   "sha256": "3947a65765d21770ec351af337113ed6207b904239fea409a17157af2a7e20c9",
-   "크기": 213010
+   "sha256": "be561e3e017e45f1e41da438e8e271743a8085d42eba73548b526ec537da7b73",
+   "크기": 214270
   },
   {
    "파일": "packs/workbook/heroes_kr_route_c_52.xlsx",
    "sha256": "e5c01e6ea6524b867448558741e846d0ed667f517a96ae31c46c2b838bcd908a",
    "크기": 241994
+  },
+  {
+   "파일": "packs/enhance/heroes_kr.json",
+   "sha256": "a19e0be824bf6568c0cbe4afe55703bdb6aaed36f59c97eb871f49241110cd59",
+   "크기": 4426
+  },
+  {
+   "파일": "docs/53-enhance-design/path.json",
+   "sha256": "5a8e5de269a996a96febd48746086a9a1957a41c1f0714be8d5639cda574b718",
+   "크기": 276587
+  },
+  {
+   "파일": "growthsim/web/static/enhance_ui.js",
+   "sha256": "734e0305fe1f2c0b14e59e0020d0ca6954075bf089af7e554f9974c47ea10872",
+   "크기": 59799
+  },
+  {
+   "파일": "growthsim/web/static/enhance_ui.css",
+   "sha256": "013acb4cd62c7def14e0a1ca821521fc91cf627cb1184a98884316d58c7110b6",
+   "크기": 9993
   }
  ],
  "세어 본 것": {
@@ -42,7 +62,7 @@
   "경로×조건×하루 접속": 38,
   "조건비교와 대조한 칸": 85,
   "실제 거래 표": 9,
-  "규칙 근거": 94,
+  "규칙 근거": 96,
   "목표": {
    "a": 24,
    "b": 9,
@@ -51,7 +71,7 @@
  },
  "결과": {
   "파일": "data/demo.json",
-  "sha256": "1c3fcf988ddf36c704bccaeb00299fea8188fc967520ab413d7d83952c831e00",
+  "sha256": "5cafc878a774281143c6c473a732d6b148cdd50df74a40ef0a98148d64b6ea29",
   "크기": 328417
  }
 }
