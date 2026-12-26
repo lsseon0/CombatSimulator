@@ -1,7 +1,7 @@
 {
  "설명": "이 데모의 숫자를 만든 원본. 커밋의 파일을 읽어 같은 해시가 나오면 같은 원본이다.",
  "저장소": "https://github.com/lsseon0/combatsimulator",
- "커밋": "d878245c5532bba845099f39e610deb1b9bf86b3",
+ "커밋": "64be655a8be5a799b30d0d038df11a7526730947",
  "원본": [
   {
    "파일": "docs/52-money-flow/comparison.xlsx",
@@ -50,8 +50,8 @@
   },
   {
    "파일": "growthsim/web/static/enhance_ui.css",
-   "sha256": "013acb4cd62c7def14e0a1ca821521fc91cf627cb1184a98884316d58c7110b6",
-   "크기": 9993
+   "sha256": "4da57f42015e107e434cc2af9f8decc8856c9577cb173626d5cdd270371cfe1f",
+   "크기": 10059
   }
  ],
  "세어 본 것": {
