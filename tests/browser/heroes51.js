@@ -69,7 +69,7 @@ const stop = (proc) => new Promise((res) => { proc.once('exit', res); proc.kill(
   };
 
   // 1 시작 화면: 마영전 원본만, 대표 결과는 51차 두 경로
-  await p.goto(BASE + '/'); await p.waitForSelector('#start-rep');
+  await p.goto(BASE + '/#/start'); await p.waitForSelector('#start-rep');
   const src0 = await get('/api/roadmap/sources');
   check(src0.sources.length > 0 && src0.sources.every((s) => s.id.startsWith('ex-heroes_kr')), '[H51-START] 원본 목록에 마영전 원본만', src0.sources.map((s) => s.id).join(' '));
   check(src0.sources[0].id === A && !/마지막 등대|잿빛|표류/.test(await txt('body')), '[H51-START] 첫 원본은 비시즌 경로 A, 가상 게임 이름이 화면에 없음');

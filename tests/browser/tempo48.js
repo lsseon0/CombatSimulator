@@ -52,7 +52,7 @@ const stop = (proc) => new Promise((res) => { proc.once('exit', res); proc.kill(
   const legend = () => p.$$eval('#tp-flow .ec-legend span', (xs) => Object.fromEntries(xs.filter((x) => x.querySelector('i')).map((x) => [x.textContent.replace('(견줄 조건)', '').trim(), x.querySelector('i').style.background])));
 
   // 1 엑셀 올리기
-  await p.goto(BASE + '/');
+  await p.goto(BASE + '/#/start');
   await p.waitForSelector('#open-first');
   // 시작 화면의 첫 회차 예시는 원본마다 버튼이 하나씩 있고, 누르면 그 원본의 실험 화면이 열린다
   const firsts = await p.$$eval('.start-first button', (bs) => bs.map((b) => [b.id, b.dataset.openSrc]));

@@ -39,7 +39,7 @@ LEGACY_JS = ["app.js", "map.js", "atlas.js", "payout.js", "flow.js", "players.js
 class ScriptGlobals(unittest.TestCase):
     def test_index_loads_all_screens(self):
         self.assertEqual(scripts("legacy.html"), ["core.js"] + LEGACY_JS)
-        self.assertEqual(scripts(), ["core.js", "shell.js", "econ.js", "source.js", "archive.js"])
+        self.assertEqual(scripts(), ["core.js", "shell.js", "econ.js", "source.js", "archive.js", "enhance.js"])
         self.assertFalse(set(scripts()) & set(LEGACY_JS), "기본 화면이 이전 화면 스크립트를 읽음")
 
     def test_no_top_level_name_collisions(self):
@@ -174,6 +174,12 @@ class BrowserRegression(unittest.TestCase):
         실행 전 규모 확인·큰 실행 되묻기 → 실행 → 순서표 너비 → 화면 규칙(대비·누르는 크기·입력칸 이름·가로 넘침)·키보드. 스크립트가 자기 서버를 띄운다."""
         out = self._run("heroes52.js", "ALL OK")
         for tag in ("[H52-START]", "[H52-FLOW]", "[H52-EDIT]", "[H52-RUN]", "[H52-UX]"):
+            self.assertIn(tag, out)
+
+    def test_enhance53(self):
+        """53차 강화 설계(1366×768 · 390×844): 첫 화면에서 보정 +6 ↔ +5 → 가상 예시·단가 → 혼합안 저장·다시 열기·판 충돌 → 경로 적용·원장 → 대체 복제 → 못 실행하는 안 → 엑셀·재시작."""
+        out = self._run("enhance53.js", "ALL OK")
+        for tag in ("[E53-FIRST]", "[E53-VIRTUAL]", "[E53-SAVE]", "[E53-CONFLICT]", "[E53-PATH]", "[E53-LEDGER]", "[E53-SWAP]", "[E53-FAIL]", "[E53-XLSX]", "[E53-RESTART]", "[E53-PHONE]"):
             self.assertIn(tag, out)
 
     T48 = ("[T48-START]", "[T48-LOAD]", "[T48-CRIT]", "[T48-PLAN]", "[T48-FLOW]", "[T48-SEG]", "[T48-LEDGER]", "[T48-DELTA]", "[T48-XLSX]", "[T48-RESTART]", "[T48-ECON]")

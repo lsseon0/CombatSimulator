@@ -1,6 +1,6 @@
-// 제출용 웹 데모 브라우저 시험. 기대 글자는 tests/test_portfolio.py가 원본 엑셀에서 따로 만들어 WANT로 넘긴다.
+// 제출용 웹 데모의 성장 흐름 비교(flow.html) 브라우저 시험. 첫 화면인 강화 설계는 portfolio_enhance.js가 본다. 기대 글자는 tests/test_portfolio.py가 원본 엑셀에서 따로 만들어 WANT로 넘긴다.
 const fs = require("fs"), assert = require("assert"), { chromium } = require("playwright");
-const BASE = process.env.BASE, W = JSON.parse(fs.readFileSync(process.env.WANT, "utf-8"));
+const SITE = process.env.BASE, BASE = `${SITE}flow.html`, W = JSON.parse(fs.readFileSync(process.env.WANT, "utf-8"));
 const ok = (t) => console.log(t);
 
 (async () => {
@@ -9,7 +9,7 @@ const ok = (t) => console.log(t);
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, ...opt }), p = await ctx.newPage();
     p.on("console", (m) => ["error", "warning"].includes(m.type()) && errors.push(m.text()));
     p.on("pageerror", (e) => errors.push(e.message));
-    p.on("request", (r) => r.url().startsWith(BASE) || outside.push(r.url()));
+    p.on("request", (r) => r.url().startsWith(SITE) || outside.push(r.url()));
     await p.goto(BASE + hash);
     await p.waitForSelector("body[data-state=ready]");
     await p.evaluate(() => document.fonts.ready);
@@ -90,7 +90,7 @@ const ok = (t) => console.log(t);
   ok("[D-FREE] 직접 고르기·없는 조합 안내");
 
   // 전 조합 순회: 원본의 모든 행이 화면 표에 정확히 한 번씩 나온다(시간 비교 + 기준 대 나머지 조건)
-  const demo = await (await p.request.get(BASE + "data/demo.json")).json(), seen = new Set(); let states = 0;
+  const demo = await (await p.request.get(SITE + "data/demo.json")).json(), seen = new Set(); let states = 0;
   await p.evaluate(() => { location.hash = "#raid"; }); await p.click('[data-view="table"]');
   const walk = async (hash, keyOf, sides, goals) => {
     await p.evaluate((h) => { location.hash = h; }, hash); await p.waitForFunction((h) => location.hash === h && document.querySelector("#controls"), hash);
@@ -162,4 +162,8 @@ const ok = (t) => console.log(t);
   ok("[D-FAIL] 자료를 못 읽을 때 안내·다시 불러오기");
   await browser.close();
   console.log("PORTFOLIO OK");
-})().catch((e) => { console.error(e); process.exit(1); });
+})().catch((e) => {
+  // 원격 기록에는 첫 줄만 남으므로 어디서 무엇이 달랐는지 한 줄에 적는다
+  const at = (String(e.stack).match(/portfolio\.js:\d+/g) || []).join(" < "), v = (x) => (JSON.stringify(x) || String(x)).slice(0, 400);
+  console.log(`FAIL 시험이 멈춤 — ${at} · ${String(e.message).split("\n")[0]} · 실제 ${v(e.actual)} · 기대 ${v(e.expected)}`); process.exit(1);
+});

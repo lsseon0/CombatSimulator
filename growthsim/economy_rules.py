@@ -96,6 +96,9 @@ def expected_attempts(chance):
     return out + (left / (after[-1] if after else rate) if left > 0 else 0)
 
 
+AID_SHORT = ("base", "lower", "wait")         # 53차 선택 재료가 없을 때: 그냥 시도 · 낮은 순위 재료 · 구할 때까지 대기
+
+
 def in_tries(pack):
     """켠 강화 방식(룬·쿠폰·보조재)이 시도에 넣는 품목 {품목: {투자: 수량}}. 원래 비용에 있는 몫은 뺀다. 성장 비용 표에는 없지만 쓰는 곳이다."""
     pol, out = pack["policies"], {}
@@ -131,6 +134,7 @@ class EconomyRules:
         self.alts = {}
         for a in (pol.get("alt_plans") or {}).get(plan) or []:
             self.alts.setdefault(a["investment"], []).append(a)
+        self.aid_waits = set()                 # 선택 재료를 기다린 시도(투자, 결제 번호)
         self.alt_n = Counter()                 # (투자, 대체 지급) -> 쓴 횟수
         self.delayed = {}                      # 변환 -> [처음 밀린 분, 밀린 횟수, 앞세운 변환]
         self.free_short = {}                   # 거래소 전용 변환 -> [처음 막힌 분, 막힌 횟수](귀속분까지 합치면 충분했던 경우)
@@ -467,29 +471,60 @@ class EconomyRules:
                 return a
         return None
 
+    def _aid_line(self, iid):
+        """이번 시도에 넣을 보조재 후보(먼저 쓸 것부터). 이번 시도가 이미 100%면 없다(넘는 확률은 쓰이지 않는다).
+        53차: 실패 횟수가 찬 재료 가운데 순위가 높은 것부터. 「낮은 순위 재료」로 적은 것만 다음 후보로 내려간다."""
+        got = [a for a in self.alts.get(iid, ()) if not a.get("wait", True)]
+        if not got or self._rate_now(iid, self.invs[iid]) >= 1:
+            return []
+        fails = self.enh_fails[(self.active, iid)]
+        best = {}                                                       # 같은 순위는 실패 횟수가 가장 늦은 줄 하나
+        for a in got:
+            r = a.get("rank", 1)
+            if a.get("fails", 0) <= fails and (r not in best or a.get("fails", 0) > best[r].get("fails", 0)):
+                best[r] = a
+        out = []
+        for _r, a in sorted(best.items(), key=lambda x: -x[0]):
+            out.append(a)
+            if a.get("short") != "lower":
+                break
+        return out
+
     def _alt_aid(self, iid):
-        """있을 때만 쓰는 보조재(52차, 없으면 None). 이번 시도가 이미 100%면 넣지 않는다(넘는 확률은 쓰이지 않는다)."""
-        a = next((a for a in self.alts.get(iid, ()) if not a.get("wait", True)), None)
-        return a if a and self._rate_now(iid, self.invs[iid]) < 1 else None
+        """있을 때만 쓰는 보조재(52차, 없으면 None): 지금 가진 것 가운데 먼저 쓸 것. 하나도 없으면 첫 후보."""
+        line = self._aid_line(iid)
+        return next((a for a in line if self._alt_ok(a)), line[0] if line else None)
+
+    def _aid_wait(self, iid):
+        """53차 「구할 때까지 대기」: 기다리는 재료(더 얻을 길이 없으면 기다리지 않고 그냥 시도한다)."""
+        line = self._aid_line(iid)
+        a = line[-1] if line else None
+        if a is None or a.get("short") != "wait" or any(self._alt_ok(x) for x in line) or not self._alt_reachable(a):
+            return None
+        return a
 
     def _fetch_aid(self, iid):
         """52차: 지금 하려는 시도에 넣을 보조재를 남는 재료로 구한다(이번 시도의 원래 비용은 남겨 둔다).
-        끝까지 만들 수 없으면 아무것도 바꾸지 않고, 보조재 없이 시도한다."""
-        a = self._alt_aid(iid)
-        if a is None or self._alt_ok(a):
-            return
+        끝까지 만들 수 없으면 아무것도 바꾸지 않는다. 53차: 첫 후보를 못 만들면 정한 대로 다음 후보를 본다."""
+        for a in self._aid_line(iid):
+            if self._alt_ok(a) or self._make_aid(iid, a):
+                return
+
+    def _make_aid(self, iid, a):
         base = self.invs[iid].get("cost") or {}
-        left = {c: self.have(c) - base.get(c, 0) for c in self.pack["currencies"]}
+        keep = {c: min(n, a["cost"].get(c, 0)) for c, n in base.items()}      # 대체 투입이면 빠진 몫은 남기지 않는다
+        left = {c: self.have(c) - keep.get(c, 0) for c in self.pack["currencies"]}
         if min(left[c] for c in base) < 0:
-            return
+            return False
         todo = []
         for cur, n in a["cost"].items():
             got = self._craft_plan(cur, n - base.get(cur, 0), left, Counter())
             if got is None:
-                return
+                return False
             left, todo = got[0], todo + got[2]
         for k in todo:
             self._do_convert(k, self.convs[k])
+        return self._alt_ok(a)
 
     def _craft_plan(self, cur, n, left, used, depth=5):
         """cur을 n개 쓰려고 돌릴 변환 차례: (쓰고 남는 양, 변환마다 쓴 횟수, [변환 키…]). 만들 수 없으면 None.
@@ -523,7 +558,7 @@ class EconomyRules:
         return None
 
     def _want_cost(self, iid):
-        a = self._alt_want(iid) if self.alts else None
+        a = (self._alt_want(iid) or self._aid_wait(iid)) if self.alts else None
         return a["cost"] if a else (self.invs[iid].get("cost") or {})
 
     def _pay_cost(self, iid):
@@ -531,6 +566,12 @@ class EconomyRules:
         if self.alts:
             a = self._alt_want(iid) or self._alt_aid(iid)
             if a and (a.get("wait", True) or self._alt_ok(a)):
+                return a["cost"], a
+            a = self._aid_wait(iid)
+            if a:
+                if (iid, self.pay_no.get((self.active, iid), 0)) not in self.aid_waits and all(self.have(c) >= n for c, n in (self.invs[iid].get("cost") or {}).items()):
+                    self.aid_waits.add((iid, self.pay_no.get((self.active, iid), 0)))      # 원래 비용은 있는데 선택 재료가 없어 미룬 첫 순간
+                    self._mark("aidwait", iid, a["id"])
                 return a["cost"], a
         return self.invs[iid].get("cost") or {}, None
 
@@ -681,7 +722,7 @@ def check_rules(pack, v):
     for pk, rows in plans.items():
         for i, a in enumerate(rows):
             ap = f"policies.alt_plans.{pk}[{i}]"
-            v.known(a, {"id", "investment", "cost", "rate", "special", "add", "wait"}, ap)
+            v.known(a, {"id", "investment", "cost", "rate", "special", "add", "wait", "fails", "rank", "short"}, ap)
             if a.get("investment") not in pack["investments"]:
                 v.err(f"{ap}.investment", f"정의되지 않은 투자: {a.get('investment')}")
             for c, n in (a.get("cost") or {}).items():
@@ -694,6 +735,8 @@ def check_rules(pack, v):
                 v.prob(a["add"], f"{ap}.add")
                 if "rate" in a:
                     v.err(f"{ap}.add", "정한 성공률(rate)과 더하는 확률(add)은 함께 쓰지 않습니다")
+            if a.get("short", "base") not in AID_SHORT:
+                v.err(f"{ap}.short", f"{', '.join(AID_SHORT)} 중 하나")
             if not isinstance(a.get("wait", True), bool):
                 v.err(f"{ap}.wait", "참/거짓이어야 합니다(거짓 = 있을 때만 쓴다)")
     _gate_cycles(pack, v)

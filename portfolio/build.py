@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""제출용 웹 데모의 데이터를 만든다: 52차 비교표·보고서·원본 엑셀 → site/data/demo.json, build.json.
+"""제출용 웹 데모의 데이터를 만든다: 52차 비교표·보고서·원본 엑셀 → site/data/demo.json(성장 흐름 비교),
+경로 A 원본·근거표·53차 경로 결과 → site/data/enhance.json, path.json(강화 설계). 강화 설계 화면 파일은 본편의 것을 그대로 복사한다.
 
     python portfolio/build.py            데이터를 새로 만든다(원본이 커밋된 상태여야 한다)
     python portfolio/build.py --check    원본에서 다시 만들어 지금 파일과 한 글자까지 같은지 본다(파일을 바꾸지 않는다)
@@ -29,14 +30,19 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from growthsim.journey import REASONS          # noqa: E402  멈춘 까닭의 정의는 원본 도구의 문장을 그대로 쓴다
+from growthsim import enhance, enhance_path, wbrun      # noqa: E402  강화 설계의 처음 값은 본편과 같은 함수로 만든다
 from growthsim.xlsx import read_book           # noqa: E402
 
 DOC = "docs/52-money-flow"
 PACK = {"A": "packs/workbook/heroes_kr_route_a_52.xlsx", "B": "packs/workbook/heroes_kr_route_b_52.xlsx", "C": "packs/workbook/heroes_kr_route_c_52.xlsx"}
 SOURCES = [f"{DOC}/comparison.xlsx", f"{DOC}/report.md", f"{DOC}/README.md", *PACK.values()]
+ENH = {"guide": "packs/enhance/heroes_kr.json", "path": "docs/53-enhance-design/path.json"}
+UI = {"enhance_ui.js": "growthsim/web/static/enhance_ui.js", "enhance_ui.css": "growthsim/web/static/enhance_ui.css"}      # 본편과 데모가 같은 화면을 쓴다
+SOURCES += [*ENH.values(), *UI.values()]
 SITE = HERE / "site"
 # 배포하는 파일은 이것뿐이다. 여기에 없는 파일이 site에 있으면 멈춘다.
-ALLOW = ["index.html", "style.css", "model.js", "app.js", "icon.svg", "data/demo.json", "data/build.json",
+ALLOW = ["index.html", "design.css", "design.js", "enhance_ui.js", "enhance_ui.css", "enhance_calc.js", "data/enhance.json", "data/path.json",
+         "flow.html", "style.css", "model.js", "app.js", "icon.svg", "data/demo.json", "data/build.json",
          "fonts/title.woff2", "fonts/text.woff2", "fonts/OFL-title.txt", "fonts/OFL-text.txt"]
 NEVER = "미도달"
 FIELDS = ["n", "done", "ontime", "mean", "p50", "p90", "p95", "miss", "prev50", "prev90", "idle50", "idle90", "idlemax", "why", "dmean", "d50", "d90"]
@@ -584,6 +590,24 @@ def read_sources():
     return out
 
 
+def design_files(data):
+    """강화 설계 화면이 읽는 파일 {이름: 내용}. 처음 값은 본편 API와 같은 함수(enhance_path.base_doc)가 만들고, 경로 결과는 같은 원본으로 돌린 것만 받는다."""
+    res = wbrun.compile_source(data[PACK["A"]])
+    need(res.get("pack"), f"{PACK['A']}: 검증 오류가 있는 원본입니다")
+    ex = next(x for x in wbrun.EXAMPLES if x[1] == Path(PACK["A"]).name)
+    guide = json.loads(data[ENH["guide"]])
+    need(guide == enhance_path.guide_of(res["info"].get("game")), f"{ENH['guide']}: 이 원본이 쓰는 근거표가 아닙니다")
+    base = enhance_path.base_doc(res["pack"], {"id": f"ex-{ex[0]}", "name": ex[1], "label": ex[2], "sha": sha(data[PACK["A"]])}, res["info"].get("game"))
+    base.update(shorts=enhance.SHORTS, metrics=enhance.METRICS)
+    path = json.loads(data[ENH["path"]])
+    need(path["sha"] == base["source"]["sha"], f"{ENH['path']}: 지금 원본이 아닌 원본으로 돌린 결과입니다. tools/heroes53을 다시 돌리세요")
+    have = {p["key"] for r in path["runs"] for p in r["plans"]}
+    lost = [p["name"] for p in base["design"]["plans"] if enhance.path_key(base["design"], p) not in have]
+    need(not lost, f"{ENH['path']}: 처음 놓이는 안의 경로 결과가 없습니다: {', '.join(lost)}")
+    finite(path, "path")
+    return {"data/enhance.json": dump(base), "data/path.json": data[ENH["path"]], **{k: data[p] for k, p in UI.items()}}
+
+
 def record(data, demo_bytes, counts, commit):
     return {"설명": "이 데모의 숫자를 만든 원본. 커밋의 파일을 읽어 같은 해시가 나오면 같은 원본이다.",
             "저장소": "https://github.com/lsseon0/combatsimulator", "커밋": commit, "원본": [{"파일": p, "sha256": sha(b), "크기": len(b)} for p, b in data.items()],
@@ -616,12 +640,14 @@ def main(argv=None):
     try:
         data = read_sources()
         demo, counts = assemble(data)
-        db, rec = dump(demo), SITE / "data" / "build.json"
+        db, rec, made = dump(demo), SITE / "data" / "build.json", design_files(data)
         if a.check or a.out:
             need(rec.is_file(), "data/build.json이 없습니다. 먼저 python portfolio/build.py를 실행하세요")
             old = json.loads(rec.read_text(encoding="utf-8"))
             need((SITE / "data" / "demo.json").read_bytes() == db, "data/demo.json이 원본에서 다시 만든 결과와 다릅니다. python portfolio/build.py로 다시 만드세요")
             need(rec.read_bytes() == dump(record(data, db, counts, old["커밋"]), 1), "data/build.json이 원본과 맞지 않습니다")
+            for f, b in made.items():
+                need((SITE / f).is_file() and (SITE / f).read_bytes() == b, f"{f}: 원본에서 다시 만든 결과와 다릅니다. python portfolio/build.py로 다시 만드세요")
             check_site()
         else:
             head = git("rev-parse", "HEAD").decode().strip()
@@ -632,6 +658,8 @@ def main(argv=None):
                 if [x["sha256"] for x in old["원본"]] == [sha(b) for b in data.values()]:
                     head = old["커밋"]
             write(SITE / "data" / "demo.json", db)
+            for f, b in made.items():
+                write(SITE / f, b)
             write(rec, dump(record(data, db, counts, head), 1))
         if a.out:
             out = Path(a.out)

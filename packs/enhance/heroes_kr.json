@@ -1,0 +1,165 @@
+{
+ "game": "heroes_kr",
+ "gear": "weapon115_t",
+ "focus": 15,
+ "aids": {
+  "basic": {
+   "name": "일반",
+   "full": "게브네의 강화석",
+   "item_name": "게브네의 강화석",
+   "up": 3,
+   "cap": 14,
+   "per": 1,
+   "mode": "add",
+   "swap": {
+    "item": null,
+    "qty": null
+   },
+   "get": "make",
+   "make": {
+    "골드": 700000,
+    "뉴에라의 강화석": 10,
+    "신비의 힘: 파편": 3
+   },
+   "price": {
+    "v": null,
+    "kind": "buy",
+    "src": ""
+   },
+   "have": 0,
+   "level": "공식",
+   "assume": null
+  },
+  "high": {
+   "name": "상위",
+   "full": "+게브네의 강화석",
+   "item_name": "+게브네의 강화석",
+   "up": 6,
+   "cap": 14,
+   "per": 1,
+   "mode": "add",
+   "swap": {
+    "item": null,
+    "qty": null
+   },
+   "get": "make",
+   "make": {
+    "골드": 700000,
+    "게브네의 강화석": 2
+   },
+   "price": {
+    "v": null,
+    "kind": "buy",
+    "src": ""
+   },
+   "have": 0,
+   "level": "이용자 글",
+   "assume": "+6%p는 이용자 글의 값이다. 제작식은 공식이다"
+  }
+ },
+ "facts": [
+  {
+   "key": "rate",
+   "what": "단계별 비용·성공 확률, 연속 실패 보너스와 확정 강화",
+   "level": "공식",
+   "doc": "G68 · G66",
+   "url": "https://heroes.nexon.com/guide/view?postno=68",
+   "note": "현재 +14 행이 +15에 도전하는 비용이다"
+  },
+  {
+   "key": "stay",
+   "what": "실패해도 강화 수치와 장비가 남고 바로 다시 시도한다",
+   "level": "공식",
+   "doc": "P1202",
+   "url": "https://heroes.nexon.com/news/update/View?page=1&postno=1202",
+   "note": "복원 재련이 없어졌다. 그래서 실패마다 장비 값을 잃는 것으로 셈하지 않는다"
+  },
+  {
+   "key": "stone",
+   "what": "뉴에라의 강화석은 착용 레벨 115 이하 장비에 쓴다",
+   "level": "공식",
+   "doc": "G65",
+   "url": "https://heroes.nexon.com/guide/view?postno=65",
+   "note": "필수 재료이므로 기본 강화 비용에 이미 들어 있다"
+  },
+  {
+   "key": "basic_up",
+   "what": "게브네의 강화석: 성공 확률 +3%p",
+   "level": "공식",
+   "doc": "G64",
+   "url": "https://heroes.nexon.com/guide/view?postno=64",
+   "note": "문구는 「3% 증가」다. %p로 읽었고, 3% 비율 증가로 읽으면 값이 달라진다"
+  },
+  {
+   "key": "basic_make",
+   "what": "게브네의 강화석 제작: 골드 70만 + 뉴에라의 강화석 10개 + 신비의 힘: 파편 3개",
+   "level": "공식",
+   "doc": "P1181",
+   "url": "https://heroes.nexon.com/news/update/View?page=1&postno=1181",
+   "note": "강화와 다른 거래다. 귀속 골드로 낼 수 있다"
+  },
+  {
+   "key": "high_make",
+   "what": "+게브네의 강화석 제작: 골드 70만 + 게브네의 강화석 2개",
+   "level": "공식",
+   "doc": "N9531 · P1181",
+   "url": "https://heroes.nexon.com/news/notice/View?postno=9531",
+   "note": "재료는 N9531, 골드는 P1181에서 100만 → 70만"
+  },
+  {
+   "key": "high_up",
+   "what": "+게브네의 강화석: 성공 확률 +6%p",
+   "level": "이용자 글",
+   "doc": "H4820",
+   "url": "https://heroes.nexon.com/community/tipbbs/View?postno=4820",
+   "note": "공식 문서에서 확인하지 못했다. 값이 다르면 상위 안의 결론이 바뀐다"
+  },
+  {
+   "key": "cap",
+   "what": "현재 +15 이상 장비에는 선택 재료를 쓸 수 없다",
+   "level": "사용자 조건",
+   "doc": "",
+   "url": null,
+   "note": "현재 +14 → +15는 쓸 수 있다"
+  },
+  {
+   "key": "slot",
+   "what": "일반과 상위를 한 시도에 함께 넣을 수 있는지",
+   "level": "미확인",
+   "doc": "",
+   "url": null,
+   "note": "같은 자리로 보고 더하지 않는다"
+  },
+  {
+   "key": "swap",
+   "what": "선택 재료가 기본 강화석을 대신하는지",
+   "level": "미확인",
+   "doc": "",
+   "url": null,
+   "note": "추가 투입으로 둔다. 대체 투입은 설계 가정으로만 계산한다"
+  },
+  {
+   "key": "price",
+   "what": "거래소 시세",
+   "level": "미확인",
+   "doc": "",
+   "url": null,
+   "note": "비워 둔다. 단가를 적기 전에는 금액을 내지 않는다"
+  }
+ ],
+ "virtual": {
+  "name": "가상 단가 예시",
+  "note": "검산용 가상 단위다. 게임의 골드나 시세가 아니다",
+  "item": "시도 원가(가상 단위)",
+  "cost": {
+   "13": 100,
+   "14": 120,
+   "15": 150
+  },
+  "price": {
+   "basic": 7,
+   "high": 19
+  },
+  "src": "가상 예시"
+ }
+}

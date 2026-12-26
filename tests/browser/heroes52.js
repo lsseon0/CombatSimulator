@@ -88,7 +88,7 @@ const measure = (p) => p.evaluate(() => {
   };
 
   // 1 시작 화면: 최신 원본 세 개가 맨 위, 이전 차수는 아래
-  await p.goto(BASE + '/'); await p.waitForSelector('.start-new');
+  await p.goto(BASE + '/#/start'); await p.waitForSelector('.start-new');
   const news = await p.$$eval('.start-new [data-open-src]:not([data-open-to])', (bs) => bs.map((b) => b.dataset.openSrc));
   check(news.join(' ') === [A, 'ex-heroes_kr_route_b_52', C].join(' '), '[H52-START] 최신 원본 세 개', news.join(' '));
   check(await p.evaluate(() => document.querySelector('.start-new').getBoundingClientRect().top < document.querySelector('.start-first').getBoundingClientRect().top), '[H52-START] 최신 원본이 이전 차수보다 위');

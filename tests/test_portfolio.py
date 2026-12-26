@@ -233,6 +233,8 @@ class Build(unittest.TestCase):
                 self.assertIsNone(re.search(r"(?:src|href)=\"(?:https?:)?//|url\(\"?(?:https?:)?//|@import|=\"/", t), f"{p.name}: 외부·절대 주소")
         js = (SITE / "app.js").read_text(encoding="utf-8") + (SITE / "model.js").read_text(encoding="utf-8")
         self.assertNotRegex(js, r"innerHTML|insertAdjacentHTML|document\.write|eval\(")
+        self.assertNotRegex((SITE / "design.js").read_text(encoding="utf-8"), r"innerHTML|insertAdjacentHTML|document\.write|eval\(")
+        self.assertNotRegex((SITE / "enhance_ui.js").read_text(encoding="utf-8"), r"insertAdjacentHTML|document\.write|eval\(|style=|\bon\w+=")      # 화면 정책(CSP)이 막는 것
         self.assertEqual(sorted(set(re.findall(r"https?://[^\"'` ]+", js))), ["http://www.w3.org/2000/svg"])
 
     def test_results_are_not_written_in_screen_code(self):
@@ -247,6 +249,39 @@ class Build(unittest.TestCase):
         self.assertEqual([h for h in sorted(hit) if re.search(rf"(?<!\d){re.escape(h)}(?!\d)", re.sub(r"<svg.*?</svg>", "", t))], [])
         js = (SITE / "app.js").read_text(encoding="utf-8") + (SITE / "model.js").read_text(encoding="utf-8")
         self.assertIsNone(re.search(r"\b[NMULV]\d{1,2}\b(?!\d)", re.sub(r'"M[^"]*"|`M\$[^`]*`', "", js)))
+
+    def test_design_page_uses_the_same_screen_and_values_as_the_tool(self):
+        """강화 설계: 화면 파일은 본편과 한 글자까지 같고, 처음 값은 원본 엑셀의 확률·비용이며, 경로 결과는 같은 원본으로 1,000명을 돌린 것이다."""
+        import openpyxl
+        for f in ("enhance_ui.js", "enhance_ui.css"):
+            self.assertEqual((SITE / f).read_bytes(), (ROOT / "growthsim/web/static" / f).read_bytes())
+        src = ROOT / "packs/workbook/heroes_kr_route_a_52.xlsx"
+        base = json.loads((SITE / "data/enhance.json").read_text(encoding="utf-8"))
+        path = json.loads((SITE / "data/path.json").read_text(encoding="utf-8"))
+        want = hashlib.sha256(src.read_bytes()).hexdigest()
+        self.assertEqual((base["source"]["sha"], path["sha"]), (want, want))
+        d = base["design"]
+        self.assertEqual({s["to"]: s["rates"] for s in d["steps"]}, {13: [35, 37, 40, 100], 14: [30, 32, 35, 40, 100], 15: [25, 27, 30, 35, 38, 100]})                          # N7527
+        self.assertEqual({s["to"]: sorted(s["cost"].values()) for s in d["steps"]}, {13: [8, 8, 107000], 14: [9, 9, 123000], 15: [10, 10, 141000]})                                  # G68
+        self.assertEqual({k: (a["up"], a["level"], a["cap"]) for k, a in d["aids"].items()}, {"basic": (3, "공식", 14), "high": (6, "이용자 글", 14)})
+        self.assertEqual({(x["samples"], x["tech"]) for x in path["docs"].values()}, {(1000, 0)})
+        wb = openpyxl.load_workbook(src, read_only=True, data_only=True)
+        self.assertIn("성장단계", " ".join(wb.sheetnames).replace(" ", ""))
+        for r in path["runs"]:
+            for p in path["docs"][r["run"]]["plans"]:
+                for x in p["use"]["flows"]:
+                    self.assertAlmostEqual(x["open"] + x["got"] - x["spent"], x["left"], delta=max(1e-6 * max(x["got"], 1), 1e-6), msg=(p["name"], x["name"]))
+                    self.assertAlmostEqual(sum(v[1] for v in x["out"]), x["spent"], delta=max(1e-6 * max(x["spent"], 1), 1e-6))
+                self.assertTrue(all(y["identity_ok"] for y in path["people"][r["run"]][p["cond"]].values()))
+
+    def test_stale_path_result_is_refused(self):
+        """원본이 바뀌었는데 경로 결과를 다시 돌리지 않으면 멈춘다."""
+        data = dict(self.b.read_sources())
+        k = self.b.ENH["path"]
+        data[k] = data[k].replace(json.loads(data[k])["sha"].encode(), b"0" * 64)
+        code, err = self.run_main("--check", data=data)
+        self.assertEqual(code, 1)
+        self.assertIn("tools/heroes53", err)
 
     def test_fonts_have_every_character(self):
         spec = importlib.util.spec_from_file_location("portfolio_fonts", PORT / "fonts.py")
@@ -295,15 +330,17 @@ class Browser(unittest.TestCase):
             threading.Thread(target=srv.serve_forever, daemon=True).start()
             try:
                 env = {**os.environ, "NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost", "BASE": f"http://127.0.0.1:{srv.server_address[1]}/CombatSimulator/", "WANT": f"{d}/want.json"}
-                r = subprocess.run(["node", "portfolio.js"], cwd=ROOT / "tests" / "browser", capture_output=True, text=True, encoding="utf-8", timeout=900, env=env)
+                runs = {n: subprocess.run(["node", f"{n}.js"], cwd=ROOT / "tests" / "browser", capture_output=True, text=True, encoding="utf-8", timeout=900, env={**env, "PATHS": str(SITE / "data/path.json")}) for n in ("portfolio", "portfolio_enhance")}
             finally:
                 srv.shutdown()
                 srv.server_close()
             ev = os.environ.get("POLICY_EVIDENCE_DIR")
-            if ev:
-                Path(ev, "browser_portfolio.log").write_text(r.stdout + ("\n[stderr]\n" + r.stderr if r.stderr else ""), encoding="utf-8")
-            self.assertEqual(r.returncode, 0, r.stdout[-6000:] + r.stderr[-3000:])
-            self.assertIn("PORTFOLIO OK", r.stdout)
+            for n, r in runs.items():
+                if ev:
+                    Path(ev, f"browser_{n}.log").write_text(r.stdout + ("\n[stderr]\n" + r.stderr if r.stderr else ""), encoding="utf-8")
+            for n, mark in (("portfolio", "PORTFOLIO OK"), ("portfolio_enhance", "PORTFOLIO ENHANCE OK")):
+                self.assertEqual(runs[n].returncode, 0, runs[n].stdout[-6000:] + runs[n].stderr[-3000:])
+                self.assertIn(mark, runs[n].stdout)
             self.assertEqual([x for x in Handler.seen if x[0] >= 400 or not x[1].startswith("/CombatSimulator/")], [])
 
 

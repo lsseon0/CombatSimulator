@@ -15,7 +15,7 @@ SITE = HERE / "site"
 
 
 def chars() -> str:
-    text = "".join((SITE / n).read_text(encoding="utf-8") for n in ("index.html", "app.js", "model.js", "data/demo.json", "style.css"))
+    text = "".join((SITE / n).read_text(encoding="utf-8") for n in ("index.html", "design.js", "enhance_ui.js", "enhance_calc.js", "data/enhance.json", "data/path.json", "flow.html", "app.js", "model.js", "data/demo.json", "style.css"))
     return "".join(sorted({c for c in text if ord(c) >= 32} | set(map(chr, range(32, 127)))))
 
 

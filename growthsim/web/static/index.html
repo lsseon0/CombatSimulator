@@ -5,16 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>성장·보상 밸런싱 작업대</title>
 <link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/enhance_ui.css">
 </head>
 <body>
 <a href="#app" class="skip" id="skip-main">본문으로 건너뛰기</a>
 <header class="top">
   <div class="brand"><a href="#/start" id="brand-home">성장·보상 밸런싱 작업대</a></div>
   <nav class="mainnav" aria-label="주 메뉴">
+    <a href="#/enhance" data-main="enhance" class="navtop">강화 설계</a>
     <a href="#/source" data-main="source" class="navtop">원본</a>
     <a href="#/exp" data-main="exp" class="navtop">실험</a>
     <a href="#/result" data-main="result" class="navtop">결과</a>
   </nav>
+  <a href="#/start" id="open-start" class="secondary small">파일 열기</a>
   <a href="#/old" id="open-old" class="secondary small">이전 자료 열기</a>
 </header>
 <div class="statusbar" id="status" role="status" aria-live="polite"></div>
@@ -29,5 +32,6 @@
 <script src="/static/econ.js"></script>
 <script src="/static/source.js"></script>
 <script src="/static/archive.js"></script>
+<script src="/static/enhance.js"></script>
 </body>
 </html>

@@ -59,7 +59,7 @@ async function waitDone(p) {
   const noErrBox = async (where) => check(!(await p.$('.errbox#route-err')) && !(await p.$('#ec-err')), `[H47-FLOW] 화면 오류 없음: ${where}`);
 
   // 1 시작 → 마영전 경제 원본
-  await p.goto(BASE + '/');
+  await p.goto(BASE + '/#/start');
   await p.waitForSelector('#start-rep', { timeout: 120000 });
   await p.click('#start-rep details summary');
   const btn = await p.$('[data-open-src="ex-heroes_kr"]');
