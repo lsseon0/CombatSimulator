@@ -111,7 +111,7 @@ async function start() {
   });
   const p = (...k) => { const e = document.createElement("p"); e.append(...k); return e; }, a = (href, t) => Object.assign(document.createElement("a"), { href, textContent: t, rel: "noopener noreferrer", target: "_blank" });
   foot.replaceChildren(p("마비노기 영웅전 KR 공개 자료로 만든 개인 프로젝트입니다. 넥슨과 관계가 없습니다. 공식 규칙과 가정은 「규칙의 근거」에 나눠 적었습니다."),
-    p(`기준 원본 ${base.source.sha.slice(0, 12)}${path ? ` · 성장 경로 ${path.at} 실행` : ""} · 입력은 이 브라우저에만 저장됩니다. `, a("https://github.com/lsseon0/combatsimulator", "소스 코드")));
+    p(`기준 원본 ${base.source.sha.slice(0, 12)}${path ? ` · 성장 경로 ${path.at} 실행` : ""} · 입력은 이 브라우저에만 저장됩니다. `, a("https://github.com/lsseon0/EconomySimulator", "소스 코드")));
   document.body.dataset.state = "ready";
 }
 start();

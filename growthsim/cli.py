@@ -381,7 +381,7 @@ def build_parser():
     w.add_argument("--workers", type=positive_int, default=min(4, os.cpu_count() or 1), help="비교 실행 병렬 프로세스 수")
     w.add_argument("--open", action="store_true",
                    help="서버가 준비되면 기본 브라우저로 연다. 이 폴더의 시뮬레이터가 이미 그 포트에서 실행 중이면 브라우저만 다시 연다"
-                        "(Windows 원클릭 실행 Start-CombatSimulator.cmd가 쓴다)")
+                        "(Windows 원클릭 실행 Start-EconomySimulator.cmd가 쓴다)")
     w.add_argument("--auto-port", action="store_true",
                    help="--open과 함께: 그 포트를 다른 프로그램·다른 폴더 사본이 쓰고 있으면 이어지는 빈 포트(최대 19개 뒤)로 연다. "
                         "이 폴더의 서버가 그 범위에서 이미 돌고 있으면 그 서버를 연다(--port를 생략해도 같다)")

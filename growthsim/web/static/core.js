@@ -35,7 +35,7 @@ async function api(method, url, body) {
   if (!r.ok) {
     let msg = (data && data.error) || r.statusText;
     // 화면(정적 파일)은 새 버전인데 서버가 업데이트 전 코드로 떠 있으면 새 API를 몰라 404가 난다
-    if (r.status === 404 && msg === '없는 주소' && url.startsWith('/api/')) msg += ' — 서버가 업데이트 전 코드로 실행 중일 수 있습니다. 서버 창을 닫고 Start-CombatSimulator.cmd를 다시 실행하세요.';
+    if (r.status === 404 && msg === '없는 주소' && url.startsWith('/api/')) msg += ' — 서버가 업데이트 전 코드로 실행 중일 수 있습니다. 서버 창을 닫고 Start-EconomySimulator.cmd를 다시 실행하세요.';
     const e = new Error(msg); e.data = data; e.status = r.status; throw e;
   }
   return data;

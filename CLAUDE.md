@@ -1,4 +1,4 @@
-# CombatSimulator 작업 규칙
+# EconomySimulator 작업 규칙
 
 이 저장소에서 하는 모든 작업(사람·AI 모두)이 지키는 검증 규칙이다. 근거와 사례는 [docs/38-policy-integrity](docs/38-policy-integrity/README.md)에 있다.
 

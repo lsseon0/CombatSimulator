@@ -1,4 +1,4 @@
-"""Windows 원클릭 실행(Start-CombatSimulator.cmd → growthsim serve --open) 회귀 테스트.
+"""Windows 원클릭 실행(Start-EconomySimulator.cmd → growthsim serve --open) 회귀 테스트.
 
 실제 서버 프로세스를 띄워 확인한다. 설치 폴더는 공백·한글이 들어간 임시 경로로 복사하고, 브라우저 열기는
 BROWSER 환경 변수로 기록 스크립트를 가리켜 센다(webbrowser 모듈 표준 동작).
@@ -23,7 +23,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CMD = ROOT / "Start-CombatSimulator.cmd"
+CMD = ROOT / "Start-EconomySimulator.cmd"
 
 
 def free_port():

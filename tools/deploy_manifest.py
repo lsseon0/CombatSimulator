@@ -23,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PROTECT = ["growthsim/__init__.py", "growthsim/web/app.py", "growthsim/web/static/index.html", "growthsim/web/static/legacy.html",
            "packs/workbook/check39.json", "packs/workbook/last_light_economy_41.xlsx", "docs/38-policy-integrity/cases.json",
-           "Start-CombatSimulator.cmd", "README.md", "tools/verify_policy.py"]
+           "Start-EconomySimulator.cmd", "README.md", "tools/verify_policy.py"]
 PROTECT_GLOBS = ["packs/workbook/combat_*.json", "packs/workbook/*.xlsx"]
 
 

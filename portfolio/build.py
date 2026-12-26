@@ -609,7 +609,7 @@ def design_files(data):
 
 def record(data, demo_bytes, counts, commit):
     return {"설명": "이 데모의 숫자를 만든 원본. 커밋의 파일을 읽어 같은 해시가 나오면 같은 원본이다.",
-            "저장소": "https://github.com/lsseon0/combatsimulator", "커밋": commit, "원본": [{"파일": p, "sha256": sha(b), "크기": len(b)} for p, b in data.items()],
+            "저장소": "https://github.com/lsseon0/EconomySimulator", "커밋": commit, "원본": [{"파일": p, "sha256": sha(b), "크기": len(b)} for p, b in data.items()],
             "세어 본 것": counts, "결과": {"파일": "data/demo.json", "sha256": sha(demo_bytes), "크기": len(demo_bytes)}}
 
 

@@ -2300,11 +2300,11 @@ def _open_browser(url):
 
 def _port_error(kind, port, info=None):
     if kind == "other_copy":
-        print(f"[오류] 포트 {port}를 다른 폴더의 CombatSimulator(프로세스 {info.get('pid')})가 쓰고 있습니다.\n"
-              f"       그 창을 닫거나, 다른 포트로 실행하세요(예: Start-CombatSimulator.cmd {port + 1}).", file=sys.stderr, flush=True)
+        print(f"[오류] 포트 {port}를 다른 폴더의 EconomySimulator(프로세스 {info.get('pid')})가 쓰고 있습니다.\n"
+              f"       그 창을 닫거나, 다른 포트로 실행하세요(예: Start-EconomySimulator.cmd {port + 1}).", file=sys.stderr, flush=True)
         return 3
     print(f"[오류] 포트 {port}를 다른 프로그램이 쓰고 있습니다(이 시뮬레이터가 아님).\n"
-          f"       그 프로그램을 끄거나, 다른 포트로 실행하세요(예: Start-CombatSimulator.cmd {port + 1}).", file=sys.stderr, flush=True)
+          f"       그 프로그램을 끄거나, 다른 포트로 실행하세요(예: Start-EconomySimulator.cmd {port + 1}).", file=sys.stderr, flush=True)
     return 2
 
 
@@ -2329,7 +2329,7 @@ def _replace_stale(host, port, inst, info):
     print(f"이 폴더의 시뮬레이터(프로세스 {pid})가 업데이트 전 코드로 실행 중입니다.", flush=True)
     if _stale_busy(host, port, info):
         print("[오류] 그 서버에서 실행이 진행 중이거나 대기 중이라 자동으로 끄지 않습니다.\n"
-              "       실행이 끝난 뒤 그 서버 창을 닫고 Start-CombatSimulator.cmd를 다시 실행하세요.", file=sys.stderr, flush=True)
+              "       실행이 끝난 뒤 그 서버 창을 닫고 Start-EconomySimulator.cmd를 다시 실행하세요.", file=sys.stderr, flush=True)
         return "stale_busy", info
     if not isinstance(pid, int) or pid == os.getpid():
         return "ours", info
@@ -2382,11 +2382,11 @@ def serve(host="127.0.0.1", port=8765, data_dir="webdata", workers=1, open_brows
         chosen, used = _auto_port(host, port, inst)
         if chosen is None:
             print(f"[오류] 포트 {port}~{port + AUTO_PORT_SPAN - 1}을 모두 다른 프로그램이 쓰고 있습니다.\n"
-                  f"       쓰지 않는 프로그램을 끄거나 다른 포트로 실행하세요(예: Start-CombatSimulator.cmd 9000).",
+                  f"       쓰지 않는 프로그램을 끄거나 다른 포트로 실행하세요(예: Start-EconomySimulator.cmd 9000).",
                   file=sys.stderr, flush=True)
             return 2
         if chosen != port:
-            why = ", ".join(f"{p}({'다른 폴더의 CombatSimulator' if k == 'other_copy' else '다른 프로그램'})" for p, k in used)
+            why = ", ".join(f"{p}({'다른 폴더의 EconomySimulator' if k == 'other_copy' else '다른 프로그램'})" for p, k in used)
             print(f"[안내] 포트 {why}가 사용 중이라 포트 {chosen}로 엽니다. 주소: http://127.0.0.1:{chosen}/", flush=True)
         port = chosen
     url = f"http://{'localhost' if host == '0.0.0.0' else host}:{port}/"

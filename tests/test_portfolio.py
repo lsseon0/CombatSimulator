@@ -315,19 +315,19 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 class Browser(unittest.TestCase):
     @unittest.skipIf(os.environ.get("GROWTHSIM_SKIP_BROWSER") == "1", "GROWTHSIM_SKIP_BROWSER=1")
     def test_browser_under_pages_subpath(self):
-        """GitHub Pages처럼 /CombatSimulator/ 아래에 배포 폴더만 두고 화면을 연다. 화면의 글자를 엑셀에서 만든 기대 글자와 비교한다."""
+        """GitHub Pages처럼 /EconomySimulator/ 아래에 배포 폴더만 두고 화면을 연다. 화면의 글자를 엑셀에서 만든 기대 글자와 비교한다."""
         rows, _ = workbook_rows()
         ids = {R: {k: c for c, k in conds.items()} for R, conds, _ in names().values()}
         want = {f"{R.lower()}/{ids[R][c]}/{m}/{no}": {"cells": table_row(r), "p50": r["P50"], "d50": r["경과일 P50"], "p90": r["P90"], "d90": r["경과일 P90"], "plan": text(r["목표 분"], "분")} for (R, c, m, no), r in rows.items()}
         with tempfile.TemporaryDirectory(prefix="portfolio-") as d:
-            r = subprocess.run([sys.executable, str(PORT / "build.py"), "--out", f"{d}/www/CombatSimulator"], capture_output=True, text=True, encoding="utf-8", cwd=ROOT)
+            r = subprocess.run([sys.executable, str(PORT / "build.py"), "--out", f"{d}/www/EconomySimulator"], capture_output=True, text=True, encoding="utf-8", cwd=ROOT)
             self.assertEqual(r.returncode, 0, r.stderr)
             Path(d, "want.json").write_text(json.dumps(want, ensure_ascii=False), encoding="utf-8")
             Handler.seen = []
             srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=f"{d}/www"))
             threading.Thread(target=srv.serve_forever, daemon=True).start()
             try:
-                env = {**os.environ, "NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost", "BASE": f"http://127.0.0.1:{srv.server_address[1]}/CombatSimulator/", "WANT": f"{d}/want.json"}
+                env = {**os.environ, "NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost", "BASE": f"http://127.0.0.1:{srv.server_address[1]}/EconomySimulator/", "WANT": f"{d}/want.json"}
                 runs = {n: subprocess.run(["node", f"{n}.js"], cwd=ROOT / "tests" / "browser", capture_output=True, text=True, encoding="utf-8", timeout=900, env={**env, "PATHS": str(SITE / "data/path.json")}) for n in ("portfolio", "portfolio_enhance")}
             finally:
                 srv.shutdown()
@@ -339,7 +339,7 @@ class Browser(unittest.TestCase):
             for n, mark in (("portfolio", "PORTFOLIO OK"), ("portfolio_enhance", "PORTFOLIO ENHANCE OK")):
                 self.assertEqual(runs[n].returncode, 0, runs[n].stdout[-6000:] + runs[n].stderr[-3000:])
                 self.assertIn(mark, runs[n].stdout)
-            self.assertEqual([x for x in Handler.seen if x[0] >= 400 or not x[1].startswith("/CombatSimulator/")], [])
+            self.assertEqual([x for x in Handler.seen if x[0] >= 400 or not x[1].startswith("/EconomySimulator/")], [])
 
 
 if __name__ == "__main__":
