@@ -4,6 +4,7 @@
 - METRIC: 지급 판정·성장 결과·재화(유입·소비·잔고·이월) 수치를 계산하거나 내보내는 경로.
   공통 계산 함수(via), 그 경로를 부르는 화면(screens), 그 경로를 실제로 검증하는 시험(tests: (파일, 시험 안의 표식))을 적는다.
 - OTHER: 판정·지표를 내지 않는 경로(목록·저장·입력 재현 등)와 그 이유.
+- STATIC: 서버 없이 수치를 보이는 정적 화면(제출용 웹 데모). 폴더마다 만드는 함수·읽는 원본·시험을 적는다.
 
 tests/test_consumer_registry.py와 tools/verify_policy.py가 app.py의 실제 경로 목록과 화면(static/*.js)의 호출을
 이 등록부와 대조한다. 등록되지 않은 경로·화면 호출, 없는 시험 파일·표식이 있으면 실패한다.
@@ -237,6 +238,15 @@ def match_route(path, routes):
     return None
 
 
+# 서버 경로가 아닌 출력: 저장된 결과 엑셀에서 뽑은 집계값을 정적 화면으로 보인다
+STATIC = {
+    "portfolio/site": {"via": "portfolio/build.py assemble(52차 결과 엑셀·보고서 읽기)", "files": ["app.js", "model.js", "data/demo.json", "data/build.json"],
+                       "tests": [("tests/test_portfolio.py", "test_every_row_equals_workbook"), ("tests/test_portfolio.py", "test_edited_source_fails_check"),
+                                 ("tests/test_portfolio.py", "test_broken_source_keeps_files"), ("tests/browser/portfolio.js", "[D-ALL]"),
+                                 ("tests/browser/portfolio.js", "[D-RELOAD]"), ("tests/browser/portfolio.js", "[D-FAIL]")]},
+}
+
+
 def audit(root=None):
     """등록부와 실제 경로·화면·시험을 대조한다. 문제 목록(빈 목록이면 통과)."""
     root = Path(root or ROOT)
@@ -258,7 +268,13 @@ def audit(root=None):
             probs.append(f"화면 호출이 서버 경로와 맞지 않음: {f} {p}")
         elif r in METRIC and f not in METRIC[r]["screens"]:
             probs.append(f"판정·지표 경로를 부르는 화면 미등록: {r} ← {f}")
-    for r, v in METRIC.items():
+    for d, v in STATIC.items():
+        probs += [f"정적 화면 파일 없음: {d}/{f}" for f in v["files"] if not (root / d / f).is_file()]
+    for p in sorted(root.glob("*/site/index.html")):
+        d = p.parent.relative_to(root).as_posix()
+        if d not in STATIC:
+            probs.append(f"미등록 정적 화면: {d}")
+    for r, v in {**METRIC, **STATIC}.items():
         if not v.get("via"):
             probs.append(f"공통 계산 함수 없음: {r}")
         if not v.get("tests"):

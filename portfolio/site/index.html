@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>레이드를 빨리 끝내면 무기 +15도 빨라질까? · 마비노기 영웅전 성장 시뮬레이션</title>
+<meta name="description" content="마비노기 영웅전 KR 공개 자료로 만든 성장 시뮬레이션. 조건을 바꾸며 달성 시간과 재화의 흐름을 비교합니다.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/title.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/text.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#result" data-jump="result">결과로 바로 가기</a>
+<header class="top">
+  <nav class="cases" id="cases" aria-label="대표 사례"></nav>
+  <div class="tools"><button type="button" id="copy">링크 복사</button><button type="button" id="reset">처음 상태로</button></div>
+</header>
+<p class="notice" id="notice" role="status" hidden></p>
+<main id="main">
+  <section class="hero" id="result" tabindex="-1">
+    <div class="say">
+      <p class="about" id="about">마비노기 영웅전 KR 공개 자료 기반 개인 프로젝트</p>
+      <h1 id="title"><span>레이드를 빨리 끝내면</span> <span>무기 +15도 빨라질까?</span></h1>
+      <p class="verdict" id="verdict" aria-live="polite"></p>
+      <button type="button" class="go" id="towhy"></button>
+    </div>
+    <div class="show">
+      <div class="showhead"><p id="scope"></p><label for="goal">목표 <select id="goal"></select></label></div>
+      <div class="charts" id="charts"></div>
+      <div class="changed" id="changed"></div>
+      <p class="read" id="read"></p>
+      <div class="facts" id="facts"></div>
+    </div>
+  </section>
+  <section class="why" id="why" tabindex="-1">
+    <h2 id="whytitle"></h2>
+    <p class="lead" id="whylead"></p>
+    <div class="pair" id="pair"></div>
+    <h3 id="flowtitle"></h3>
+    <p class="basis" id="flowbasis"></p>
+    <div class="slots" id="slots" role="group" aria-label="재화 고르기"></div>
+    <div class="flow" id="flow"></div>
+    <div class="detail" id="detail" aria-live="polite"></div>
+  </section>
+  <section class="stages" id="stages" tabindex="-1">
+    <div class="sechead"><h2>성장 단계별 결과</h2><div class="seg" id="views" role="group" aria-label="보는 방법"></div></div>
+    <p class="lead" id="stagelead"></p>
+    <div id="stagebody"></div>
+  </section>
+  <section class="explore" id="explore" tabindex="-1">
+    <details id="free"><summary><h2>조건 직접 고르기</h2><span>시작 조건, 하루 플레이 시간, 비교할 방식을 바꿔 봅니다</span></summary><div id="controls"></div></details>
+  </section>
+  <section class="method" id="method" tabindex="-1"><h2>방법과 한계</h2><div id="methodbody"></div></section>
+</main>
+<footer id="foot"></footer>
+<div class="mini" id="mini" hidden></div>
+<noscript><p class="notice">이 페이지는 계산된 결과를 그리는 데 자바스크립트를 씁니다. 브라우저 설정에서 켜 주세요.</p></noscript>
+</body>
+</html>

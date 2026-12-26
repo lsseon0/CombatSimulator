@@ -1,0 +1,57 @@
+{
+ "설명": "이 데모의 숫자를 만든 원본. 커밋의 파일을 읽어 같은 해시가 나오면 같은 원본이다.",
+ "저장소": "https://github.com/lsseon0/combatsimulator",
+ "커밋": "f6ab8ae705b00fe1c1003c430110ce2c946cb49c",
+ "원본": [
+  {
+   "파일": "docs/52-money-flow/comparison.xlsx",
+   "sha256": "cb9ee322ca7b07953e7bdf5a4aaca2d66cc91ba8461f477c0ea2044dafd9a170",
+   "크기": 175772
+  },
+  {
+   "파일": "docs/52-money-flow/report.md",
+   "sha256": "4d67887b1ded19e6f4930ab6714feb80ae570511a3643ea0f9537d3365b27b0e",
+   "크기": 118082
+  },
+  {
+   "파일": "docs/52-money-flow/README.md",
+   "sha256": "54fabdf5a6a34cfc310c21c039c6a702b692342a2916b438e88b7fe6d4792b86",
+   "크기": 46590
+  },
+  {
+   "파일": "packs/workbook/heroes_kr_route_a_52.xlsx",
+   "sha256": "ae86394e32699f4d791c6931864249b5058c81a72c3fe7549b29d162751540c7",
+   "크기": 296263
+  },
+  {
+   "파일": "packs/workbook/heroes_kr_route_b_52.xlsx",
+   "sha256": "3947a65765d21770ec351af337113ed6207b904239fea409a17157af2a7e20c9",
+   "크기": 213010
+  },
+  {
+   "파일": "packs/workbook/heroes_kr_route_c_52.xlsx",
+   "sha256": "e5c01e6ea6524b867448558741e846d0ed667f517a96ae31c46c2b838bcd908a",
+   "크기": 241994
+  }
+ ],
+ "세어 본 것": {
+  "성장순서표 행": 621,
+  "기준 조건이 겹친 같은 행": 84,
+  "쓴 행": 537,
+  "경로×조건": 26,
+  "경로×조건×하루 접속": 38,
+  "조건비교와 대조한 칸": 85,
+  "실제 거래 표": 9,
+  "규칙 근거": 94,
+  "목표": {
+   "a": 24,
+   "b": 9,
+   "c": 9
+  }
+ },
+ "결과": {
+  "파일": "data/demo.json",
+  "sha256": "1c3fcf988ddf36c704bccaeb00299fea8188fc967520ab413d7d83952c831e00",
+  "크기": 328417
+ }
+}
