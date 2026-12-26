@@ -27,6 +27,9 @@ module.exports = async function steps(p, check, { shot = async () => {} } = {}) 
   await settle(() => p.click(K('undo')));
   check(JSON.stringify(await row('p1')) === JSON.stringify(six), '[E53-FIRST] 되돌리면 처음 값');
 
+  const cut = await p.$eval('#e-pay .e-wrap', (e) => [e.scrollWidth, e.clientWidth]);
+  check(cut[0] <= cut[1], '[E53-FIRST] 손익분기 단가 열이 잘리지 않음(1366px)', cut.join(' / '));
+
   // 영수증: 확정 시도에는 재료를 쓰지 않는다
   await settle(() => p.selectOption(K('try'), '5'));
   const rc = await p.$eval('.e-2nd .e-r', (x) => x.textContent);
