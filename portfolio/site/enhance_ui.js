@@ -1,5 +1,5 @@
 // 강화 설계 화면(웹 데모).
-// 여기서는 확률·비용을 셈하지 않는다. 계산은 어댑터(design.js)를 거쳐 enhance_calc.js가 하고, 이 파일은 입력과 표·그래프만 맡는다.
+// 여기서는 확률·비용을 셈하지 않는다. 계산은 design.js가 잇는 enhance_calc.js가 하고, 이 파일은 입력과 표·그래프만 맡는다.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
