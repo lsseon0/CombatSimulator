@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections import Counter, OrderedDict, defaultdict
 
-from .economy_rules import expected_attempts, in_term
+from .economy_rules import expected_attempts, in_term, in_tries
 
 ROLES = OrderedDict([("core", "핵심"), ("support", "보조"), ("extra", "부산물"), ("pace", "속도 조절")])
 CHECKS = OrderedDict([
@@ -314,6 +314,8 @@ def view(pack, policies=None, minutes=120, day=None):
             used[k].append({"key": c["key"], "name": c["name"], "qty": n, "limit": c["limit"]})
     for k in {c["runs"]["permit"] for c in pack["contents"].values() if (c.get("runs") or {}).get("permit")} & ({r["item"] for r in sup} | set(fed)):
         used[k].append({"key": "permit", "name": "횟수를 다 쓴 전투에 한 번 더 입장", "qty": 1, "limit": None})          # 허가증: 받는 곳이 있을 때만 줄을 만든다
+    for k, by in in_tries(pack).items():                                              # 켠 강화 방식(룬·쿠폰·보조재)이 시도마다 넣는 것
+        used[k].append({"key": "tries", "name": f"강화를 시도할 때 넣음({len(by)}개 단계)", "qty": max(by.values()), "stages": len(by), "limit": None})
     keys = {r["item"] for r in sup} | set(need) | set(fed) | set(used)
     order = {k: i for i, k in enumerate(cur)}
     of = _chain(pack, sup, conv, minutes)

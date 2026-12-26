@@ -26,6 +26,7 @@ from .. import reward_policy as RP
 from .. import roadmap_plan as RPL
 from .. import source_diff as SD
 from .. import wbrun as W
+from ..economy_rules import in_tries
 from ..workbook import CLASSIFY, COND_LABELS, KINDS, WHENS
 from .review_api import ReviewError
 
@@ -543,6 +544,8 @@ class RoadmapAPI:
         for part, k in ([] if holding else E.takers(pack, iid)):
             if part == "conversions" and iid in (x := pack[part][k])["inputs"]:
                 uses.append({"growth": k, "name": names.get(k, x.get("name") or k), "qty": x["inputs"][iid], "cell": None})
+            elif part == "tries":
+                uses.append({"growth": k, "name": f"{pack['investments'][k]['name']} · 시도할 때 넣음", "qty": in_tries(pack)[iid][k], "cell": None})
         agg = self._agg_opt(sid, preset, mode, filt)
         stat = next((x for x in (agg or {}).get("items", []) if x["id"] == iid), None)
         timeline = None

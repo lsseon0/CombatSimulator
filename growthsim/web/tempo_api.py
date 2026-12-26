@@ -644,7 +644,7 @@ class TempoAPI:
               **{k: v["name"] for k, v in (pack.get("claims") or {}).items()}}
         kn = {"ok": "성장 성공", "fail": "강화 실패", "gear": "장비 획득", "ungear": "장비 사라짐", "event": "챕터 사건", "level": "레벨", "equip": "장착",
               "unlock": "해금", "done": "첫 회차 완료", "reset": "초기화", "gate": "입장 막힘(능력치 부족)", "enter": "입장 능력치 충족", "claim": "보상 수령",
-              "alt": "룬·쿠폰 사용"}
+              "alt": "룬·쿠폰·보조재 사용"}
         evs = [{"seq": p, "t": c, "play": round(pl, 2), "day": dy, "kind": k, "kind_name": kn.get(k, k), "name": gn.get(o, f"레벨 {o}" if k == "level" else o),
                 "lost": [gn.get(u, u) for u in ex] if k == "fail" and isinstance(ex, list) else None}
                for (p, c, pl, dy, k, _a, o, ex) in L.ev if lo < p <= hi or (p == lo == 0)]

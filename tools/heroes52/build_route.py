@@ -96,6 +96,24 @@ def core_rules(T):
     return out
 
 
+def gebne_rules(self):
+    """게브네의 강화석: 액세서리 봉인된 힘을 분해해 파편을 얻고 NPC 브린에게 제작한다. 부족할 때만 쓰는 변환이고, 찾는 성장이 없으면(기본) 한 번도 돌지 않는다."""
+    for i, (nm, n) in enumerate(Q.SEALED, 1):
+        self.conv(f"sealed_{i}", f"{nm} 분해", "dismantle", "need", [(nm, 1), ("골드", Q.SEALED_FEE)], [(Q.SHARD, n)],
+                  basis=f"공식 P1114 전문기술 분해 표({n}개). 비용 {Q.SEALED_FEE:,} 골드는 이용자 글 H4892. 전문기술 100이 있어야 한다")
+    self.conv("gebne_make", "게브네의 강화석 제작(NPC 브린)", "craft", "need", Q.GEBNE_MAKE, [(Q.GEBNE, 1)], basis="공식 P1181 NPC 제작 비용 조정 · 재료 P1114")
+
+
+def gebne_aid(self):
+    """확률이 있는 강화 단계마다 시도 한 번에 게브네 하나(설정 policies.alt_plan = gebne일 때만)."""
+    T = self.T
+    T["aid"] = []
+    for r in T["growth_stages"]:
+        if r["target"].partition("_")[0][-3:] in ("110", "115") and r.get("rate") and r["rate"] < 1:
+            T["aid"].append({"plan": "gebne", "order": len(T["aid"]) + 1, "name": "게브네의 강화석 · 남는 재료로 만들어 시도마다 1개", "growth": r["target"], "stage": r["stage"], "item": self.it(Q.GEBNE), "qty": 1,
+                             "add": Q.GEBNE_ADD, "status": "OFFICIAL", "basis": "공식 G64(+3%) · N9531(115레벨 이하 장비)"})
+
+
 GUILD = [var("지급 활성", "permit_guild", "Y")]
 FAST = [var("가정값", k, Q.RAID_MIN_FAST) for k in ("min_raid110", "min_raid115")]
 
@@ -111,6 +129,9 @@ def cases(base, core, fast=FAST, own=None, coming=None):
     out = [(k, "이용자 사례", base, nm, desc, vs) for k, nm, desc, vs in ones]
     both = [v for o in ones for v in o[3]] + (own or [])
     late = [("U7", "예고된 변경", base, "1월 7일에 바뀌는 미션 횟수를 그날부터", "공식 공지 N10977·P1267. 아르드리·오르나 주간 10→7회, 붉은 달 주간 5→4회, 오르나 월간 30→20회. 이용자 사례는 켜지 않는다", coming)] if coming else []
+    if own is None:
+        late.append(("U8", "공식 제작식", base, "게브네의 강화석을 만들어 강화마다 1개", "공식 가이드 G64(+3%p)·P1181(제작)·P1114(분해). 액세서리 봉인된 힘을 분해하고 남는 인장과 귀속 골드로 만든다. "
+                     "강화 직전에 만들 수 있을 때만 넣고, 없으면 그냥 시도한다. 이미 100%인 시도에는 넣지 않는다. 아이템 분해 전문기술 100이 있는 이용자만 해당한다", [plan("gebne")]))
     return out + late + [("U6", "이용자 사례", base, "이용자 사례를 모두 켬", "길드에 들어 있고, 코어를 쓰고, 빠르게 도는 이용자"
                    + ("가 쿠폰으로 강화하고 막힌 전투부터 연다" if own is None else "가 도약 임무를 앞 페이지부터 끝낸다") + ". 한 가지씩 켠 결과와 함께 읽는다", both)]
 
@@ -140,8 +161,15 @@ class Common:
             permit_claim(self.T, self.it)
             self.coming = next_rules(self.T)
 
+    def build_conversions(self, week_token):
+        super().build_conversions(week_token)
+        if self.ROUTE != "C":
+            gebne_rules(self)
+
     def build_first_growth(self):
         super().build_first_growth()
+        if self.ROUTE != "C":
+            gebne_aid(self)
         self.T["evidence"] = Q.rows(self.ROUTE)
         self.T["flow_policy"] = P.rows(self.ROUTE, [c["key"] for c in self.T["contents"]], self.it)
 

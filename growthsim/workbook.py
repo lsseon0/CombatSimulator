@@ -354,6 +354,13 @@ table("alt_pay", "대체지급", "대체 지급 · 룬·쿠폰으로 강화 비�
     C("cost", "원래 비용도 냄", "bool", width=10, note="Y = 원래 강화 비용 1회분을 함께 낸다"),
     C("rate", "성공 확률", "num", width=8), C("status", "근거 상태", enum=EVIDENCE, width=12), C("basis", "근거", width=50)], key=None, opt=True,
     help="설정 policies.alt_plan에 적은 방식 하나만 쓴다(none = 쓰지 않음). 구매는 교환제작 표에서 한다")
+table("aid", "강화보조재", "강화 보조재 · 시도마다 함께 넣어 성공 확률을 더하는 품목", [
+    C("plan", "방식 키", kind="key", width=16), ORDER, C("name", "방식 이름", width=30),
+    C("growth", "성장 키", ref="growth", width=22, note="성장대상 표의 대상 키"), C("stage", "단계", "int", width=6, note="이 단계로 올릴 때 쓴다"),
+    C("item", "품목", ref="items", width=16), C("qty", "수량", "int", width=6, note="시도 한 번에 넣는 수"),
+    C("add", "더하는 확률", "num", width=10, note="지금 확률(실패 보너스 포함)에 더한다. 0.03 = 3%p, 합은 100%까지"),
+    C("status", "근거 상태", enum=EVIDENCE, width=12), C("basis", "근거", width=50)], key=None, opt=True,
+    help="설정 policies.alt_plan에 적은 방식 하나만 쓴다. 시도 직전에 남는 재료로 만들 수 있을 때만 넣고, 없으면 기다리지 않고 그냥 시도한다. 이미 100%인 시도에는 넣지 않는다")
 table("runs", "출정횟수", "출정 횟수 · 전투마다 기간당 이길 수 있는 횟수와 허가증", [
     C("content", "콘텐츠", kind="key", ref="contents", width=16), ORDER, C("count", "성공 횟수", "int", width=8, note="기간마다 허가증 없이 이길 수 있는 횟수(공식 문구 「전투 성공 제한」)"),
     C("period", "기간", enum=RUN_PERIOD, width=8), C("permit", "허가증 품목", ref="items", width=18, note="횟수를 넘겨 이길 때 1개를 낸다. 비우면 더 들어갈 수 없다"),
@@ -2471,6 +2478,28 @@ def _compile51(T, pack, settings, gen_keys, errs):
             for c, n in inv["cost"].items():
                 cost[c] = cost.get(c, 0) + n
         rows.append({"id": v["item"], "investment": key, "cost": cost, "rate": v["rate"]})
+    for r in T.get("aid") or []:                 # 52차 보조재: 원래 비용에 품목을 더 넣고, 확률을 더한다. 없으면 없는 대로 시도한다
+        v = r["v"]
+        key = stage_key(v.get("growth"), v.get("stage"))
+        if key not in gen_keys:
+            errs.add(f"보조재의 성장 단계가 없습니다: {key}", "aid", r["ref"].get("growth") or r["ref"].get("plan"), key=v.get("plan"), fix="성장대상 표의 대상 키와 그 범위 안의 단계")
+            continue
+        rows = plans.setdefault(v.get("plan"), [])
+        inv = pack["investments"].get(key)
+        if inv is None:
+            continue
+        if "chance" not in inv:
+            errs.add(f"실패가 없는 단계에는 보조재를 넣을 수 없습니다: {key}", "aid", r["ref"].get("stage") or r["ref"].get("plan"), key=v.get("plan"), fix="성공 확률이 있는 단계")
+            continue
+        if v.get("item") not in pack["currencies"] or not v.get("qty") or v["qty"] < 0:
+            errs.add("보조재에는 품목 표의 품목과 1 이상의 수량이 필요합니다", "aid", r["ref"].get("item") or r["ref"].get("plan"), key=v.get("plan"), value=v.get("item"))
+            continue
+        if not v.get("add") or not 0 < v["add"] <= 1:
+            errs.add("더하는 확률은 0 초과 1 이하여야 합니다", "aid", r["ref"].get("add") or r["ref"].get("plan"), key=v.get("plan"), value=v.get("add"), fix="3%p면 0.03")
+            continue
+        cost = dict(inv["cost"])
+        cost[v["item"]] = cost.get(v["item"], 0) + v["qty"]
+        rows.append({"id": v["item"], "investment": key, "cost": cost, "add": v["add"], "wait": False})
     if plans:
         pack["policies"]["alt_plans"] = plans
 

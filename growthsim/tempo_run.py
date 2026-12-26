@@ -44,6 +44,10 @@ def behaviour(pack):
         p = {k: v for k, v in p.items() if k not in EVAL_ONLY}
     if pack["policies"].get("simulation_days"):          # 일수 실행: 유형마다 하루 접속 분 × 일수로 끝난다(전체 분은 화면 가로축용)
         p["policies"] = {k: v for k, v in pack["policies"].items() if k != "simulation_minutes"}
+    plans = p["policies"].get("alt_plans")
+    if plans:                                            # 52차: 켠 강화 방식 하나만 행동에 든다. 표에 방식을 더해도 끈 조건의 표본은 그대로다
+        used = p["policies"].get("alt_plan")
+        p["policies"] = {**p["policies"], "alt_plans": {k: v for k, v in plans.items() if k == used}}
     return sha({"engine": W.ENGINE, "settle": W.SETTLE, "pack": p})[:20]
 
 

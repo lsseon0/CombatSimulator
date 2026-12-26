@@ -17,10 +17,10 @@ from collections import Counter, OrderedDict, defaultdict
 from datetime import timedelta
 
 from . import econ as E
-from .economy_rules import clock_of, in_term
+from .economy_rules import clock_of, in_term, in_tries
 from .pack import describe, level_need
 
-CALC = "tempo-5"            # 52차(5): 막힌 까닭을 가를 때 임무·미션 보상도 얻는 길로 센다. 시각·분위수·수지는 4와 같다
+CALC = "tempo-6"            # 52차(6): 켠 강화 방식이 시도에 넣는 쿠폰·보조재를 「쓸 곳 없는 재고」로 세지 않는다. 시각·분위수·수지·막힌 까닭은 5와 같다
 EPS = 1e-6
 BASES = OrderedDict([("play", "누적 플레이 분"), ("clock", "누적 접속 분(대기 포함)"), ("day", "경과일")])
 QS = (("p50", 0.5), ("p90", 0.9), ("p95", 0.95))
@@ -206,7 +206,7 @@ def index_of(pack):
             for it in set(c.get("grant") or {}).union(*(c.get("choose") or [])):
                 claims[it].append(cid)
     return {"targets": targets, "of": of, "makes": makes, "progress": prog, "level_cur": lv, "rules": rules, "convs": convs, "claims": claims,
-            "stops": set(pack["policies"].get("invest_stops") or []),
+            "stops": set(pack["policies"].get("invest_stops") or []), "spends": _spends(pack),
             "reserve": _reserve_order(pack), "clock": clock_of(pack), "alias": _alias(pack), "gates": _gates(pack),
             "off_content": shut,
             "journey": J.index_of(pack),
@@ -1060,27 +1060,39 @@ def _growth(L, bounds, jend, end_play):
     return out
 
 
+def _spends(pack):
+    """품목이 쓰이는 표: (투자마다 드는 품목과 막는 장비, 끄지 않은 변환마다 나오는 품목과 넣는 품목). 강화 방식이 시도에 넣는 것도 그 투자에 든다."""
+    tries = defaultdict(set)
+    for cur, by in in_tries(pack).items():
+        for iid in by:
+            tries[iid].add(cur)
+    inv = [(iid, {c["gear"] for c in d.get("requires") or [] if c.get("type") == "gear"}, {k for k, v in (d.get("cost") or {}).items() if v} | tries[iid])
+           for iid, d in pack["investments"].items()]
+    convs = []
+    for c in (pack.get("conversions") or {}).values():
+        if c.get("trigger") == "off":
+            continue
+        outs = set(c.get("outputs") or {})
+        for d in c.get("draws") or []:
+            outs.update(d.get("grant") or {})
+        convs.append((outs, set(c.get("inputs") or {})))
+    return inv, convs
+
+
 def _uses_left(snap):
-    """앞으로 쓸 곳이 남은 품목(아직 안 한 투자의 비용 + 그 재료를 만드는 변환의 입력)."""
-    pack, ix = snap.line.pack, snap.line.ix
-    gone = snap.lost - snap.gear
-    need = set()
-    for iid, inv in pack["investments"].items():
-        if iid in snap.done or iid in ix["stops"]:
-            continue
-        gs = {c["gear"] for c in inv.get("requires") or [] if c.get("type") == "gear"}
-        if gs & gone:
-            continue
-        need |= {k for k, v in (inv.get("cost") or {}).items() if v}
+    """앞으로 쓸 곳이 남은 품목(아직 안 한 투자의 비용 · 켠 강화 방식이 시도에 넣는 것 + 그 재료를 만드는 변환의 입력)."""
+    ix = snap.line.ix
+    inv, convs = ix["spends"]
+    gone, need = snap.lost - snap.gear, set()
+    for iid, gears, cost in inv:
+        if iid not in snap.done and iid not in ix["stops"] and not gears & gone:
+            need |= cost
     grew = True
     while grew:
         grew = False
-        for c in (pack.get("conversions") or {}).values():
-            if c.get("trigger") == "off":
-                continue
-            outs = set(c.get("outputs") or {}) | {k for d in c.get("draws") or [] for k in d.get("grant") or {}}
-            if outs & need and not set(c.get("inputs") or {}) <= need:
-                need |= set(c.get("inputs") or {})
+        for outs, ins in convs:
+            if not outs.isdisjoint(need) and not ins <= need:
+                need |= ins
                 grew = True
     return need
 

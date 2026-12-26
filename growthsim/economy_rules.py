@@ -96,6 +96,17 @@ def expected_attempts(chance):
     return out + (left / (after[-1] if after else rate) if left > 0 else 0)
 
 
+def in_tries(pack):
+    """켠 강화 방식(룬·쿠폰·보조재)이 시도에 넣는 품목 {품목: {투자: 수량}}. 원래 비용에 있는 몫은 뺀다. 성장 비용 표에는 없지만 쓰는 곳이다."""
+    pol, out = pack["policies"], {}
+    for a in (pol.get("alt_plans") or {}).get(pol.get("alt_plan")) or []:
+        base = pack["investments"][a["investment"]].get("cost") or {}
+        for cur, n in a["cost"].items():
+            if n > base.get(cur, 0):
+                out.setdefault(cur, {})[a["investment"]] = n - base.get(cur, 0)
+    return out
+
+
 class EconomyRules:
     """GrowthSim이 섞어 쓰는 규칙. 켜지지 않은 규칙은 예전 식을 그대로 돌려준다."""
 
@@ -450,10 +461,65 @@ class EconomyRules:
         return True
 
     def _alt_want(self, iid):
-        """이 투자에 쓰려는 대체 지급(없으면 None)."""
+        """이 투자에 쓰려는 대체 지급(없으면 None). 있을 때만 쓰는 보조재는 기다리지 않으므로 여기에 들지 않는다."""
         for a in self.alts.get(iid, ()):
-            if self._alt_reachable(a):
+            if a.get("wait", True) and self._alt_reachable(a):
                 return a
+        return None
+
+    def _alt_aid(self, iid):
+        """있을 때만 쓰는 보조재(52차, 없으면 None). 이번 시도가 이미 100%면 넣지 않는다(넘는 확률은 쓰이지 않는다)."""
+        a = next((a for a in self.alts.get(iid, ()) if not a.get("wait", True)), None)
+        return a if a and self._rate_now(iid, self.invs[iid]) < 1 else None
+
+    def _fetch_aid(self, iid):
+        """52차: 지금 하려는 시도에 넣을 보조재를 남는 재료로 구한다(이번 시도의 원래 비용은 남겨 둔다).
+        끝까지 만들 수 없으면 아무것도 바꾸지 않고, 보조재 없이 시도한다."""
+        a = self._alt_aid(iid)
+        if a is None or self._alt_ok(a):
+            return
+        base = self.invs[iid].get("cost") or {}
+        left = {c: self.have(c) - base.get(c, 0) for c in self.pack["currencies"]}
+        if min(left[c] for c in base) < 0:
+            return
+        todo = []
+        for cur, n in a["cost"].items():
+            got = self._craft_plan(cur, n - base.get(cur, 0), left, Counter())
+            if got is None:
+                return
+            left, todo = got[0], todo + got[2]
+        for k in todo:
+            self._do_convert(k, self.convs[k])
+
+    def _craft_plan(self, cur, n, left, used, depth=5):
+        """cur을 n개 쓰려고 돌릴 변환 차례: (쓰고 남는 양, 변환마다 쓴 횟수, [변환 키…]). 만들 수 없으면 None.
+        표에 적힌 차례로 한 가지 변환을 고르고, 모자라는 재료도 같은 방법으로 구한다."""
+        if n <= 0:
+            return left, used, []
+        if left[cur] >= n:
+            return dict(left, **{cur: left[cur] - n}), used, []
+        if depth == 0:
+            return None
+        for k, c in self.convs.items():
+            out = (c.get("outputs") or {}).get(cur, 0)
+            if out <= 0 or (c.get("trigger") or "need") == "off" or c.get("pay") == "free" or not self._on_sale(c) or not check_all(c.get("requires", []), self):
+                continue
+            runs, lim = -(-(n - left[cur]) // out), c.get("limit")
+            if lim and self.conv_n[self._conv_key(k, c)] + used[k] + runs > int(lim["count"]):
+                continue
+            state = (left, used, [])
+            for x, q in c["inputs"].items():
+                got = self._craft_plan(x, q * runs, state[0], state[1], depth - 1)
+                if got is None:
+                    break
+                state = (got[0], got[1], state[2] + got[2])
+            else:
+                lft, use = dict(state[0]), Counter(state[1])
+                use[k] += runs
+                for x, q in c["outputs"].items():
+                    lft[x] += q * runs
+                lft[cur] -= n
+                return lft, use, state[2] + [k] * runs
         return None
 
     def _want_cost(self, iid):
@@ -463,8 +529,8 @@ class EconomyRules:
     def _pay_cost(self, iid):
         """지금 낼 수 있는 비용 묶음: (비용, 대체 지급 또는 None)."""
         if self.alts:
-            a = self._alt_want(iid)
-            if a:
+            a = self._alt_want(iid) or self._alt_aid(iid)
+            if a and (a.get("wait", True) or self._alt_ok(a)):
                 return a["cost"], a
         return self.invs[iid].get("cost") or {}, None
 
@@ -615,7 +681,7 @@ def check_rules(pack, v):
     for pk, rows in plans.items():
         for i, a in enumerate(rows):
             ap = f"policies.alt_plans.{pk}[{i}]"
-            v.known(a, {"id", "investment", "cost", "rate", "special"}, ap)
+            v.known(a, {"id", "investment", "cost", "rate", "special", "add", "wait"}, ap)
             if a.get("investment") not in pack["investments"]:
                 v.err(f"{ap}.investment", f"정의되지 않은 투자: {a.get('investment')}")
             for c, n in (a.get("cost") or {}).items():
@@ -624,6 +690,12 @@ def check_rules(pack, v):
             if not a.get("cost"):
                 v.err(f"{ap}.cost", "대체 지급에도 비용이 있어야 합니다")
             v.prob(a.get("rate", 1), f"{ap}.rate")
+            if "add" in a:
+                v.prob(a["add"], f"{ap}.add")
+                if "rate" in a:
+                    v.err(f"{ap}.add", "정한 성공률(rate)과 더하는 확률(add)은 함께 쓰지 않습니다")
+            if not isinstance(a.get("wait", True), bool):
+                v.err(f"{ap}.wait", "참/거짓이어야 합니다(거짓 = 있을 때만 쓴다)")
     _gate_cycles(pack, v)
 
 

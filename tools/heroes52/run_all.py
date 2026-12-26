@@ -16,7 +16,7 @@ from tools.heroes51 import run_all as R51  # noqa: E402
 
 A, B, C = (f"ex-heroes_kr_route_{x}_52" for x in "abc")
 DAY, ALL = R51.DAY, R51.ALL
-CASES = ["U1", "U2", "U3", "U4", "U5", "U6", "U7"]
+CASES = ["U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8"]
 GROUPS = {                                   # 묶음: (원본, 조건, 하루 접속, 무엇을 보는가)
     "a_all": (A, ["N01", *CASES], DAY, "이용자 사례를 하나씩 켠 효과"),
     "a_time": (A, ["N01", "U6"], ALL, "하루 접속 시간"),

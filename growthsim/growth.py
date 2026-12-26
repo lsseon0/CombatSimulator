@@ -872,6 +872,8 @@ class GrowthSim(EconomyRules):
                 pick = self._next_purchase()
                 if pick is None:
                     break
+                if self.alts:
+                    self._fetch_aid(pick)
                 self.invest(pick)
         if self.gates:
             self._note_entry()
@@ -1211,18 +1213,25 @@ class GrowthSim(EconomyRules):
                     self._stat_last[k] = v
                     self.stat_log.append((t, a, st, ln, v))
 
+    def _rate_now(self, iid, inv):
+        """이번 시도의 성공 확률(연속 실패 표·pity까지, 대체 지급·코어 부스트 전)."""
+        ch_def, fails = inv["chance"], self.enh_fails[(self.active, iid)]
+        rate, after = ch_def["rate"], ch_def.get("after_fail")
+        if after and fails:
+            rate = after[min(fails, len(after)) - 1]
+        if "pity" in self.options and ch_def.get("pity_step"):
+            rate += ch_def["pity_step"] * fails
+        return rate
+
     def _roll(self, iid, inv, alt=None):
         """확률 강화 1회(비용은 이미 냄). 실패 보정(pity)·코어 부스트는 옵션이 켜졌을 때만.
         50차 after_fail: 연속 n번 실패한 뒤의 성공 확률 표(n이 표보다 길면 마지막 값). 확률 강화의 일부라 옵션 없이 적용한다."""
         ch_def = inv["chance"]
         key = (self.active, iid)
-        rate, after = ch_def["rate"], ch_def.get("after_fail")
-        if after and self.enh_fails[key]:
-            rate = after[min(self.enh_fails[key], len(after)) - 1]
-        if "pity" in self.options and ch_def.get("pity_step"):
-            rate += ch_def["pity_step"] * self.enh_fails[key]
+        rate = self._rate_now(iid, inv)
         if alt:
-            rate = alt.get("rate", 1)         # 51차: 룬·쿠폰은 정한 성공률을 그대로 쓴다(보정과 겹치지 않는다)
+            # 51차: 룬·쿠폰은 정한 성공률을 그대로 쓴다(보정과 겹치지 않는다). 52차 보조재는 지금 확률에 더한다
+            rate = rate + alt["add"] if "add" in alt else alt.get("rate", 1)
         b = ch_def.get("boost")
         boosted = False
         if b and "core_boost" in self.options and self.bal[b["currency"]] >= 1:

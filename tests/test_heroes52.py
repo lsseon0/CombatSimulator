@@ -362,6 +362,155 @@ class UserTables(unittest.TestCase):
         self.assertAlmostEqual(RP.tries(c), 1 + .65 + .65 * .63 + .65 * .63 * .60)
         self.assertAlmostEqual(RP.tries(c, 16), 1 + .49 + .49 * .47 + .49 * .47 * .44)
 
+    def test_upgrade_costs_match_the_user_table(self):
+        """인벤 40669(2026-07) 「와드네 승급 재료표」. 이 표는 승급석을 제작 재료로 풀어 적었다: 무기 승급석 = 파편 1 + 비약 20, 방어구 승급석 = 파편 1 + 비약 10(공식 P1114 제작식과 같다)."""
+        p = cond_pack(C, "L01")
+        nm = lambda iid: {p["currencies"][c]["name"]: n for c, n in p["investments"][iid]["cost"].items()}                      # noqa: E731
+        weapon = {2: dict(shard=2, elixir=20, steel=15, rune=2, crystal={"예리한": 10}, essence={"스렝의 정수": 1}),
+                  3: dict(shard=4, elixir=50, steel=33, rune=2, crystal={"예리한": 10, "가벼운": 10}, essence={"스피노스의 정수": 2})}
+        armor = {2: dict(shard=2, elixir=10, steel=5, rune=1), 3: dict(shard=2, elixir=15, steel=11, rune=1)}
+        part = {"head": ("머리 방어구", "단단한", "스렝의 정수"), "chest": ("가슴 방어구", "견고한", "고르바스의 정수"), "legs": ("다리 방어구", "매끈한", "스피노스의 정수"),
+                "hands": ("손 방어구", "굳건한", "모르간트의 정수"), "feet": ("발 방어구", "굳건한", "모르간트의 정수")}
+        want = {f"w120_weapon@{s}": (w, "무기", "프리미엄 강화의 룬 (120레벨)", 20) for s, w in weapon.items()}
+        want.update({f"w120_{k}@{s}": (dict(w, crystal={c: 5}, essence={e: 1}), t, "프리미엄 방어구 강화의 룬 (120레벨)", 10) for k, (t, c, e) in part.items() for s, w in armor.items()})
+        for iid, (w, t, rune, high) in want.items():
+            c = nm(iid)
+            stone = c[f"와드네 승급석: {t}"]
+            got = dict(shard=c[f"와드네의 파편: {t}"] + stone, elixir=c.get(ELIXIR, 0) + high * stone, steel=c["자르딘 강철"], rune=c[rune],
+                       crystal={k.split()[0]: v for k, v in c.items() if k.endswith("와드네의 결정")}, essence={k: v for k, v in c.items() if k.endswith("의 정수")})
+            self.assertEqual(got, w, iid)
+
+
+class GebneRules(unittest.TestCase):
+    """게브네의 강화석(조건 U8): 가이드 G64(+3%, 최대 100%), P1181(제작: 70만 골드 + 뉴에라의 강화석 10 + 신비의 힘: 파편 3), P1114(액세서리 봉인된 힘 분해: 4개·40개),
+    이용자 글 H4892(분해 비용 1만 골드)에서 손으로 옮겨 적었다. 115레벨 무기 +13의 1회 비용은 G68(107,000 골드 · 고급 비약 8 · 강화석 8)."""
+
+    ONE = {BOUND: 107_000 + 700_000 + 10_000, ELIXIR: 8, "뉴에라의 강화석": 8 + 10, "밀레드의 봉인된 힘": 1}
+
+    class Fixed:
+        """정한 수를 차례로 돌려주는 난수."""
+
+        def __init__(self, *xs):
+            self.xs = list(xs)
+
+        def random(self):
+            return self.xs.pop(0)
+
+    def run_with(self, stock, *rolls, key="U8", **kw):
+        """빈 가방으로 시작해 재료를 한꺼번에 주고 정리한다."""
+        p = edited(B, key, stock={}, **kw)
+        s = sim(p, timing=None)
+        s.rng_enh = self.Fixed(*rolls)
+        s._grant("시험", {item(p, k): n for k, n in stock.items()}, kind="claims")
+        s._settle()
+        paid = {}
+        for (_t, _s, src, cur, q) in s.ledger_out:
+            row = paid.setdefault(src, Counter())
+            row[p["currencies"][cur]["name"]] += q
+        return p, s, {k: dict(v) for k, v in paid.items()}
+
+    def test_recipe_and_where_it_is_used(self):
+        for name in (A, B):
+            p = cond_pack(name, "U8")
+            nm = lambda d: {p["currencies"][c]["name"]: n for c, n in d.items()}                # noqa: E731
+            mk = p["conversions"]["gebne_make"]
+            self.assertEqual((nm(mk["inputs"]), nm(mk["outputs"])), ({GOLD: 700_000, "뉴에라의 강화석": 10, "신비의 힘: 파편": 3}, {"게브네의 강화석": 1}))
+            shard = {}
+            for k, c in p["conversions"].items():
+                if k.startswith("sealed_"):
+                    self.assertEqual(nm(c["inputs"])[GOLD], 10_000)
+                    shard[next(n for n in nm(c["inputs"]) if n != GOLD)] = nm(c["outputs"])["신비의 힘: 파편"]
+            self.assertEqual(shard, {"밀레드의 봉인된 힘": 4, "에메트의 봉인된 힘": 40, "야르니르의 봉인된 힘": 40, "브레스의 달빛 봉인된 힘": 40, "브레스의 그림자 봉인된 힘": 40})
+            rows = p["policies"]["alt_plans"]["gebne"]
+            chance = {k for k, i in p["investments"].items() if "chance" in i}
+            self.assertEqual({r["investment"] for r in rows}, chance)
+            for r in rows:
+                extra = Counter(nm(r["cost"]))
+                extra.subtract(nm(p["investments"][r["investment"]]["cost"]))
+                self.assertEqual(({k: v for k, v in extra.items() if v}, r["add"], r["wait"]), ({"게브네의 강화석": 1}, .03, False))
+            self.assertEqual(cond_pack(name, "N01" if name == A else "M01")["policies"]["alt_plan"], "none")
+
+    def test_one_try_makes_and_uses_one(self):
+        p, s, paid = self.run_with(self.ONE, .99)
+        self.assertEqual(paid, {"sealed_1": {"밀레드의 봉인된 힘": 1, BOUND: 10_000}, "gebne_make": {BOUND: 700_000, "뉴에라의 강화석": 10, "신비의 힘: 파편": 3},
+                                "weapon115_t@13": {BOUND: 107_000, ELIXIR: 8, "뉴에라의 강화석": 8, "게브네의 강화석": 1}})
+        self.assertEqual({p["currencies"][c]["name"]: n for c, n in s.bal.items() if n}, {"신비의 힘: 파편": 1})      # 4 - 3
+
+    def test_stones_come_from_the_seal_shop(self):
+        """강화석이 모자라면 여정의 인장 1개로 재료 상자(강화석 10개)를 산다."""
+        _p, _s, paid = self.run_with(dict(self.ONE, **{"뉴에라의 강화석": 8, "여정의 인장": 1}), .99)
+        self.assertEqual(paid["seal_box"], {"여정의 인장": 1})
+        self.assertEqual(paid["weapon115_t@13"]["게브네의 강화석"], 1)
+
+    def test_try_is_not_delayed_and_its_cost_is_kept(self):
+        """끝까지 만들 수 없으면 분해도 하지 않고, 보조재 없이 바로 시도한다."""
+        for lack in ({"뉴에라의 강화석": 17}, {BOUND: 107_000 + 700_000 + 9_999}, {"밀레드의 봉인된 힘": 0}):
+            _p, s, paid = self.run_with({k: v for k, v in dict(self.ONE, **lack).items() if v}, .36)
+            self.assertEqual(paid, {"weapon115_t@13": {BOUND: 107_000, ELIXIR: 8, "뉴에라의 강화석": 8}}, lack)
+            self.assertNotIn("weapon115_t@13", s.done)                      # 0.36은 기본 35%로는 실패다
+
+    def test_three_points_are_added(self):
+        """+13은 35%, 한 번 실패하면 37%(N7527). 게브네를 넣으면 38%, 40%이고 100%를 넘지 않는다."""
+        two = {k: n * 2 for k, n in self.ONE.items()}
+        self.assertIn("weapon115_t@13", self.run_with(self.ONE, .379)[1].done)
+        self.assertNotIn("weapon115_t@13", self.run_with(self.ONE, .381)[1].done)
+        self.assertIn("weapon115_t@13", self.run_with(two, .381, .399)[1].done)
+        s = self.run_with(two, .381, .401)[1]
+        self.assertEqual((s.enh["weapon115_t@13"]["attempts"], s.enh["weapon115_t@13"]["alt"], s.enh["weapon115_t@13"]["fails"]), (2, 2, 2))
+        four = {k: n * 4 for k, n in self.ONE.items()}
+        self.assertIn("weapon115_t@13", self.run_with(four, .99, .99, .99, .999999)[1].done)            # 네 번째는 확정
+
+    def test_nothing_is_added_to_a_certain_try(self):
+        """세 번 실패한 뒤의 네 번째는 확정(100%)이다. 100%를 넘는 확률은 쓰이지 않으므로(G64) 게브네를 만들지도 넣지도 않는다."""
+        four = {k: n * 4 for k, n in self.ONE.items()}
+        _p, s, paid = self.run_with(four, .99, .99, .99, .999999)
+        self.assertEqual((s.enh["weapon115_t@13"]["attempts"], s.enh["weapon115_t@13"]["alt"]), (4, 3))
+        self.assertEqual((paid["weapon115_t@13"]["게브네의 강화석"], paid["gebne_make"][BOUND]), (3, 3 * 700_000))
+
+    def test_ledger_of_whole_runs(self):
+        """만든 수 = 쓴 수, 제작·분해 재료는 공식 수량의 배수, 원장 감사에 이상이 없다. 기준안에는 이 거래가 한 줄도 없다."""
+        for name, base in ((A, "N01"), (B, "M01")):
+            p, made = cond_pack(name, "U8"), 0
+            nm = lambda c: p["currencies"][c]["name"]                                             # noqa: E731,B023
+            for r in records(name, "U8", 3):
+                self.assertEqual(E.audit(p, r), [])
+                tx = Counter()
+                for x in r["tx"]:
+                    tx[(x[1], x[2].split("@")[0].split("_")[0] if x[1] else x[2], nm(x[3]))] += x[4]
+                n = tx[(0, "gebne_make", "게브네의 강화석")]
+                used = sum(q for (o, _s, c), q in tx.items() if o and c == "게브네의 강화석")
+                self.assertEqual((used, tx[(1, "gebne", "뉴에라의 강화석")], tx[(1, "gebne", "신비의 힘: 파편")], tx[(1, "gebne", BOUND)] + tx[(1, "gebne", GOLD)]), (n, 10 * n, 3 * n, 700_000 * n))
+                self.assertEqual(sum(1 for g in r["glog"] if g[3] == "alt"), n)
+                made += n
+            self.assertGreater(made, 0)
+            for r in records(name, base, 3):
+                self.assertFalse([x for x in r["tx"] if x[2] == "gebne_make" or x[2].startswith("sealed_")])
+
+    def test_booster_price_by_hand(self):
+        """강화 촉진제(실행에는 없음)를 인장 상점만으로 만드는 값. 제작식 P1114, 봉인된 힘 상자 인장 10개·주 6회와 계승 원석 6개(매끈한 것은 3개) P1254,
+        용사의 인장 상점: 봉인의 힘: 파편 15개에 20개·주 5회(G100), 전승의 힘: 파편 50개에 10개(P1241)."""
+        from tools.heroes52 import report as RP
+        rows = {z[0]: z[1:] for z in RP.boost_price()}
+        self.assertEqual({k: v[:3] for k, v in rows.items()},
+                         {"무기": [8, 16, 8 * 10 + 16 * 6], "가슴 · 다리 방어구": [6, 6, 6 * 10 + 2 * 6 + 4 * 3], "머리 · 손 · 발 방어구": [9, 3, 9 * 10 + 3 * 6]})
+        self.assertEqual({v[4] for v in rows.values()}, {7 * 20 + 2 * 10})               # 봉인 7번(105개) + 전승 2번(100개)
+        self.assertEqual([round(v[3], 4) for v in rows.values()], [1.3333, 1, 1.5])
+        self.assertEqual({v[5] for v in rows.values()}, {7 / 5})
+
+    def test_wrong_rows_name_the_cell(self):
+        _d, _res, tables, combat = H51.source(B)
+        t = copy.deepcopy(tables)
+        t["aid"][0]["add"], t["aid"][1]["item"], t["aid"][2]["growth"] = 3, "없는품목", "없는성장"
+        t["aid"][3]["stage"] = 99
+        text = str(WB.compile_rows(t, combat)["errors"])
+        for want in ("강화보조재", "더하는 확률", "없는품목", "없는성장", "@99"):
+            self.assertIn(want, text)
+        p = copy.deepcopy(cond_pack(B, "U8"))
+        p["policies"]["alt_plans"]["gebne"][0]["rate"] = 1
+        with self.assertRaises(PackError) as e:
+            validate_pack(p)
+        self.assertIn("add", str(e.exception))
+
 
 class Switches(unittest.TestCase):
     """켜고 끄는 지급과 새 실험 변수: 원본에는 남고, 켠 조건에서만 계산에 들어간다."""
@@ -601,6 +750,47 @@ class ShortageCause(unittest.TestCase):
         self.assertEqual(self.state(acts=win(3), **last), "none")                                                 # 지난주 실적으로 받는 보상: 지난주에 못 채웠으면 이번 주에는 길이 아니다
 
 
+class StoredSamples(unittest.TestCase):
+    """저장한 표본의 열쇠(행동 해시)는 그 조건이 실제로 쓰는 규칙만 본다. 켜지 않은 강화 방식을 표에 더해도 다시 돌릴 까닭이 없다."""
+
+    def test_only_the_scheme_in_use_is_part_of_the_key(self):
+        off, on = cond_pack(A, "N01"), cond_pack(A, "U8")
+        name = on["policies"]["alt_plan"]
+        self.assertIn(name, off["policies"]["alt_plans"])
+        self.assertNotEqual(off["policies"].get("alt_plan"), name)
+        less = copy.deepcopy(off)
+        del less["policies"]["alt_plans"][name]
+        self.assertEqual(R.behaviour(less), R.behaviour(off))                     # 끈 방식은 있으나 없으나 같다
+        self.assertNotEqual(R.behaviour(on), R.behaviour(off))                    # 켜면 다르다
+        more = copy.deepcopy(on)
+        more["policies"]["alt_plans"][name][0]["add"] = .5
+        self.assertNotEqual(R.behaviour(more), R.behaviour(on))                   # 켠 방식의 값을 고치면 다르다
+        other = copy.deepcopy(on)
+        other["policies"]["alt_plans"] = {name: on["policies"]["alt_plans"][name]}
+        self.assertEqual(R.behaviour(other), R.behaviour(on))                     # 켠 조건에서도 다른 방식은 상관없다
+
+
+class LeftoverStock(unittest.TestCase):
+    """쓸 곳 없는 재고: 켠 강화 방식이 시도에 넣는 쿠폰·보조재와 그것을 만드는 재료는 강화할 단계가 남은 동안 쓸 곳이 있다."""
+
+    def left(self, name, key, done=()):
+        p = cond_pack(name, key)
+        rec = {"tx": [], "acts": [], "glog": [], "open": {}, "ses": [0.0], "bal": {}, "rules": {"ses_pos": [[0, 0]]}}
+        snap = T.Snap(T.Line(rec, p, T.index_of(p)), 0.0, -1, 0)
+        snap.done |= set(done)
+        return {p["currencies"][k]["name"] for k in T._uses_left(snap)}
+
+    def test_items_of_a_try_have_a_use_until_the_last_stage(self):
+        made = {"게브네의 강화석", "신비의 힘: 파편", "밀레드의 봉인된 힘", "에메트의 봉인된 힘", "야르니르의 봉인된 힘", "브레스의 달빛 봉인된 힘", "브레스의 그림자 봉인된 힘"}
+        coupon = {"강화 +1 쿠폰 (완전 귀속)"}
+        for name, base in ((A, "N01"), (B, "M01")):
+            self.assertEqual(self.left(name, base) & (made | coupon), set())
+            self.assertEqual(self.left(name, "U8") & (made | coupon), made)
+            self.assertEqual(self.left(name, "U1") & (made | coupon), coupon)
+            enh = {k for k, i in cond_pack(name, "U8")["investments"].items() if "chance" in i}
+            self.assertEqual(self.left(name, "U8", enh) & made, set())                             # 강화를 다 마치면 쓸 곳이 없다
+
+
 class PermitLedger(unittest.TestCase):
     """허가증을 내고 한 번 더 들어간 거래는 성장 소비가 아니고, 화면·엑셀에 이름으로 나온다."""
 
@@ -673,6 +863,21 @@ class FlowPlan(unittest.TestCase):
         self.assertEqual([(c["week"], c["once"]) for c in m["from"]], [(m["via"]["week"], m["via"]["once"])])     # 교환마다 한 주에 얼마인지도 보인다
         self.assertEqual(m["via"]["week"], 2)                                                       # 인장 5개로 2.5번이지만 주 2번까지
         self.assertAlmostEqual(m["days"], (18 - 4) / ((7 + 2) / 7))
+
+    def test_items_put_into_a_try_have_a_use(self):
+        """룬·쿠폰·보조재는 성장 비용 표가 아니라 강화 방식에 있다. 그 방식을 켠 조건에서 「쓰는 곳 없음」이 되면 안 되고, 끈 조건에서는 쓰는 곳이 아니다."""
+        for name, off, on, nm, src in ((A, "N01", "U8", "게브네의 강화석", "제작"), (B, "M01", "U8", "게브네의 강화석", "제작"),
+                                       (A, "N01", "U1", "강화 +1 쿠폰 (완전 귀속)", "상점"), (B, "M01", "U1", "강화 +1 쿠폰 (완전 귀속)", "상점")):
+            for key, use in ((off, "none"), (on, "shared")):
+                p = cond_pack(name, key)
+                k = item(p, nm)
+                x = next(x for x in F.view(p)["items"] if x["item"] == k)
+                self.assertTrue(any(src in c["name"] for c in x["from"]), (name, key, nm))
+                self.assertEqual(x["use"], use, (name, key, nm))
+                plan = p["policies"]["alt_plans"].get(p["policies"]["alt_plan"]) or []
+                hand = {a["investment"] for a in plan if a["cost"].get(k)}                       # 팩에서 손으로 센 단계 수
+                self.assertEqual({i for t, i in E.takers(p, k) if t == "tries"}, hand)
+                self.assertEqual([c["stages"] for c in x["to"] if c["key"] == "tries"], [len(hand)] if hand else [])
 
     def test_goal_only_need_is_shown_beside_the_whole(self):
         """필요한 양은 원본의 성장을 끝까지 했을 때다. 관측 목표가 그보다 앞에서 끝나면 목표까지의 양과 날도 함께 낸다(판정 기준은 바꾸지 않는다)."""

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from collections import Counter, OrderedDict
 from pathlib import Path
@@ -22,6 +23,7 @@ from growthsim.web.app import App  # noqa: E402
 from growthsim.xlsx import SheetSpec, saved_stamp, write_book  # noqa: E402
 from tools.heroes51 import report as R51  # noqa: E402
 from tools.heroes51 import run_all as RA  # noqa: E402
+from tools.heroes52 import official52 as Q  # noqa: E402
 from tools.heroes52 import run_all as RB  # noqa: E402
 
 DIR = ROOT / "docs" / "52-money-flow"
@@ -160,7 +162,9 @@ def surplus(x, flow):
             table(["경로 · 조건", "어디까지", "필요한 비약", "한 번 받는 비약", "한 주에 들어온 비약", "한 주에 들어온 일반 골드", *[f"{w}주 안에 채우려면" for w in WEEKS]], buy, 2), data)
 
 
-AIDS = [("쓰지 않음(기준안)", 0), ("게브네의 강화석(+3%p)", 3), ("+게브네의 강화석(+6%p)", 6), ("+게브네의 강화석과 강화 촉진제(+16%p)", 16)]      # 근거표 enhance_aid(이용자 글)
+AIDS = [("쓰지 않음(기준안)", 0), ("게브네의 강화석(+3%p, 공식 G64)", 3), ("+게브네의 강화석(+6%p, 이용자 글 H4820)", 6),       # 근거표 aid_add · aid_plus
+        ("+게브네의 강화석과 강화 촉진제(+16%p, 촉진제 +10%p는 공식 P1114)", 16)]
+STONE = "뉴에라의 강화석"
 
 
 def tries(chance, up=0):
@@ -181,6 +185,59 @@ def aids(x):
     base = sum(q * tries(c) for q, c in st)
     out = [[nm, up, sum(tries(c, up) for _q, c in st), sum(q * tries(c, up) for q, c in st)] for nm, up in AIDS]
     return table(["매번 넣는 재료", "강화 시도(기대)", "고급 강화의 비약(기대)", "덜 드는 비율"], [[nm, g(t, 1), g(q, 1), f"{g(100 * (1 - q / base), 1)}%"] for nm, _u, t, q in out]), out
+
+
+def boost_price():
+    """강화 촉진제 하나를 두 인장 상점만으로 만들 때: 부위, 봉인된 힘, 계승 원석, 여정의 인장, 상자 한도로 걸리는 주, 용사의 인장, 파편 한도로 걸리는 주."""
+    hero = sum(p * math.ceil(Q.BOOST_SHARD / n) for p, n, _c in Q.HERO_SHARD.values())
+    wait = max(math.ceil(Q.BOOST_SHARD / n) / c for _p, n, c in Q.HERO_SHARD.values())
+    return [[part, power, sum(gems.values()), power * Q.POWER_BOX[0] + sum(n * Q.GEM.get(z, 6) for z, n in gems.items()), power / Q.POWER_BOX[1], hero, wait] for part, power, gems in Q.BOOST]
+
+
+def boosts(x):
+    """강화 촉진제를 두 인장 상점만으로 만든다면: 하나에 드는 인장과, 115레벨 장비를 받은 뒤 한 주에 들어온 여정의 인장으로 만들 수 있는 수."""
+    week = []
+    for r, k in (("a", "N01"), ("b", "M01")):
+        pack, recs = R51.raws(x, f"{r}_all", k)
+        seal, got, weeks = next(c for c, v in pack["currencies"].items() if v["name"] == "여정의 인장"), 0, 0.0
+        for rec in recs:
+            at = R51.S.clock(rec)
+            t0 = next(t for t, o, src, *_ in rec["tx"] if not o and src == "lv115_gift") if r == "a" else 0.0
+            got += sum(v for t, o, _s, c, v, *_ in rec["tx"] if not o and c == seal and t > t0)
+            weeks += (at(max(t for t, *_ in rec["tx"]))[1] - at(t0)[1] + 1) / 7
+        week.append(got / weeks)
+    out = [[*z, *[w / z[3] for w in week]] for z in boost_price()]
+    return table(["촉진제", "오르나의 봉인된 힘", "계승 원석", "여정의 인장", "상자 한도로 걸리는 주", "용사의 인장(파편 100개씩)", "파편 한도로 걸리는 주", "경로 A 인장으로 한 주에", "경로 B 인장으로 한 주에"],
+                 [[z[0], *[g(v) for v in z[1:4]], g(z[4], 1), g(z[5]), g(z[6], 1), f"{g(z[7], 2)}개", f"{g(z[8], 2)}개"] for z in out]), out, week
+
+
+def gebne(x):
+    """조건 U8에서 게브네가 실제로 오간 양(표본 전체의 1인 평균). 만든 수·넣은 시도·쓴 재화를 저장된 거래와 성장 기록에서 센다."""
+    out = []
+    for r, k in (("a", "N01"), ("a", "U8"), ("b", "M01"), ("b", "U8")):
+        pack, recs = R51.raws(x, f"{r}_all", k)
+        nm, inv = {c: v["name"] for c, v in pack["currencies"].items()}, pack["investments"]
+        rated = {i for i, v in inv.items() if v.get("chance") and v["chance"]["rate"] < 1}
+        c, n = Counter(), 0
+        for rec in recs:
+            n += 1
+            for g_ in rec["glog"]:
+                if g_[4] in rated and g_[3] in ("ok", "fail"):
+                    c["시도"] += 1
+                c["넣음"] += g_[3] == "alt"
+            for _t, o, src, cur, q_, *_ in rec["tx"]:
+                made = src == "gebne_make" or src.startswith("sealed_")
+                c["제작"] += q_ if not o and src == "gebne_make" else 0
+                c["골드"] += q_ if o and made and nm[cur] in (FREE, BOUND) else 0
+                c["강화석"] += q_ if o and made and nm[cur] == STONE else 0
+                c["봉인된 힘"] += q_ if o and src.startswith("sealed_") and nm[cur] not in (FREE, BOUND) else 0
+                c["비약"] += q_ if o and src in inv and nm[cur] == HIGH else 0
+                c["귀속"] += (-q_ if o else q_) if nm[cur] == BOUND else 0
+            c["귀속"] += next((v for i, v in rec["open"].items() if nm[i] == BOUND), 0)
+        name = next(z["name"] for z in x.meta(f"{r}_all")["conds"] if z["key"] == k)
+        out.append([f"{ROUTE[r].split('(')[0]} · {k} {name}", *[c[z] / n for z in ("시도", "제작", "넣음", "봉인된 힘", "강화석", "골드", "비약", "귀속")]])
+    return table(["경로 · 조건", "확률 강화 시도", "만든 게브네", "넣은 시도", "분해한 봉인된 힘", "제작에 쓴 강화석", "제작·분해에 쓴 골드", "강화에 쓴 고급 비약", "끝에 남은 귀속 골드"],
+                 [[z[0], *[g(v, 1) for v in z[1:6]], g(z[6]), g(z[7], 1), g(z[8])] for z in out]), out
 
 
 USERS = [   # 이용자 글이 적은 상태(수치는 글쓴이의 말이고, 표본은 한 명씩이다)
@@ -241,7 +298,7 @@ def render(x, flow):
     for r in "abc":
         k0, all_ = BASE[r], f"{r}_all"
         md += [f"## {ROUTE[r]}: 챕터가 끝난 시각", "", "평균은 전원이 이뤘으면 전체 평균, 아니면 달성자 평균과 인원이다.", ""] + distrib(x, r, [k0, "U6"])
-        md += ["### 한 가지씩 켠 효과", "", f"U1~U5는 이용자 글에서 읽은 행동을 기준안에 하나씩 더한 것이고, U6은 그 경로에 있는 이용자 사례를 모두 켠 것이다. U7은 이용자 글이 아니라 공식 공지가 예고한 규칙 변경이고 U6에 들어 있지 않다. V로 시작하는 조건은 경로 C에서 임무를 하는 순서를 바꾼 것이고, 경로 C의 U6은 V2의 순서를 따른다. 평균 차이는 같은 표본 번호끼리 뺀 값(이 조건 − 견준 조건)이다. "
+        md += ["### 한 가지씩 켠 효과", "", f"U1~U5는 이용자 글에서 읽은 행동을 기준안에 하나씩 더한 것이고, U6은 그 경로에 있는 이용자 사례를 모두 켠 것이다. U7은 이용자 글이 아니라 공식 공지가 예고한 규칙 변경이고, U8은 공식 제작식으로 게브네의 강화석을 만들어 강화마다 넣는 것이다. 둘 다 U6에는 들어 있지 않다(강화 방식은 하나만 켤 수 있고 U6은 쿠폰을 쓴다). V로 시작하는 조건은 경로 C에서 임무를 하는 순서를 바꾼 것이고, 경로 C의 U6은 V2의 순서를 따른다. 평균 차이는 같은 표본 번호끼리 뺀 값(이 조건 − 견준 조건)이다. "
                "거래가 처음 갈라진 뒤에는 난수를 쓰는 순서가 달라져 같은 강화 운이라고 볼 수 없다.", ""]
         t, d = one_change(x, r)
         data += d
@@ -255,7 +312,7 @@ def render(x, flow):
         md += ["### 콘텐츠별 재화 정책과 판정", "", " · ".join(f"{v['verdicts'][k]} {n}" for k, n in v["count"].items()) + ". 정책은 엑셀 「재화정책」 시트에서 고친다.", ""] + policy_table(v)
     items = ["고급 강화의 비약", "뉴에라의 강화석", "골드(캐릭터 귀속)", "골드", "여정의 인장", "길드 출정 허가증"]
     md += ["## 실제로 오간 재화(시뮬레이션, 하루 120분, 1인 평균)", ""]
-    for r, ks in (("a", ("N01", "U1", "U6")), ("b", ("M01", "U6")), ("c", ("L01", "U6"))):
+    for r, ks in (("a", ("N01", "U1", "U6", "U8")), ("b", ("M01", "U6", "U8")), ("c", ("L01", "U6"))):
         nm = {c["key"]: c["name"] for c in x.meta(f"{r}_all")["conds"]}
         for k in ks:
             md += [f"### {ROUTE[r]} · {k} {nm[k]}", ""] + R51.money(x, f"{r}_all", k, items)
@@ -263,9 +320,14 @@ def render(x, flow):
     md += ["## 남는 골드와 모자란 비약", "", "경로 A와 B에서 골드는 정책의 아래쪽 기준보다 빨리 모이고, 고급 강화의 비약은 여섯 부위를 모두 +15까지 올리려면 관측 기간 안에 모이지 않는다(관측 목표까지만 세면 모인다. 앞 표의 「관측 목표까지 채우는 날」). 저장된 거래에서 1인 평균을 셌다.", ""] + left
     md += ["실제 이용자는 모자란 비약을 거래소에서 산다(근거표 elixir_buy). 이 원본에는 구매가 없고 시세도 받지 못했다. 그래서 값을 지어내지 않고, **한 개가 얼마 이하면** 그 기간 안에 표의 단계까지 올릴 비약을 모두 댈 수 있는지만 거꾸로 셌다"
            "(115레벨 장비를 받은 날부터, 들어오는 일반 골드를 모두 비약에 쓸 때). 실제 시세가 이보다 비싸면 그 기간에는 못 채운다.", ""] + buy
+    use, use_rows = gebne(x)
+    md += ["### 남는 귀속 골드로 게브네의 강화석을 만든다면(조건 U8)", "", "액세서리 봉인된 힘을 분해해 신비의 힘: 파편을 얻고, NPC에게 귀속 골드 70만과 뉴에라의 강화석 10개를 내고 만든다(공식 P1114·P1181). "
+           "강화하기 직전에 그 시도의 원래 비용을 남기고 만들 수 있을 때만 넣고, 만들 수 없으면 기다리지 않는다. 세 번(+15는 다섯 번) 실패해 확정된 시도에는 넣지 않는다. 아이템 분해 전문기술 100이 있는 이용자만 해당한다. 1인 평균이다.", ""] + use
     aid, aid_rows = aids(x)
-    md += ["### 강화 확률을 더하는 재료를 쓴다면", "", "이용자 글은 강화할 때마다 확률을 더하는 재료를 넣으라고 한다(근거표 enhance_aid). 공식 문서에는 효과가 없고 그 재료를 얼마나 얻는지도 몰라 실행에는 넣지 않았다. "
-           "115레벨 여섯 부위를 +12에서 +15까지 올리는 기대 소비가 얼마나 주는지만 공식 확률과 연속 실패 보너스에 더해 셌다.", ""] + aid
+    md += ["### 강화 확률을 더하는 재료를 매번 쓴다면(셈)", "", "115레벨 여섯 부위를 +12에서 +15까지 올리는 기대 소비가 얼마나 주는지 공식 확률과 연속 실패 보너스에 더해 셌다. 시뮬레이션에는 게브네(+3%p)만 넣었다(조건 U8). "
+           "+게브네의 +6%p는 이용자 글뿐이고, 강화 촉진제는 확률과 제작식이 공식이지만 재료가 전투에서 몇 개 나오는지 자료가 없어 실행에 넣지 않았다(근거표 aid_plus · aid_boost).", ""] + aid
+    lift, lift_rows, seal_week = boosts(x)
+    md += [f"촉진제를 두 인장 상점에서만 재료를 사서 만들면 하나에 인장이 이만큼 든다. 전투에서 나온 봉인된 힘과 계승 원석을 쓰면 그만큼 덜 든다. 한 주에 들어온 여정의 인장은 경로 A {g(seal_week[0], 1)}개, 경로 B {g(seal_week[1], 1)}개다(115레벨 장비를 받은 날부터).", ""] + lift
     mine, said = pace(x)
     md += ["## 이용자 글과 맞춰 보기", "", "이용자 글에서 때와 상태가 함께 적힌 것만 골랐다. 한 명씩의 말이고 접속 시간도 적혀 있지 않아 검증이 아니라 크기 견주기다.", ""] + said
     md += [f"경로 A에서 하루 120분씩 {MONTH}일을 보냈을 때다. 골드는 귀속과 일반을 더한 잔고이고, 그 전에 목표를 다 이뤄 실행이 끝난 표본은 골드에서 뺐다.", ""] + mine
@@ -282,7 +344,7 @@ def render(x, flow):
             if c["key"] not in seen:
                 seen.add(c["key"])
                 md.append(f"- {ROUTE[r].split('(')[0]} · {c['name']}({c['kind_name']}): 무투자 P50 {g(c['p50'])}분, P90 {g(c['p90'])}분, 시작 {g(c['at'])}분 무렵. {c['ask']}")
-    return "\n".join(md).rstrip() + "\n", data, ev, inv, price, aid_rows
+    return "\n".join(md).rstrip() + "\n", data, ev, inv, price, (aid_rows, use_rows, lift_rows)
 
 
 def one_change(x, r):
@@ -347,7 +409,7 @@ def book(x, data, ev, inv, flow, price, aid):
                 if c["week"] or c["once"]:
                     use.append([ROUTE[r], z["name"], "나오는 곳", c["name"], round(c["once"], 2) or None, round(c["week"], 2) or None, None, f"교환·상자(재료를 모두 여기에 쓸 때, 한 번에 {g(c['qty'], 2)}개)"])
             for s in z["to"]:
-                use.append([ROUTE[r], z["name"], "드는 곳", s["name"], None, None, s["qty"], "교환 한 번에 드는 양"])
+                use.append([ROUTE[r], z["name"], "드는 곳", s["name"], None, None, s["qty"], "시도 한 번에 드는 양" if s["key"] == "tries" else "입장 한 번에 드는 양" if s["key"] == "permit" else "교환 한 번에 드는 양"])
     sheet("재화흐름", "재화마다 필요한 양과 나오는 양(원본 표로 셈한 최대치, 하루 120분)", "시뮬레이션 결과가 아니다. 단위가 다른 재화는 더하지 않는다. 상자·상점은 들어가는 재화를 모두 이쪽에 썼을 때",
           ["경로", "재화", "필요한 양", "한 번 받는 양", "횟수를 다 채운 한 주", "접속 시간 안 한 주", "채우는 날", "관측 목표까지 필요한 양", "관측 목표까지 채우는 날", "쓰임", "나오는 곳", "교환으로 얻는 곳", "상한"], rows, {0: 34, 1: 30, 10: 60, 11: 40, 12: 34})
     sheet("생산소비처", "재화 하나의 나오는 곳과 드는 곳", "한 줄 = 재화 하나 × 묶음 하나", ["경로", "재화", "구분", "묶음·성장", "한 번", "한 주", "드는 양", "내용"], use, {0: 34, 1: 30, 3: 34, 7: 70})
@@ -356,8 +418,12 @@ def book(x, data, ev, inv, flow, price, aid):
           {0: 34, 1: 18, 3: 60, 4: 24, 6: 40, 7: 30, 9: 34, 10: 50, 12: 60})
     sheet("비약구매값", "고급 강화의 비약을 산다면 한 개 값이 얼마 이하여야 하는가", "일반 골드 한 주 × 기간 ÷ (필요한 비약 − 한 번 받는 비약 − 한 주에 들어온 비약 × 기간). 실제 시세가 아니다(거래소 시세는 받지 못했다)",
           ["경로", "조건", "어디까지", "기간(주)", "필요한 비약", "한 번 받는 비약", "한 주에 들어온 비약", "한 주에 들어온 일반 골드", "한 개 값의 상한(골드)"], [[*z[:4], *[None if q_ is None else round(q_, 2) for q_ in z[4:]]] for z in price], {0: 34, 2: 38, 7: 24, 8: 24})
-    sheet("강화보조재", "강화할 때마다 확률을 더하는 재료를 넣는다면(115레벨 여섯 부위, +12 → +15)", "공식 확률과 연속 실패 보너스에 이용자 글의 %p를 더해 셈한 기대값. 시뮬레이션에는 넣지 않았다(근거표 enhance_aid)",
-          ["매번 넣는 재료", "더하는 확률(%p)", "강화 시도(기대)", "고급 강화의 비약(기대)"], [[n_, u_, round(t_, 2), round(q_, 2)] for n_, u_, t_, q_ in aid], {0: 44, 1: 16, 2: 18, 3: 24})
+    sheet("강화보조재", "강화할 때마다 확률을 더하는 재료를 넣는다면(115레벨 여섯 부위, +12 → +15)", "공식 확률과 연속 실패 보너스에 %p를 더해 셈한 기대값이고 시뮬레이션 결과가 아니다(근거표 aid_add · aid_plus)",
+          ["매번 넣는 재료", "더하는 확률(%p)", "강화 시도(기대)", "고급 강화의 비약(기대)"], [[n_, u_, round(t_, 2), round(q_, 2)] for n_, u_, t_, q_ in aid[0]], {0: 60, 1: 16, 2: 18, 3: 24})
+    sheet("촉진제값", "강화 촉진제(+10%p) 하나를 두 인장 상점만으로 만들 때 드는 인장", "제작식 P1114, 여정의 인장 상점 P1254, 용사의 인장 상점 G100 · P1241. 실행에는 넣지 않은 셈이다(근거표 aid_boost)",
+          ["촉진제", "오르나의 봉인된 힘", "계승 원석", "여정의 인장", "상자 한도로 걸리는 주", "용사의 인장(파편 100개씩)", "파편 한도로 걸리는 주", "경로 A 인장으로 한 주에(개)", "경로 B 인장으로 한 주에(개)"], [[z[0], *[round(v, 3) for v in z[1:]]] for z in aid[2]], {0: 26, **{i: 20 for i in range(1, 9)}})
+    sheet("게브네제작", "조건 U8: 남는 귀속 골드와 봉인된 힘으로 만든 게브네의 강화석(1인 평균)", "저장된 거래와 성장 기록에서 직접 셌다. 시도 직전에 만들 수 있을 때만 넣는다",
+          ["경로 · 조건", "확률 강화 시도", "만든 게브네", "넣은 시도", "분해한 봉인된 힘", "제작에 쓴 뉴에라의 강화석", "제작·분해에 쓴 골드", "강화에 쓴 고급 비약", "끝에 남은 귀속 골드"], [[z[0], *[round(v, 2) for v in z[1:]]] for z in aid[1]], {0: 60, **{i: 20 for i in range(1, 9)}})
     rows = [[r, k, title, z["name"], z["n"], round(z["play"], 1), z["day"], round(z["tries"], 2), z["ok"], c, round(n, 1), " · ".join(f"{a} {b}명" for a, b in z["open"]) if not i else None]
             for r, k, title, vs in inv for z in vs for i, (c, n) in enumerate(z["cost"])]
     sheet("실제투자", "표본 전체에서 실제로 치른 투자(첫 시도 순서, 하루 120분)", "저장된 거래에서 직접 셌다. 한 줄 = 투자 하나 × 쓴 품목 하나",

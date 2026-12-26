@@ -18,7 +18,7 @@ from collections import Counter, OrderedDict, defaultdict
 
 from . import categories
 from .campaign import ADJUST_SRC, EXCHANGE_SRC, EXPIRE_SRC
-from .economy_rules import RUN_SRC, term_ok
+from .economy_rules import RUN_SRC, in_tries, term_ok
 from .workbook import (CARRY, FARMING, TABLES, WHENS, compile_rows, stage_key)
 
 # ---------------------------------------------------------------- 변수 사전(엑셀 「실험변수」의 변수 이름)
@@ -218,7 +218,7 @@ def setting_said(key, val, tables=None):
     """설정 하나의 (이름, 값) 문구."""
     name, vals = SETTING_NAMES.get(key, (key, {}))
     if key == "policies.alt_plan":
-        got = next((r.get("name") for r in (tables or {}).get("alt_pay") or [] if r.get("plan") == val and r.get("name")), None)
+        got = next((r.get("name") for t in ("alt_pay", "aid") for r in (tables or {}).get(t) or [] if r.get("plan") == val and r.get("name")), None)
         return name, got or vals.get(str(val), str(val))
     if key == "policies.claim_pages":
         return name, "차례 없음" if not val else f"{len(val)}쪽을 앞에서부터(앞쪽을 끝내야 다음 쪽)"
@@ -1246,11 +1246,11 @@ def every(claim):
 
 
 def takers(pack, item):
-    """이 품목을 쓰는 곳 [(표, 키)]: 성장·제작 비용과 교환·개봉의 재료. 귀속 지갑은 일반 재화만 받는(pay=free) 교환을 뺀 나머지다."""
+    """이 품목을 쓰는 곳 [(표, 키)]: 성장·제작 비용, 교환·개봉의 재료, 켠 강화 방식이 시도에 넣는 것(tries). 귀속 지갑은 일반 재화만 받는(pay=free) 교환을 뺀 나머지다."""
     w = pack.get("wallets") or {}
     split = bool(w) and w.get("on", True) is not False and item == w.get("bound")
     return [(part, k) for part, key in (("investments", "cost"), ("conversions", "inputs")) for k, x in (pack.get(part) or {}).items()
-            if item in (x.get(key) or {}) or split and w["free"] in (x.get(key) or {}) and x.get("pay") != "free"]
+            if item in (x.get(key) or {}) or split and w["free"] in (x.get(key) or {}) and x.get("pay") != "free"] + [("tries", k) for k in in_tries(pack).get(item, ())]
 
 
 def is_conv(pack, src):

@@ -168,6 +168,18 @@ const measure = (p) => p.evaluate(() => {
   check(want.length > 0 && JSON.stringify([...want].sort()) === JSON.stringify([...have].sort()), '[H52-SRC] 지도의 얻는 곳에도 같은 임무', have.join(' · '));
   await p.click('#subnav a[data-sub=flow]'); await p.waitForSelector('#mf-tabs');
 
+  // 5-3 켠 강화 방식이 시도에 넣는 재화: 그 조건에서만 「바로 쓰는 것」이 있고, 끈 조건에서는 쓰는 곳이 없다
+  await p.click('#mf-tabs [data-mf=items]'); await p.waitForSelector('#mf-itembody'); await p.check('#mf-unused');
+  const useOf = async (nm) => { await p.fill('#mf-q', nm); return p.$$eval('#mf-itembody tr', (t, x) => t.filter((r) => r.querySelector('.mf-it').textContent === x).map((r) => r.cells[r.cells.length - 1].textContent.trim()), nm); };
+  const GEB = '게브네의 강화석', off8 = await useOf(GEB);
+  await p.fill('#mf-q', ''); await p.selectOption('#mf-cond', 'U8'); await p.waitForFunction(() => MF.d && MF.d.cond === 'U8' && document.querySelector('#mf-itembody'));
+  const on8 = await useOf(GEB); check(off8.length === 1 && off8[0] === '쓰는 곳 없음' && on8.length === 1 && on8[0] === '바로 씀 1', '[H52-FLOW] 켠 강화 방식의 재료는 쓰는 곳이 있음', `${off8} → ${on8}`);
+  const g8 = (await get(`/api/econ/flow?source=${A}&minutes=120&cond=U8`)).items.find((x) => x.name === GEB);
+  await p.click(`#mf-itembody [data-pick="${g8.item}"]`); await p.waitForSelector(`#mf-flow[data-item="${g8.item}"]`);
+  check((await txt('#mf-flow')).includes('강화를 시도할 때 넣음') && (await txt('#mf-flow')).includes('게브네의 강화석 제작'), '[H52-FLOW] 만드는 곳과 넣는 곳이 한 그림에', await txt('#mf-flow'));
+  await rules('재화 흐름 · 보조재', 180); await shot('03b_flow_aid', '#mf-flow');
+  await p.uncheck('#mf-unused'); await p.selectOption('#mf-cond', ''); await p.waitForFunction(() => MF.d && !MF.d.cond && document.querySelector('#mf-itembody'));
+
   // 6 콘텐츠별 지급
   await p.click('#mf-tabs [data-mf=contents]'); await p.waitForSelector('#mf-cont');
   check((await p.$$('#mf-cont tbody tr')).length === d.contents.length && (await txt('#mf-cont tr[data-cont=squad_1]')).includes('주 2회'), '[H52-FLOW] 콘텐츠마다 횟수 제한과 한 판 지급', await txt('#mf-cont tr[data-cont=squad_1]'));

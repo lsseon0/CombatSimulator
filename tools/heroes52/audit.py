@@ -47,6 +47,9 @@ ARMOR = {"head": ("머리 방어구", "스렝의 정수", "단단한"), "legs": 
 ADDL120 = {"weapon": (3750, 3850, 3950), "armor": (750, 780, 810)}                    # 일반 · 초급 · 중급
 NEED120 = {"wadne_1": 7150, "wadne_2": 7250, "wadne_3": 7350, "wadne_4": 7450, "knight": 7150, "special": 7550}
 PARTS = A51.PARTS
+# 조건 U8: 게브네 1개 = 70만 골드 + 강화석 10 + 신비의 힘: 파편 3(P1181), 봉인된 힘 분해 1만 골드(H4892) → 파편(P1114)
+GEBNE, MAKE, FEE = "게브네의 강화석", {"골드": 700_000, "뉴에라의 강화석": 10, "신비의 힘: 파편": 3}, 10_000
+SHARDS = {"밀레드의 봉인된 힘": 4, "에메트의 봉인된 힘": 40, "야르니르의 봉인된 힘": 40, "브레스의 달빛 봉인된 힘": 40, "브레스의 그림자 봉인된 힘": 40}
 
 
 def up_cost(part, st):
@@ -181,6 +184,37 @@ def sample(r, m):
     if sum(t[4] for t in r["tx"] if not t[1] and t[2] == "permit_guild") != 3 * len(given):
         bad.append("허가증 장수")
     n["허가증 받은 날"] += len(given)
+    # 8-2. 게브네의 강화석: 만든 수 = 넣은 수 = 「보조재를 넣음」 기록 수, 재료는 제작식의 배수, 파편은 분해한 봉인된 힘의 몫만큼. 이 조건이 아니면 한 줄도 없다
+    whole, broken, used, laid = Counter(), Counter(), Counter(), Counter()
+    for _t, o, src, cur, q, *_ in r["tx"]:
+        nm = "골드" if name[cur].startswith("골드") else name[cur]
+        if src == "gebne_make":
+            whole[(o, nm)] += q
+        elif src.startswith("sealed_"):
+            broken[(o, nm)] += q
+        elif o and nm == GEBNE:
+            used[src] += q
+    made = whole[(0, GEBNE)]
+    for g in r["glog"]:
+        if g[3] == "alt" and m["gebne"]:
+            laid[g[4]] += 1
+    tries = Counter(g[4] for g in r["glog"] if g[3] in ("ok", "fail"))
+    if not m["gebne"] and (whole or broken or used):
+        bad.append("게브네를 켜지 않은 조건에서 제작·분해")
+    if used != laid or sum(used.values()) != made or any(n_ > tries[k] for k, n_ in used.items()):
+        bad.append(f"게브네 제작 {made} · 넣음 {dict(used)} · 기록 {dict(laid)}")
+    lost = Counter()
+    for g in r["glog"]:                                              # 공식 표: +13은 3번, +14는 4번, +15는 5번 연속 실패하면 다음이 확정
+        if g[3] == "alt" and m["gebne"] and lost[g[4]] >= int(g[4].partition("@")[2]) - 10:
+            bad.append(f"확정된 시도에 게브네 {g[4]}")
+        if g[3] in ("ok", "fail"):
+            lost[g[4]] = 0 if g[3] == "ok" else lost[g[4]] + 1
+    if {k: v for (o, k), v in whole.items() if o} != {k: v * made for k, v in MAKE.items() if made}:
+        bad.append(f"게브네 재료 {dict(whole)}")
+    seals_ = {k: v for (o, k), v in broken.items() if o and k != "골드"}
+    if broken[(1, "골드")] != FEE * sum(seals_.values()) or broken[(0, "신비의 힘: 파편")] != sum(SHARDS[k] * v for k, v in seals_.items()):
+        bad.append(f"봉인된 힘 분해 {dict(broken)}")
+    n["게브네"] += made
     # 9. 와드네 승급: 표의 재료 그대로, 앞 단계 뒤에만. 도약 보상은 한 번씩
     if m["route"] == "c":
         spent, done = defaultdict(Counter), {}
@@ -250,7 +284,7 @@ def main(argv=None):
                 pack = t._pack(meta, k)
                 pol, clock = pack["policies"], pack["calendar"]["clock"]
                 m = {"name": {c: v["name"] for c, v in pack["currencies"].items()}, "free": str(pol.get("alt_plan") or "").endswith("_direct"), "clock": True, "route": route,
-                     "start": dt.datetime.fromisoformat(clock["start_date"]), "gate": route != "c", "core": k in ("U2", "U6"), "permit": k in ("U3", "U6"), "late": k == "U7", "goals": goals(route),
+                     "start": dt.datetime.fromisoformat(clock["start_date"]), "gate": route != "c", "core": k in ("U2", "U6"), "permit": k in ("U3", "U6"), "late": k == "U7", "gebne": k == "U8", "goals": goals(route),
                      "plain": {p: O.ADDL[(p, 115)][12] for p in ("weapon", "armor")}}
                 for co in cohorts:
                     if (src, k, co) in seen:

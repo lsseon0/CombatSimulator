@@ -508,12 +508,17 @@ function mfItems() {
   ${tw(`<table id="mf-items"><thead><tr><th scope="col">재화</th><th scope="col" class="num">필요한 양</th><th scope="col" class="num">한 번 받는 양</th><th scope="col" class="num">한 주(횟수 다 채움)</th><th scope="col" class="num">한 주(접속 시간 안)</th><th scope="col" class="num">한 주(교환·상자)</th><th scope="col" class="num">채우는 날</th><th scope="col">쓰는 곳</th></tr></thead><tbody id="mf-itembody"></tbody></table>`)}`;
 }
 
+/* 성장 비용 말고 드는 곳: 강화 시도·입장에 바로 쓰는 것과 다른 것으로 바꾸는 교환을 나눈다 */
+function mfTo(x) {
+  const now = x.to.filter((c) => c.key === 'tries' || c.key === 'permit'), swap = x.to.filter((c) => !now.includes(c));
+  return [['바로 씀', now], ['교환', swap]].filter(([, xs]) => xs.length);
+}
 function mfRows() {
   const q = MF.q.trim();
   const xs = MF.d.items.filter((x) => (MF.unused || x.use !== 'none') && (!q || x.name.includes(q)));
   $('#mf-itembody').innerHTML = xs.map((x) => `<tr data-row="${esc(x.item)}" class="${x.item === MF.item ? 'sel' : ''}"><td><button class="link mf-it" data-pick="${esc(x.item)}">${esc(x.name)}</button>${x.dead ? ' <span class="badge v-fail">나오는 곳 없음</span>' : ''}</td>
     <td class="num">${x.need ? mfN(x.need) : '-'}</td><td class="num">${mfN(x.once + x.via.once)}</td><td class="num">${mfN(x.week)}</td><td class="num">${mfN(x.reach)}</td><td class="num">${x.via.reach ? mfN(x.via.reach) : '-'}</td><td class="num">${mfDays(x)}${mfAimed(x) ? `<div class="small muted">목표까지 ${mfDays({ need: x.aim, days: x.aim_days })}</div>` : ''}</td>
-    <td>${x.use === 'none' ? '<span class="badge v-hold">쓰는 곳 없음</span>' : `${x.sinks.length ? `성장 ${x.sinks.length}` : ''}${x.sinks.length && x.to.length ? ' · ' : ''}${x.to.length ? `교환 ${x.to.length}` : ''}`}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">맞는 재화가 없어요. 찾는 말을 지우거나 「쓰는 곳 없는 재화도 보기」를 켜세요.</td></tr>';
+    <td>${x.use === 'none' ? '<span class="badge v-hold">쓰는 곳 없음</span>' : `${x.sinks.length ? `성장 ${x.sinks.length}` : ''}${mfTo(x).map(([n, xs]) => `${x.sinks.length || n !== mfTo(x)[0][0] ? ' · ' : ''}${n} ${xs.length}`).join('')}`}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">맞는 재화가 없어요. 찾는 말을 지우거나 「쓰는 곳 없는 재화도 보기」를 켜세요.</td></tr>';
   $$('[data-pick]').forEach((b) => { b.onclick = () => { location.hash = `#/source/flow/items/${encodeURIComponent(b.dataset.pick)}`; window.scrollTo({ top: 0 }); }; });
 }
 
@@ -540,7 +545,7 @@ function mfFlow(x) {
       <dl><dt>필요한 양</dt><dd>${x.need ? mfN(x.need) : '없음'}</dd><dt>한 번 받는 양</dt><dd>${mfN(x.once + x.via.once)}</dd><dt>한 주에 버는 최대</dt><dd>${mfN(x.reach + x.via.reach)}</dd><dt>채우는 날</dt><dd>${mfDays(x)}</dd>${mfAimed(x) ? `<dt>관측 목표까지 필요한 양</dt><dd>${mfN(x.aim)}</dd><dt>관측 목표까지 채우는 날</dt><dd>${mfDays({ need: x.aim, days: x.aim_days })}</dd>` : ''}</dl></div><span class="mf-arrow" aria-hidden="true">→</span></div>
     <section aria-label="드는 곳"><h3>드는 곳</h3>
       ${sinks.length ? `<div class="small muted">성장 · 정한 단계까지 전부(강화는 기대 시도 횟수를 곱함)</div><ul class="mf-list">${more(sinks, top(sinks), '')}</ul>` : ''}
-      ${x.to.length ? `<div class="small muted">바꿀 수 있는 것</div><ul class="mf-conv">${x.to.map((c) => `<li>${esc(c.name)} <span class="muted">${mfN(c.qty)}개</span></li>`).join('')}</ul>` : ''}
+      ${mfTo(x).map(([n, xs]) => `<div class="small muted">${n === '교환' ? '바꿀 수 있는 것' : '바로 쓰는 것'}</div><ul class="mf-conv">${xs.map((c) => `<li>${esc(c.name)} <span class="muted">${mfN(c.qty)}개</span></li>`).join('')}</ul>`).join('')}
       ${!sinks.length && !x.to.length ? '<p class="muted">이 원본의 성장·교환에는 쓰는 곳이 없어요. 나오기만 하고 쌓여요.</p>' : ''}</section></div>`;
 }
 
