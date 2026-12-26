@@ -237,6 +237,18 @@ class Apply(unittest.TestCase):
                 else:
                     self.assertEqual(a["rate"], a["base"])
 
+    def test_zero_stock_is_not_a_wait(self):
+        """가진 재료가 0이어도 같은 순간에 만들어 넣었으면 기다린 것이 아니다. 시간이 실제로 흐른 것만 센다."""
+        p = with_rows(dict(Engine.HIGH, short="wait"))
+        cost = next(a["cost"] for a in p["policies"]["alt_plans"]["gebne"] if a["id"] == "x_high")
+        for tried, want in ((10.0, None), (25.0, 15.0)):
+            tx = [[tried, 0, "x_make", "x_high", 1, "main", 0], *([tried, 1, KEY, c, n, "main", 0] for c, n in cost.items())]
+            rec = {"open": {c: n for c, n in cost.items() if c != "x_high"}, "tx": tx,
+                   "glog": [[0, 10.0, "main", "aidwait", KEY, "x_high"], [len(tx), tried, "main", "alt", KEY, "x_high"], [len(tx), tried, "main", "fail", KEY, None]]}
+            with self.subTest(tried=tried):
+                (a,) = P.attempts(p, rec, "weapon115_t")
+                self.assertEqual((a["aid"], a["wait"]), ("x_high", want))
+
 
 class Api(unittest.TestCase):
     """설계 저장·적용 API: 정상 · 편집 후 · 실패 후 · 서버를 다시 켠 뒤."""

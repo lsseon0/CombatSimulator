@@ -311,6 +311,8 @@ def attempts(pack, rec, target=None):
         want = cand[0] if cand else None
         got = next((x for x in rows.get(key, ()) if x["id"] == aid), None) if aid else None
         wait = waits.pop(key, None)
+        if wait and t - wait[0] < 1e-6:             # 보유 0이어도 같은 순간에 만들어 넣었으면 기다린 것이 아니다
+            wait = None
         if target is None or inv[key].get("growth_target") == target:
             out.append({"t": t, "key": key, "stage": inv[key].get("growth_stage"), "fails": f, "base": base, "rate": min(1.0, base + (got["add"] if got and "add" in got else 0)), "want": want["id"] if want else None,
                         "aid": aid, "ok": kind == "ok", "before": dict(before), "craft": craft, "pay": dict(pay), "after": dict(bal), "wait": round(t - wait[0], 2) if wait else None,
