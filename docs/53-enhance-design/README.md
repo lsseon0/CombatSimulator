@@ -12,13 +12,19 @@
 
 ## 화면
 
-| 어디 | 여는 법 |
-|---|---|
-| 본편 | 위쪽 첫 메뉴 「강화 설계」 (`#/enhance`) |
-| 웹 데모 | `portfolio/site/index.html` (하위 경로에서도 열림) |
+강화 설계 화면은 웹 데모(`portfolio/site/index.html`)에만 있다. 본편은 원본 → 실험 → 결과 흐름을 그대로 쓰고, 강화 설계 메뉴·주소·저장 API는 두지 않는다.
+본편에 남은 것은 자료와 계산이다.
 
-두 화면은 같은 파일(`enhance_ui.js`)을 쓴다. 계산은 본편이 `growthsim/enhance.py`, 데모가 `portfolio/site/enhance_calc.js`이고 시험이 같은 입력의 결과를 대조한다.
-본편만 할 수 있는 일은 성장 경로 실행과 결과 엑셀이다. 데모는 미리 돌린 1,000명 결과를 **설정이 똑같을 때만** 붙이고, 값을 바꾸면 「단계 계산 완료 / 성장 경로 미실행」으로 바꾼다.
+| 남은 것 | 어디 |
+|---|---|
+| 강화 확률·비용·선택 재료의 근거표 | `packs/enhance/heroes_kr.json` |
+| 선택 재료의 투입 규칙(기본 재료 대체 · n회 실패 뒤부터 · 부족하면 하위 재료나 대기) | 엑셀 원본의 투자 정책 열([데이터 사전](../39-excel-roadmap/data-dictionary.md)), 엔진 |
+| 상위 재료·촉진제·분해 근거 행이 더해진 경로 A·B 원본(기존 실험 조건의 값은 그대로) | `packs/workbook/heroes_kr_route_a_52.xlsx`, `heroes_kr_route_b_52.xlsx` |
+| 정확한 확률 분포와 시도별 원장 | `growthsim/enhance.py`, `growthsim/enhance_path.py` |
+| 1,000명 결과 | [report.md](report.md), `path.json` |
+
+데모의 계산(`portfolio/site/enhance_calc.js`)은 `growthsim/enhance.py`와 같은 식이고 시험이 같은 입력의 결과를 대조한다.
+데모는 미리 돌린 1,000명 결과를 **설정이 똑같을 때만** 붙이고, 값을 바꾸면 「단계 계산 완료 / 성장 경로 미실행」으로 바꾼다.
 
 ![강화 설계 첫 화면](01_first.png)
 
@@ -140,4 +146,4 @@ PYTHONPATH=. python tools/heroes53/report.py --data webdata
 python portfolio/build.py
 ```
 
-휴대폰 화면은 [05_phone.png](05_phone.png), 웹 데모 첫 화면은 [03_web.png](03_web.png)에 있다.
+휴대폰 화면은 [05_phone.png](05_phone.png)에 있다.

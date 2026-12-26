@@ -17,17 +17,6 @@ ROOT = Path(__file__).resolve().parents[2]
 
 # 경로 템플릿: <id>(문서·계획·묶음 ID), <rid>(run:… 또는 example:…), <run>(실행 ID) — 정규식 그룹을 정규화한 것
 METRIC = {
-    # 53차 강화 설계: 확률·비용의 정확한 분포(enhance)와 성장 경로 적용·시도 원장(enhance_path). 저장된 거래를 세고 화면에서는 셈하지 않는다
-    "/api/enhance/calc": {"via": "enhance.evaluate", "screens": ["enhance.js"],
-        "tests": [("tests/test_enhance_path.py", "test_calc_and_edit"), ("tests/browser/enhance53.js", "[E53-FIRST]"), ("tests/browser/enhance_steps.js", "[E53-VIRTUAL]")]},
-    "/api/enhance/open": {"via": "enhance.evaluate(저장한 설계 문서)", "screens": ["enhance.js"],
-        "tests": [("tests/test_enhance_path.py", "test_save_versions_conflict_and_restart"), ("tests/browser/enhance53.js", "[E53-SAVE]"), ("tests/browser/enhance53.js", "[E53-RESTART]")]},
-    "/api/enhance/path": {"via": "enhance_path.path_doc(저장된 표본의 거래 → 적용·수지) · tempo.summary(목표 시간)", "screens": ["enhance.js"],
-        "tests": [("tests/test_enhance_path.py", "test_path_counts_match_the_stored_records"), ("tests/browser/enhance53.js", "[E53-PATH]"), ("tests/browser/enhance53.js", "[E53-SWAP]")]},
-    "/api/enhance/attempts": {"via": "enhance_path.attempts(시도 앞뒤 보유 · 제작 · 결제) · econ.identity", "screens": ["enhance.js"],
-        "tests": [("tests/test_enhance_path.py", "test_attempt_receipts_from_the_ledger"), ("tests/browser/enhance53.js", "[E53-LEDGER]")]},
-    "/api/enhance/export.xlsx": {"via": "enhance.evaluate · enhance_path.path_doc", "screens": ["enhance.js"],
-        "tests": [("tests/test_enhance_path.py", "test_export_matches_the_screen"), ("tests/browser/enhance53.js", "[E53-XLSX]")]},
     # 39차 엑셀 원본 · 성장 로드맵: 표본 기록 → wbrun.aggregate 하나로 목표·콘텐츠·품목·검토선을 낸다
     "/api/roadmap/result": {"via": "wbrun.aggregate · wbrun.review_lines", "screens": ["roadmap.js"],
                             "tests": [("tests/test_roadmap_web39.py", ".result("), ("tests/browser/roadmap39.js", "[R-RESULT]")]},
@@ -167,10 +156,6 @@ METRIC = {
 }
 
 OTHER = {
-    "/api/enhance/base": "강화 설계의 처음 입력(원본의 확률·비용, 근거표), 저장·실행 목록",
-    "/api/enhance/save": "설계 문서 저장(판 충돌 409 · 요청 키 1회)",
-    "/api/enhance/apply": "설계안을 새 엑셀 원본의 실험 조건으로 적고 실행을 건다(결과는 /api/enhance/path)",
-    "/api/enhance/runs": "이 원본에서 시작한 실행의 상태와 설정 열쇠",
     "/api/roadmap/sources": "엑셀 원본 목록(예시·올린 파일)", "/api/roadmap/source": "원본 검증 결과(오류 칸·규모, 시뮬레이션 수치 없음)",
     "/api/roadmap/upload": "엑셀 원본 올리기(내용 해시로 보관·검증)", "/api/roadmap/file/<id>.xlsx": "원본 엑셀 내려받기(바이트 그대로)",
     "/api/roadmap/job": "실행 진행률", "/api/roadmap/cancel": "실행 취소", "/api/roadmap/run": "실행 요청(입력 고정·요청 키)",
@@ -259,8 +244,8 @@ STATIC = {
                        "tests": [("tests/test_portfolio.py", "test_every_row_equals_workbook"), ("tests/test_portfolio.py", "test_edited_source_fails_check"),
                                  ("tests/test_portfolio.py", "test_broken_source_keeps_files"), ("tests/browser/portfolio.js", "[D-ALL]"),
                                  ("tests/browser/portfolio.js", "[D-RELOAD]"), ("tests/browser/portfolio.js", "[D-FAIL]"),
-                                 # 53차 강화 설계: 본편과 같은 화면(enhance_ui.js) · 브라우저 안 계산(enhance_calc.js) · 미리 돌린 경로 결과(path.json)
-                                 ("tests/test_enhance.py", "test_against_enumeration_python_and_browser"), ("tests/test_portfolio.py", "test_design_page_uses_the_same_screen_and_values_as_the_tool"),
+                                 # 53차 강화 설계(웹 데모에만 있다): 화면(enhance_ui.js) · 브라우저 안 계산(enhance_calc.js) · 미리 돌린 경로 결과(path.json)
+                                 ("tests/test_enhance.py", "test_against_enumeration_python_and_browser"), ("tests/test_portfolio.py", "test_design_page_uses_the_source_values"),
                                  ("tests/test_portfolio.py", "test_stale_path_result_is_refused"), ("tests/browser/portfolio_enhance.js", "[E53-WEB-PATH]"),
                                  ("tests/browser/portfolio_enhance.js", "[E53-WEB-SHARE]"), ("tests/browser/portfolio_enhance.js", "[E53-WEB-FAIL]")]},
 }

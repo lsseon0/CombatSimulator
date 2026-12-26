@@ -1,4 +1,4 @@
-/* 강화 설계 화면(본편·웹 데모 공용). 바깥 화면의 글꼴을 그대로 쓴다. */
+/* 강화 설계 화면(웹 데모). 바깥 화면의 글꼴을 그대로 쓴다. */
 .enh { --e-ink: #1d1a1b; --e-soft: #5d5558; --e-line: #d9d2d4; --e-pale: #f4f1f2; --e-0: #36424e; --e-1: #9c1f45; --e-on: #fbeef2; font-size: 14px; line-height: 1.5; color: var(--e-ink); word-break: keep-all; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .enh * { box-sizing: border-box; } .enh h2, .enh h3, .enh h4, .enh p, .enh ul, .enh ol, .enh fieldset { margin: 0; padding: 0; }
 .enh h2 { font-size: 16px; font-weight: 700; } .enh h2 small, .enh h3 small { font-weight: 400; color: var(--e-soft); } .enh h3 { font-size: 15px; margin: 18px 0 6px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .enh h4 { font-size: 14px; font-weight: 400; }

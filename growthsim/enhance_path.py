@@ -193,7 +193,7 @@ def apply_tables(design, plans, tables, pack, names, base_cond):
     for k in chain:
         a = design["aids"][k]
         item, nm = key_of[a["item"]], names.get(a["item"]) or a["name"]
-        note = "강화 설계 화면에서 적음" + (f" · {a['assume']}" if a.get("assume") else "")
+        note = "강화 설계에서 적음" + (f" · {a['assume']}" if a.get("assume") else "")
         if item not in have:
             like = T["items"][0]
             T["items"].append(_row(like, key=item, order=len(T["items"]) + 1, name=nm, cls="material", unit="개", origin=next((r["origin"] for r in T["items"] if r["key"] in a["make"] and r.get("origin")), None), role=note, spendable=True, scope="character"))
@@ -510,20 +510,3 @@ def person_doc(tempo, m, link, cond, idx):
         last = a["after"]
     idn = E.identity(pack, rec)
     return {"run": m["run"], "cond": cond, "idx": idx, "seed": m["seed"], "items": {c: cur[c] for c in show} | {c: cur[c] for r in rows for c in r["pay"] if c in cur}, "rows": rows, "identity_ok": all(v["ok"] for v in idn.values())}
-
-
-def path_sheets(sheet, doc):
-    """경로 결과 시트 넷. 화면과 같은 문서를 그대로 적는다."""
-    never, t = "미도달", lambda v: "미도달" if v is None else v  # noqa: E731
-    head = [f"{doc['source'].get('label')} · {doc['cohort']['name']} · {doc['samples']:,}명 · 최대 {doc['days']}일 · 시드 {doc['seed']} · 기술 오류 {doc['tech']}명"]
-    rows = [[p["name"], SHORT_NAME[p["short"]], f"+{s['stage'] - 1}→+{s['stage']}", s["people"], s["tries"], s["rolls"], s["want"], s["used"], s["share"], s["lower"], s["plain"], s["waits"], s["waited"]] for p in doc["plans"] for s in p["use"]["stages"]]
-    sheet("경로_적용", head[0] + " · 횟수는 전체 표본 1인 평균", ["비교안", "재료가 없으면", "단계", "이 단계에 도전한 사람", "시도", "확률 시도", "재료를 쓰려던 시도", "그 재료로 한 시도", "실제 적용률", "낮은 재료로 바꿈", "재료 없이 진행", "기다린 횟수", "기다린 분(접속 시간)"], rows)
-    rows = [[p["name"], f["name"], k, nm, q, late] for p in doc["plans"] for f in p["use"]["flows"] for k, nm, q, late in [("처음", "시작 재고", f["open"], None), *[("받은 양", a, b, None) for a, b in f["in"]], *[("쓴 양", a, b, c) for a, b, c in f["out"]], ("끝", "끝 재고", f["left"], None)]]
-    sheet("경로_재료수지", head[0] + " · 전체 표본 1인 평균", ["비교안", "품목", "구분", "내용", "양", f"그 가운데 +{doc['to']} 이후"], rows, {0: 18, 1: 22, 3: 44})
-    for name, f in (("경로_목표", "goals"), ("경로_챕터", "chapters")):
-        rows = [[p["name"], g["name"], g["plan"], g["n"], g["done"], g["ontime"], g["mean"] if g["mean"] is not None else never, t(g["p50"]), t(g["p90"]), t(g["p95"])] for p in doc["plans"] for g in p[f]]
-        sheet(name, head[0] + " · 누적 플레이 분 · 분위수의 분모는 전체 표본", ["비교안", "목표" if f == "goals" else "챕터", "목표 분", "전체 표본", "달성", "기한 내 달성률(전체 분모)", "달성자 평균", "P50", "P90", "P95"], rows, {0: 18, 1: 34})
-    sheet("경로_끝난까닭", head[0], ["비교안", "끝난 까닭", "사람"], [[p["name"], k, v] for p in doc["plans"] for k, v in [*p["ends"].items(), ("기술 오류", p["bad"])]])
-
-
-SHORT_NAME = H.SHORTS

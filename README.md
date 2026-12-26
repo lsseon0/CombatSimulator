@@ -6,18 +6,11 @@
 
 ## 제출용 웹 데모
 
-설치 없이 여는 정적 화면입니다. 첫 화면은 아래의 강화 설계이고, 52차 결과를 보는 「성장 흐름 비교」가 두 번째 화면입니다. 만드는 법과 배포 순서는 [portfolio](portfolio/README.md)에 있습니다.
+설치 없이 여는 정적 화면입니다. 첫 화면은 강화 확률·비용을 바꿔 보는 강화 설계, 두 번째는 52차 결과를 보는 성장 흐름 비교입니다. 만드는 법과 배포 순서는 [portfolio](portfolio/README.md)에 있습니다.
 
-## 53차: 강화 확률·비용·위험 설계
+## 53차: 강화 자료 보강
 
-첫 메뉴가 **강화 설계**로 바뀌었습니다(예전 시작 화면은 「파일 열기」). 단계별 성공 확률·비용·선택 재료의 보정값을 고치면 같은 화면에서 평균 시도, P90·P95, 확정 강화까지 갈 확률, 재료 소모와 비용이 안마다 다시 계산됩니다.
-
-- 단계마다 어떤 재료를 몇 번 실패한 뒤부터 쓸지 정하고, 추가 투입인지 기본 재료를 대체하는지 고릅니다.
-- 단가를 적기 전에는 금액을 내지 않습니다. 단가 대신 「1개를 얼마에 사면 평균 비용이 같아지는가」를 보여 줍니다.
-- 이 안을 성장 경로에 실제로 넣어 돌리고, 쓰려던 횟수와 실제로 쓴 횟수, 재료 수지, 한 사람의 시도별 원장까지 봅니다.
-- 도구가 최고 안을 고르지 않습니다. 기준을 적으면 지켰는지만 표시하고, 채택·보류 사유는 저장 문서에 남습니다.
-
-계산 검산표, 1,000명 결과, 근거와 구현하지 않은 규칙은 [docs/53-enhance-design](docs/53-enhance-design/README.md)에 있습니다.
+본편 화면과 메뉴는 52차 그대로이고 자료와 계산만 늘었습니다. 강화 재료의 근거표, 엑셀에서 적는 선택 재료 투입 규칙, 1,000명 실행 결과를 더했습니다. 내용과 근거, 구현하지 않은 규칙은 [docs/53-enhance-design](docs/53-enhance-design/README.md)에 있습니다.
 
 ## 52차: 재화 흐름과 이용자 사례
 
@@ -60,7 +53,7 @@
 
 ### 처음 실행하기
 
-1. Windows는 `Start-CombatSimulator.cmd`를 더블클릭합니다(다른 OS: `python -m growthsim serve --open`). 브라우저에 **강화 설계**가 열립니다. 위쪽 「파일 열기」를 누르면 **시작 화면**입니다.
+1. Windows는 `Start-CombatSimulator.cmd`를 더블클릭합니다(다른 OS: `python -m growthsim serve --open`). 브라우저에 **시작 화면**이 열립니다.
 2. 시작 화면에서 셋 중 하나를 고릅니다: **최신 원본**(마영전 경로 A·B·C) 열기나 실행 준비 · **최근 파일·실험** 다시 열기 · **엑셀 파일 올리기**.
 3. 위쪽 상태 줄에 **현재 파일 · 보상 정책 판 · 저장 상태**가 한 번만 보입니다. 다른 파일을 고르면 원본·실험·결과가 모두 그 파일 기준으로 바뀝니다(실험 방식·조합 축도 초기화).
 4. **원본**: 개요 · 콘텐츠 · 품목 · 성장(성장목표·행동목표) · 재화 흐름(나오는 곳·드는 곳·정책 판정) · 시간표(회차·누적 분) · 지도(조회 전용) · 보상 정책.
@@ -102,7 +95,7 @@ python tools/verify_policy.py --release
 
 ## 더 찾아보기
 
-- 데이터: [공식 자료 DB(46차)](docs/46-heroes-kr/README.md) · [경제 실험 원본(47차)](docs/47-heroes-econ/README.md) · [첫 회차(48차)](docs/48-first-cycle/README.md) · [보급 장비 경로(50차)](docs/50-supply-gear/README.md) · [실제 성장 경로(51차)](docs/51-growth-economy/README.md) · [재화 흐름과 이용자 사례(52차)](docs/52-money-flow/README.md) · [강화 설계(53차)](docs/53-enhance-design/README.md)
+- 데이터: [공식 자료 DB(46차)](docs/46-heroes-kr/README.md) · [경제 실험 원본(47차)](docs/47-heroes-econ/README.md) · [첫 회차(48차)](docs/48-first-cycle/README.md) · [보급 장비 경로(50차)](docs/50-supply-gear/README.md) · [실제 성장 경로(51차)](docs/51-growth-economy/README.md) · [재화 흐름과 이용자 사례(52차)](docs/52-money-flow/README.md) · [강화 자료(53차)](docs/53-enhance-design/README.md)
 - 엑셀 열 정의: [데이터 사전](docs/39-excel-roadmap/data-dictionary.md)
 - 검증 규칙: [CLAUDE.md](CLAUDE.md) · [38차 무결성 기준](docs/38-policy-integrity/README.md)
 - 가상 게임 예시와 예전 화면·명령줄 안내: [이전 자료](docs/archive-fictional/README.md)

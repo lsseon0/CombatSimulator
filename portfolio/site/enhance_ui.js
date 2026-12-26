@@ -1,5 +1,5 @@
-// 강화 설계 화면. 본편(enhance.js)과 웹 데모(portfolio/site)가 이 파일 하나를 함께 쓴다.
-// 여기서는 확률·비용을 셈하지 않는다. 계산은 어댑터의 compute(본편: 서버, 데모: enhance_calc.js)가 하고, 이 파일은 입력과 표·그래프만 맡는다.
+// 강화 설계 화면(웹 데모).
+// 여기서는 확률·비용을 셈하지 않는다. 계산은 어댑터(design.js)를 거쳐 enhance_calc.js가 하고, 이 파일은 입력과 표·그래프만 맡는다.
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
@@ -96,7 +96,7 @@ export function mount(root, A) {
       <div class="e-src"><b>${esc(d.name)}</b><span title="${esc((d.source || {}).sha || "")}">${v ? esc(d.note || "가상 예시") : `기준 원본 ${esc((d.source.label || "").split("(")[0].trim())} · ${esc((d.source.sha || "").slice(0, 8))}`}${S.saved ? ` · 저장 ${S.saved.version}판` : ""}${S.dirty ? " · 저장 안 한 변경" : ""}</span></div>
       <div class="e-tools"><button type="button" data-k="undo"${S.undo.length ? "" : " disabled"}>되돌리기</button><button type="button" class="pri" data-k="save">저장</button><button type="button" data-k="copy">새 이름으로 복사</button>
         <select data-k="open" aria-label="저장한 설계 열기"><option value="">열기…</option>${opt("@base", "처음 값", "")}${A.base.virtual ? opt("@virtual", "가상 단가 예시", "") : ""}${(A.saved() || []).map((x) => opt(x.id, `${x.name} · ${x.version}판 · ${String(x.saved).slice(0, 10)}`, "")).join("")}</select>
-        ${A.share ? '<button type="button" data-k="share">링크 복사</button>' : ""}${A.exportXlsx ? '<button type="button" data-k="xlsx">엑셀</button>' : ""}</div></div>`;
+        ${A.share ? '<button type="button" data-k="share">링크 복사</button>' : ""}</div></div>`;
   }
 
   const pair = (a, b, f, low = true) => { const x = f(a), y = f(b); return x === y ? `<span class="v1">${x}</span>` : `<span class="v0">${x}</span><span class="v1">${y}</span>`; };
@@ -256,10 +256,9 @@ export function mount(root, A) {
 
   // ---------------------------------------------------------------- 비교안 표 · 기준 · 메모
   const found = (id) => { const k = S.r.plans[id].key; for (const x of A.runs()) { const p = x.plans.find((q) => q.key === k); if (p && x.state === "done") return [x, p]; } return null; };
-  const waiting = (id) => { const k = S.r.plans[id].key; return A.runs().find((x) => ["queued", "running"].includes(x.state) && x.plans.some((q) => q.key === k)); };
   function status(id) {
     if (S.r.plans[id].path.error) return '<span class="e-st no">쓸 수 없음</span>';
-    return found(id) ? '<span class="e-st ok">성장 경로 결과 있음</span>' : waiting(id) ? '<span class="e-st">성장 경로 실행 중</span>' : '<span class="e-st">단계 계산 완료 / 성장 경로 미실행</span>';
+    return found(id) ? '<span class="e-st ok">성장 경로 결과 있음</span>' : '<span class="e-st">단계 계산 완료 / 성장 경로 미실행</span>';
   }
   function plans() {
     const d = S.d, c = d.crit, M = A.base.metrics, P = plan(d.pick), items = [...new Set(d.plans.flatMap((p) => { const x = S.r.plans[p.id].path; return x.error ? [] : [...Object.keys(x.qty), ...Object.keys(x.make)]; }))],
@@ -278,9 +277,9 @@ export function mount(root, A) {
   // ---------------------------------------------------------------- 성장 경로
   function pathView() {
     const d = S.d, P = plan(d.pick), virt = !(d.source || {}).id, SH = A.base.shorts;
-    const a = found(d.base), b = found(d.pick), w = waiting(d.pick);
-    const head = `<div class="e-head"><h2>성장 경로에 적용</h2><label>재료가 없으면 <select data-k="short"${P.fixed ? " disabled" : ""}>${Object.entries(SH).map(([k, t]) => opt(k, t, P.short || "base")).join("")}</select></label>${A.run ? `<label>표본 <select data-k="samples">${[100, 1000].map((n) => opt(n, `${n0(n)}명`, S.ui.samples || 1000)).join("")}</select></label><button type="button" class="pri" data-k="run"${virt || S.busy ? " disabled" : ""}>비교안 모두 실행</button>` : ""}</div>`;
-    const no = virt ? "가상 단가 예시는 원본과 이어지지 않아 성장 경로에 넣지 않는다." : w ? `실행 중이다. ${A.progress ? esc(A.progress(w)) : ""}` : `단계 계산 완료 / 성장 경로 미실행. ${A.run ? "실행하면 실제 수급·달력·다른 투자와 함께 돌린 결과가 여기에 붙는다." : "이 설정으로 미리 돌린 성장 경로 결과가 없다. 처음 값의 비교안을 고르면 미리 돌린 결과를 볼 수 있다."}`;
+    const a = found(d.base), b = found(d.pick);
+    const head = `<div class="e-head"><h2>성장 경로에 적용</h2><label>재료가 없으면 <select data-k="short"${P.fixed ? " disabled" : ""}>${Object.entries(SH).map(([k, t]) => opt(k, t, P.short || "base")).join("")}</select></label></div>`;
+    const no = virt ? "가상 단가 예시는 원본과 이어지지 않아 성장 경로에 넣지 않는다." : `단계 계산 완료 / 성장 경로 미실행. 이 설정으로 미리 돌린 성장 경로 결과가 없다. 처음 값의 비교안을 고르면 미리 돌린 결과를 볼 수 있다.`;
     if (!b) return `<section class="e-card" id="e-path" data-path="none">${head}<p class="e-off">${no}</p></section>`;
     const doc = S.path && S.path.run === b[0].run ? S.path : null, doc0 = a && S.path0 && S.path0.run === a[0].run ? S.path0 : null;
     if (!doc || (a && !doc0)) { fetchPath(b[0].run, a && a[0].run); return `<section class="e-card" id="e-path" data-path="load">${head}<p class="e-off">결과를 읽는 중</p></section>`; }
@@ -363,7 +362,6 @@ export function mount(root, A) {
       case "try": S.ui.try = Number(v); return draw();
       case "item": S.ui.item = v; return draw();
       case "flow": S.ui.flow = v; return draw();
-      case "samples": S.ui.samples = Number(v); return;
       case "cm": return act((x) => { x.crit = v ? { metric: v, tries: S.ui.n, value: null, scope: "step" } : null; });
       case "ct": return act((x) => { x.crit.tries = Math.max(1, Math.trunc(v || 1)); });
       case "cv": return act((x) => { x.crit.value = v; });
@@ -428,10 +426,8 @@ export function mount(root, A) {
       case "save": return save(false);
       case "copy": return save(true);
       case "share": try { await A.share(S.d); S.msg = "이 조건이 담긴 주소를 복사했습니다"; } catch (e) { S.err = e.message; } return draw();
-      case "xlsx": try { const f = found(d.pick); await A.exportXlsx(d, names, f && f[0].run); } catch (e) { S.err = e.message; draw(); } return;
       case "person": return person(Number(a));
       case "toledger": { const p = S.path.plans.find((q) => q.key === S.r.plans[d.pick].key); if (!S.personDoc && p.pick.length) await person(p.pick[1].idx); root.querySelector("#e-ledger").scrollIntoView({ block: "start" }); return; }
-      case "run": S.busy = true; draw(); try { S.msg = await A.run(S.d, S.ui.samples || 1000, () => draw()); S.err = ""; } catch (e) { S.err = e.message; } S.busy = false; return draw();
       default: return;
     }
   }

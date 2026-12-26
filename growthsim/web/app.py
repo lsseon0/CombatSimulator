@@ -40,7 +40,6 @@ from .review_api import EXPORT_COLUMNS as REVIEW_COLUMNS, ReviewAPI, ReviewError
 from .policy_api import PolicyAPI
 from .roadmap_api import RoadmapAPI
 from .econ_api import EconAPI
-from .enhance_api import EnhanceAPI
 from .tempo_api import TempoAPI
 from .srcpolicy_api import SourcePolicyAPI
 from ..content_policy import PolicyError
@@ -494,7 +493,7 @@ def _purpose(req, study):
 
 # 45차: 이전 화면(흐름 편집·플레이 실험·검토·지급 비교·로드맵 실행 등)은 「이전 자료 열기」에서 읽기·내보내기만 한다.
 # 기본 서버는 아래 허용 목록 밖의 쓰기(POST·DELETE)를 410으로 막는다(D06). --legacy(호환 모드)로 띄울 때만 예전 쓰기를 연다.
-WRITE_ALLOW = ("/api/econ/", "/api/srcpolicy/", "/api/tempo/", "/api/enhance/")
+WRITE_ALLOW = ("/api/econ/", "/api/srcpolicy/", "/api/tempo/")
 WRITE_ALLOW_EXACT = ("/api/roadmap/upload", "/api/roadmap/cancel")
 
 
@@ -518,7 +517,6 @@ class App:
         self.roadmap = RoadmapAPI(self, _now, workers=None if workers > 1 else 1)   # 39차 엑셀 원본·성장 로드맵
         self.econ = EconAPI(self, workers=None if workers > 1 else 1)               # 41차 경제 실험(경우의 수)
         self.tempo = TempoAPI(self, workers=None if workers > 1 else 1)             # 48차 첫 회차 성장 템포(본 실행·재평가)
-        self.enhance = EnhanceAPI(self, _now)                                       # 53차 강화 설계(단계 계산·저장·경로 적용·시도 원장)
         self._docs = {}
         self._doc_lock = threading.Lock()
         # 응답에서 서버 절대 경로를 지운다(저장소 안 → 상대 경로, 데이터 폴더 → webdata/…).
@@ -1859,20 +1857,6 @@ def make_handler(app: App):
                             return self._send(200, data, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                                               {"Content-Disposition": f"attachment; filename=\"{name}\""})
                         raise ApiError(404, "없는 주소")
-                    if path.startswith("/api/enhance/"):
-                        g = lambda k: (qs.get(k) or [None])[0]
-                        ena = app.enhance
-                        if path == "/api/enhance/base":
-                            return self._json(ena.base(g("source")))
-                        if path == "/api/enhance/open":
-                            return self._json(ena.open(g("id"), g("version")))
-                        if path == "/api/enhance/runs":
-                            return self._json(ena.runs(g("source")))
-                        if path == "/api/enhance/path":
-                            return self._json(ena.path(g("run")))
-                        if path == "/api/enhance/attempts":
-                            return self._json(ena.attempts(g("run"), g("cond"), g("idx") or 0))
-                        raise ApiError(404, "없는 주소")
                     if path.startswith("/api/tempo/"):
                         g = lambda k: (qs.get(k) or [None])[0]
                         tpa = app.tempo
@@ -2054,18 +2038,6 @@ def make_handler(app: App):
                             return self._json(eca.run(b))
                         if path == "/api/econ/cancel":
                             return self._json(eca.cancel(b))
-                        raise ApiError(404, "없는 주소")
-                    if path.startswith("/api/enhance/"):
-                        ena = app.enhance
-                        if path == "/api/enhance/calc":
-                            return self._json(ena.calc(b))
-                        if path == "/api/enhance/save":
-                            return self._json(ena.save(b))
-                        if path == "/api/enhance/apply":
-                            return self._json(ena.apply(b))
-                        if path == "/api/enhance/export.xlsx":
-                            data, name = ena.export(b)
-                            return self._send(200, data, XLSX_MIME, {"Content-Disposition": _attach(name)})
                         raise ApiError(404, "없는 주소")
                     if path.startswith("/api/tempo/"):
                         tpa = app.tempo

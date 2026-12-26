@@ -1,4 +1,4 @@
-"""53차 강화 설계 ↔ 성장 경로: 선택 재료의 투입 규칙(엔진), 엑셀로 옮기기, 시도 원장, 저장·적용 API.
+"""53차 강화 설계 ↔ 성장 경로: 선택 재료의 투입 규칙(엔진), 엑셀로 옮기기, 시도 원장, 경로 실행.
 
 115레벨 무기 +13의 1회 비용(G68: 107,000 골드 · 고급 비약 8 · 강화석 8)과 확률(N7527: 35 · 37 · 40 · 100%), 제작식(P1181: 70만 골드 · 강화석 10 · 파편 3 → 게브네 1,
 N9531: 70만 골드 · 게브네 2 → +게브네 1)에서 손으로 옮겨 적은 수로 확인한다."""
@@ -25,6 +25,7 @@ from growthsim import workbook as WB  # noqa: E402
 from growthsim.pack import validate_pack  # noqa: E402
 from growthsim.web.app import App  # noqa: E402
 from growthsim.web.review_api import ReviewError  # noqa: E402
+from tools.heroes53.paths import Paths  # noqa: E402
 
 BOUND, ELIXIR, STONE, SHARD, LOW, HIGH = H52.BOUND, H52.ELIXIR, "뉴에라의 강화석", "신비의 힘: 파편", "게브네의 강화석", "시험용 상위 강화석"
 KEY, TRY = "weapon115_t@13", {BOUND: 107_000, ELIXIR: 8, STONE: 8}
@@ -250,15 +251,15 @@ class Apply(unittest.TestCase):
                 self.assertEqual((a["aid"], a["wait"]), ("x_high", want))
 
 
-class Api(unittest.TestCase):
-    """설계 저장·적용 API: 정상 · 편집 후 · 실패 후 · 서버를 다시 켠 뒤."""
+class Runs(unittest.TestCase):
+    """강화안의 경로 실행(tools/heroes53/paths.py): 정상 · 편집 후 · 실패 후 · 다시 연 뒤."""
 
     @classmethod
     def setUpClass(cls):
         cls.dir = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.dir.cleanup)
         cls.app = App(Path(cls.dir.name), workers=1)
-        cls.api = cls.app.enhance
+        cls.api = Paths(cls.app)
         cls.base = cls.api.base(SRC)
         d = copy.deepcopy(cls.base["design"])
         d["plans"] = [p for p in d["plans"] if p["id"] in ("none", "mix")]
@@ -278,34 +279,16 @@ class Api(unittest.TestCase):
         return c.exception
 
     def test_calc_and_edit(self):
-        r = self.api.calc({"design": self.design})
+        r = H.evaluate(self.design)
         self.assertAlmostEqual(r["plans"]["none"]["path"]["tries"], 8.06059, places=4)              # 지시서 D-4 표: 단계 평균의 합
         d = copy.deepcopy(self.design)
         d["aids"]["high"]["up"] = 5
-        e = self.api.calc({"design": d})
+        e = H.evaluate(d)
         self.assertAlmostEqual(e["plans"]["mix"]["steps"]["15"]["rows"][0]["rate"], 30)
         self.assertAlmostEqual(r["plans"]["mix"]["steps"]["15"]["rows"][0]["rate"], 31)
-        self.raises(400, lambda: self.api.calc({"design": {"v": 1}}))
+        self.assertRaises(H.DesignError, H.check, {"v": 1})
         d["steps"][0]["rates"] = [120]
-        self.raises(400, lambda: self.api.calc({"design": d}))
-
-    def test_save_versions_conflict_and_restart(self):
-        d = copy.deepcopy(self.design)
-        d["name"] = "마지막 단계 보정안"
-        d["plans"][1].update(memo="+14→+15만 위험을 줄인다", hold="상위의 확률은 이용자 글")
-        d["crit"] = {"metric": "within", "tries": 5, "value": 90, "scope": "step"}
-        a = self.api.save({"design": d, "request_key": "k1"})
-        self.assertEqual((a["version"], self.api.save({"design": d, "request_key": "k1"})["version"]), (1, 1))              # 끊긴 뒤 다시 보낸 같은 요청
-        d["aids"]["high"]["up"] = 5
-        b = self.api.save({"design": d, "id": a["id"], "base_version": 1, "request_key": "k2"})
-        self.assertEqual(b["version"], 2)
-        self.raises(409, lambda: self.api.save({"design": d, "id": a["id"], "base_version": 1, "request_key": "k3"}))          # 다른 탭의 옛 판
-        self.raises(400, lambda: self.api.save({"design": dict(d, name=""), "id": a["id"], "base_version": 2, "request_key": "k4"}))
-        again = App(Path(self.dir.name), workers=1).enhance
-        x = again.open(a["id"])
-        self.assertEqual((x["version"], x["design"], x["source_changed"]), (2, d, False))
-        self.assertEqual(again.open(a["id"], 1)["design"]["aids"]["high"]["up"], 6)
-        self.assertEqual([q["version"] for q in again.base(SRC)["saved"] if q["id"] == a["id"]], [2])
+        self.assertRaises(H.DesignError, H.check, d)
 
     def test_run_results_are_tied_to_the_same_settings(self):
         rid = self.run_["run"]
@@ -322,9 +305,10 @@ class Api(unittest.TestCase):
             self.assertNotEqual(H.path_key(e, e["plans"][1]), row["plans"][1]["key"])
 
     def test_path_counts_match_the_stored_records(self):
-        """화면의 1인 평균 = 저장된 표본의 거래를 시험에서 따로 더한 값. 서버를 다시 켜도 같다."""
+        """집계한 1인 평균 = 저장된 표본의 거래를 시험에서 따로 더한 값. 다시 열어도 같다."""
         rid, app = self.run_["run"], App(Path(self.dir.name), workers=1)
-        doc = app.enhance.path(rid)
+        again = Paths(app)
+        doc = again.path(rid)
         self.assertEqual((doc["samples"], doc["tech"]), (100, 0))
         m = app.tempo._meta(rid)
         for p in doc["plans"]:
@@ -352,24 +336,11 @@ class Api(unittest.TestCase):
                 self.assertAlmostEqual(a, b / 100, places=6)
             self.assertEqual(next(g["done"] for g in p["goals"] if g["name"].endswith("무기 +15")), reach)
             for q in p["pick"]:
-                x = app.enhance.attempts(rid, p["cond"], q["idx"])
+                x = again.attempts(rid, p["cond"], q["idx"])
                 self.assertTrue(x["identity_ok"] and x["rows"])
         self.raises(400, lambda: self.api.attempts(rid, "E99", 0))
         self.raises(400, lambda: self.api.attempts(rid, doc["plans"][0]["cond"], 100))
         self.raises(404, lambda: self.api.path("t-" + "0" * 16))
-
-    def test_export_matches_the_screen(self):
-        import io
-
-        import openpyxl
-        data, _n = self.api.export({"design": self.design, "names": self.base["names"], "run": self.run_["run"]})
-        wb = openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
-        rows = list(wb["안비교"].iter_rows(min_row=4, values_only=True))
-        r = self.api.calc({"design": self.design})
-        got = {(v[0], v[1]): v for v in rows[1:]}
-        self.assertAlmostEqual(got[("내 혼합안", "경로 전체")][3], r["plans"]["mix"]["path"]["tries"])
-        self.assertEqual(got[("내 혼합안", "경로 전체")][11], "미산정")
-        self.assertTrue(any("원장" in n or "수지" in n for n in wb.sheetnames), wb.sheetnames)
 
     def test_failed_apply_leaves_nothing(self):
         n = len(self.api.runs(SRC)["runs"])

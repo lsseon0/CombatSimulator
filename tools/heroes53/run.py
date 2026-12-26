@@ -38,15 +38,17 @@ def designs(base):
 
 def main():
     from growthsim.web.app import App
+    from tools.heroes53.paths import Paths
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", default="webdata")
     ap.add_argument("--samples", type=int, default=1000)
     ap.add_argument("--workers", type=int, default=4)
     a = ap.parse_args()
     app = App(a.data, workers=a.workers)
-    base, ids = app.enhance.base(SRC), {}
+    paths = Paths(app)
+    base, ids = paths.base(SRC), {}
     for k, d in designs(base).items():
-        r = app.enhance.apply({"design": d, "samples": a.samples, "request_key": f"h53-{k}-{a.samples}"})
+        r = paths.apply({"design": d, "samples": a.samples, "request_key": f"h53-{k}-{a.samples}"})
         ids[k] = r["run"]
         t = time.time()
         while (j := app.tempo.job(r["run"]))["state"] in ("queued", "running"):

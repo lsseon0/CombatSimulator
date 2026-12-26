@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """제출용 웹 데모의 데이터를 만든다: 52차 비교표·보고서·원본 엑셀 → site/data/demo.json(성장 흐름 비교),
-경로 A 원본·근거표·53차 경로 결과 → site/data/enhance.json, path.json(강화 설계). 강화 설계 화면 파일은 본편의 것을 그대로 복사한다.
+경로 A 원본·근거표·53차 경로 결과 → site/data/enhance.json, path.json(강화 설계).
 
     python portfolio/build.py            데이터를 새로 만든다(원본이 커밋된 상태여야 한다)
     python portfolio/build.py --check    원본에서 다시 만들어 지금 파일과 한 글자까지 같은지 본다(파일을 바꾸지 않는다)
@@ -30,15 +30,14 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from growthsim.journey import REASONS          # noqa: E402  멈춘 까닭의 정의는 원본 도구의 문장을 그대로 쓴다
-from growthsim import enhance, enhance_path, wbrun      # noqa: E402  강화 설계의 처음 값은 본편과 같은 함수로 만든다
+from growthsim import enhance, enhance_path, wbrun      # noqa: E402  강화 설계의 처음 값은 경로 실행과 같은 함수로 만든다
 from growthsim.xlsx import read_book           # noqa: E402
 
 DOC = "docs/52-money-flow"
 PACK = {"A": "packs/workbook/heroes_kr_route_a_52.xlsx", "B": "packs/workbook/heroes_kr_route_b_52.xlsx", "C": "packs/workbook/heroes_kr_route_c_52.xlsx"}
 SOURCES = [f"{DOC}/comparison.xlsx", f"{DOC}/report.md", f"{DOC}/README.md", *PACK.values()]
 ENH = {"guide": "packs/enhance/heroes_kr.json", "path": "docs/53-enhance-design/path.json"}
-UI = {"enhance_ui.js": "growthsim/web/static/enhance_ui.js", "enhance_ui.css": "growthsim/web/static/enhance_ui.css"}      # 본편과 데모가 같은 화면을 쓴다
-SOURCES += [*ENH.values(), *UI.values()]
+SOURCES += ENH.values()
 SITE = HERE / "site"
 # 배포하는 파일은 이것뿐이다. 여기에 없는 파일이 site에 있으면 멈춘다.
 ALLOW = ["index.html", "design.css", "design.js", "enhance_ui.js", "enhance_ui.css", "enhance_calc.js", "data/enhance.json", "data/path.json",
@@ -591,7 +590,7 @@ def read_sources():
 
 
 def design_files(data):
-    """강화 설계 화면이 읽는 파일 {이름: 내용}. 처음 값은 본편 API와 같은 함수(enhance_path.base_doc)가 만들고, 경로 결과는 같은 원본으로 돌린 것만 받는다."""
+    """강화 설계 화면이 읽는 파일 {이름: 내용}. 처음 값은 경로 실행(tools/heroes53)과 같은 함수(enhance_path.base_doc)가 만들고, 경로 결과는 같은 원본으로 돌린 것만 받는다."""
     res = wbrun.compile_source(data[PACK["A"]])
     need(res.get("pack"), f"{PACK['A']}: 검증 오류가 있는 원본입니다")
     ex = next(x for x in wbrun.EXAMPLES if x[1] == Path(PACK["A"]).name)
@@ -605,7 +604,7 @@ def design_files(data):
     lost = [p["name"] for p in base["design"]["plans"] if enhance.path_key(base["design"], p) not in have]
     need(not lost, f"{ENH['path']}: 처음 놓이는 안의 경로 결과가 없습니다: {', '.join(lost)}")
     finite(path, "path")
-    return {"data/enhance.json": dump(base), "data/path.json": data[ENH["path"]], **{k: data[p] for k, p in UI.items()}}
+    return {"data/enhance.json": dump(base), "data/path.json": data[ENH["path"]]}
 
 
 def record(data, demo_bytes, counts, commit):

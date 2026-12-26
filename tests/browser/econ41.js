@@ -24,14 +24,14 @@ async function flowFor(p, size, tag) {
   const shot = async (name) => { if (OUT) await p.screenshot({ path: `${OUT}/${tag}_${name}.png`, fullPage: false }); };
 
   // 0. 첫 화면
-  // 45차: 첫 화면 = 시작(대표 예시·최근 파일·파일 열기) → 대표 예시 열기 → 원본 개요. 주 메뉴는 53차부터 강화 설계·원본·실험·결과 네 개
-  await p.goto(BASE + '/#/start');
+  // 45차: 첫 화면 = 시작(대표 예시·최근 파일·파일 열기) → 대표 예시 열기 → 원본 개요. 주 메뉴는 원본·실험·결과 세 개
+  await p.goto(BASE + '/');
   await p.waitForSelector('#start-rep', { timeout: 120000 });
   check(!!(await p.$('#start-recent')) && !!(await p.$('#start-open')), `[E-FIRST] 시작 화면 세 칸(${size})`);
   await p.click('#open-rep');
   await p.waitForSelector('#ec-structure', { timeout: 120000 });
   const steps = await p.$$eval('nav.mainnav a', (els) => els.map((e) => e.textContent.trim()));
-  check(steps.join(',') === '강화 설계,원본,실험,결과', `[E-FIRST] 주 메뉴 4개(${size})`, steps.join(','));
+  check(steps.join(',') === '원본,실험,결과', `[E-FIRST] 주 메뉴 3개(${size})`, steps.join(','));
   const subs = await p.$$eval('#subnav a', (els) => els.map((e) => e.textContent.trim()));
   check(subs.join(',') === '개요,콘텐츠,품목,성장,재화 흐름,시간표,지도,보상 정책', `[E-FIRST] 원본 탭(${size})`, subs.join(','));
   const home = await txt('#app');

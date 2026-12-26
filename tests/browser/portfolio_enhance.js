@@ -1,4 +1,4 @@
-// 웹 데모의 강화 설계(첫 화면). 공통 동선은 enhance_steps.js로 본편과 같은 사례를 본다. 여기서는 하위 경로·새로고침·조건 공유·브라우저 저장·판 충돌·미리 돌린 결과·옛 주소·자료 실패·휴대폰을 본다.
+// 웹 데모의 강화 설계(첫 화면). 기본 동선은 enhance_steps.js가 본다. 여기서는 하위 경로·새로고침·조건 공유·브라우저 저장·판 충돌·미리 돌린 결과·옛 주소·자료 실패·휴대폰을 본다.
 "use strict";
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), steps = require("./enhance_steps.js");
 const BASE = process.env.BASE, PATHS = JSON.parse(fs.readFileSync(process.env.PATHS, "utf-8")), OUT = process.env.OUT || "";

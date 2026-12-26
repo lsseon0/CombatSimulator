@@ -250,11 +250,9 @@ class Build(unittest.TestCase):
         js = (SITE / "app.js").read_text(encoding="utf-8") + (SITE / "model.js").read_text(encoding="utf-8")
         self.assertIsNone(re.search(r"\b[NMULV]\d{1,2}\b(?!\d)", re.sub(r'"M[^"]*"|`M\$[^`]*`', "", js)))
 
-    def test_design_page_uses_the_same_screen_and_values_as_the_tool(self):
-        """강화 설계: 화면 파일은 본편과 한 글자까지 같고, 처음 값은 원본 엑셀의 확률·비용이며, 경로 결과는 같은 원본으로 1,000명을 돌린 것이다."""
+    def test_design_page_uses_the_source_values(self):
+        """강화 설계: 처음 값은 원본 엑셀의 확률·비용이며, 경로 결과는 같은 원본으로 1,000명을 돌린 것이다."""
         import openpyxl
-        for f in ("enhance_ui.js", "enhance_ui.css"):
-            self.assertEqual((SITE / f).read_bytes(), (ROOT / "growthsim/web/static" / f).read_bytes())
         src = ROOT / "packs/workbook/heroes_kr_route_a_52.xlsx"
         base = json.loads((SITE / "data/enhance.json").read_text(encoding="utf-8"))
         path = json.loads((SITE / "data/path.json").read_text(encoding="utf-8"))

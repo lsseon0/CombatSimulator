@@ -37,13 +37,14 @@ def steps_md(design, title):
 
 def main():
     from growthsim.web.app import App
+    from tools.heroes53.paths import Paths
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", default="webdata")
     ap.add_argument("--out", default=str(OUT))
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    e = App(a.data, workers=1).enhance
+    e = Paths(App(a.data, workers=1))
     ids, base = json.loads((Path(a.data) / "enhance" / "h53.json").read_text(encoding="utf-8")), e.base(SRC)
     links = {x["run"]: x for x in base["runs"]}
     doc = {"sha": base["source"]["sha"], "at": None, "runs": [], "docs": {}, "people": {}}

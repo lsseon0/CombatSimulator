@@ -62,16 +62,12 @@ async function functional(p, ctx) {
   const api = (u) => p.evaluate(async (x) => (await fetch(x)).json(), u);
 
   // T03 · T04 시작 화면 · 주 메뉴 · 검증 전용 파일
-  // 53차 지시서: 첫 화면은 강화 설계다. 파일 열기(시작 화면)는 #/start에 그대로 있다
   await p.goto(BASE + '/');
-  await p.waitForSelector('#enh-root, #enh-none', { timeout: 120000 });
-  check((await p.evaluate(() => location.hash)) === '#/enhance', '[T03] 첫 주소 = 강화 설계');
-  await p.click('#open-start');
   await p.waitForSelector('#start-rep', { timeout: 120000 });
-  check((await p.evaluate(() => location.hash)) === '#/start', '[T03] 파일 열기 = 시작 화면');
+  check((await p.evaluate(() => location.hash)) === '#/start', '[T03] 첫 주소 = 시작 화면');
   check(!!(await p.$('#start-recent')) && !!(await p.$('#start-open #ec-up')), '[T03] 시작: 대표 예시 · 최근 파일 · 파일 열기');
   const mains = await p.$$eval('nav.mainnav a', (els) => els.map((e) => e.textContent.trim()));
-  check(mains.join(',') === '강화 설계,원본,실험,결과', '[T03] 주 메뉴 강화 설계·원본·실험·결과 4개', mains.join(','));
+  check(mains.join(',') === '원본,실험,결과', '[T03] 주 메뉴 원본·실험·결과 3개', mains.join(','));
   check((await txt('#open-old')) === '이전 자료 열기' && !(await p.$('nav.mainnav #open-old')), '[T03] 「이전 자료 열기」는 보조 동작(주 메뉴 밖)');
   const startTxt = await txt('#start');
   check(!/check_B|check_C|check_D|errors/.test(await txt('#start-rep')) && !!(await p.$('#start-tests')), '[T04] 검증 전용 파일은 접힌 칸에만', startTxt.slice(0, 160));

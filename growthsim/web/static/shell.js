@@ -26,7 +26,7 @@ const SH_GUIDE = {
 function shAlias(parts) {
   const [p, a, b, c] = parts;
   const rest = (xs) => xs.filter((x) => x != null && x !== '').join('/');
-  if (!p) return '#/enhance';
+  if (!p) return '#/start';
   if (p === 'econ') {
     if (!a || a === 'home') return '#/source';
     if (['contents', 'items', 'growth'].includes(a)) return `#/source/${a}`;
@@ -44,7 +44,7 @@ function shAlias(parts) {
 
 function shParts() { return (location.hash || '#/').replace(/^#\/?/, '').split('/').map((x) => x || null); }
 // 현재 화면: start · source · exp · result · old (econ.js·source.js가 늦은 응답을 버릴 때 쓴다)
-function currentPage() { return shParts()[0] || 'enhance'; }
+function currentPage() { return shParts()[0] || 'start'; }
 
 async function shSources(force) {
   if (!SH.sources || force) { const d = await api('GET', '/api/roadmap/sources'); SH.sources = d.sources; SH.fixtures = !!d.fixtures; }
@@ -147,10 +147,10 @@ function shNotice(page) {
 async function route() {
   const parts = shParts();
   const page = parts[0];
-  if (!['enhance', 'start', 'source', 'exp', 'result', 'old'].includes(page || '')) {
+  if (!['start', 'source', 'exp', 'result', 'old'].includes(page || '')) {
     const to = shAlias(parts);
     if (to && to !== location.hash) { history.replaceState(null, '', to); return route(); }
-    history.replaceState(null, '', '#/enhance'); return route();
+    history.replaceState(null, '', '#/start'); return route();
   }
   const sub = page === 'source' ? (parts[1] || 'overview') : null;
   $$('nav.mainnav a').forEach((x) => { x.classList.toggle('on', x.dataset.main === page); if (x.dataset.main === page) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
@@ -172,8 +172,7 @@ async function route() {
       subnav();
     }
     shStatus();
-    if (page === 'enhance') await viewEnhance();
-    else if (page === 'start') await shStart();
+    if (page === 'start') await shStart();
     else if (page === 'old') await viewArchive(parts.slice(1));
     else if (page === 'source' && sub === 'flow') await viewMoney(parts.slice(2));
     else if (page === 'source' && ['time', 'map', 'policy', 'status'].includes(sub)) await viewSource(sub, parts.slice(2));
@@ -187,7 +186,7 @@ async function route() {
   shTitle(page, sub);
 }
 // 탭·방문 기록·화면 읽기 도구에서 어느 화면인지 알 수 있게 화면 이름을 제목 앞에 둔다
-const SH_TITLE = { enhance: '강화 설계', start: '시작', exp: '실험', result: '결과', old: '이전 자료' };
+const SH_TITLE = { start: '시작', exp: '실험', result: '결과', old: '이전 자료' };
 function shTitle(page, sub) {
   const tab = sub && (SOURCE_TABS.find(([k]) => k === sub) || [null, '자료 상태'])[1];
   document.title = `${tab ? `원본 · ${tab}` : SH_TITLE[page] || ''} — 성장·보상 밸런싱 작업대`;
