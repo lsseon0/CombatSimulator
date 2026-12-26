@@ -290,8 +290,9 @@ class TimingColumn(unittest.TestCase):
         self.assertEqual(self.build("reserve", [{"var": "투자 정책", "target": None, "item": None, "stage": None, "value": "now"}]), "immediate")
 
     def test_other_examples_do_not_change(self):
-        """50차 원본과 거기서 파생한 51차 두 경로만 「예산 보호」이고, 다른 예시는 모두 「즉시」라 실행이 그대로다."""
-        want = {"heroes_kr_supply": "reserve", "heroes_kr_route_a": "reserve", "heroes_kr_route_b": "reserve"}
+        """50차 원본과 거기서 파생한 51차 두 경로·52차 세 경로만 「예산 보호」이고, 다른 예시는 모두 「즉시」라 실행이 그대로다."""
+        want = {"heroes_kr_supply": "reserve", "heroes_kr_route_a": "reserve", "heroes_kr_route_b": "reserve",
+                "heroes_kr_route_a_52": "reserve", "heroes_kr_route_b_52": "reserve", "heroes_kr_route_c_52": "reserve"}
         seen = set()
         for key, f, _label in W.EXAMPLES:
             p = W.compile_source((W.WB_DIR / f).read_bytes())["pack"]

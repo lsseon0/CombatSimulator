@@ -33,7 +33,7 @@ async function flowFor(p, size, tag) {
   const steps = await p.$$eval('nav.mainnav a', (els) => els.map((e) => e.textContent.trim()));
   check(steps.join(',') === '원본,실험,결과', `[E-FIRST] 주 메뉴 3개(${size})`, steps.join(','));
   const subs = await p.$$eval('#subnav a', (els) => els.map((e) => e.textContent.trim()));
-  check(subs.join(',') === '개요,콘텐츠,품목,성장,시간표,지도,보상 정책', `[E-FIRST] 원본 탭(${size})`, subs.join(','));
+  check(subs.join(',') === '개요,콘텐츠,품목,성장,재화 흐름,시간표,지도,보상 정책', `[E-FIRST] 원본 탭(${size})`, subs.join(','));
   const home = await txt('#app');
   check(['불러온 데이터', '경제 구조', '바꿀 수 있는 것', '어디서 실행하고 비교하나요'].every((k) => home.includes(k)), '[E-FIRST] 첫 화면 네 칸');
   check(/경제 실험판|economy_41/.test(home), '[E-FIRST] 기본 원본 = 경제 실험판', home.slice(0, 120));

@@ -169,6 +169,13 @@ class BrowserRegression(unittest.TestCase):
         for tag in ("[H51-START]", "[H51-RUN]", "[H51-STEP]", "[H51-ROW]", "[H51-LEDGER]", "[H51-PRICE]", "[H51-XLSX]", "[H51-RESTART]"):
             self.assertIn(tag, out)
 
+    def test_heroes52(self):
+        """52차 화면(1366×768 · 390×844): 최신 원본 먼저 → 재화 흐름(정책 판정·나오는 곳·드는 곳·콘텐츠별 지급) → 조건·접속 시간 → 실패와 되돌리기 → 고친 엑셀 → 재시작 →
+        실행 전 규모 확인·큰 실행 되묻기 → 실행 → 순서표 너비 → 화면 규칙(대비·누르는 크기·입력칸 이름·가로 넘침)·키보드. 스크립트가 자기 서버를 띄운다."""
+        out = self._run("heroes52.js", "ALL OK")
+        for tag in ("[H52-START]", "[H52-FLOW]", "[H52-EDIT]", "[H52-RUN]", "[H52-UX]"):
+            self.assertIn(tag, out)
+
     T48 = ("[T48-START]", "[T48-LOAD]", "[T48-CRIT]", "[T48-PLAN]", "[T48-FLOW]", "[T48-SEG]", "[T48-LEDGER]", "[T48-DELTA]", "[T48-XLSX]", "[T48-RESTART]", "[T48-ECON]")
 
     # 45차: 이전 화면 시험(흐름 편집·플레이 실험·검토·보상 정책 문서·로드맵 실행)은 그 화면이 「이전 자료」로 옮겨져

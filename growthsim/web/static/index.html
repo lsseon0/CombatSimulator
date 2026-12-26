@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
+<a href="#app" class="skip" id="skip-main">본문으로 건너뛰기</a>
 <header class="top">
   <div class="brand"><a href="#/start" id="brand-home">성장·보상 밸런싱 작업대</a></div>
   <nav class="mainnav" aria-label="주 메뉴">
@@ -19,7 +20,7 @@
 <div class="statusbar" id="status" role="status" aria-live="polite"></div>
 <nav class="subnav" id="subnav" aria-label="원본 보기"></nav>
 <div class="guide" id="guide" role="note"></div>
-<main id="app"><p class="muted">불러오는 중…</p></main>
+<main id="app" tabindex="-1"><p class="muted">불러오는 중…</p></main>
 <div class="notice small"><span id="data-notice"></span> 계산과 판정은 서버의 Python 엔진이 해요.</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="entity" class="dlg"></div>

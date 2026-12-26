@@ -8,7 +8,9 @@ const EC = { src: null, ov: null, job: null, jobState: 'idle', tab: 'table', ite
   custom: null, pollJid: null, drill: null, loadNote: null };
 const EC_COLORS = ['#2f6db5', '#c2571a', '#2b8a3e', '#8f3fb3', '#b8860b', '#0f8a8a', '#a23b5a', '#5b6770'];
 const EC_STATE = { idle: '미실행', running: '실행 중', done: '완료', error: '오류', cancelled: '취소됨' };
-const ecN = (v, d = 2) => (v == null ? '-' : Number(v).toFixed(d).replace(/\.?0+$/, (m) => (m.startsWith('.') ? '' : m)));
+// 표시용 수: 소수 d자리까지, 네 자리부터 쉼표(자릿수를 세지 않고 읽게)
+const ecN = (v, d = 2) => (v == null ? '-' : Number(Number(v).toFixed(d)).toLocaleString('ko-KR', { maximumFractionDigits: 6 }));
+const ecQ = (v) => (typeof v === 'number' ? v.toLocaleString('ko-KR', { maximumFractionDigits: 6 }) : v == null ? '-' : String(v));
 const ecP = (v) => (v == null ? '-' : `${(v * 100).toFixed(1)}%`);
 const ecLS = (k) => `econ41:${k}:${EC.src}`;
 const ecLim = (l) => (l ? ` · ${{ day: '하루', week: '주', none: '전체' }[l.period] || l.period} ${l.count}회까지` : '');
@@ -25,7 +27,7 @@ const EC_GROWTH = { none: '추가 성장 없음', selected: '선택한 성장만
 const ecIt = (k) => (EC.ov && EC.ov.items.find((i) => i.key === k)) || { key: k, name: ((EC.ov && EC.ov.loot) || []).find((l) => l.item === k)?.name || k };
 // 같은 이름 품목 구분: 이름 · 종류 · 지역
 const ecItLabel = (k) => { const i = ecIt(k); return `${i.name}${i.cls_name ? ` · ${i.cls_name}` : ''}${i.region_name ? ` · ${i.region_name}` : ''}`; };
-const ecVal = (v) => (v == null ? '-' : typeof v === 'object' ? JSON.stringify(v) : String(v));
+const ecVal = (v) => (v == null ? '-' : typeof v === 'object' ? JSON.stringify(v) : ecQ(v));
 // 42차: 원본을 바꾸면 이전 원본의 실행·진행 확인·선택 조건·표본·시각·캐시를 모두 비운다(새 원본에 섞이지 않게)
 // 45차: 실험 방식(목록/조합)·조합 축·정책 판 표시도 함께 비운다(이전 원본의 축이 새 원본에 남지 않게)
 function ecResetSource(id, noRoute) {
@@ -98,8 +100,19 @@ function ecHome() {
     <div class="card" id="ec-changeable"><h3>바꿀 수 있는 것</h3>${Object.entries(vg).map(([g, ns]) => `<div class="small"><b>${esc(g)}</b> · ${ns.map(esc).join(', ')}</div>`).join('')}</div>
     <div class="card" id="ec-where"><h3>어디서 실행하고 비교하나요</h3>
       <div class="row"><a class="btnlink primary" href="#/exp" id="ec-go-exp">실험에서 실행</a><a class="btnlink" href="#/result" id="ec-go-result">결과 비교</a></div>
-      <div class="small muted">엑셀에 실험 조건 ${o.experiments.length}개가 들어 있어요. 원본의 시간표·지도·보상 정책은 위 원본 탭에 있어요.</div></div>
+      <div class="small muted">엑셀에 실험 조건 ${o.experiments.length}개가 들어 있어요. 재화가 나오는 곳과 드는 곳, 콘텐츠별 정책은 <a href="#/source/flow">재화 흐름</a>에 있어요.</div></div>
   </div>`;
+}
+
+// 긴 목록에서 이름으로 찾기. 화면에 이미 있는 글자만 견주고(서버를 다시 부르지 않는다) 남은 개수를 바로 알린다
+const ecFind = (sel, what) => `<label class="f">${esc(what)} 찾기<input type="search" data-find="${esc(sel)}" placeholder="이름 · 재화 · 단계" autocomplete="off"></label><span class="small muted" data-find-n role="status"></span>`;
+function ecBindFind() {
+  $$('[data-find]').forEach((el) => { const out = el.closest('.row').querySelector('[data-find-n]');
+    el.oninput = () => {
+      const q = el.value.trim().toLowerCase(), xs = $$(el.dataset.find); let n = 0;
+      xs.forEach((x) => { const hit = !q || x.textContent.toLowerCase().includes(q); x.hidden = !hit; n += hit ? 1 : 0; });
+      out.textContent = q ? (n ? `${xs.length}개 가운데 ${n}개` : '맞는 것이 없어요. 낱말을 줄여 보세요.') : '';
+    }; });
 }
 
 // ------------------------------------------------------------ 1 콘텐츠
@@ -107,14 +120,18 @@ function ecContents() {
   const o = EC.ov;
   const when = EC_WHEN;
   const rows = o.contents.map((c) => `<tr><td>${esc(c.name)}</td><td>${esc(c.kind || '')}</td><td class="num">${ecN(c.minutes, 1)}</td>
-    <td>${c.rewards.map((r) => `<div class="small">${esc(when[r.when] || r.when)}${r.chance < 1 ? ` · 확률 ${ecP(r.chance)}` : ''}: ${r.grant.map((g) => `${esc(g.name)} ${g.qty}`).join(', ')}${(r.draws || []).length ? `${r.grant.length ? ' + ' : ''}확률표(${r.rolls}번 뽑기) 평균 ${ecDraws(r).map((d) => `${esc(d.name)} ${ecExp2(d.exp)}`).join(', ')}` : ''}${ecLim(r.limit)}${r.items.length ? ` · ${r.items.map(esc).join(', ')}` : ''}</div>`).join('')}</td>
+    <td>${c.rewards.map((r) => `<div class="small">${esc(when[r.when] || r.when)}${r.chance < 1 ? ` · 확률 ${ecP(r.chance)}` : ''}: ${r.grant.map((g) => `${esc(g.name)} ${ecQ(g.qty)}`).join(', ')}${(r.draws || []).length ? `${r.grant.length ? ' + ' : ''}확률표(${r.rolls}번 뽑기) 평균 ${ecDraws(r).map((d) => `${esc(d.name)} ${ecExp2(d.exp)}`).join(', ')}` : ''}${ecLim(r.limit)}${r.items.length ? ` · ${r.items.map(esc).join(', ')}` : ''}</div>`).join('')}</td>
     <td>${c.open ? '처음부터' : '조건 후'}</td></tr>`).join('');
   return `<h1>콘텐츠 · 생산</h1>
   <div class="row"><label class="f">품목으로 거르기<select id="ec-cf"><option value="">전체</option>${o.items.filter((i) => i.cls !== 'item').map((i) => `<option value="${esc(i.name)}">${esc(i.name)}</option>`).join('')}</select></label>
+  ${ecFind('#ec-contents tbody tr, #ec-claims tbody tr, #ec-convs tbody tr', '콘텐츠·보상·교환')}
   <span class="small muted">같은 원본의 <a href="#/source/policy">보상 정책</a> · <a href="#/source/map">지도(조회)</a></span></div>
   ${tw(`<table id="ec-contents"><thead><tr><th>콘텐츠</th><th>유형</th><th class="num">성공 분</th><th>지급(한 번 성공)</th><th>열림</th></tr></thead><tbody>${rows}</tbody></table>`)}
+  ${(o.claims || []).length ? `<h2>임무 · 미션 · 달성 보상 <span class="small muted">${o.claims.length}개</span></h2>
+  ${tw(`<table id="ec-claims"><thead><tr><th>이름</th><th>받는 때</th><th>받는 것</th><th>근거</th></tr></thead><tbody>${o.claims.map((c) => `<tr data-claim="${esc(c.key)}"><td>${esc(c.name)}</td><td class="small nowrap">${esc(c.every)}</td>
+    <td class="small">${[...c.grant.map((x) => `${esc(x.name)} ${ecQ(x.qty)}`), ...(c.choose.length ? [`다음 중 하나: ${c.choose.map((g) => g.map((x) => `${esc(x.name)} ${ecQ(x.qty)}`).join(' + ')).join(' / ')}`] : []), ...(c.gear.length ? [`장비(${c.gear.map(esc).join(', ')})`] : [])].join(', ')}</td><td class="small">${esc(c.basis || '')}</td></tr>`).join('')}</tbody></table>`)}` : ''}
   ${(o.conversions || []).length ? `<h2>교환 · 개봉 · 분해 <span class="small muted">${o.conversions.length}개</span></h2>
-  ${tw(`<table id="ec-convs"><thead><tr><th>이름</th><th>종류</th><th>넣는 것</th><th>받는 것</th><th>한도</th><th>근거</th></tr></thead><tbody>${o.conversions.map((c) => `<tr data-conv="${esc(c.key)}"><td>${esc(c.name)}</td><td>${esc(c.kind || '')}</td><td class="small">${c.inputs.map((x) => `${esc(x.name)} ${x.qty}`).join(' + ')}</td><td class="small">${c.outputs.map((x) => `${esc(x.name)} ${x.qty}`).concat(ecDraws(c).map((x) => `${esc(x.name)} 평균 ${ecExp2(x.exp)}`)).join(', ')}</td><td class="small">${esc(ecLim(c.limit).replace(' · ', '') || '없음')}</td><td class="small muted">${esc(c.basis || '')}</td></tr>`).join('')}</tbody></table>`)}` : ''}`;
+  ${tw(`<table id="ec-convs"><thead><tr><th>이름</th><th>종류</th><th>넣는 것</th><th>받는 것</th><th>한도</th><th>근거</th></tr></thead><tbody>${o.conversions.map((c) => `<tr data-conv="${esc(c.key)}"><td>${esc(c.name)}</td><td>${esc(c.kind || '')}</td><td class="small">${c.inputs.map((x) => `${esc(x.name)} ${ecQ(x.qty)}`).join(' + ')}</td><td class="small">${c.outputs.map((x) => `${esc(x.name)} ${ecQ(x.qty)}`).concat(ecDraws(c).map((x) => `${esc(x.name)} 평균 ${ecExp2(x.exp)}`)).join(', ')}</td><td class="small">${esc(ecLim(c.limit).replace(' · ', '') || '없음')}</td><td class="small muted">${esc(c.basis || '')}</td></tr>`).join('')}</tbody></table>`)}` : ''}`;
 }
 
 // ------------------------------------------------------------ 2 재화·재료
@@ -122,10 +139,10 @@ function ecItems() {
   const o = EC.ov;
   const grp = {};
   o.items.forEach((i) => { (grp[i.cls_name] = grp[i.cls_name] || []).push(i); });
-  return `<h1>품목 · 재화·재료</h1><div class="small muted">어디서 얻고 어디에 쓰는지 경로는 <a href="#/source/map">지도(조회)</a>에서 봐요.</div>
+  return `<h1>품목 · 재화·재료</h1><div class="row">${ecFind('.ec-items tbody tr', '품목')}<span class="small muted">얼마나 나오고 드는지는 <a href="#/source/flow">재화 흐름</a>, 어디서 얻는지 경로는 <a href="#/source/map">지도(조회)</a>에서 봐요.</span></div>
   ${Object.entries(grp).map(([g, its]) => `<h2>${esc(g)} <span class="small muted">${its.length}개</span></h2>
-    ${tw(`<table class="ec-items"><thead><tr><th>이름</th><th class="num" title="지급 규칙 + 교환·개봉·분해">얻는 곳</th><th class="num" title="켜진 성장 항목 + 교환. 꺼 둔 성장은 따로 표시">쓰는 곳</th><th class="num">보유 한도</th></tr></thead><tbody>
-    ${its.map((i) => `<tr data-item-name="${esc(i.name)}"><td>${esc(i.name)}</td><td class="num">${i.sources}</td><td class="num">${i.uses}${i.uses_off ? ` <span class="small muted">(꺼 둔 성장 ${i.uses_off})</span>` : ''}</td><td class="num">${i.cap == null ? '-' : i.cap}</td></tr>`).join('')}</tbody></table>`)}`).join('')}`;
+    ${tw(`<table class="ec-items"><thead><tr><th>이름</th><th class="num" title="전투 보상 + 임무·미션·달성 보상 + 교환·개봉·분해">얻는 곳</th><th class="num" title="켜진 성장 항목 + 교환. 꺼 둔 성장은 따로 표시">쓰는 곳</th><th class="num">보유 한도</th></tr></thead><tbody>
+    ${its.map((i) => `<tr data-item-name="${esc(i.name)}"><td>${esc(i.name)}</td><td class="num">${i.sources}</td><td class="num">${i.uses}${i.uses_off ? ` <span class="small muted">(꺼 둔 성장 ${i.uses_off})</span>` : ''}</td><td class="num">${ecQ(i.cap)}</td></tr>`).join('')}</tbody></table>`)}`).join('')}`;
 }
 
 // ------------------------------------------------------------ 3 성장
@@ -134,33 +151,38 @@ const EC_STATUS = { official: '공식 확인', assumed: '가정 적용', partial
 function ecStageTable(s) {
   const st1 = s.stages.some((st) => st.status);
   return tw(`<table class="ec-stage"><thead><tr><th>단계</th><th class="num">투자 가능 분</th><th>비용</th>${st1 ? '<th>자료 상태</th><th>근거</th>' : ''}</tr></thead><tbody>
-      ${s.stages.map((st) => `<tr><td>${esc(st.name || `${st.target} ${st.stage}단계`)}</td><td class="num">${st.minutes == null ? '-' : ecN(st.minutes, 0)}</td><td>${st.cost.map((c) => `${esc(c.name)} ${c.qty}`).join(' + ') || '<span class="muted">-</span>'}</td>${st1 ? `<td><span class="badge ${st.status === 'official' ? 'v-pass' : 'v-warn'}" data-status="${esc(st.status || '')}">${esc(EC_STATUS[st.status] || '-')}</span></td><td class="small">${esc(st.note || '')}</td>` : ''}</tr>`).join('')}</tbody></table>`);
+      ${s.stages.map((st) => `<tr><td>${esc(st.name || `${st.target} ${st.stage}단계`)}</td><td class="num">${st.minutes == null ? '-' : ecN(st.minutes, 0)}</td><td>${st.cost.map((c) => `${esc(c.name)} ${ecQ(c.qty)}`).join(' + ') || '<span class="muted">-</span>'}</td>${st1 ? `<td><span class="badge ${st.status === 'official' ? 'v-pass' : 'v-warn'}" data-status="${esc(st.status || '')}">${esc(EC_STATUS[st.status] || '-')}</span></td><td class="small">${esc(st.note || '')}</td>` : ''}</tr>`).join('')}</tbody></table>`);
 }
 function ecGrowth() {
   const o = EC.ov;
   const groups = {};
   o.existing_growth.forEach((g) => { groups[g.group] = (groups[g.group] || 0) + 1; });
-  const sys = o.systems.map((s) => `<div class="card ec-sys" data-sys="${esc(s.key)}"><div class="row"><h3>${esc(s.name)}</h3>
-      <span class="badge ${s.enabled ? 'v-pass' : 'v-none'}">${s.enabled ? '사용' : '끔(소비 0)'}</span>
-      <span class="small muted">${esc(s.cls || '')} · ${s.scope === 'account' ? '계정' : '캐릭터마다'} · 회차 진입 때 ${s.carry === 'reset' ? '초기화' : '유지'} · 성능 효과 ${s.effects_on ? '적용' : '없음(경제만)'}</span></div>
+  const few = o.systems.length <= 6, on = o.systems.filter((s) => s.enabled).length;
+  const sys = [...o.systems].sort((a, b) => Number(b.enabled) - Number(a.enabled)).map((s) => `<details class="card ec-sys" data-sys="${esc(s.key)}" ${few ? 'open' : ''}><summary><h3>${esc(s.name)}</h3>
+      <span class="badge ${s.enabled ? 'v-pass' : 'v-none'}">${s.enabled ? '사용' : '끔(소비 0)'}</span> <span class="small">단계 ${s.stages.length}개</span></summary>
+      <div><span class="small muted">${esc(s.cls || '')} · ${s.scope === 'account' ? '계정' : '캐릭터마다'} · 회차 진입 때 ${s.carry === 'reset' ? '초기화' : '유지'} · 성능 효과 ${s.effects_on ? '적용' : '없음(경제만)'}</span></div>
     ${s.desc ? `<div class="small">${esc(s.desc)}</div>` : ''}
     ${s.targets.map((t) => `<div class="small">대상: <b>${esc(t.name)}</b> (${esc(t.slot || '')}) · 단계 ${t.start}→${t.max}${t.swap ? ` · ${esc(t.swap)}` : ''}</div>`).join('')}
-    ${ecStageTable(s)}</div>`).join('');
+    ${ecStageTable(s)}</details>`).join('');
   const gl = (o.goals_list || []), pl = (o.play_goals || []);
   const goalT = (xs, id, cap) => `<details id="${id}"><summary class="small">${cap} ${xs.length}개</summary>${tw(`<table><thead><tr><th>이름</th><th>설명</th></tr></thead><tbody>${xs.map((g) => `<tr><td>${esc(g.name || g.key)}</td><td class="small">${esc(g.desc || '')}</td></tr>`).join('')}</tbody></table>`)}</details>`;
   return `<h1>성장</h1>
   <div class="small muted">회차·누적 시간 순서는 <a href="#/source/time">시간표</a>에서 봐요.</div>
   <h2>목표 <span class="small muted">성장목표 ${gl.length} · 행동목표 ${pl.length} (관측만 해요)</span></h2>${goalT(gl, 'ec-goals', '성장목표')}${goalT(pl, 'ec-plays', '행동목표')}
-  <h2>신규 성장 시스템 <span class="small muted">${o.counts.systems}개 · 대상 ${o.counts.targets} · 단계 ${o.counts.stages}</span></h2>${sys || '<p class="muted">이 원본에는 성장 시스템 표가 없어요(구버전 원본). 기존 성장만으로도 실험할 수 있어요.</p>'}
+  <h2>신규 성장 시스템 <span class="small muted">${o.counts.systems}개 · 대상 ${o.counts.targets} · 단계 ${o.counts.stages}</span></h2>${o.systems.length ? `<div class="row">${ecFind('.ec-sys', '성장')}${few ? '' : `<button data-sys-all="1">모두 펼치기</button><button data-sys-all="">모두 접기</button><span class="small muted">쓰는 성장 ${on}개를 먼저 놓았어요. 이름을 누르면 단계와 비용이 펼쳐져요.</span>`}</div>` : ''}${sys || '<p class="muted">이 원본에는 성장 시스템 표가 없어요(구버전 원본). 기존 성장만으로도 실험할 수 있어요.</p>'}
   <h2>기존 성장 <span class="small muted">${o.counts.existing_growth}개 항목</span></h2>
   <div class="row">${Object.entries(groups).map(([g, n]) => `<span class="badge v-none">${esc(g)} ${n}</span>`).join('')}</div>
-  <details><summary class="small">기존 성장 항목 전체 보기</summary>${tw(`<table><thead><tr><th>이름</th><th>종류</th><th>비용</th></tr></thead><tbody>${o.existing_growth.map((g) => `<tr><td>${esc(g.name)}</td><td>${esc(g.group)}</td><td>${g.cost.map((c) => `${esc(c.name)} ${c.qty}`).join(' + ')}</td></tr>`).join('')}</tbody></table>`)}</details>`;
+  <details><summary class="small">기존 성장 항목 전체 보기</summary>${tw(`<table><thead><tr><th>이름</th><th>종류</th><th>비용</th></tr></thead><tbody>${o.existing_growth.map((g) => `<tr><td>${esc(g.name)}</td><td>${esc(g.group)}</td><td>${g.cost.map((c) => `${esc(c.name)} ${ecQ(c.qty)}`).join(' + ')}</td></tr>`).join('')}</tbody></table>`)}</details>`;
 }
 
 // ------------------------------------------------------------ 4 실험
 function ecRunDefaults() {
   if (!EC.run) EC.run = clone(EC.ov.run);
-  if (!EC.keys) EC.keys = EC.ov.experiments.map((c) => c.key);
+  if (!EC.keys) {
+    // 첫 회차 본 실행은 조건 하나가 1,000명이다. 원본이 권한 비교(없으면 기준안 하나)만 골라 두고, 나머지는 필요할 때 더한다
+    const all = EC.ov.experiments.map((c) => c.key), want = (((EC.ov.run || {}).main || {}).conds || []).filter((k) => all.includes(k));
+    EC.keys = TP.ov && TP.ov.chapters.length ? (want.length ? want : all.slice(0, 1)) : all;
+  }
   if (!EC.custom) { try { EC.custom = JSON.parse(localStorage.getItem(ecLS('custom')) || '[]'); } catch (e) { EC.custom = []; } }
   if (!EC.axes) EC.axes = [{ name: '생산', levels: [{ name: '기준', vars: [] }] }];
   // 45차: 지도(조회 전용)에서 고른 보상 → 새 조건 한 개(값은 현재 수량에서 시작, 원본은 바꾸지 않는다)
@@ -181,7 +203,7 @@ function ecRunDefaults() {
       EC.custom.push({ key: ecNewKey(), name: `${ct.name} ${ecIt(pre.item).name} 수량`, base: null, growth: 'source', systems: [],
         vars: [{ _kind: 'reward', var: '지급 수량', _content: ct.key, target: pre.rule, item: pre.item, stage: null, value: String(gi.qty) }] });
       EC.mode = 'list'; EC.plan = null; ecCustomSave();
-      EC.loadNote = `지도에서 고른 「${ct.name} · ${ecIt(pre.item).name}」(현재 ${gi.qty})으로 새 조건을 만들었어요. 새 수량을 넣고 실행 수를 확인하세요.`;
+      EC.loadNote = `지도에서 고른 「${ct.name} · ${ecIt(pre.item).name}」(현재 ${ecQ(gi.qty)})으로 새 조건을 만들었어요. 새 수량을 넣고 실행 수를 확인하세요.`;
     }
   }
 }
@@ -205,38 +227,6 @@ function ecGrowthLabel(c) {
   return `선택: ${(c.systems || []).map(nm).join(', ') || '없음'}`;
 }
 
-// 변수 대상 키 → 화면 이름(내부 키를 이름 대신 보이지 않게). 모르는 키는 그대로
-function ecTargetName(k) {
-  if (!k) return '';
-  const o = EC.ov;
-  const hit = o.contents.find((c) => c.key === k) || o.systems.find((s) => s.key === k) || o.systems.flatMap((s) => s.targets).find((t) => t.key === k)
-    || (o.conversions || []).find((c) => c.key === k) || o.items.find((i) => i.key === k);
-  if (hit) return hit.name;
-  const ct = o.contents.find((c) => c.rewards.some((r) => r.rule === k));
-  return ct ? `${ct.name} 보상` : k;
-}
-
-function ecVarText(v) {
-  if (v.var === '지급 수량') {
-    const ct = EC.ov.contents.find((c) => c.rewards.some((r) => r.rule === v.target));
-    return `${ct ? ct.name : v.target} 보상 ${ecIt(v.item).name} → ${v.value}`;
-  }
-  if (v.var === '단계 비용') {
-    const st = EC.ov.systems.flatMap((s) => s.stages).find((x) => x.key === `${v.target}@${v.stage}`);
-    return `${st ? st.name : `${v.target} ${v.stage}단계`} ${ecIt(v.item).name} 비용 → ${v.value}`;
-  }
-  if (v.var === '가정값') {
-    const a = (EC.ov.assumptions || []).find((x) => x.key === v.target);
-    return `가정 ${a ? a.name : v.target} → ${v.value}`;
-  }
-  if (v.var === '전리품 가정') {
-    const l = (EC.ov.loot || []).find((x) => x.content === v.target && x.item === v.item);
-    return `전리품 ${l ? `${l.content_name} · ${l.name}` : v.item} → ${v.value}`;
-  }
-  const nm = ecTargetName(v.target);
-  return `${v.var}${v.target ? ` ${nm}` : ''}${v.item ? `/${ecIt(v.item).name}` : ''} = ${v.var === '지급 품목' ? ecIt(v.value).name : v.value}`;
-}
-
 function ecChangeRow(v, ci, vi) {
   const o = EC.ov, p = `${ci}.${vi}`;
   if (v._kind === 'reward') {
@@ -245,9 +235,9 @@ function ecChangeRow(v, ci, vi) {
     const cur = opts.find((x) => x.r.rule === v.target && x.g.item === v.item);
     return `<div class="row ec-chg" data-chg="${p}" data-kind="reward"><span class="small">콘텐츠 보상</span>
       <select data-c="content">${o.contents.filter((c) => c.rewards.some((r) => r.grant.length)).map((c) => `<option value="${esc(c.key)}" ${ct && c.key === ct.key ? 'selected' : ''}>${esc(c.name)}${c.region_name ? ` · ${esc(c.region_name)}` : ''}</option>`).join('')}</select>
-      <select data-c="grant">${opts.map((x) => `<option value="${esc(x.r.rule)}|${esc(x.g.item)}" ${cur && x === cur ? 'selected' : ''}>${esc(EC_WHEN[x.r.when] || x.r.when)} · ${esc(ecItLabel(x.g.item))} · 현재 ${x.g.qty}</option>`).join('')}</select>
+      <select data-c="grant">${opts.map((x) => `<option value="${esc(x.r.rule)}|${esc(x.g.item)}" ${cur && x === cur ? 'selected' : ''}>${esc(EC_WHEN[x.r.when] || x.r.when)} · ${esc(ecItLabel(x.g.item))} · 현재 ${ecQ(x.g.qty)}</option>`).join('')}</select>
       <label class="small">새 수량<input type="number" data-c="value" min="0" value="${esc(v.value ?? (cur ? cur.g.qty : ''))}"></label>
-      <span class="small muted ec-cur">현재 ${cur ? cur.g.qty : '-'}</span><button class="link" data-del-chg="${p}">빼기</button></div>`;
+      <span class="small muted ec-cur">현재 ${cur ? ecQ(cur.g.qty) : '-'}</span><button class="link" data-del-chg="${p}">빼기</button></div>`;
   }
   if (v._kind === 'cost') {
     const sysL = o.systems.filter((s) => s.stages.some((x) => !x.disabled));
@@ -257,9 +247,9 @@ function ecChangeRow(v, ci, vi) {
     const cc = costs.find((c) => c.item === v.item) || costs[0];
     return `<div class="row ec-chg" data-chg="${p}" data-kind="cost"><span class="small">성장 비용</span>
       <select data-c="stage">${stages.map((y) => `<option value="${esc(y.x.key)}" ${cur && y.x.key === cur.x.key ? 'selected' : ''}>${esc(y.s.name)} · ${esc(y.x.name)}</option>`).join('')}</select>
-      <select data-c="item">${costs.map((c) => `<option value="${esc(c.item)}" ${cc && c.item === cc.item ? 'selected' : ''}>${esc(ecItLabel(c.item))} · 현재 ${c.qty}</option>`).join('')}</select>
+      <select data-c="item">${costs.map((c) => `<option value="${esc(c.item)}" ${cc && c.item === cc.item ? 'selected' : ''}>${esc(ecItLabel(c.item))} · 현재 ${ecQ(c.qty)}</option>`).join('')}</select>
       <label class="small">새 비용<input type="number" data-c="value" min="0" value="${esc(v.value ?? (cc ? cc.qty : ''))}"></label>
-      <span class="small muted ec-cur">현재 ${cc ? cc.qty : '-'}</span><button class="link" data-del-chg="${p}">빼기</button></div>`;
+      <span class="small muted ec-cur">현재 ${cc ? ecQ(cc.qty) : '-'}</span><button class="link" data-del-chg="${p}">빼기</button></div>`;
   }
   if (v._kind === 'assume') {
     const as = (o.assumptions || []).filter((a) => a.editable);
@@ -316,7 +306,7 @@ function ecPolicyTable(pol, conds, id) {
     const pl = (m.plans || []).map((p) => `${p.min ?? '-'}~${p.max ?? '-'}${p.forbid ? ' 금지' : ''}`).join(', ') || '-';
     const cls = x.verdict.startsWith('정상') || x.verdict === '승인된 예외' ? 'v-pass' : x.verdict === '정책 미설정' ? 'v-none' : 'v-fail';
     rows.push(`<tr data-pv="${esc(c.key)}|${esc(x.rule)}|${esc(x.item)}"><td class="ec-cname" title="${esc(c.name)}">${esc(c.name)}</td><td>${esc(m.content_name || '')} · ${esc(m.item_name || x.item)}</td>
-      <td class="num">${m.base_qty ?? '-'} → <b>${x.qty ?? '-'}</b></td><td class="small">${esc(pl)}</td><td><span class="badge ${cls}" data-verdict="${esc(x.verdict)}">${esc(x.verdict)}</span></td><td class="small muted">${esc(x.why || '')}</td></tr>`);
+      <td class="num">${ecQ(m.base_qty)} → <b>${ecQ(x.qty)}</b></td><td class="small">${esc(pl)}</td><td><span class="badge ${cls}" data-verdict="${esc(x.verdict)}">${esc(x.verdict)}</span></td><td class="small muted">${esc(x.why || '')}</td></tr>`);
   }));
   if (!rows.length) return '';
   return `<div class="card" id="${id}"><b>조건별 보상 정책 판정</b> <span class="small muted">정책 판 ${pol.version}${pol.state_name ? ` · ${esc(pol.state_name)}` : ''} · 원본 엑셀 지급표는 바뀌지 않아요</span>
@@ -348,9 +338,10 @@ function ecCustomSave() { localStorage.setItem(ecLS('custom'), JSON.stringify(EC
 function ecExp() {
   ecRunDefaults();
   const o = EC.ov, r = EC.run;
-  const list = o.experiments.map((c) => `<tr><td><input type="checkbox" data-exp="${esc(c.key)}" ${EC.keys.includes(c.key) ? 'checked' : ''}></td>
-    <td class="ec-cname" title="${esc(c.name)}">${esc(c.name)}</td><td class="small ec-cgrow">${esc(ecGrowthLabel(c))}</td><td class="small">${esc(c.prod || '')}</td><td class="small">${esc(c.cons || '')}</td>
-    <td class="small muted">${c.vars.map((v) => esc(ecVarText(v))).join('; ') || '기준 그대로'}</td>
+  const side = ['prod', 'cons'].filter((k) => o.experiments.some((c) => c[k]));                 // 적은 조건이 하나도 없는 칸은 자리를 차지하지 않게 뺀다
+  const list = o.experiments.map((c) => `<tr><td><label class="ck"><input type="checkbox" data-exp="${esc(c.key)}" aria-label="${esc(c.name)} 고르기" ${EC.keys.includes(c.key) ? 'checked' : ''}></label></td>
+    <td class="ec-cname" title="${esc(c.name)}">${esc(c.name)}</td><td class="small ec-cgrow">${esc(ecGrowthLabel(c))}</td>${side.map((k) => `<td class="small">${esc(c[k] || '')}</td>`).join('')}
+    <td class="small ec-cwhat">${c.desc ? `<div>${esc(c.desc)}</div>` : ''}${c.desc && c.vars.length ? `<details><summary>바꾸는 값 ${c.vars.length}개</summary><ul>${c.said.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : `<span class="muted">${esc(c.said.join('; ')) || '기준 그대로'}</span>`}</td>
     <td><button class="link" data-copy="${esc(c.key)}">복사해서 고치기</button></td></tr>`).join('');
   const axes = EC.axes.map((a, ai) => `<div class="card ec-axis"><div class="row"><label class="f">축 이름<input type="text" data-axis-name="${ai}" value="${esc(a.name)}"></label>
       <button class="link" data-del-axis="${ai}">축 빼기</button></div>
@@ -372,7 +363,7 @@ function ecExp() {
   return `<h1>실험</h1>${tpRunCard()}
   <div class="tabs" role="tablist"><button data-mode="list" class="${EC.mode === 'list' ? 'on' : ''}">엑셀 실험 조건</button><button data-mode="combo" class="${EC.mode === 'combo' ? 'on' : ''}">조합 만들기</button></div>
   ${EC.mode === 'list' ? `<div class="row"><button class="link" id="ec-all">모두</button><button class="link" id="ec-none">모두 해제</button><span class="small muted">엑셀 「실험조건」·「실험변수」 표에서 읽었어요.</span></div>
-    ${tw(`<table id="ec-explist"><thead><tr><th></th><th>실험 조건</th><th>추가 성장</th><th>생산</th><th>소비</th><th>바뀌는 변수</th><th></th></tr></thead><tbody>${list}</tbody></table>`)}
+    ${tw(`<table id="ec-explist"><thead><tr><th>고르기</th><th>실험 조건</th><th>추가 성장</th>${side.map((k) => `<th>${{ prod: '생산', cons: '소비' }[k]}</th>`).join('')}<th>무엇을 바꾸나</th><th>고치기</th></tr></thead><tbody>${list}</tbody></table>`)}
     <h2>내 조건 <span class="small muted">${EC.custom.length}개 · 엑셀 원본은 덮어쓰지 않아요</span></h2>
     <div class="row"><button id="ec-new-cust">+ 새 조건(기준 그대로에서)</button><button id="ec-save-cust" ${EC.custom.length ? '' : 'disabled'}>조건 파일로 저장</button>
       <label class="f">조건 파일 불러오기<input type="file" id="ec-load-cust" accept=".json,application/json"></label></div>
@@ -388,7 +379,7 @@ function ecExp() {
     <div class="row small">플레이어 유형: ${o.cohorts.map((c) => `<label><input type="checkbox" data-cohort="${esc(c.key)}" ${r.cohorts.includes(c.key) ? 'checked' : ''}> ${esc(c.name)}</label>`).join(' ')}</div>
     <div class="row small">조작 순서: ${o.orders.map((c) => `<label><input type="checkbox" data-order="${esc(c.key)}" ${r.orders.includes(c.key) ? 'checked' : ''}> ${esc(c.name)}</label>`).join(' ')}</div></details>
   ${TP.ov && TP.ov.ready ? '<h3 id="ec-run-h">경제 실험 비교로 실행 <span class="small muted">품목 흐름·원장을 조건끼리 견줘요. 챕터별 성장 시간은 위 「첫 회차 본 실행」에서 봐요.</span></h3>' : ''}
-  <div class="row"><button id="ec-preview">실행 수 확인</button><button class="primary" id="ec-run">실행</button>
+  <div class="row"><button id="ec-preview">실행 수 확인</button><button class="${TP.ov && TP.ov.ready ? '' : 'primary'}" id="ec-run">실행</button>
     <span class="badge" id="ec-state" data-state="${EC.jobState}">${EC_STATE[EC.jobState]}</span><span class="small" id="ec-progress"></span></div>
   ${plan}${pv}`;
 }
@@ -692,16 +683,18 @@ async function ecLedgerTab() {
 
 // ------------------------------------------------------------ 바인딩
 function ecBind(step) {
+  ecBindFind();
+  $$('[data-sys-all]').forEach((b) => { b.onclick = () => $$('.ec-sys').forEach((d) => { d.open = !!b.dataset.sysAll; }); });
   $$('[data-go]').forEach((a) => { a.onclick = null; });
   if (step === 'contents') {
-    const f = $('#ec-cf'); if (f) f.onchange = () => { const v = f.value; $$('#ec-contents tbody tr').forEach((tr) => { tr.style.display = !v || tr.textContent.includes(v) ? '' : 'none'; }); };
+    const f = $('#ec-cf'); if (f) f.onchange = () => { const v = f.value; $$('#ec-contents tbody tr, #ec-claims tbody tr, #ec-convs tbody tr').forEach((tr) => { tr.style.display = !v || tr.textContent.includes(v) ? '' : 'none'; }); };
   }
   if (step === 'exp') {
     const rer = () => { ecReadForm(); route(); };
     $$('[data-mode]').forEach((b) => { b.onclick = () => { ecReadForm(); EC.mode = b.dataset.mode; EC.plan = null; route(); }; });
     const all = $('#ec-all'); if (all) all.onclick = () => { EC.keys = EC.ov.experiments.map((c) => c.key); EC.plan = null; route(); };
     const none = $('#ec-none'); if (none) none.onclick = () => { EC.keys = []; EC.plan = null; route(); };
-    $$('[data-exp]').forEach((x) => { x.onchange = () => { ecInvalidatePlan(); ecReadForm(); }; });
+    $$('[data-exp]').forEach((x) => { x.onchange = () => { ecInvalidatePlan(); ecReadForm(); TP.ask = null; tpSize(); }; });
     $$('#ec-body input, #ec-body select').forEach((x) => { if (!x.onchange && x.id !== 'ec-load-cust') x.addEventListener('change', () => { ecInvalidatePlan(); ecReadForm(); }); });
     $$('[data-copy]').forEach((b) => { b.onclick = () => {
       ecReadForm(); const c = EC.ov.experiments.find((x) => x.key === b.dataset.copy);
@@ -874,7 +867,8 @@ function tpRunCard() {
     <div class="row"><label class="f">표본(조건·유형마다)<input type="number" id="tp-samples" min="1" max="${o.limits.samples}" step="100" value="${c.samples}"></label>
       <label class="f">시드<input type="number" id="tp-seed" value="${c.seed}"></label>
       <span class="small">플레이 유형: ${o.cohorts.map((x) => `<label><input type="checkbox" data-tp-cohort="${esc(x.key)}" ${c.cohorts.includes(x.key) ? 'checked' : ''}> ${esc(x.name)}</label>`).join(' ')}</span></div>
-    <div class="small muted">실험 조건은 아래 목록에서 고른 ${n}개를 그대로 써요. 첫 번째가 기준안이고, 모든 조건이 같은 표본 번호·시드를 써요. ${c.samples < o.limits.main ? `<b class="bad">${o.limits.main.toLocaleString()}명 미만은 「미리보기」로 표시해요.</b>` : ''}</div>
+    <div class="small muted">실험 조건은 아래 목록에서 고른 <span id="tp-ncond">${n}</span>개를 그대로 써요. 첫 번째가 기준안이고, 모든 조건이 같은 표본 번호·시드를 써요. ${c.samples < o.limits.main ? `<b class="bad">${o.limits.main.toLocaleString()}명 미만은 「미리보기」로 표시해요.</b>` : ''}</div>
+    <div id="tp-size" role="status"></div>
     <div class="row"><button id="tp-plan">실행 수 확인</button><button class="primary" id="tp-go">첫 회차 실행</button><button id="tp-cancel" hidden>취소</button>
       <span class="badge v-none" id="tp-state" data-state="idle">미실행</span><span class="small" id="tp-progress"></span></div>
     <div class="ec-bar tp-prog" id="tp-bar" hidden><span class="ec-seg" style="width:0;background:${TP_COL[0]}"></span></div>
@@ -887,16 +881,38 @@ function tpMissing(o) {
     ${o.missing.map((m) => `<div class="warnbox"><b>${esc(m.sheet)}</b> · ${esc(m.cols)}<div class="small">${esc(m.text)}</div></div>`).join('')}
     <div class="small muted">첫 회차 전체가 들어 있는 예시는 시작 화면의 「첫 회차 성장 템포」에서 열 수 있어요.</div></div>`;
 }
+const EC_FIELD = { plan: '목표 분', win_from: '허용 시작 분', win_to: '허용 끝 분', value: '기준 성장치', rate: '목표 달성률', p90_max: '허용 P90', p95_max: '허용 P95' };
 function tpCriteria(o) {
-  const inp = (t, x, f, v, attr = '') => { const k = `${t}|${x.key}|${f}`, cur = k in TP.edits ? TP.edits[k] : v; return `<input type="number" class="tp-ed ${k in TP.edits ? 'chg' : ''}" data-ed="${esc(k)}" value="${cur ?? ''}" placeholder="미설정" ${attr}>`; };
+  const inp = (t, x, f, v, attr = '', lab = '') => { const k = `${t}|${x.key}|${f}`, cur = k in TP.edits ? TP.edits[k] : v; return `<input type="number" class="tp-ed ${k in TP.edits ? 'chg' : ''}" data-ed="${esc(k)}" value="${cur ?? ''}" placeholder="미설정" aria-label="${esc(`${x.name} ${lab || EC_FIELD[f] || f}`)}" ${attr}>`; };
   const n = Object.keys(TP.edits).length;
   return `<div class="small muted">기준은 평가에만 써요. 기준을 고쳐도 플레이어 행동과 재화 흐름은 바뀌지 않아요.${o.separate ? '' : ' <b class="bad">이 원본은 행동 목표가 따로 없어 기준이 행동에도 쓰여요.</b>'} 저장하면 엑셀 칸만 고친 새 원본이 생기고 지금 원본은 그대로 남아요.</div>
     ${tw(`<table id="tp-crit-ch"><thead><tr><th>ACT</th><th>챕터</th><th>종료 이벤트</th><th>계획 누적 분</th><th>허용 시작 분</th><th>허용 끝 분</th><th>엑셀 칸</th></tr></thead><tbody>${o.chapters.map((c) => `<tr><td class="nowrap">${c.act ?? '-'} · ${esc(c.act_name || '')}</td><td>${esc(c.name)}</td><td class="small">${esc(c.exit_name || '')}</td><td>${inp('chapters', c, 'plan', c.plan)}</td><td>${inp('chapters', c, 'win_from', c.win_from)}</td><td>${inp('chapters', c, 'win_to', c.win_to)}</td><td class="small muted nowrap">${esc(c.cell || '')}</td></tr>`).join('')}</tbody></table>`)}
     ${tw(`<table id="tp-crit-goals"><thead><tr><th>챕터</th><th>목표</th><th>필수·선택</th><th>기준 성장치</th><th>목표 분</th><th>목표 달성률</th><th>허용 P90</th><th>허용 P95</th><th>엑셀 칸</th></tr></thead><tbody>${o.criteria.map((c) => { const k = `criteria|${c.key}|need`, nd = TP.edits[k] || c.need; return `<tr><td class="small">${esc((o.chapters[c.ch] || {}).name || '-')}</td><td>${esc(c.name)} <span class="small muted">${esc(c.unit || '')}${o.actors.length > 1 ? ` · ${esc(c.scope === 'account' ? '계정' : (o.actors.find((a) => a.key === c.actor) || {}).name || '-')}` : ''}</span></td>
-      <td><select class="tp-ed ${k in TP.edits ? 'chg' : ''}" data-ed="${esc(k)}"><option value="required" ${nd === 'required' ? 'selected' : ''}>필수</option><option value="optional" ${nd === 'optional' ? 'selected' : ''}>선택</option></select></td>
+      <td><select class="tp-ed ${k in TP.edits ? 'chg' : ''}" data-ed="${esc(k)}" aria-label="${esc(c.name)} 필수·선택"><option value="required" ${nd === 'required' ? 'selected' : ''}>필수</option><option value="optional" ${nd === 'optional' ? 'selected' : ''}>선택</option></select></td>
       <td>${inp('criteria', c, 'value', c.value)}</td><td>${inp('criteria', c, 'plan', c.plan)}</td><td>${inp('criteria', c, 'rate', c.rate, 'step="0.05" min="0" max="1"')}</td><td>${inp('criteria', c, 'p90_max', c.p90_max)}</td><td>${inp('criteria', c, 'p95_max', c.p95_max)}</td><td class="small muted nowrap">${esc(c.cell || '')}</td></tr>`; }).join('')}</tbody></table>`)}
     <div class="row"><button class="primary" id="tp-crit-save" ${n ? '' : 'disabled'}>새 원본으로 저장${n ? `(${n}칸)` : ''}</button><button id="tp-crit-reset" ${n ? '' : 'disabled'}>고친 값 되돌리기</button>
       <a class="small" id="tp-crit-xlsx" href="/api/roadmap/file/${encodeURIComponent(EC.src)}.xlsx">이 원본 엑셀 받기</a><span class="small bad" id="tp-crit-err"></span></div>`;
+}
+// 지금 고른 만큼의 실행 규모(조건 × 유형 × 표본). 아무것도 고르지 않았으면 누를 수 없고 이유를 적는다
+function tpSize() {
+  const el = $('#tp-size'); if (!el || !TP.ov) return null;
+  const c = tpReadRun(), n = EC.keys.length + (EC.custom || []).length, k = c.cohorts.length, total = n * k * (c.samples || 0), go = $('#tp-go'), big = total > TP.ov.limits.main * 10;
+  const why = !n ? '아래 목록에서 실험 조건을 하나 이상 고르세요.' : !k ? '플레이 유형을 하나 이상 고르세요.' : !(c.samples > 0) ? '표본 수를 1 이상으로 넣으세요.' : '';
+  if ($('#tp-ncond')) $('#tp-ncond').textContent = n;
+  if (go) go.disabled = !!why;
+  if (why) TP.ask = null;
+  el.innerHTML = why ? `<span class="bad">${why}</span>` : TP.ask === total ? `<div class="warnbox" id="tp-ask"><b>${tpN(total, 0)}명을 실행할까요?</b> 조건 ${n}개 × 유형 ${k}개 × ${tpN(c.samples, 0)}명이라 오래 걸려요. 저장된 표본은 다시 쓰고, 도중에 취소해도 끝난 묶음은 남아요.
+      <div class="row"><button class="primary" id="tp-ask-go">${tpN(total, 0)}명 실행</button><button id="tp-ask-no">조건 다시 고르기</button></div></div>`
+    : `<b>조건 ${n}개 × 유형 ${k}개 × ${tpN(c.samples, 0)}명 = ${tpN(total, 0)}명</b>${big ? ' <span class="small muted">많아서 실행 전에 한 번 더 물어요</span>' : ''}`;
+  const yes = $('#tp-ask-go'), no = $('#tp-ask-no');
+  if (yes) { yes.onclick = () => { TP.ask = null; tpGo(); }; yes.focus(); }
+  if (no) no.onclick = () => { TP.ask = null; tpSize(); const x = $('#ec-explist'); if (x) x.scrollIntoView({ block: 'start' }); };
+  return { total, big, why };
+}
+async function tpGo() {
+  ecReadForm(); const b = $('#tp-go'); b.disabled = true;
+  try { await tpStart(tpBody()); } catch (e) { tpState({ state: 'error', state_name: '오류', error: e.message }); }
+  tpSize();
 }
 function tpReadRun() {
   const c = tpCfg();
@@ -941,13 +957,10 @@ function tpBindRun() {
   const o = TP.ov; if (!o || !$('#tp-run')) return;
   const d = $('#tp-crit'); if (d) d.ontoggle = () => { TP.critOpen = d.open; };
   const pl = $('#tp-plan'); if (pl) {
-    $$('#tp-samples, #tp-seed, [data-tp-cohort]').forEach((x) => { x.addEventListener('change', () => { tpReadRun(); TP.plan = null; const b = $('#tp-planbox'); if (b) b.remove(); }); });
+    $$('#tp-samples, #tp-seed, [data-tp-cohort]').forEach((x) => { x.addEventListener('change', () => { tpReadRun(); TP.plan = null; const b = $('#tp-planbox'); if (b) b.remove(); TP.ask = null; tpSize(); }); });
     pl.onclick = async () => { ecReadForm(); try { TP.plan = await api('POST', '/api/tempo/plan', tpBody()); route(); } catch (e) { tpState({ state: 'error', state_name: '오류', error: e.message }); } };
-    $('#tp-go').onclick = async () => {
-      ecReadForm(); const b = $('#tp-go'); b.disabled = true;
-      try { await tpStart(tpBody()); } catch (e) { tpState({ state: 'error', state_name: '오류', error: e.message }); }
-      b.disabled = false;
-    };
+    $('#tp-go').onclick = () => { ecReadForm(); const z = tpSize(); if (z && z.big) { TP.ask = z.total; tpSize(); } else tpGo(); };
+    TP.ask = null; tpSize();
     tpBindCancel();
     const live = (o.runs || []).find((r) => r.same_source && (r.state === 'running' || r.state === 'queued'));
     if (live) { TP.run = live.run; tpPoll(live.run); }
@@ -1020,9 +1033,17 @@ async function tpResult(b) {
   }
   const R = TP.res;
   if (!R) return head('<p class="muted">결과를 읽는 중…</p>');
-  return head(`${tpFilters(R, o)}${tpInfo(R)}${stTable(R)}${tpLead(R)}
+  return head(`${tpFilters(R, o)}${tpInfo(R)}${tpLead(R)}${tpJump(R)}${stTable(R)}
     <div class="card" id="tp-flow">${tpFlowChart(R)}</div>${R.ref ? tpDelta(R) : ''}
     ${tpTable(R)}${TP.seg ? tpSegment(R) : `<div class="small muted" id="tp-hint">챕터 막대나 표의 챕터 이름을 누르면 필요한 재료와 막힌 이유를 볼 수 있어요.</div>`}${tpGrowth(R)}${stMore(R)}`);
+}
+// 화면 안 이동: 결과가 길어서 보고 싶은 표로 바로 간다(주소는 바꾸지 않는다)
+const TP_JUMP = [['#st-card', '성장 순서표'], ['#tp-flow', '챕터 흐름'], ['#tp-delta', '조건 차이'], ['#tp-table-h', '성장 기준과 실제'], ['#tp-seg', '챕터 상세'], ['#tp-growth', '끊기는 구간'], ['#st-gates', '입장 능력치'], ['#st-evidence', '규칙 근거'], ['#st-play', '플레이해 볼 구간']];
+const tpJump = () => '<nav class="jump" id="tp-jump" aria-label="이 화면 안에서 이동"></nav>';
+function tpBindJump() {
+  const el = $('#tp-jump'); if (!el) return;
+  el.innerHTML = TP_JUMP.filter(([s]) => $(s)).map(([s, n]) => `<button class="link" data-jump="${s}">${n}</button>`).join('');
+  $$('[data-jump]').forEach((b) => { b.onclick = () => { const x = $(b.dataset.jump); if (x.tagName === 'DETAILS') x.open = true; x.scrollIntoView({ block: 'start' }); x.setAttribute('tabindex', '-1'); x.focus({ preventScroll: true }); }; });
 }
 function tpWaiting() {
   return `<div class="card"><b>실행이 아직 끝나지 않았어요</b><div class="row"><button id="tp-cancel">취소</button><span class="badge s-running" id="tp-state" data-state="running">실행 중</span><span class="small" id="tp-progress"></span></div>
@@ -1142,7 +1163,7 @@ function tpTable(R) {
   const rows = R.summary.criteria.filter((c) => (TP.need === 'all' || c.need === TP.need) && (!TP.actor || c.char == null || c.char === TP.actor) && (TP.act === 'all' || String(cs[c.ch].act) === TP.act));
   const at = (c) => { const a = c.at_plan; if (!a) return '<span class="na">기준 분 미설정</span>'; if (!a.obs) return '<span class="na">미관측</span>';
     return c.unit === '보유' || c.unit === '충족' ? `${c.unit} ${ecP(a.hold / a.obs)}` : `<span title="보유 표본 ${a.n}명 평균">평균 ${a.mean == null ? '-' : tpVal(c, a.mean)}</span><div class="small muted">P50 ${tpVal(c, a.p50)} · 기준 이상 ${ecP(a.hold / a.obs)}</div>`; };
-  return `<h2>성장 기준과 실제 <span class="small muted">분모 = 시작할 때 배정된 전체 표본</span></h2>
+  return `<h2 id="tp-table-h">성장 기준과 실제 <span class="small muted">분모 = 시작할 때 배정된 전체 표본</span></h2>
   <div class="tabs" id="tp-acts">${acts.map(([a, n]) => `<button data-act="${esc(a)}" class="${String(a) === TP.act ? 'on' : ''}">ACT ${esc(a ?? '-')} ${esc(n || '')}</button>`).join('')}<button data-act="all" class="${TP.act === 'all' ? 'on' : ''}">전체</button></div>
   ${tw(`<table id="tp-table"><thead><tr><th>챕터</th><th>목표</th><th class="num">기준</th><th class="num">목표 분</th><th>목표 분의 실제 성장치</th><th class="num">기한 내 달성률</th><th class="num">평균</th><th class="num">P50</th><th class="num">P90</th><th class="num">P95</th><th class="num">P50 − 목표</th><th>대표 원인(미달 표본)</th><th></th></tr></thead><tbody>${rows.map((c) => {
     const ch = cs[c.ch];
@@ -1249,6 +1270,7 @@ async function tpLedLoad(idx, item, at) {
   try { const keep = item && TP.led ? TP.led.allItems || TP.led.items : null; const d = await api('GET', base + (item ? `&item=${encodeURIComponent(item)}` : '')); d.chKey = at.goal ? null : at.ch; d.allItems = keep || d.items; TP.led = d; TP.ledItem = item || ''; await route(); const el = $('#tp-led'); if (el) el.scrollIntoView({ block: 'nearest' }); } catch (e) { toast(e.message); }
 }
 function tpBind() {
+  tpBindJump();
   const re = (o) => { Object.assign(TP, o); route(); };
   tpTips();
   const f = (id, fn) => { const el = $(id); if (el) el.onchange = () => fn(el.value); };

@@ -4,7 +4,7 @@
 'use strict';
 
 const SH = { sources: null, fixtures: false, pol: null, polFor: null, dirty: {}, saveErr: null, showTest: false };
-const SOURCE_TABS = [['overview', '개요'], ['contents', '콘텐츠'], ['items', '품목'], ['growth', '성장'], ['time', '시간표'],
+const SOURCE_TABS = [['overview', '개요'], ['contents', '콘텐츠'], ['items', '품목'], ['growth', '성장'], ['flow', '재화 흐름'], ['time', '시간표'],
   ['map', '지도'], ['policy', '보상 정책']];
 const SH_GUIDE = {
   start: '대표 예시나 최근 파일을 열거나 엑셀 파일을 올려 시작해요.',
@@ -12,6 +12,7 @@ const SH_GUIDE = {
   contents: '어떤 콘텐츠가 몇 분에 무엇을 얼마나 주는지 봐요. 수량은 실험에서 조건별로 바꿔 봐요(원본은 그대로).',
   items: '공용 재화·지역 재료·보유품을 나눠 보고, 어디서 얻고 어디에 쓰는지 개수로 봐요.',
   growth: '성장 시스템 → 대상 → 단계 → 비용, 그리고 성장목표·행동목표를 봐요.',
+  flow: '재화마다 어디서 나와 어디에 드는지, 콘텐츠별 재화 정책을 지키는지 봐요. 원본의 지급·비용으로 셈한 최대치이고 시뮬레이션 결과가 아니에요.',
   time: '회차와 누적 시간 순서로 어떤 단계·콘텐츠가 열리는지 봐요(조회 전용).',
   map: '종류·지역을 펼쳐 한 경로만 봐요. 지도에서는 입력·저장·실행을 하지 않아요(조회 전용).',
   status: '원본의 모든 자료(공식 DB 전체)를 상태별로 찾아봐요. 실행에 쓰지 않는 행은 제외 사유와 필요한 입력을 함께 보여요.',
@@ -75,7 +76,7 @@ async function shStatus() {
   const srcs = (SH.sources || []).filter((s) => SH.showTest || !s.test_only || s.id === EC.src);
   const pol = SH.pol;
   const cur = pol ? pol.versions.find((v) => v.version === pol.latest) : null;
-  el.innerHTML = `<label class="f">현재 파일<select id="ec-src">${srcs.map((s) => `<option value="${esc(s.id)}" ${s.id === EC.src ? 'selected' : ''}>${esc(shSrcLabel(s))}</option>`).join('')}</select></label>
+  el.innerHTML = `<label class="f f-row">현재 파일<select id="ec-src">${srcs.map((s) => `<option value="${esc(s.id)}" ${s.id === EC.src ? 'selected' : ''}>${esc(shSrcLabel(s))}</option>`).join('')}</select></label>
     <span id="st-policy" data-version="${cur ? cur.version : ''}">보상 정책 <b>${cur ? `판 ${cur.version}` : '-'}</b>${cur ? ` · ${esc(cur.state_name)}` : ''}${pol && pol.approved ? ` <span class="small muted">(승인본 판 ${pol.approved})</span>` : ''}</span>
     ${shDirtyText()} <a href="#/start" class="small">다른 파일 열기</a>`;
   const s = $('#ec-src'); if (s) s.onchange = (e) => { ecResetSource(e.target.value); };
@@ -90,16 +91,20 @@ async function shStart() {
   try { flows = ((await api('GET', '/api/tempo/runs')).runs || []).filter((r) => r.state === 'done').slice(0, 3); } catch (e) { flows = []; }
   const rep = srcs.find((s) => s.representative) || srcs.find((s) => !s.test_only) || srcs[0];
   const ups = srcs.filter((s) => s.kind === 'upload');
-  const firsts = srcs.filter((s) => s.first_cycle);
-  const examples = srcs.filter((s) => s.kind === 'example' && !s.test_only && s !== rep && !s.first_cycle);
+  const firsts = srcs.filter((s) => s.first_cycle), news = srcs.filter((s) => s.latest);
+  const examples = srcs.filter((s) => s.kind === 'example' && !s.test_only && s !== rep && !s.first_cycle && !s.latest);
   const tests = srcs.filter((s) => s.test_only);
   const recentJobs = jobs.filter((j) => j.state === 'done').slice(0, 5);
+  // 긴 이름은 「제목(설명)」으로 나눠 제목부터 읽히게 한다
+  const lab = (s) => { const t = s.label || s.name, m = t.match(/^([^(]+)\((.+)\)$/); return m ? `${esc(m[1])}<span class="small muted start-note">${esc(m[2])}</span>` : esc(t); };
   app().innerHTML = `<h1>무엇으로 시작할까요?</h1>
   <div class="grid3" id="start">
-    <div class="card" id="start-rep"><h3>대표 예시</h3>${rep ? `<div><b>${esc(rep.label || rep.name)}</b></div><div class="small muted">${esc(rep.name)}</div>
+    <div class="card" id="start-rep">${rep && rep.latest ? '' : '<h3>대표 예시</h3>'}${rep && rep.latest ? '' : rep ? `<div><b>${esc(rep.label || rep.name)}</b></div><div class="small muted">${esc(rep.name)}</div>
       <button class="primary" data-open-src="${esc(rep.id)}" id="open-rep">이 파일 열기</button>` : '<p class="muted">예시가 없어요</p>'}
-      ${firsts.length ? `<div class="small start-first"><b>첫 회차 성장 템포</b>${firsts.map((s, i) => `<div>${esc(s.label || s.name)}</div>
-        <button data-open-src="${esc(s.id)}" data-open-to="#/exp" id="open-first${i ? `-${i + 1}` : ''}">이 구성으로 본 실행하기</button>`).join('')}</div>` : ''}
+      ${news.length ? `<div class="start-new"><h3>최신 원본 ${news.length}개</h3>${news.map((s) => `<div class="start-line"><span>${lab(s)}</span>
+        <span class="row"><button class="primary" data-open-src="${esc(s.id)}" ${s === rep ? 'id="open-rep"' : ''}>열기</button><button data-open-src="${esc(s.id)}" data-open-to="#/exp">실행 준비</button></span></div>`).join('')}</div>` : ''}
+      ${firsts.length ? `<div class="small start-first"><b>이전 차수 첫 회차 원본(견주어 볼 때)</b>${firsts.map((s, i) => `<div class="start-line"><span>${lab(s)}</span>
+        <button data-open-src="${esc(s.id)}" data-open-to="#/exp" id="open-first${i ? `-${i + 1}` : ''}">실행 준비</button></div>`).join('')}</div>` : ''}
       ${examples.length ? `<details><summary class="small">다른 예시 ${examples.length}개</summary>${examples.map((s) => `<div class="row"><button class="link" data-open-src="${esc(s.id)}">${esc(s.label || s.name)}</button></div>`).join('')}</details>` : ''}</div>
     <div class="card" id="start-recent"><h3>최근 파일·실험</h3>
       ${ups.length ? ups.slice(0, 6).map((s) => `<div class="row"><button class="link" data-open-src="${esc(s.id)}">${esc(s.name || s.id)}</button><span class="small muted">${esc((s.uploaded_at || '').replace('T', ' '))}${s.errors ? ` · 오류 ${s.errors}` : ''}</span></div>`).join('') : '<div class="small muted">올린 파일이 아직 없어요</div>'}
@@ -148,13 +153,13 @@ async function route() {
     history.replaceState(null, '', '#/start'); return route();
   }
   const sub = page === 'source' ? (parts[1] || 'overview') : null;
-  $$('nav.mainnav a').forEach((x) => x.classList.toggle('on', x.dataset.main === page));
+  $$('nav.mainnav a').forEach((x) => { x.classList.toggle('on', x.dataset.main === page); if (x.dataset.main === page) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
   const sn = $('#subnav');
   // 47차: 생성기가 만든 자료 상태 목록이 있는 원본에만 「자료 상태」 탭을 붙인다
   const subnav = () => {
     const cur = (SH.sources || []).find((s) => s.id === EC.src);
     const tabs = SOURCE_TABS.concat(cur && cur.has_status ? [['status', '자료 상태']] : []);
-    sn.innerHTML = page === 'source' ? tabs.map(([k, l]) => `<a href="#/source/${k}" data-sub="${k}" class="${k === sub ? 'on' : ''}">${l}</a>`).join('') : '';
+    sn.innerHTML = page === 'source' ? tabs.map(([k, l]) => `<a href="#/source/${k}" data-sub="${k}" class="${k === sub ? 'on' : ''}" ${k === sub ? 'aria-current="page"' : ''}>${l}</a>`).join('') : '';
   };
   subnav();
   sn.hidden = page !== 'source';
@@ -169,6 +174,7 @@ async function route() {
     shStatus();
     if (page === 'start') await shStart();
     else if (page === 'old') await viewArchive(parts.slice(1));
+    else if (page === 'source' && sub === 'flow') await viewMoney(parts.slice(2));
     else if (page === 'source' && ['time', 'map', 'policy', 'status'].includes(sub)) await viewSource(sub, parts.slice(2));
     else if (page === 'source') await viewEcon(sub === 'overview' ? 'home' : sub);
     else if (page === 'exp') await viewEcon('exp');
@@ -177,7 +183,16 @@ async function route() {
     app().innerHTML = `<div class="errbox" id="route-err"><b>${esc(e.message)}</b></div>`;
   }
   shNotice(page);
+  shTitle(page, sub);
 }
+// 탭·방문 기록·화면 읽기 도구에서 어느 화면인지 알 수 있게 화면 이름을 제목 앞에 둔다
+const SH_TITLE = { start: '시작', exp: '실험', result: '결과', old: '이전 자료' };
+function shTitle(page, sub) {
+  const tab = sub && (SOURCE_TABS.find(([k]) => k === sub) || [null, '자료 상태'])[1];
+  document.title = `${tab ? `원본 · ${tab}` : SH_TITLE[page] || ''} — 성장·보상 밸런싱 작업대`;
+}
+// 본문으로 건너뛰기: 주소(#/…)를 바꾸지 않고 초점만 옮긴다
+window.addEventListener('DOMContentLoaded', () => { const s = $('#skip-main'); if (s) s.onclick = (e) => { e.preventDefault(); app().focus(); app().scrollIntoView(); }; });
 window.addEventListener('hashchange', route);
 window.addEventListener('DOMContentLoaded', route);
 window.addEventListener('beforeunload', (e) => { if (Object.values(SH.dirty).some(Boolean)) { e.preventDefault(); e.returnValue = ''; } });

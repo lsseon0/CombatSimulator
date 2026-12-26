@@ -124,13 +124,14 @@ function srcSources(item) {
   EC.ov.contents.forEach((c) => c.rewards.forEach((r) => r.grant.forEach((g) => { if (g.item === item) out.push({ content: c, r, g }); })));
   // 확률표(채광 등)와 교환·상자 개봉·분해도 얻는 곳이다. 확률표는 한 번 실행의 평균 수량
   EC.ov.contents.forEach((c) => c.rewards.forEach((r) => ecDraws(r).forEach((d) => { if (d.item === item) out.push({ content: c, r, avg: d.exp }); })));
+  (EC.ov.claims || []).forEach((c) => c.grant.concat(...c.choose).forEach((x) => { if (x.item === item) out.push({ claim: c, qty: x.qty }); }));    // 52차: 임무·미션·달성 보상
   (EC.ov.conversions || []).forEach((c) => {
     c.outputs.forEach((x) => { if (x.item === item) out.push({ conv: c, qty: x.qty }); });
     ecDraws(c).forEach((d) => { if (d.item === item) out.push({ conv: c, avg: d.exp }); });
   });
   return out;
 }
-const srcConvIn = (c) => c.inputs.map((x) => `${x.name} ${x.qty}`).join(' + ');
+const srcConvIn = (c) => c.inputs.map((x) => `${x.name} ${ecQ(x.qty)}`).join(' + ');
 const SRC_WHEN = EC_WHEN;
 
 function srcMap(rest) {
@@ -151,7 +152,7 @@ function srcMap(rest) {
     const rws = sel.rewards.filter((r) => r.grant.length || r.items.length || (r.draws || []).length);
     path = `<div class="card" id="src-map-path" data-content="${esc(sel.key)}"><h3>${esc(sel.name)} <span class="small muted">${esc(sel.kind || '')} · ${esc(sel.region_name || '')} · 성공 ${ecN(sel.minutes, 1)}분</span></h3>
       ${rws.map((r) => `<div class="src-rule" data-rule="${esc(r.rule)}"><div class="small"><b>${esc(SRC_WHEN[r.when] || r.when)}</b>${r.chance < 1 ? ` · 확률 ${ecP(r.chance)}` : ''}</div>
-        ${r.grant.map((g) => `<div class="row src-grant ${ik === g.item ? 'on' : ''}" data-grant="${esc(r.rule)}|${esc(g.item)}"><a href="#/source/map/${encodeURIComponent(sel.key)}/${encodeURIComponent(g.item)}">${esc(ecItLabel(g.item))}</a> <b>${g.qty}</b></div>`).join('')}
+        ${r.grant.map((g) => `<div class="row src-grant ${ik === g.item ? 'on' : ''}" data-grant="${esc(r.rule)}|${esc(g.item)}"><a href="#/source/map/${encodeURIComponent(sel.key)}/${encodeURIComponent(g.item)}">${esc(ecItLabel(g.item))}</a> <b>${ecQ(g.qty)}</b></div>`).join('')}
         ${ecDraws(r).map((d) => `<div class="row src-grant ${ik === d.item ? 'on' : ''}" data-draw="${esc(r.rule)}|${esc(d.item)}"><a href="#/source/map/${encodeURIComponent(sel.key)}/${encodeURIComponent(d.item)}">${esc(ecItLabel(d.item))}</a> <b>평균 ${ecExp2(d.exp)}</b> <span class="small muted">확률표 ${r.rolls}번</span></div>`).join('')}
         ${r.items.length ? `<div class="small muted">보유품: ${r.items.map(esc).join(', ')}</div>` : ''}</div>`).join('') || '<div class="muted">지급 없음</div>'}</div>`;
     if (ik) {
@@ -159,9 +160,9 @@ function srcMap(rest) {
       const uses = srcConsumers(ik), srcs = srcSources(ik);
       const g = sel.rewards.flatMap((r) => r.grant.map((x) => ({ r, x }))).find((y) => y.x.item === ik);
       path += `<div class="card" id="src-map-item" data-item="${esc(ik)}"><h3>${esc(ecItLabel(ik))}</h3>
-        <div class="small">이 콘텐츠: ${g ? `${esc(SRC_WHEN[g.r.when] || g.r.when)} <b id="src-map-qty">${g.x.qty}</b>` : srcs.some((s) => s.content === sel) ? `확률표 평균 <b>${ecExp2(srcs.find((s) => s.content === sel).avg)}</b>` : '-'} · 얻는 곳 ${srcs.length} · 쓰는 곳 ${uses.length}${it.cap != null ? ` · 보유 한도 ${it.cap}` : ''}</div>
-        <h4>쓰는 곳</h4>${uses.length ? tw(`<table id="src-map-uses"><thead><tr><th>종류</th><th>묶음</th><th>이름</th><th class="num">개수</th></tr></thead><tbody>${uses.map((u) => `<tr><td class="small">${esc(u.kind)}</td><td class="small">${esc(u.group)}</td><td>${esc(u.name)}</td><td class="num">${u.qty}</td></tr>`).join('')}</tbody></table>`) : '<div class="muted">쓰는 곳 없음</div>'}
-        <details><summary class="small">얻는 곳 ${srcs.length}개</summary>${tw(`<table><tbody>${srcs.map((s) => (s.conv ? `<tr data-src-conv="${esc(s.conv.key)}"><td>${esc(s.conv.name)}</td><td class="small">${esc(s.conv.kind || '교환')} · ${esc(srcConvIn(s.conv))}</td><td class="num">${s.avg != null ? `평균 ${ecExp2(s.avg)}` : s.qty}</td></tr>` : `<tr><td><a href="#/source/map/${encodeURIComponent(s.content.key)}/${encodeURIComponent(ik)}">${esc(s.content.name)}</a></td><td class="small">${esc(SRC_WHEN[s.r.when] || s.r.when)}</td><td class="num">${s.avg != null ? `평균 ${ecExp2(s.avg)}` : s.g.qty}</td></tr>`)).join('')}</tbody></table>`)}</details>
+        <div class="small">이 콘텐츠: ${g ? `${esc(SRC_WHEN[g.r.when] || g.r.when)} <b id="src-map-qty">${ecQ(g.x.qty)}</b>` : srcs.some((s) => s.content === sel) ? `확률표 평균 <b>${ecExp2(srcs.find((s) => s.content === sel).avg)}</b>` : '-'} · 얻는 곳 ${srcs.length} · 쓰는 곳 ${uses.length}${it.cap != null ? ` · 보유 한도 ${ecQ(it.cap)}` : ''}</div>
+        <h4>쓰는 곳</h4>${uses.length ? tw(`<table id="src-map-uses"><thead><tr><th>종류</th><th>묶음</th><th>이름</th><th class="num">개수</th></tr></thead><tbody>${uses.map((u) => `<tr><td class="small">${esc(u.kind)}</td><td class="small">${esc(u.group)}</td><td>${esc(u.name)}</td><td class="num">${ecQ(u.qty)}</td></tr>`).join('')}</tbody></table>`) : '<div class="muted">쓰는 곳 없음</div>'}
+        <details><summary class="small">얻는 곳 ${srcs.length}개</summary>${tw(`<table><tbody>${srcs.map((s) => (s.claim ? `<tr data-src-claim="${esc(s.claim.key)}"><td>${esc(s.claim.name)}</td><td class="small">${esc(s.claim.every)}</td><td class="num">${ecQ(s.qty)}</td></tr>` : s.conv ? `<tr data-src-conv="${esc(s.conv.key)}"><td>${esc(s.conv.name)}</td><td class="small">${esc(s.conv.kind || '교환')} · ${esc(srcConvIn(s.conv))}</td><td class="num">${s.avg != null ? `평균 ${ecExp2(s.avg)}` : ecQ(s.qty)}</td></tr>` : `<tr><td><a href="#/source/map/${encodeURIComponent(s.content.key)}/${encodeURIComponent(ik)}">${esc(s.content.name)}</a></td><td class="small">${esc(SRC_WHEN[s.r.when] || s.r.when)}</td><td class="num">${s.avg != null ? `평균 ${ecExp2(s.avg)}` : ecQ(s.g.qty)}</td></tr>`)).join('')}</tbody></table>`)}</details>
         ${g ? `<div class="row"><button class="primary" id="src-map-exp" data-pre="${esc(sel.key)}|${esc(g.r.rule)}|${esc(ik)}">이 보상으로 실험 조건 만들기</button>
           <a class="btnlink" id="src-map-pol" href="#/source/policy/rule/${encodeURIComponent(g.r.rule)}/${encodeURIComponent(ik)}">보상 정책에서 보기</a></div>
           <div class="small muted">지도에서는 바꾸지 않아요. 수량은 실험 조건에서 가상으로 바꾸고, 정책 범위는 보상 정책에서 고쳐요.</div>` : ''}</div>`;
@@ -274,7 +275,7 @@ function spHtml(focus) {
       <td class="small">${esc(x.author || '')}${x.approved_by ? ` · 승인 ${esc(x.approved_by)}` : ''}</td><td class="num">${x.changes ?? 0}</td><td class="small">${esc((x.created || '').replace('T', ' '))}</td><td class="small">${esc(x.reason || '')}</td></tr>`).join('')}</tbody></table>`)}</details>`;
   return `<h1>보상 정책 <span class="small muted">${esc(EC.ov ? (EC.ov.source.label || EC.ov.source.name) : EC.src)}</span></h1>${head}${conflict}${msg}${spPreviewHtml()}
   <div class="row"><label class="f">찾기(콘텐츠·품목·목표)<input type="search" id="sp-q" value="${esc(q)}"></label>${savebar}</div>
-  <h2>정책 계획 <span class="small muted">${V.plans.length}개</span></h2>${planHtml}
+  <h2>정책 계획 <span class="small muted">${V.plans.length}개</span></h2>${V.plans.length ? planHtml : '<p class="card" id="sp-empty">이 원본에는 품목별 수량을 승인받는 정책 계획이 없어요. 콘텐츠마다 정한 재화의 역할·범위와 지키는지 여부는 <a href="#/source/flow/policy">재화 흐름의 콘텐츠별 정책</a>에서 봐요. 여기서 새로 만들려면 위 「+ 정책 계획 행」을 누르세요.</p>'}
   <h2>유형·단계·예외</h2>${other}${hist}${spWebdocHtml()}`;
 }
 
@@ -409,4 +410,146 @@ function spBind() {
     catch (e) { spErr(e); route(); }
   }; });
   const wdd = $('#sp-webdoc'); if (wdd && SP.open.webdoc) wdd.open = true;
+}
+
+// ------------------------------------------------------------ 52차 재화 흐름(조회 전용): 콘텐츠별 재화 정책 · 재화마다 나오는 곳 → 드는 곳
+// 수량·판정은 서버(growthsim/flowplan.py의 view 하나)가 낸다. 화면은 고르고 보이기만 한다. 단위가 다른 재화는 한 막대에 섞지 않는다.
+const MF = { d: null, key: null, src: null, cond: '', min: '', tab: 'policy', item: '', f: '', q: '', unused: false };
+const MF_TABS = [['policy', '콘텐츠별 정책'], ['items', '재화별 흐름'], ['contents', '콘텐츠별 지급']];
+const MF_BADGE = { ok: 'v-pass', off: 'v-fail', na: 'v-hold', text: 'v-none' };
+const mfN = (v, d = 1) => (v == null ? '-' : Number(v).toLocaleString('ko-KR', { maximumFractionDigits: Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 1 ? d : 3 }));
+const mfDays = (x) => (!x.need ? '-' : x.days == null ? '반복해서 나오지 않음' : x.days === 0 ? '받는 것만으로 충분' : `${ecN(x.days, 1)}일`);
+// 원본의 성장이 관측 목표보다 멀리까지 있으면(예: 목표는 +13, 원본은 +15) 두 값을 함께 보인다
+const mfAimed = (x) => x.aim > 0 && Math.abs(x.aim - x.need) > 1e-9;
+
+async function viewMoney(rest) {
+  const tok = ++EC.tok;
+  const gone = () => tok !== EC.tok || currentPage() !== 'source';
+  if (MF.src !== EC.src) Object.assign(MF, { src: EC.src, cond: '', min: '', day: '', item: '', f: '', q: '', d: null, key: null });
+  const [tab, item] = rest;
+  MF.tab = MF_TABS.some(([k]) => k === tab) ? tab : (MF.d && !MF.d.has_policy ? 'items' : 'policy');
+  if (item) MF.item = decodeURIComponent(item);
+  const key = [EC.src, MF.cond, MF.min, MF.day].join('|');
+  if (MF.key !== key) {
+    if (!MF.d) app().innerHTML = '<p class="muted" role="status">재화 흐름을 계산하는 중…</p>';
+    try {
+      const d = await api('GET', `/api/econ/flow?source=${encodeURIComponent(EC.src)}&cond=${encodeURIComponent(MF.cond)}&minutes=${encodeURIComponent(MF.min)}&day=${encodeURIComponent(MF.day)}`);
+      if (gone()) return;
+      MF.d = d; MF.key = key;
+    } catch (e) {
+      if (gone()) return;
+      MF.d = null; MF.key = null;
+      app().innerHTML = `<div class="errbox" id="mf-err"><b>${esc(e.message)}</b><div class="small">위 「현재 파일」에서 다른 파일을 고르거나 <button class="link" id="mf-reset">조건 없이 다시 보기</button></div></div>`;
+      $('#mf-reset').onclick = () => { MF.cond = ''; MF.min = ''; MF.day = ''; route(); };
+      return;
+    }
+  }
+  if (!MF.d.has_policy && MF.tab === 'policy' && !tab) MF.tab = 'items';
+  mfDraw();
+}
+
+// 날짜가 정해진 규칙 변경: 언제 무엇이 끝나고 새로 생기는가
+function mfTurns(d) {
+  if (!d.turns.length) return '';
+  const say = (t) => [['끝남', t.ends], ['새로 생김', t.starts]].filter(([, l]) => l.length).map(([k, l]) => `<div>${k}</div><ul>${l.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`).join('');
+  return `<details class="small" id="mf-turns"><summary>날짜가 정해진 규칙 변경 ${d.turns.length}번(${d.turns.map((t) => esc(t.day)).join(', ')})</summary>${d.turns.map((t) => `<div class="mf-turn"><b>${esc(t.day)}</b>${say(t)}</div>`).join('')}</details>`;
+}
+
+function mfDraw() {
+  const d = MF.d;
+  const body = { policy: mfPolicy, items: mfItems, contents: mfContents }[MF.tab]();
+  app().innerHTML = `<h1>재화 흐름</h1>
+  <div class="row mf-bar">
+    <label class="f">실험 조건<select id="mf-cond"><option value="">원본 그대로</option>${d.conds.map((c) => `<option value="${esc(c.key)}" ${c.key === d.cond ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+    <label class="f">하루 접속 시간<select id="mf-min">${(d.kinds.some((k) => k.minutes === d.minutes) ? d.kinds : [{ minutes: d.minutes, label: `${d.minutes}분` }, ...d.kinds]).map((k) => `<option value="${k.minutes}" ${k.minutes === d.minutes ? 'selected' : ''}>${esc(k.label)}</option>`).join('')}</select></label>
+    ${d.turns.length ? `<label class="f">규칙 기준일<select id="mf-day">${[{ day: d.start_day }, ...d.turns].map((t, i) => `<option value="${i ? esc(t.day) : ''}" ${t.day === d.day ? 'selected' : ''}>${esc(t.day)}${i ? ' 규칙 변경 뒤' : ' 시작하는 날'}</option>`).join('')}</select></label>` : ''}
+    <p class="small muted mf-note" id="mf-note">모든 콘텐츠가 열렸다고 보고, 그 재화만 모을 때의 <b>최대치</b>예요. 임무처럼 한 번 받는 보상은 이미 받은 것으로 셈해요. 실제로 번 양은 <a href="#/result">결과</a>의 재화별 수지에서 봐요.</p>
+  </div>
+  ${mfTurns(d)}
+  <div class="tabs" role="tablist" id="mf-tabs">${MF_TABS.map(([k, l]) => `<a role="tab" href="#/source/flow/${k}" data-mf="${k}" aria-selected="${k === MF.tab}" class="${k === MF.tab ? 'on' : ''}">${l}</a>`).join('')}</div>
+  <div id="mf-body">${body}</div>`;
+  $('#mf-cond').onchange = (e) => { MF.cond = e.target.value; MF.day = ''; viewMoney([MF.tab]); };
+  const dy = $('#mf-day'); if (dy) dy.onchange = () => { MF.day = dy.value; viewMoney([MF.tab]); };
+  $('#mf-min').onchange = (e) => { MF.min = e.target.value; viewMoney([MF.tab]); };
+  $$('[data-mf-f]').forEach((b) => { b.onclick = () => { MF.f = MF.f === b.dataset.mfF ? '' : b.dataset.mfF; mfDraw(); }; });
+  $$('[data-mf-item]').forEach((b) => { b.onclick = () => { MF.item = b.dataset.mfItem; const to = `#/source/flow/items/${encodeURIComponent(MF.item)}`; if (location.hash === to) mfDraw(); else location.hash = to; }; });
+  const q = $('#mf-q'); if (q) q.oninput = () => { MF.q = q.value; mfRows(); };
+  const u = $('#mf-unused'); if (u) u.onchange = () => { MF.unused = u.checked; mfRows(); };
+  if (MF.tab === 'items') mfRows();
+}
+
+function mfPolicy() {
+  const d = MF.d;
+  if (!d.has_policy) return '<p class="muted" id="mf-nopol">이 원본에는 「재화정책」 표가 없어요. 엑셀에 「재화정책」 시트를 더하면 콘텐츠마다 재화를 얼마나 줄지 적고 지키는지 볼 수 있어요. 지금은 「재화별 흐름」에서 나오는 곳과 드는 곳을 볼 수 있어요.</p>';
+  const rows = d.policies.filter((p) => !MF.f || p.verdict === MF.f);
+  const groups = [];
+  rows.forEach((p) => { const g = groups.find((x) => x[0] === p.group); if (g) g[1].push(p); else groups.push([p.group, [p]]); });
+  const off = d.policies.filter((p) => p.verdict === 'off');
+  return `<div class="row" id="mf-count" role="group" aria-label="판정으로 거르기">${Object.entries(d.verdicts).filter(([k]) => d.count[k]).map(([k, l]) => `<button class="mf-chip ${MF.f === k ? 'on' : ''}" data-mf-f="${k}" aria-pressed="${MF.f === k}"><span class="badge ${MF_BADGE[k]}">${esc(l)}</span> <b>${d.count[k]}</b></button>`).join('')}
+    <span class="small muted">「판정 없음」 행은 계산할 값이 없어 문장으로만 남긴 정책이에요. 어긋나도 지급·비용을 자동으로 고치지 않아요.</span></div>
+  <p class="small" id="mf-edit"><b>정책 고치기</b>: <a download href="/api/srcpolicy/export.xlsx?source=${encodeURIComponent(EC.src)}">이 원본 엑셀 받기</a> → 「재화정책」 시트의 최소·최대·문장 고치기 → <a href="#/start">시작 화면</a>에서 올리기. 새 파일로 열려서 지금 원본은 그대로예요.</p>
+  ${off.length && !MF.f ? `<div class="card mf-off" id="mf-off"><b>어긋난 정책 ${off.length}개</b><ul>${off.map((p) => `<li><b>${esc(p.group)}${p.item_names.length ? ` · ${esc(p.item_names.join(', '))}` : ''}</b>: ${esc(p.check_name)} ${esc(p.said)} (정한 범위 ${esc(p.want)})${p.aim_said ? ` <span class="muted">· ${esc(p.aim_said)}</span>` : ''}</li>`).join('')}</ul></div>` : ''}
+  ${tw(`<table id="mf-pol"><thead><tr><th scope="col">콘텐츠</th><th scope="col">재화</th><th scope="col">역할</th><th scope="col" class="mf-wide">정책</th><th scope="col">판정 기준</th><th scope="col" class="num">정한 범위</th><th scope="col" class="num">지금 원본</th><th scope="col">판정</th></tr></thead>
+    <tbody>${groups.map(([g, ps]) => ps.map((p, i) => `<tr data-pol="${esc(p.key)}" data-verdict="${p.verdict}">${i ? '' : `<th scope="rowgroup" rowspan="${ps.length}" class="mf-group">${esc(g)}</th>`}
+      <td class="mf-res">${p.items.length ? p.items.map((k, j) => `<button class="link mf-it" data-mf-item="${esc(k)}">${esc(p.item_names[j])}</button>`).join('') : '<span class="muted">횟수</span>'}</td>
+      <td>${esc(p.role_name)}</td><td>${esc(p.text)}<div class="small muted">${esc(p.nature_name)} · ${esc(p.basis || '')}</div></td><td class="small">${p.verdict === 'text' ? '-' : esc(p.check_name)}</td><td class="num">${esc(p.want)}</td><td class="num mf-said">${esc(p.said)}${p.aim_said ? `<div class="small muted">${esc(p.aim_said)}</div>` : ''}</td>
+      <td><span class="badge ${MF_BADGE[p.verdict]}">${esc(p.verdict_name)}</span></td></tr>`).join('')).join('')}</tbody></table>`)}`;
+}
+
+function mfItems() {
+  const d = MF.d;
+  if (!d.items.some((x) => x.item === MF.item)) MF.item = (d.items.find((x) => x.need) || d.items[0] || {}).item;
+  const x = d.items.find((i) => i.item === MF.item);
+  if (!x) return '<p class="muted">이 원본에는 주고받는 재화가 없어요.</p>';
+  return `${mfFlow(x)}
+  <h2>재화 전체 <span class="small muted">이름을 누르면 위 그림이 바뀌어요</span></h2>
+  <div class="row"><label class="f">찾기<input type="search" id="mf-q" placeholder="재화 이름" value="${esc(MF.q)}"></label>
+    <label class="mf-check"><input type="checkbox" id="mf-unused" ${MF.unused ? 'checked' : ''}> 쓰는 곳 없는 재화도 보기 (${d.items.filter((i) => i.use === 'none').length}개)</label></div>
+  ${tw(`<table id="mf-items"><thead><tr><th scope="col">재화</th><th scope="col" class="num">필요한 양</th><th scope="col" class="num">한 번 받는 양</th><th scope="col" class="num">한 주(횟수 다 채움)</th><th scope="col" class="num">한 주(접속 시간 안)</th><th scope="col" class="num">한 주(교환·상자)</th><th scope="col" class="num">채우는 날</th><th scope="col">쓰는 곳</th></tr></thead><tbody id="mf-itembody"></tbody></table>`)}`;
+}
+
+function mfRows() {
+  const q = MF.q.trim();
+  const xs = MF.d.items.filter((x) => (MF.unused || x.use !== 'none') && (!q || x.name.includes(q)));
+  $('#mf-itembody').innerHTML = xs.map((x) => `<tr data-row="${esc(x.item)}" class="${x.item === MF.item ? 'sel' : ''}"><td><button class="link mf-it" data-pick="${esc(x.item)}">${esc(x.name)}</button>${x.dead ? ' <span class="badge v-fail">나오는 곳 없음</span>' : ''}</td>
+    <td class="num">${x.need ? mfN(x.need) : '-'}</td><td class="num">${mfN(x.once + x.via.once)}</td><td class="num">${mfN(x.week)}</td><td class="num">${mfN(x.reach)}</td><td class="num">${x.via.reach ? mfN(x.via.reach) : '-'}</td><td class="num">${mfDays(x)}${mfAimed(x) ? `<div class="small muted">목표까지 ${mfDays({ need: x.aim, days: x.aim_days })}</div>` : ''}</td>
+    <td>${x.use === 'none' ? '<span class="badge v-hold">쓰는 곳 없음</span>' : `${x.sinks.length ? `성장 ${x.sinks.length}` : ''}${x.sinks.length && x.to.length ? ' · ' : ''}${x.to.length ? `교환 ${x.to.length}` : ''}`}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">맞는 재화가 없어요. 찾는 말을 지우거나 「쓰는 곳 없는 재화도 보기」를 켜세요.</td></tr>';
+  $$('[data-pick]').forEach((b) => { b.onclick = () => { location.hash = `#/source/flow/items/${encodeURIComponent(b.dataset.pick)}`; window.scrollTo({ top: 0 }); }; });
+}
+
+function mfBars(rows, max, unit) {
+  return rows.map((r) => `<li title="${esc(r.tip || r.name)}"${r.week == null ? '' : ` data-week="${r.week}"`}><div class="mf-lab"><span>${esc(r.name)}</span><b>${mfN(r.v)}${unit}</b></div><div class="mf-track"><div class="mf-fill" style="width:${max ? Math.max(1, 100 * r.v / max) : 0}%"></div></div>${r.sub ? `<div class="small muted">${esc(r.sub)}</div>` : ''}</li>`).join('');
+}
+function mfFlow(x) {
+  const names = (s) => (s.names.length > 3 ? `${s.names.slice(0, 3).join(', ')} 외 ${s.names.length - 3}곳` : s.names.join(', '));
+  const week = x.sources.filter((s) => s.week).map((s) => ({ name: s.group, v: s.week, week: s.week, sub: names(s), tip: s.names.join('\n') }));
+  const swap = x.from.filter((c) => c.week).map((c) => ({ name: c.name, v: c.week, week: c.week, sub: `한 번에 ${mfN(c.qty)}개` })), swap1 = x.from.filter((c) => !c.week);
+  const once = x.sources.filter((s) => s.once).map((s) => ({ name: s.group, v: s.once, sub: names(s), tip: s.names.join('\n') }));
+  const sinks = [...x.sinks].sort((a, b) => b.qty - a.qty).map((s) => ({ name: s.name, v: s.qty }));
+  const top = (rows) => Math.max(0, ...rows.map((r) => r.v));
+  const wmax = Math.max(top(week), top(swap));
+  const more = (rows, max, unit) => (rows.length > 5 ? `${mfBars(rows.slice(0, 5), max, unit)}<li><details><summary class="small">나머지 ${rows.length - 5}곳</summary><ul class="mf-list">${mfBars(rows.slice(5), max, unit)}</ul></details></li>` : mfBars(rows, max, unit));
+  return `<div class="card mf-flow" id="mf-flow" data-item="${esc(x.item)}">
+    <section aria-label="나오는 곳"><h3>나오는 곳</h3>
+      ${week.length ? `<div class="small muted">반복 · 한 주에 횟수를 다 채울 때${x.note ? ` · ${esc(x.note)}` : ''}</div><ul class="mf-list">${more(week, wmax, '')}</ul>` : ''}
+      ${swap.length ? `<div class="small muted">교환·상자 · 한 주에 재료를 모두 여기에 쓸 때</div><ul class="mf-list mf-swap">${more(swap, wmax, '')}</ul>` : ''}
+      ${once.length ? `<div class="small muted">한 번만 · 전부 받을 때</div><ul class="mf-list">${more(once, top(once), '')}</ul>` : ''}
+      ${swap1.length ? `<div class="small muted">교환·상자 · 되풀이해서 얻지 못함</div><ul class="mf-conv">${swap1.map((c) => `<li>${esc(c.name)} <span class="muted">→ ${mfN(c.once || c.qty)}개</span></li>`).join('')}</ul>` : ''}
+      ${!week.length && !once.length && !x.from.length ? '<p class="muted">이 조건에서는 나오는 곳이 없어요.</p>' : ''}</section>
+    <div class="mf-mid"><span class="mf-arrow" aria-hidden="true">→</span><div class="mf-core"><h2>${esc(x.name)}</h2>
+      <dl><dt>필요한 양</dt><dd>${x.need ? mfN(x.need) : '없음'}</dd><dt>한 번 받는 양</dt><dd>${mfN(x.once + x.via.once)}</dd><dt>한 주에 버는 최대</dt><dd>${mfN(x.reach + x.via.reach)}</dd><dt>채우는 날</dt><dd>${mfDays(x)}</dd>${mfAimed(x) ? `<dt>관측 목표까지 필요한 양</dt><dd>${mfN(x.aim)}</dd><dt>관측 목표까지 채우는 날</dt><dd>${mfDays({ need: x.aim, days: x.aim_days })}</dd>` : ''}</dl></div><span class="mf-arrow" aria-hidden="true">→</span></div>
+    <section aria-label="드는 곳"><h3>드는 곳</h3>
+      ${sinks.length ? `<div class="small muted">성장 · 정한 단계까지 전부(강화는 기대 시도 횟수를 곱함)</div><ul class="mf-list">${more(sinks, top(sinks), '')}</ul>` : ''}
+      ${x.to.length ? `<div class="small muted">바꿀 수 있는 것</div><ul class="mf-conv">${x.to.map((c) => `<li>${esc(c.name)} <span class="muted">${mfN(c.qty)}개</span></li>`).join('')}</ul>` : ''}
+      ${!sinks.length && !x.to.length ? '<p class="muted">이 원본의 성장·교환에는 쓰는 곳이 없어요. 나오기만 하고 쌓여요.</p>' : ''}</section></div>`;
+}
+
+function mfContents() {
+  const d = MF.d;
+  const per = (r) => `${r.period === 'day' ? '하루' : '주'} ${r.count}회`;
+  const cap = (c) => (c.runs ? `${per(c.runs)}${c.runs.permit ? ' + 허가증' : ''}` : c.pay ? `${per(c.pay)} <span class="muted">(보상 기준)</span>` : c.gives.some((g) => g.win && !g.limits.length) || !c.gives.some((g) => g.win || g.once) ? '제한 없음' : c.gives.some((g) => g.win) ? '<span class="muted">재화마다 다름</span>' : '처음 한 번만');
+  const lims = (g) => g.limits.map((l) => ` <span class="muted">${l.period === 'none' ? `모두 ${l.count}회까지` : `${per(l)}까지`}</span>`).join('');
+  return tw(`<table id="mf-cont"><thead><tr><th scope="col">묶음</th><th scope="col">콘텐츠</th><th scope="col" class="num">한 판</th><th scope="col">횟수 제한</th><th scope="col">한 번 이길 때(기대 수량)</th><th scope="col">처음·횟수 보상</th></tr></thead><tbody>${d.contents.map((c) => `<tr data-cont="${esc(c.key)}"><td class="small">${esc(c.group || '-')}</td><td>${esc(c.name)}</td><td class="num">${mfN(c.minutes)}분</td><td>${cap(c)}</td>
+    <td>${c.gives.filter((g) => g.win).map((g) => `<div class="small"><button class="link mf-it" data-mf-item="${esc(g.item)}">${esc(g.name)}</button> ${mfN(g.win)}${g.chance ? ' <span class="muted">(확률)</span>' : ''}${g.bound != null ? ` <span class="muted">귀속 ${g.bound}%</span>` : ''}${c.pay || c.runs ? '' : lims(g)}</div>`).join('') || '<span class="muted">-</span>'}</td>
+    <td>${c.gives.filter((g) => g.once).map((g) => `<div class="small"><button class="link mf-it" data-mf-item="${esc(g.item)}">${esc(g.name)}</button> ${mfN(g.once)}</div>`).join('') || '<span class="muted">-</span>'}</td></tr>`).join('')}</tbody></table>`);
 }

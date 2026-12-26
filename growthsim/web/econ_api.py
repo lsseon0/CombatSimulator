@@ -16,9 +16,11 @@ import re
 import threading
 import time
 from collections import OrderedDict
+from datetime import date
 from pathlib import Path
 
 from .. import econ as E
+from .. import flowplan
 from .. import wbrun as W
 from ..workbook import GROWTH_CLASS, ITEM_CLASS, KINDS, source_tables
 from ..xlsx import saved_stamp
@@ -31,11 +33,6 @@ COHORT_NAMES = {"novice_25": "초보 · 25분 접속", "expert_25": "숙련 · 2
                 "novice_50": "초보 · 50분 접속", "expert_50": "숙련 · 50분 접속"}
 CONV_KINDS = {"exchange": "교환", "buy": "상점 구매", "open": "상자·캡슐 열기", "dismantle": "분해", "craft": "제작"}
 STATE_NAMES = {"idle": "미실행", "running": "실행 중", "done": "완료", "error": "오류", "cancelled": "취소됨"}
-
-
-def _gives(x, key, item):
-    """지급 규칙·변환이 이 품목을 주는가(확정 수량 또는 확률표)."""
-    return (x.get(key) or {}).get(item, 0) > 0 or any((d.get("grant") or {}).get(item, 0) > 0 for d in x.get("draws") or [])
 
 
 def _sha(obj):
@@ -107,6 +104,11 @@ class EconAPI:
                   "outputs": [{"item": i, "name": names.get(i, i), "qty": q} for i, q in (c.get("outputs") or {}).items()],
                   "draws": draws(c), "rolls": c.get("rolls", 1) if c.get("draws") else None}
                  for k, c in (pack.get("conversions") or {}).items()]
+        claims = [{"key": k, "name": c.get("name") or k, "every": E.every(c), "basis": c.get("basis"),
+                   "grant": [{"item": i, "name": names.get(i, i), "qty": q} for i, q in (c.get("grant") or {}).items()],
+                   "choose": [[{"item": i, "name": names.get(i, i), "qty": q} for i, q in g.items()] for g in c.get("choose") or []],
+                   "gear": [((pack.get("gear") or {}).get(g) or {}).get("name") or g for g in c.get("gear") or []]}
+                  for k, c in (pack.get("claims") or {}).items()]
         contents = []
         for cid, c in pack["contents"].items():
             rules = [(rid, r) for rid, r in pack["reward_rules"].items() if r["content"] == cid]
@@ -130,11 +132,8 @@ class EconAPI:
                 off_uses[c["item"]] = off_uses.get(c["item"], 0) + 1
         items = []
         for k, c in pack["currencies"].items():
-            # 얻는 곳 = 지급 규칙(확정·확률표) + 교환·개봉·분해. 쓰는 곳 = 켜진 성장 항목 + 교환. 꺼 둔 성장은 따로 센다
-            prod = sum(1 for r in pack["reward_rules"].values() if _gives(r, "grant", k)) + \
-                sum(1 for c2 in (pack.get("conversions") or {}).values() if _gives(c2, "outputs", k))
-            uses = sum(1 for inv in pack["investments"].values() if k in inv.get("cost", {})) + \
-                sum(1 for c2 in (pack.get("conversions") or {}).values() if k in (c2.get("inputs") or {}))
+            # 얻는 곳 = 전투 보상(확정·확률표) + 임무·미션·달성 보상 + 교환·개봉·분해. 쓰는 곳 = 켜진 성장 항목 + 교환. 꺼 둔 성장은 따로 센다
+            prod, uses = len(E.givers(pack, k)), len(E.takers(pack, k))
             items.append({"key": k, "name": c.get("name", k), "cls": c.get("kind"),
                           "cls_name": cls_name.get(c.get("kind"), c.get("kind")), "sources": prod, "uses": uses, "uses_off": off_uses.get(k, 0),
                           "origin": c.get("origin"),
@@ -190,7 +189,7 @@ class EconAPI:
                "systems": len(systems), "targets": sum(len(s["targets"]) for s in systems),
                "stages": sum(len(s["stages"]) for s in systems), "existing_growth": len(existing),
                "combat_functions": len(actions)}
-        conds = E.list_conditions(eco)
+        conds = [{**c, "said": E.said_all(c.get("vars"), T0)} for c in E.list_conditions(eco)]      # 바꾸는 값의 문장은 서버가 만든다
         # 45차 원본 시간표(회차·누적 분) · 성장목표/행동목표 — 같은 원본 컴파일 결과에서(실행 수치 아님)
         regions = pack.get("regions") or {}
         by_stage = {}
@@ -225,7 +224,7 @@ class EconAPI:
                       for r in ptab]
         return {"source": meta, "timetable": timetable, "goals_list": goals, "play_goals": play_goals, "title": res["info"].get("title") or meta.get("label"), "counts": cnt,
                 "notice": res["info"].get("notice"), "contents": contents, "items": items,
-                "conversions": convs, "assumptions": assumptions, "loot": loot,
+                "conversions": convs, "claims": claims, "assumptions": assumptions, "loot": loot,
                 "existing_growth": existing, "systems": systems,
                 "invest_policies": list((eco.get("invest_policies") or {}).values()),
                 "invest_policy": eco.get("invest_policy"), "experiments": conds,
@@ -250,6 +249,39 @@ class EconAPI:
         if doc.get("source_sha") != meta.get("sha"):
             return {"available": False, "reason": "자료 상태 목록이 이 원본 판과 다릅니다(생성기를 다시 실행해야 함)"}
         return {"available": True, **doc}
+
+    def flow(self, sid, cond=None, minutes=None, day=None):
+        """52차 원본 > 재화 흐름: 재화마다 나오는 곳·드는 곳과 「재화정책」 표의 판정. 원본의 지급·비용으로 계산한 최대치이고 시뮬레이션 결과가 아니다.
+        cond = 엑셀 실험 조건 키(비우면 원본 그대로), minutes = 하루 접속 분(비우면 원본의 대표 유형),
+        day = 어느 날의 규칙으로 셀 것인가(비우면 시작하는 날)."""
+        tables, combat, res, meta = self._tables(sid)
+        eco = res.get("economy") or {}
+        conds, pack, name = E.list_conditions(eco), res["pack"], "원본 그대로"
+        kinds = [{"minutes": c["session_minutes"], "label": c.get("label") or COHORT_NAMES.get(k, k)} for k, c in pack["cohorts"].items() if c.get("session_minutes")]
+        try:
+            mins = int(minutes) if minutes not in (None, "") else None
+        except ValueError:
+            mins = 0
+        if mins is not None and not 1 <= mins <= 1440:
+            raise ReviewError(400, "하루 접속 시간은 1~1440분 사이의 정수로 적으세요")
+        if mins is None:
+            rep = pack["cohorts"].get(next(iter((eco.get("run") or {}).get("cohorts") or []), None)) or {}
+            mins = rep.get("session_minutes") or (kinds[0]["minutes"] if kinds else 60)
+        if cond:
+            c = next((x for x in conds if x["key"] == cond), None)
+            if c is None:
+                raise ReviewError(404, "이 원본에 없는 실험 조건이에요")
+            pack, _r, errs, _t = E.build(tables, combat, c, E.run_config(eco))
+            if errs:
+                raise ReviewError(400, "이 조건은 오류가 있어 볼 수 없어요: " + str(errs[0].get("message")))
+            name = c["name"]
+        try:
+            day = date.fromisoformat(day).isoformat() if day else None
+        except ValueError:
+            raise ReviewError(400, "날짜는 YYYY-MM-DD로 적으세요") from None
+        v = flowplan.view(pack, res.get("flow_policies"), mins, day)
+        return {**v, "source": meta["id"], "sha": meta["sha"], "cond": cond or "", "cond_name": name, "conds": [{"key": c["key"], "name": c["name"]} for c in conds if c.get("vars")],
+                "kinds": kinds, "has_policy": bool(res.get("flow_policies"))}
 
     # ------------------------------------------------------------ 조건 · 계획
     def _conditions(self, b, eco):

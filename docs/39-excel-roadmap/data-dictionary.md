@@ -606,6 +606,20 @@
 | 근거 상태 | `status` | 입력 | 글자 | OFFICIAL, MANUAL_QA, COMMUNITY, ASSUMPTION, UNVERIFIED |  |
 | 근거 | `basis` | 입력 | 글자 |  |  |
 
+## 출정횟수 · T_runs (`runs`, 선택)
+
+표에 없는 전투는 횟수 제한이 없다. 보상 한도(지급표)와 따로 센다
+
+| 열 | 키 | 구분 | 형식 | 참조·허용값 | 설명 |
+|---|---|---|---|---|---|
+| 콘텐츠 | `content` | 키 | 글자 | contents |  |
+| 순서 | `order` | 입력 | 정수 |  | 정렬·필터와 무관한 계산 순서(작은 수 먼저) |
+| 성공 횟수 | `count` | 입력 | 정수 |  | 기간마다 허가증 없이 이길 수 있는 횟수(공식 문구 「전투 성공 제한」) |
+| 기간 | `period` | 입력 | 글자 | day, week |  |
+| 허가증 품목 | `permit` | 입력 | 글자 | items | 횟수를 넘겨 이길 때 1개를 낸다. 비우면 더 들어갈 수 없다 |
+| 근거 상태 | `status` | 입력 | 글자 | OFFICIAL, MANUAL_QA, COMMUNITY, ASSUMPTION, UNVERIFIED |  |
+| 근거 | `basis` | 입력 | 글자 |  |  |
+
 ## 근거표 · T_evidence (`evidence`, 선택)
 
 미확인 값은 빈칸으로 두고 사유를 적는다. 0원·100%·무조건 통과로 바꾸지 않는다
@@ -628,6 +642,25 @@
 | 발동 집계 키 | `fires` | 입력 | 목록(쉼표) |  | 결과의 규칙 발동 수를 셀 거래 출처·상태 전이. 끝의 *는 앞부분이 같은 모든 키. 비우면 세지 않는다(시험으로 확인) |
 | 시험 | `test` | 입력 | 글자 |  |  |
 | 영향 범위 | `impact` | 입력 | 글자 |  |  |
+
+## 재화정책 · T_flow_policy (`flow_policy`, 선택)
+
+허용 범위는 결과를 보기 전에 적는다. 어긋나면 화면에 그대로 보이고 지급·비용은 자동으로 고치지 않는다
+
+| 열 | 키 | 구분 | 형식 | 참조·허용값 | 설명 |
+|---|---|---|---|---|---|
+| 정책 키 | `key` | 키 | 글자 |  |  |
+| 순서 | `order` | 입력 | 정수 |  | 정렬·필터와 무관한 계산 순서(작은 수 먼저) |
+| 콘텐츠 묶음 | `group` | 입력 | 글자 |  |  |
+| 대상 콘텐츠 | `contents` | 입력 | 목록(쉼표) | contents | 비우면 재화 전체 |
+| 재화 | `items` | 입력 | 목록(쉼표) | items | 여러 개면 하나씩 판정한다. 비우면 횟수만 본다 |
+| 역할 | `role` | 입력 | 글자 | core, support, extra, pace |  |
+| 정책 | `text` | 입력 | 글자 |  |  |
+| 판정 기준 | `check` | 입력 | 글자 | runs_day, runs_week, once_match, share, bound, days, sinks, per_win, none |  |
+| 최소 | `lo` | 입력 | 수 |  |  |
+| 최대 | `hi` | 입력 | 수 |  |  |
+| 정책의 성격 | `nature` | 입력 | 글자 | FACT, READ, PLAN, GAP |  |
+| 근거 | `basis` | 입력 | 글자 |  |  |
 
 ## 가정값 · T_assumptions (`assumptions`, 선택)
 

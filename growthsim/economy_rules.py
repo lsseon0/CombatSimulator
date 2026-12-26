@@ -1,4 +1,4 @@
-"""51차 성장 경제 규칙: 실제 시각 달력 · 귀속/일반 지갑 · 입장 능력치 · 대체 지급(룬·쿠폰) · 투자 순서 규칙.
+"""51·52차 성장 경제 규칙: 실제 시각 달력 · 귀속/일반 지갑 · 입장 능력치 · 대체 지급(룬·쿠폰) · 투자 순서 · 출정 횟수와 허가증.
 
 모두 팩에 정의가 있을 때만 켜진다. 정의가 없는 팩(이전 차수 원본)은 예전과 같은 순서로 같은 값을 계산한다.
 품목·콘텐츠 키나 게임 수치는 여기에 두지 않는다(전부 팩에서 읽는다).
@@ -16,6 +16,9 @@ CLAIM_AT = ("battle", "login")             # 기간이 바뀐 뒤 받는 때: �
 INVEST_RULES = ("order", "by_stage", "entry_first")
 CLOCK_KEYS = {"on", "start_date", "start_minute", "reset_minute", "week_day", "claim_at"}
 WALLET_KEYS = {"on", "free", "bound"}
+RUN_KEYS = {"count", "period", "permit", "basis"}
+RUN_PERIODS = ("day", "week")
+RUN_SRC = "run:"                           # 원장에서 허가증을 낸 입장의 출처 = run:<콘텐츠 키>
 
 
 class Clock:
@@ -67,6 +70,20 @@ def clock_of(pack):
     return Clock(c) if c and c.get("on", True) is not False else None
 
 
+def in_term(term, day):
+    """날짜(YYYY-MM-DD)가 [첫날, 끝난 날) 안인가. 빈 쪽은 제한이 없고, 끝난 날부터는 밖이다."""
+    a, b = term or (None, None)
+    return (not a or day >= a) and (not b or day < b)
+
+
+def term_ok(w):
+    """유효 기간 [첫날, 끝난 날]의 모양이 맞는가(한쪽은 비울 수 있고, 첫날이 끝난 날보다 앞이어야 한다)."""
+    try:
+        return isinstance(w, list) and len(w) == 2 and any(w) and all(x is None or date.fromisoformat(str(x)).isoformat() == x for x in w) and not (w[0] and w[1] and w[0] >= w[1])
+    except ValueError:
+        return False
+
+
 def expected_attempts(chance):
     """성공할 때까지 드는 기대 시도 횟수(연속 실패 표 포함). 확률이 없으면 1."""
     if not chance:
@@ -111,6 +128,13 @@ class EconomyRules:
         self.gate_only = set(pol.get("gate_only") or [])
         self.gear_path = pol.get("gear_path") is True
         self.try_new = pol.get("try_new") is True
+        self.quest_first = pol.get("quest_first") is True
+        self.claim_pages = pol.get("claim_pages") or []
+        self.claim_page = {cid: n for n, pg in enumerate(self.claim_pages) for cid in pg["claims"]}
+        self.convert_in_order = pol.get("convert_rule") == "order"
+        self.runs = {cid: c["runs"] for cid, c in self.contents.items() if c.get("runs")}      # 52차 출정 횟수 제한
+        self.run_n = Counter()                 # (콘텐츠, 기간 번호) -> 이 기간에 성공한 횟수
+        self.permit_n = Counter()              # 콘텐츠 -> 허가증을 내고 성공한 횟수
         self._prio_memo = None
         if not self.clock:                     # 달력을 끈 실행: 월 단위 수령은 셀 수 없어 받지 않는다
             self.claims = {k: c for k, c in self.claims.items() if c.get("period") != "month"}
@@ -195,7 +219,73 @@ class EconomyRules:
     def _cap_full(self, r):
         lim = r.get("limit") or {}
         k = self._cap_key(lim)
-        return k is not None and self.limit_n[k] + sum(r.get("grant", {}).values()) > lim["cap"]["count"]
+        return k is not None and self.limit_n[k] + self._cap_use(lim, r.get("grant", {})) > lim["cap"]["count"]
+
+    @staticmethod
+    def _cap_use(lim, grant):
+        """묶음 한도를 얼마나 쓰는가: 지급 수량(하루 인장 15개) 또는 완수 1회(unit=clear, 하루 코어 부스트 10회)."""
+        return 1 if lim["cap"].get("unit") == "clear" else sum(grant.values())
+
+    # ------------------------------------------------------------ 출정 횟수와 허가증(52차)
+    def run_left(self, cid):
+        """이번 기간에 허가증 없이 더 들어갈 수 있는가(횟수 제한이 없는 전투는 늘 참)."""
+        d = self.runs.get(cid)
+        return d is None or self.run_n[(cid, self.period(d["period"]))] < d["count"]
+
+    def permit_ok(self, cid):
+        """횟수를 다 쓴 전투에 허가증으로 들어갈 수 있는가."""
+        d = self.runs.get(cid)
+        return bool(d and d.get("permit")) and self.have(d["permit"]) >= 1
+
+    def _use_run(self, cid):
+        """성공 한 번을 센다(공식 문구가 「전투 성공 제한」이다). 횟수를 넘긴 성공은 허가증 1개를 낸다."""
+        d = self.runs.get(cid)
+        if d is None:
+            return
+        if not self.run_left(cid):
+            self._pay(RUN_SRC + cid, d["permit"], 1)
+            self.permit_n[cid] += 1
+        self.run_n[(cid, self.period(d["period"]))] += 1
+
+    def quest_left(self, cid):
+        """이 전투의 「n회 완수」 임무를 끝내려면 더 이겨야 하는 횟수."""
+        return max((r["at_count"] - self.count_after[rid] for rid, r in self.rules_by_content[cid]
+                    if r["when"] == "success_count_after" and rid not in self.rule_once and check_all(r.get("after", []), self)), default=0)
+
+    def _quest_pick(self, open_):
+        """선택 정책 quest_first: 완수 횟수 임무가 가장 많이 남은 전투부터. 공짜 출정을 먼저 쓰고 허가증은 그다음에 쓴다."""
+        left = [(self.run_left(c), self.quest_left(c), c) for c in open_]
+        left = [x for x in left if x[1] > 0]
+        for free in (True, False):
+            pick = max((x for x in left if x[0] is free), key=lambda x: x[1], default=None)
+            if pick:
+                return pick[2]
+        return None
+
+    def _page_open(self, cid):
+        """수령 페이지(claim_pages): 앞 페이지의 조건을 모두 채워야 다음 페이지의 보상을 받는다. 페이지에 없는 수령은 그대로."""
+        n = self.claim_page.get(cid)
+        return n is None or all(check_all(pg["done"], self) for pg in self.claim_pages[:n])
+
+    def _demand_in_order(self):
+        """convert_rule=order: 고르는 상자를 투자 순서대로 쓴다. 앞 성장이 쓸 만큼은 이미 쓴 것으로 치고, 지금 바꿀 수 있는 부족이 있는
+        첫 성장의 수요만 돌려준다(끄면 이전 판처럼 기다리는 모든 성장의 부족을 한꺼번에 본다)."""
+        used, order = Counter(), {i: n for n, i in enumerate(self._prio())}
+        for iid in sorted((i for i in self.pending() if i in order), key=order.get):
+            if not self.prereq_met(iid):
+                continue
+            need = Counter()
+            for cur, n in self._want_cost(iid).items():
+                d = n - max(0, self.have(cur) - used[cur])
+                used[cur] += n
+                if d > 0:
+                    need[cur] = d
+            if need:
+                need = Counter(self._expand_need(need))
+                if any(need[cur] > 0 for k, c in self.convs.items() if (c.get("trigger") or "need") == "need" and self._conv_ok(k, c)
+                       for cur in list(c.get("outputs") or {}) + [x for o in c.get("draws") or [] for x in o.get("grant", {})]):
+                    return need
+        return Counter()
 
     # ------------------------------------------------------------ 입장 능력치
     def stat_now(self, st):
@@ -263,13 +353,25 @@ class EconomyRules:
         w = c.get("valid")
         if not w or not self.clock:
             return True
-        d = self.clock.date(self.wall_now()).isoformat()
-        return (not w[0] or d >= w[0]) and (not w[1] or d < w[1])
+        return in_term(w, self.clock.date(self.wall_now()).isoformat())
+
+    def _claim_term(self, c, ahead=False):
+        """수령이 주어지는 기간 안인가(52차: 날짜가 정해진 규칙 변경). 하루가 바뀌는 시각(09시 등)까지는 앞 날짜로 본다.
+        ahead = 다음 기간(하루·주·월)의 첫날에 받을 수 있는가(지난주 실적으로 이번 주에 받는 보상의 미리보기)."""
+        w = c.get("valid")
+        if not w or not self.clock:
+            return True
+        d, per = self.clock.day(self.wall_now()), c.get("period")
+        if ahead and per in ("day", "week", "month"):
+            now = self.clock.number(per, d * DAY + self.clock.reset)
+            while self.clock.number(per, d * DAY + self.clock.reset) == now:
+                d += 1
+        return in_term(w, (self.clock.start + timedelta(days=d)).isoformat())
 
     # ------------------------------------------------------------ 투자 순서
     def _prio(self):
         """지금의 투자 순서. 순서 규칙(invest_rule)과 「입장이 막혔을 때만 하는 성장」(gate_only)을 반영한다."""
-        if self.invest_rule == "order" and not self.gate_only:
+        if self.invest_rule == "order" and not self.gate_only and not self.claim_pages:
             return self.priority
         if self._prio_memo is None:
             out = {"order": lambda: self.priority, "by_stage": self._by_stage, "entry_first": self._by_entry}[self.invest_rule]()
@@ -278,8 +380,21 @@ class EconomyRules:
                 gap = {st for st in (self._entry_gap() or (None, {}))[1]}
                 out = [i for i in out if self.invs[i].get("growth_system") not in self.gate_only
                        or any(e.get("stat") in gap and self._worn(e) for e in self.invs[i].get("effects", []))]
+            if self.claim_pages:
+                out = self._by_page(out)
             self._prio_memo = out
         return self._prio_memo
+
+    def _by_page(self, ids):
+        """아직 끝내지 못한 첫 페이지가 요구하는 성장을 앞에 둔다(그 페이지를 끝내야 다음 보상이 열린다)."""
+        page = next((pg for pg in self.claim_pages if not check_all(pg["done"], self)), None)
+        want = {}
+        for c in (page or {}).get("done", []):
+            if c["type"] == "invested" and c["investment"] not in self.done:
+                d = self.invs[c["investment"]]
+                want[d.get("growth_target")] = max(want.get(d.get("growth_target"), 0), d.get("growth_stage") or 0)
+        first = [i for i in ids if (self.invs[i].get("growth_stage") or 0) <= want.get(self.invs[i].get("growth_target"), -1)]
+        return first + [i for i in ids if i not in set(first)] if first else ids
 
     def _worn(self, e):
         """그 효과가 지금 쓰는 장비에 붙는가(갈아입은 옛 장비를 키우지 않는다)."""
@@ -380,6 +495,8 @@ class EconomyRules:
             out["gates"] = {c: dict(g) for c, g in self.gate_log.items()}
         if self.clock:
             out["ses_pos"] = [list(x) for x in self.session_marks]
+        if self.runs:
+            out["permits"] = dict(self.permit_n)            # 전투마다 허가증을 내고 이긴 횟수
         if out:
             out["choice"] = dict(self.choice_reasons)       # 활동을 고른 이유별 횟수
         if self.delayed:
@@ -437,6 +554,20 @@ def check_rules(pack, v):
                 v.err(f"{ep}.stat", f"정의되지 않은 능력치: {e.get('stat')}")
             if isinstance(e.get("min"), bool) or not isinstance(e.get("min"), (int, float)):
                 v.err(f"{ep}.min", "숫자여야 합니다")
+    for cid, c in pack["contents"].items():
+        d = c.get("runs") if isinstance(c, dict) else None
+        if d is None or not v.obj(d, f"contents.{cid}.runs"):
+            continue
+        rp = f"contents.{cid}.runs"
+        v.known(d, RUN_KEYS, rp)
+        if isinstance(d.get("count"), bool) or not isinstance(d.get("count"), int) or d["count"] < 1:
+            v.err(f"{rp}.count", "1 이상의 정수여야 합니다")
+        if d.get("period") not in RUN_PERIODS:
+            v.err(f"{rp}.period", f"{', '.join(RUN_PERIODS)} 중 하나")
+        if d.get("permit") is not None and d["permit"] not in cur:
+            v.err(f"{rp}.permit", f"정의되지 않은 품목: {d['permit']}")
+        if not pack.get("calendar"):
+            v.err(rp, "출정 횟수에는 calendar(접속 → 일·주) 정의가 필요합니다")
     for cid, c in pack.get("claims", {}).items():
         b = c.get("buff")
         if b is not None and v.obj(b, f"claims.{cid}.buff"):
@@ -446,6 +577,8 @@ def check_rules(pack, v):
             for k in ("value", "minutes"):
                 if isinstance(b.get(k), bool) or not isinstance(b.get(k), (int, float)) or b[k] <= 0:
                     v.err(f"claims.{cid}.buff.{k}", "0보다 큰 숫자여야 합니다")
+        if c.get("valid") is not None and not term_ok(c["valid"]):
+            v.err(f"claims.{cid}.valid", "[주는 첫날, 주지 않게 된 날] YYYY-MM-DD(한쪽은 비울 수 있음)")
         if c.get("pick") is not None and (not isinstance(c["pick"], str) or c.get("limit") != "period"):
             v.err(f"claims.{cid}.pick", "기간 수령(limit=period)에 묶음 이름(글자)으로 적습니다")
     pol = pack["policies"]
@@ -454,20 +587,27 @@ def check_rules(pack, v):
             v.err(f"policies.{k}", "성장 시스템 키 목록이어야 합니다")
     if pol.get("equip_rule", "power") not in ("power", "ilvl"):
         v.err("policies.equip_rule", "power 또는 ilvl")
-    for k in ("gear_path", "try_new"):
+    for k in ("gear_path", "try_new", "quest_first"):
         if pol.get(k) not in (None, True, False):
             v.err(f"policies.{k}", "참 또는 거짓이어야 합니다")
+    seen = set()
+    for i, pg in enumerate(pol.get("claim_pages") or []):
+        path = f"policies.claim_pages[{i}]"
+        if not isinstance(pg, dict) or not isinstance(pg.get("claims"), list) or not isinstance(pg.get("done"), list):
+            v.err(path, "claims(수령 키 목록)와 done(조건 목록)이 필요합니다")
+            continue
+        for cid in pg["claims"]:
+            if cid not in (pack.get("claims") or {}):
+                v.err(f"{path}.claims", f"정의되지 않은 수령: {cid}")
+            if cid in seen:
+                v.err(f"{path}.claims", f"두 페이지에 있는 수령: {cid}")
+            seen.add(cid)
+    if pol.get("convert_rule", "all") not in ("all", "order"):
+        v.err("policies.convert_rule", "all(기다리는 모든 성장의 부족) 또는 order(투자 순서대로)")
     if pol.get("invest_rule", "order") not in INVEST_RULES:
         v.err("policies.invest_rule", f"{', '.join(INVEST_RULES)} 중 하나")
     for k, c in (pack.get("conversions") or {}).items():
-        w = c.get("valid")
-        if w is None:
-            continue
-        try:
-            ok = isinstance(w, list) and len(w) == 2 and any(w) and all(x is None or date.fromisoformat(str(x)) for x in w)
-        except ValueError:
-            ok = False
-        if not ok or w[0] and w[1] and w[0] >= w[1]:
+        if c.get("valid") is not None and not term_ok(c["valid"]):
             v.err(f"conversions.{k}.valid", "[파는 첫날, 팔지 않게 된 날] YYYY-MM-DD(한쪽은 비울 수 있음)")
     plans = pol.get("alt_plans") or {}
     if pol.get("alt_plan") not in (None, "none") and pol["alt_plan"] not in plans:

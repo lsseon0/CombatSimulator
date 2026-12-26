@@ -20,6 +20,7 @@ import uuid
 from collections import Counter, OrderedDict
 from pathlib import Path
 
+from .. import econ as E
 from .. import roadmap as RM
 from .. import reward_policy as RP
 from .. import roadmap_plan as RPL
@@ -84,7 +85,8 @@ def cond_text(c, names):
 
 TEST_EXAMPLES = {"check_B", "check_C", "check_D", "errors"}       # 검산판·일부러 틀린 사본
 FIRST_CYCLE = ("heroes_kr_route_a", "heroes_kr_route_b", "heroes_kr_first", "heroes_kr_supply")   # 첫 회차 성장 템포 예시(첫 화면에서 바로 연다): 51차 · 48차 · 50차
-REPRESENTATIVE = ("economy", "heroes_kr_route_a")                 # 첫 화면 대표 예시: 목록에 있는 것 가운데 앞의 것(시험용 목록 · 제품 목록)
+LATEST = ("heroes_kr_route_a_52", "heroes_kr_route_b_52", "heroes_kr_route_c_52")                 # 첫 화면 맨 위에 두는 최신 원본
+REPRESENTATIVE = ("economy", "heroes_kr_route_a_52", "heroes_kr_route_a")                 # 첫 화면 대표 예시: 목록에 있는 것 가운데 앞의 것(시험용 목록 · 제품 목록)
 
 
 class RoadmapAPI:
@@ -147,7 +149,7 @@ class RoadmapAPI:
         for k, fn, label in rows:
             # 45차: 검산·오류 검증 전용 예시는 일반 선택지에서 뺀다(목록에는 표시만 남겨 이전 기록이 그대로 열린다)
             out.append({"id": f"ex-{k}", "kind": "example", "name": fn, "label": label,
-                        "test_only": k in TEST_EXAMPLES, "representative": k == rep, "first_cycle": k in FIRST_CYCLE,
+                        "test_only": k in TEST_EXAMPLES, "representative": k == rep, "first_cycle": k in FIRST_CYCLE, "latest": k in LATEST,
                         "has_status": (W.WB_DIR / (fn[:-5] + ".status.json")).exists()})
         ups = []
         for m in self.src_dir.glob("u-*.json"):
@@ -514,18 +516,33 @@ class RoadmapAPI:
         holding = iid in pack.get("items", {})
         d = pack.get("items", {}).get(iid) if holding else pack["currencies"][iid]
         sources, uses, needs = [], [], []
+        giv = [] if holding else E.givers(pack, iid)
+
+        def _mean(x):
+            """고르는 보상이면 골랐을 때의 수량, 확률표면 한 번의 평균 수량."""
+            pick = next((g[iid] for g in x.get("choose") or [] if g.get(iid)), 0)
+            return pick or round((x.get("rolls") or 1) * sum(d["p"] * (d.get("grant") or {}).get(iid, 0) for d in x.get("draws") or []), 4)
         for rid, r in pack["reward_rules"].items():
             q = r.get("grant", {}).get(iid, 1 if iid in r.get("items", []) else None)
+            q = _mean(r) if q is None and not holding and ("reward_rules", rid) in giv else q
             if q is not None:
                 sources.append({"rule": rid, "content": r.get("content"), "name": self._src_name(pack, rid, names),
                                 "when": WHENS.get(r.get("when"), r.get("when")), "qty": q,
                                 "cell": res["cells"].get(f"reward|{rid}|{iid}")})
+        for part, k in giv:                                                  # 52차: 임무·미션·달성 보상과 교환·개봉도 얻는 곳이다
+            x = (pack.get(part) or {}).get(k)
+            if part != "reward_rules":
+                sources.append({"rule": k, "content": None, "name": names.get(k, k), "when": E.every(x) if part == "claims" else "교환·개봉",
+                                "qty": (x.get("grant" if part == "claims" else "outputs") or {}).get(iid) or _mean(x), "cell": res["cells"].get(f"reward|{k}|{iid}")})
         for k, inv in pack["investments"].items():
             q = (inv.get("cost") or {}).get(iid)
             if q:
                 uses.append({"growth": k, "name": inv["name"], "qty": q, "cell": res["cells"].get(f"cost|{k}|{iid}")})
             if any(c.get("type") == "item" and c.get("item") == iid for c in inv.get("requires", [])):
                 needs.append({"growth": k, "name": inv["name"], "cell": res["cells"].get(f"growth|{k}")})
+        for part, k in ([] if holding else E.takers(pack, iid)):
+            if part == "conversions" and iid in (x := pack[part][k])["inputs"]:
+                uses.append({"growth": k, "name": names.get(k, x.get("name") or k), "qty": x["inputs"][iid], "cell": None})
         agg = self._agg_opt(sid, preset, mode, filt)
         stat = next((x for x in (agg or {}).get("items", []) if x["id"] == iid), None)
         timeline = None

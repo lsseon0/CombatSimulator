@@ -383,7 +383,7 @@ def validate_pack(p):
             continue
         v.known(c, {"name", "kind", "minutes", "unlock", "note",
                     *v3keys("region", "cycle_reset", "opportunities", "interrupt", "optional", "basis", "pattern",
-                            "design", "act", "stage", "purpose", "reward_role", "alt_source", "profile", "entry")}, path)
+                            "design", "act", "stage", "purpose", "reward_role", "alt_source", "profile", "entry", "runs")}, path)
         if not isinstance(c.get("name"), str):
             v.err(f"{path}.name", "문자열이어야 합니다")
         m = c.get("minutes")
@@ -460,7 +460,7 @@ def validate_pack(p):
         if not v.obj(c, path):
             continue
         v.known(c, {"name", "limit", "requires", "grant", "note",
-                    *v2keys("gear", "choose", "period", "scope", "option", "basis"), *v3keys("site", "mission", "bound", "pick", "buff")}, path)
+                    *v2keys("gear", "choose", "period", "scope", "option", "basis"), *v3keys("site", "mission", "bound", "pick", "buff", "valid")}, path)
         if "bound" in c:
             _check_bound(c["bound"], path, p, v)
         lims = CLAIM_LIMITS if v3 else CLAIM_LIMITS[:3] if v2 else ("account_once",)
@@ -632,6 +632,9 @@ def validate_pack(p):
         v.pos_num(p["observation"]["min_minutes"], "observation.min_minutes")
     if v2:
         _validate_v2(p, v)
+        for i, pg in enumerate(p["policies"].get("claim_pages") or []):
+            if isinstance(pg, dict) and isinstance(pg.get("done"), list):
+                conds(pg["done"], f"policies.claim_pages[{i}].done")
     if v3:
         from .campaign_pack import validate_v3
         validate_v3(p, v, conds)
@@ -712,7 +715,9 @@ def _check_cap(r, path, periods, v):
     cap = r["limit"]["cap"]
     if not v.obj(cap, path):
         return
-    v.known(cap, {"group", "count", "period", "scope"}, path)
+    v.known(cap, {"group", "count", "period", "scope", "unit"}, path)
+    if cap.get("unit", "grant") not in ("grant", "clear") or (cap.get("unit") == "clear" and r["limit"].get("per") != "clear"):
+        v.err(f"{path}.unit", "grant(지급 수량으로 센다) 또는 clear(완수 1회로 센다 — 한도도 per=clear여야 한다)")
     if not isinstance(cap.get("group"), str) or not cap["group"]:
         v.err(f"{path}.group", "묶음 이름이 필요합니다")
     if isinstance(cap.get("count"), bool) or not isinstance(cap.get("count"), int) or cap["count"] < 1:

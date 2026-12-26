@@ -18,6 +18,7 @@ import math
 import re
 from collections import OrderedDict, defaultdict
 
+from . import flowplan
 from .pack import CONDITION_TYPES, PackError, validate_pack
 from .xlsx import SheetSpec, XlsxError, cell_ref, col_letter, read_book, write_book
 
@@ -55,6 +56,9 @@ COND_LABELS = OrderedDict([
     ("mod_equipped", "변형 장착"), ("cleared_in_cycle", "이번 회차 성공"), ("play_minutes", "누적 플레이 분")])
 COND_PARAMS = dict(CONDITION_TYPES)
 COND_PARAMS["cycle_at_most"] = ("max",)
+
+
+RUN_PERIOD = OrderedDict([("day", "하루"), ("week", "주")])
 
 
 def _label_map(od):
@@ -350,6 +354,11 @@ table("alt_pay", "대체지급", "대체 지급 · 룬·쿠폰으로 강화 비�
     C("cost", "원래 비용도 냄", "bool", width=10, note="Y = 원래 강화 비용 1회분을 함께 낸다"),
     C("rate", "성공 확률", "num", width=8), C("status", "근거 상태", enum=EVIDENCE, width=12), C("basis", "근거", width=50)], key=None, opt=True,
     help="설정 policies.alt_plan에 적은 방식 하나만 쓴다(none = 쓰지 않음). 구매는 교환제작 표에서 한다")
+table("runs", "출정횟수", "출정 횟수 · 전투마다 기간당 이길 수 있는 횟수와 허가증", [
+    C("content", "콘텐츠", kind="key", ref="contents", width=16), ORDER, C("count", "성공 횟수", "int", width=8, note="기간마다 허가증 없이 이길 수 있는 횟수(공식 문구 「전투 성공 제한」)"),
+    C("period", "기간", enum=RUN_PERIOD, width=8), C("permit", "허가증 품목", ref="items", width=18, note="횟수를 넘겨 이길 때 1개를 낸다. 비우면 더 들어갈 수 없다"),
+    C("status", "근거 상태", enum=EVIDENCE, width=12), C("basis", "근거", width=50)], key=None, opt=True,
+    help="표에 없는 전투는 횟수 제한이 없다. 보상 한도(지급표)와 따로 센다")
 table("evidence", "근거표", "규칙 근거 · 한 행 = 규칙 하나", [
     C("key", "규칙 키", kind="key", width=16), ORDER, C("name", "규칙", width=40), C("route", "적용 경로", width=12),
     C("patch", "패치", width=12), C("valid", "유효 기간", width=24), C("url", "출처 URL", width=46), C("title", "표·문단 제목", width=36),
@@ -358,6 +367,16 @@ table("evidence", "근거표", "규칙 근거 · 한 행 = 규칙 하나", [
     C("fires", "발동 집계 키", "list", width=30, note="결과의 규칙 발동 수를 셀 거래 출처·상태 전이. 끝의 *는 앞부분이 같은 모든 키. 비우면 세지 않는다(시험으로 확인)"),
     C("test", "시험", width=44), C("impact", "영향 범위", width=40)], key="key", opt=True,
     help="미확인 값은 빈칸으로 두고 사유를 적는다. 0원·100%·무조건 통과로 바꾸지 않는다")
+
+
+# 52차: 콘텐츠별 재화 정책. 문장과 허용 범위를 적어 두면 원본의 지급·비용으로 지키는지 판정한다(실행 값은 바꾸지 않는다)
+POLICY_NATURE = OrderedDict([("FACT", "공식 문구·수치"), ("READ", "공식 수치에서 읽은 규칙"), ("PLAN", "기획 기준(가정)"), ("GAP", "자료 없음(모델에서 뺌)")])
+table("flow_policy", "재화정책", "콘텐츠별 재화 정책 · 한 행 = 콘텐츠 묶음 × 재화 규칙 하나", [
+    C("key", "정책 키", kind="key", width=16), ORDER, C("group", "콘텐츠 묶음", width=20), C("contents", "대상 콘텐츠", "list", ref="contents", width=26, note="비우면 재화 전체"),
+    C("items", "재화", "list", ref="items", width=26, note="여러 개면 하나씩 판정한다. 비우면 횟수만 본다"), C("role", "역할", enum=flowplan.ROLES, width=10),
+    C("text", "정책", width=54), C("check", "판정 기준", enum=flowplan.CHECKS, width=22), C("lo", "최소", "num", width=9), C("hi", "최대", "num", width=9),
+    C("nature", "정책의 성격", enum=POLICY_NATURE, width=20), C("basis", "근거", width=50)], key="key", opt=True,
+    help="허용 범위는 결과를 보기 전에 적는다. 어긋나면 화면에 그대로 보이고 지급·비용은 자동으로 고치지 않는다")
 
 
 # 공식 값이 없는 칸의 실험 가정. 「적용값」을 적으면 「가정적용위치」가 가리키는 칸이 모두 바뀌고, 비우면 기준값이다
@@ -1468,7 +1487,7 @@ def _gen_growth(gsys, gtgt, srows, gen, conds, costs, effects, ipol, errs):
 NEED_TARGET = ("콘텐츠 활성", "콘텐츠 소요 분", "지급 수량", "지급 품목", "지급 확률", "지급 사건", "지급 한도",
                "성장 시스템 활성", "단계 비용", "비용 배율", "재료 비용 배율", "재화 비용 배율", "성장 가능 시점",
                "최대 단계", "승계", "설정 변경", "지급 배율", "시작 단계", "가정값", "기간 보상 횟수", "변환 수량",
-               "실패 결과", "전리품 가정", "미션 횟수", "변환 비용")
+               "실패 결과", "전리품 가정", "미션 횟수", "변환 비용", "출정 횟수", "귀속 비율", "지급 활성", "지급 기간")
 
 
 def _check_experiments(T, gsys, errs):
@@ -1558,6 +1577,9 @@ def _compile(T, combat, errs):
     contents = _keyed(T, "contents", errs)
     profiles = _keyed(T, "profiles", errs)
     claims = _keyed(T, "claims", errs)
+    # 52차 꺼 둔 줄(기타 JSON의 off): 원본에는 남기고 실행 팩에는 넣지 않는다. 실험 변수 「지급 활성」이 켠다
+    off_claims = {k for k, r in claims.items() if (r["v"].get("extra") or {}).get("off")}
+    claims = OrderedDict((k, r) for k, r in claims.items() if k not in off_claims)
     growth = _keyed(T, "growth", errs)
     gear = _keyed(T, "gear", errs)
     cohorts = _keyed(T, "cohorts", errs)
@@ -1788,6 +1810,8 @@ def _compile(T, combat, errs):
         seen_pair[pair] = r["ref"].get("item")
         cells[("reward", rid, v["item"])] = f"{TABLES['rewards']['sheet']}!{r['ref'].get('qty') or r['ref'].get('item')}"
         is_item = v["item"] in its
+        if (v.get("rule_extra") or {}).get("off") or (src == "claim" and v.get("source_key") in off_claims):
+            continue
         if src == "content":
             if v.get("source_key") not in contents:
                 errs.add(f"출처 콘텐츠가 없습니다: {v.get('source_key')}", "rewards", r["ref"].get("source_key"), key=rid,
@@ -2177,6 +2201,9 @@ def _compile(T, combat, errs):
            "info": info, "calc_version": CALC_VERSION}
     if T.get("evidence"):                               # 51차: 근거표는 실행에 쓰지 않는다. 결과의 규칙 발동 수와 나란히 보이려고 넘긴다
         out["evidence"] = [dict(r["v"], status_name=EVIDENCE.get(r["v"].get("status"), r["v"].get("status")), cell=f"{TABLES['evidence']['sheet']}!{r['ref'].get('key')}") for r in T["evidence"]]
+    if T.get("flow_policy"):
+        out["flow_policies"] = _flow_policies(T["flow_policy"], pack, errs)
+        out["errors"] = errs.errors()
     if errs.errors():
         out["pack"] = None
         return out
@@ -2405,6 +2432,20 @@ def _compile51(T, pack, settings, gen_keys, errs):
         if v.get("basis"):
             e["basis"] = v["basis"]
         c.setdefault("entry", []).append(e)
+    for r in T.get("runs") or []:
+        v = r["v"]
+        c = pack["contents"].get(v.get("content"))
+        if c is None or c.get("runs"):
+            errs.add(f"출정 횟수의 콘텐츠가 없거나 두 번 적혔습니다: {v.get('content')}", "runs", r["ref"].get("content"), key=v.get("content"),
+                     fix="콘텐츠 표에 있는 키를 한 줄에 하나씩")
+            continue
+        if not v.get("count") or v["count"] < 1:
+            errs.add("성공 횟수는 1 이상의 정수여야 합니다(제한이 없으면 행을 지우세요)", "runs", r["ref"].get("count") or r["ref"].get("content"), key=v.get("content"))
+            continue
+        c["runs"] = {"count": v["count"], "period": v.get("period") or "day"}
+        for k in ("permit", "basis"):
+            if v.get(k):
+                c["runs"][k] = v[k]
     plans = OrderedDict()
     for r in T.get("alt_pay") or []:
         v = r["v"]
@@ -2432,6 +2473,37 @@ def _compile51(T, pack, settings, gen_keys, errs):
         rows.append({"id": v["item"], "investment": key, "cost": cost, "rate": v["rate"]})
     if plans:
         pack["policies"]["alt_plans"] = plans
+
+
+def _flow_policies(rows, pack, errs):
+    """52차 「재화정책」 표: 판정에 필요한 칸이 비었거나 없는 콘텐츠·재화를 가리키면 그 칸을 알려 준다. 실행 팩에는 넣지 않는다."""
+    out = []
+    for r in rows:
+        v, ref = dict(r["v"]), r["ref"]
+        v["contents"], v["items"], v["check"] = list(v.get("contents") or []), list(v.get("items") or []), v.get("check") or "none"
+
+        def bad(msg, col, fix):
+            errs.add(msg, "flow_policy", ref.get(col) or ref.get("key"), key=v.get("key"), col=col, fix=fix)
+        gone = [c for c in v["contents"] if c not in pack["contents"]]
+        if gone:
+            bad(f"재화 정책의 콘텐츠가 없습니다: {', '.join(gone)}", "contents", "콘텐츠 표에 있는 키로 고치세요")
+        gone = [c for c in v["items"] if c not in pack["currencies"]]
+        if gone:
+            bad(f"재화 정책의 재화가 없습니다: {', '.join(gone)}", "items", "품목 표에 있는 키로 고치세요")
+        if not v.get("text"):
+            bad("정책 문장이 비어 있습니다", "text", "이 콘텐츠가 그 재화를 왜, 얼마나 주는지 한 문장으로 적으세요")
+        if v["check"] in flowplan.NEED_ITEM and not v["items"]:
+            bad("이 판정 기준에는 재화가 필요합니다", "items", "품목 키를 적거나 판정 기준을 바꾸세요")
+        if v["check"] in ("runs_day", "runs_week") and not v["contents"]:
+            bad("횟수를 보는 정책에는 대상 콘텐츠가 필요합니다", "contents", "콘텐츠 키를 적으세요")
+        if v["check"] != "none" and v.get("lo") is None and v.get("hi") is None:
+            bad("허용 범위가 비어 있습니다", "lo", "최소나 최대 가운데 하나를 적거나 판정 기준을 「문장만」으로 바꾸세요")
+        if v.get("lo") is not None and v.get("hi") is not None and v["lo"] > v["hi"]:
+            bad("최소가 최대보다 큽니다", "lo", "두 값을 확인하세요")
+        v["nature_name"] = POLICY_NATURE.get(v.get("nature"), "-")
+        v["cell"] = f"{TABLES['flow_policy']['sheet']}!{ref.get('key')}"
+        out.append(v)
+    return out
 
 
 def _semantic(pack, items, contents, rules, meta, cells, errs, T):

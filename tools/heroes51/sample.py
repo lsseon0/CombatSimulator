@@ -60,6 +60,8 @@ def clock(r):
 
 def src_name(pack, s):
     """거래 출처 키 → 원본의 이름. 레이드처럼 한 콘텐츠의 여러 지급은 콘텐츠 이름으로 묶는다."""
+    if E.run_name(pack, s):                                        # 52차: 횟수를 다 쓴 전투에 허가증을 내고 들어간 것
+        return E.run_name(pack, s)
     if s in pack["reward_rules"]:
         return pack["contents"][pack["reward_rules"][s]["content"]]["name"]
     for part in ("claims", "conversions", "investments"):

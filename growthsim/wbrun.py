@@ -43,6 +43,9 @@ EXAMPLES = [
     ("heroes_kr_first", "heroes_kr_first_48.xlsx", "마영전 KR 90~115 · 첫 회차 전체(48차 가설, 90레벨 시작 → 115레벨 첫 주력 장비)"),
     ("heroes_kr_supply", "heroes_kr_supply_50.xlsx", "마영전 KR 90~115 · 첫 회차, 보급 장비 경로(50차 가설, 레벨마다 공식 +12 장비 → 오르나 무기 +15)"),
     ("heroes_kr_46", "heroes_kr_90_115.xlsx", "마영전 KR 90~115 · 46차 공식 검산 팩(경로 A·D 검산)"),
+    ("heroes_kr_route_a_52", "heroes_kr_route_a_52.xlsx", "마영전 KR 경로 A · 90레벨에서 시작, 이벤트 없음(52차: 출정 횟수·허가증·코어·쿠폰 비교)"),
+    ("heroes_kr_route_b_52", "heroes_kr_route_b_52.xlsx", "마영전 KR 경로 B · 영웅의 길 완료 직후 120레벨(52차: 기사단 하루 1회로 정정)"),
+    ("heroes_kr_route_c_52", "heroes_kr_route_c_52.xlsx", "마영전 KR 경로 C · 120레벨에서 영웅의 도약 시즌3을 받음(52차: 와드네 여섯 부위 초급·중급 승급)"),
 ]
 # 51차: 마영전이 아닌 가상 게임 예시. 앱 목록에서는 뺐고, 회귀 시험과 이 파일로 만든 예전 결과를 다시 열 때만 쓴다(파일·ID는 그대로)
 FIXTURES = ("expansion", "economy", "expansion_adj", "base", "check_B", "check_C", "check_D", "errors")

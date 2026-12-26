@@ -12,11 +12,13 @@ import copy
 import itertools
 import json
 import math
+import re
 import statistics
 from collections import Counter, OrderedDict, defaultdict
 
 from . import categories
 from .campaign import ADJUST_SRC, EXCHANGE_SRC, EXPIRE_SRC
+from .economy_rules import RUN_SRC, term_ok
 from .workbook import (CARRY, FARMING, TABLES, WHENS, compile_rows, stage_key)
 
 # ---------------------------------------------------------------- 변수 사전(엑셀 「실험변수」의 변수 이름)
@@ -56,6 +58,10 @@ VARS = OrderedDict([
                "value": "배수(콘텐츠 지급 행의 그 품목 최종 수량 × 배수, 정수 반올림(0.5 올림). 확률·한도는 그대로)"}),
     ("기간 보상 횟수", {"group": "생산", "target": "지급 규칙 키", "value": "하루·주 등 정해진 기간에 보상을 받는 횟수(정수)"}),
     ("미션 횟수", {"group": "생산", "target": "수령 키", "value": "기간 미션을 마치려면 이겨야 하는 횟수(정수)"}),
+    ("지급 활성", {"group": "생산", "target": "지급 규칙 키 또는 수령 키", "value": "Y/N(원본에서 꺼 둔 지급·수령을 켜거나 끈다)"}),
+    ("지급 기간", {"group": "생산", "target": "수령 키", "value": "첫날~끝난 날(YYYY-MM-DD, 한쪽은 비울 수 있음. 끝난 날부터는 주지 않는다). 예: ~2027-01-07"}),
+    ("출정 횟수", {"group": "생산", "target": "콘텐츠 키", "value": "기간마다 허가증 없이 이길 수 있는 횟수(정수)"}),
+    ("귀속 비율", {"group": "생산", "target": "지급 규칙 키", "value": "0~100(그 규칙이 주는 골드 가운데 캐릭터 귀속으로 주는 %)"}),
     ("변환 수량", {"group": "생산", "target": "변환 키", "value": "한 번 실행해 받는 수량(정수, 품목 칸 필수)"}),
     ("변환 비용", {"group": "소비", "target": "변환 키", "value": "한 번 실행에 내는 수량(상점 가격, 1 이상의 정수, 품목 칸 필수)"}),
     ("전리품 가정", {"group": "생산", "target": "콘텐츠 키", "value": "수량@확률(예: 1@0.05, 품목 칸 필수). 공개되지 않은 전리품의 실험 가정"}),
@@ -71,6 +77,7 @@ DEFAULT_RUN = {"minutes": 420, "samples": 20, "seed": 4101, "cohorts": ["novice_
 ORDER_NAMES = {"gear_first": "장비 우선", "choice_first": "선택 우선"}
 SINK_EXISTING = {"장비 제작": "기존 장비 제작", "장비 숙련·강화": "숙련", "기술 습득": "기술 습득"}
 SPECIAL = {EXPIRE_SRC: "만료", EXCHANGE_SRC: "교환", ADJUST_SRC: "실험 조정"}
+RUN_SINK = "허가증 입장"
 MAX_CONDITIONS = 200
 CALC = "econ-47b"    # 47차 8개 흐름 수지·강화 되돌림 감사. 42차 계산 규칙(종료 마감·독립 기초·소멸 분리·합산 부족량·단계 이력). 실행 키에 넣어 이전 캐시와 구분
 MAX_RUNS = 20000
@@ -197,12 +204,82 @@ def _namer(tables):
     return lambda k: rule.get(k) or names.get(str(k), k)
 
 
-def _vdesc(v, nm=None):
+# 설정 키 → 화면 이름과 값 이름(설정 변경 변수를 키·JSON 대신 말로 보인다). 표에 없는 설정은 키를 그대로 둔다
+SETTING_NAMES = {
+    "policies.invest_rule": ("먼저 키우는 순서", {"order": "투자 순서표대로", "by_stage": "모두 같은 단계로 맞춰 간다", "entry_first": "막힌 입장에 모자란 능력치부터"}),
+    "policies.alt_plan": ("강화 비용·확률을 바꾸는 방식", {"none": "쓰지 않음"}),
+    "policies.convert_rule": ("고르는 상자를 쓰는 순서", {"all": "기다리는 모든 성장의 부족을 함께 본다", "order": "투자 순서대로"}),
+    "policies.claim_pages": ("보상이 열리는 차례", {}),
+    "policies.quest_first": ("전투를 고르는 순서", {"True": "완수 횟수 임무가 많이 남은 전투부터", "False": "부족한 재화부터"}),
+}
+
+
+def setting_said(key, val, tables=None):
+    """설정 하나의 (이름, 값) 문구."""
+    name, vals = SETTING_NAMES.get(key, (key, {}))
+    if key == "policies.alt_plan":
+        got = next((r.get("name") for r in (tables or {}).get("alt_pay") or [] if r.get("plan") == val and r.get("name")), None)
+        return name, got or vals.get(str(val), str(val))
+    if key == "policies.claim_pages":
+        return name, "차례 없음" if not val else f"{len(val)}쪽을 앞에서부터(앞쪽을 끝내야 다음 쪽)"
+    if isinstance(val, (dict, list)):
+        return name, json.dumps(val, ensure_ascii=False)
+    return name, vals.get(str(val), "없음" if val is None else str(val))
+
+
+def _rule_items(tables, rule, nm):
+    return "·".join(OrderedDict.fromkeys(str(nm(r["item"])) for r in tables.get("rewards") or [] if r.get("rule") == rule and r.get("item")))
+
+
+def said(v, tables, nm=None):
+    """실험 변수 하나를 화면에 보이는 문장으로(내부 키 대신 이름). 화면은 이 문장만 쓴다."""
+    nm = nm or _namer(tables)
+    name, tgt, item, val = v.get("var"), v.get("target"), v.get("item"), v.get("value")
+    rows = [r for r in tables.get("rewards") or [] if r.get("rule") == tgt] if tgt else []
+    own = next((r.get("name") for r in tables.get("claims") or [] if r.get("key") == tgt and r.get("name")), None)
+    place = own or (str(nm(rows[0]["source_key"])) if rows else str(nm(tgt)) if tgt not in (None, "") else "")
+    num = f"{_num(val):g}" if isinstance(val, (int, float)) and not isinstance(val, bool) else str("" if val is None else val)
+    if name == "지급 수량":
+        return f"{place} 보상 {nm(item)} → {num}"
+    if name == "단계 비용":
+        return f"{place} {v.get('stage')}단계 {nm(item)} 비용 → {num}"
+    if name == "지급 활성":
+        on = str(val).strip().upper() in ("Y", "1", "TRUE", "켬")
+        return f"{place}{' ' + _rule_items(tables, tgt, nm) if rows and not own else ''} 지급 {'켬' if on else '끔'}"
+    if name == "미션 횟수":
+        return f"{place} → {num}회"
+    if name == "귀속 비율":
+        return f"{place} 보상 귀속 골드 비율 → {num}%"
+    if name == "지급 기간":
+        a, _, b = str(val).partition("~")
+        return f"{place} 지급 기간 → " + " ".join(x for x in (f"{a.strip()}부터" if a.strip() else "", f"{b.strip()} 전까지" if b.strip() else "") if x)
+    if name == "설정 변경":
+        try:
+            got = json.loads(str(val))
+        except ValueError:
+            got = val
+        return " → ".join(setting_said(tgt, got, tables))
+    if name == "가정값":
+        a = next((x for x in tables.get("assumptions") or [] if x.get("key") == tgt), None)
+        return f"가정 {a['name'] if a else tgt} → {num}"
+    if name == "전리품 가정":
+        return f"전리품 {place} · {nm(item)} → {num}"
+    return f"{name}{' ' + place if place else ''}{' ' + str(v['stage']) + '단계' if v.get('stage') not in (None, '') else ''}{'/' + str(nm(item)) if item not in (None, '') else ''} = " + (str(nm(val)) if name == "지급 품목" else num)
+
+
+def said_all(vars_, tables):
+    nm = _namer(tables)
+    return [said(v, tables, nm) for v in vars_ or []]
+
+
+def _vdesc(v, nm=None, tables=None):
     nm = nm or (lambda k: k)
     bits = ([f"가정 「{v['_assume_name']}」"] if v.get("_assume_name") else []) + [str(v.get("var") or "")]
     for k in ("target", "item"):
         if v.get(k) not in (None, ""):
-            bits.append(str(nm(v[k])))
+            bits.append(SETTING_NAMES[v[k]][0] if v.get("var") == "설정 변경" and v[k] in SETTING_NAMES else str(nm(v[k])))
+    if v.get("var") == "지급 활성" and tables and (it := _rule_items(tables, v.get("target"), nm)):
+        bits.append(it)                       # 한 전투에 지급 줄이 여럿이라 무엇을 켜는지 품목까지 적는다
     if v.get("stage") not in (None, ""):
         bits.append(f"{v['stage']}단계")
     return " · ".join(bits)
@@ -276,8 +353,10 @@ def resolve(tables, cond):
         if v.get("_assume") and before == after:     # 가정값 = 현재 값인 칸은 바뀐 값이 아니다(전부 같으면 아래에서 한 번만 알린다)
             touched.setdefault(i, False)
             return
-        changes.append({"index": i, "var": v.get("var"), "desc": _vdesc(v, nm), "field": field, "before": before,
+        changes.append({"index": i, "var": v.get("var"), "desc": _vdesc(v, nm, tables), "field": field, "before": before,
                         "after": after, "cell": v.get("_cell")})
+        if v.get("var") == "설정 변경" and v.get("target") in SETTING_NAMES:
+            changes[-1].update(before_name=setting_said(v["target"], before, tables)[1], after_name=setting_said(v["target"], after, tables)[1])
         if v.get("var") == "지급 품목":      # 값이 품목 키인 변수: 보이는 곳은 이름을 쓴다(키는 before/after에 그대로)
             changes[-1].update(before_name=nm(before), after_name=nm(after))
         if v.get("_assume"):
@@ -356,7 +435,7 @@ def resolve(tables, cond):
                 if tgt is None:
                     raise EconError("대상이 비어 있습니다(비워 두면 전체에 적용하지 않습니다)")
                 keys = [(name, tgt)]
-            elif name in ("초기 보유", "변환 실행 시점", "변환 한도", "확률 결과 횟수", "미션 횟수"):
+            elif name in ("초기 보유", "변환 실행 시점", "변환 한도", "확률 결과 횟수", "미션 횟수", "출정 횟수", "귀속 비율", "지급 활성", "지급 기간"):
                 if tgt is None:
                     raise EconError("대상이 비어 있습니다(비워 두면 전체에 적용하지 않습니다)")
                 keys = [(name, tgt)]
@@ -736,6 +815,50 @@ def resolve(tables, cond):
                 hit[0]["extra"] = dict(ex, mission=dict(ex["mission"], count=n))
                 hit[0]["name"] = str(hit[0].get("name") or tgt).replace(f"{b}회", f"{n}회")
                 change(i, v, "미션 횟수", b, n)
+            elif name == "지급 활성":
+                on = _yn(val)
+                hit = [(r, "extra") for r in T.get("claims") or [] if r.get("key") == tgt] or [
+                    (r, "rule_extra") for r in T["rewards"] if r.get("rule") == tgt]
+                if not hit:
+                    raise EconError(f"없는 지급 규칙·수령: {tgt}")
+                was = not (hit[0][0].get(hit[0][1]) or {}).get("off")
+                for r, f in hit:
+                    ex = {k: x for k, x in (r.get(f) or {}).items() if k != "off"}
+                    r[f] = (ex if on else dict(ex, off=True)) or None
+                change(i, v, "지급 활성", "Y" if was else "N", "Y" if on else "N")
+            elif name == "지급 기간":
+                m = re.fullmatch(r"\s*(\d{4}-\d\d-\d\d)?\s*~\s*(\d{4}-\d\d-\d\d)?\s*", str(val or ""))
+                w = [m[1], m[2]] if m else None
+                if not term_ok(w):
+                    raise EconError("첫날~끝난 날을 YYYY-MM-DD로 적습니다(한쪽은 비울 수 있음)")
+                hit = [c for c in T.get("claims") or [] if c.get("key") == tgt]
+                if not hit:
+                    raise EconError(f"없는 수령: {tgt}")
+                ex = dict(hit[0].get("extra") or {})
+                b, ex["valid"] = ex.get("valid"), w
+                hit[0]["extra"] = ex
+                change(i, v, "지급 기간", "~".join(x or "" for x in b) if b else "제한 없음", "~".join(x or "" for x in w))
+            elif name == "출정 횟수":
+                n = _int(val)
+                if n < 1:
+                    raise EconError("1 이상")
+                hit = [r for r in T.get("runs") or [] if r.get("content") == tgt]
+                if not hit:
+                    raise EconError(f"출정 횟수 표에 없는 콘텐츠입니다: {tgt}")
+                b = hit[0].get("count")
+                hit[0]["count"] = n
+                change(i, v, "출정 횟수", b, n)
+            elif name == "귀속 비율":
+                n = _int(val)
+                if not 0 <= n <= 100:
+                    raise EconError("0 이상 100 이하")
+                hit = [r for r in T["rewards"] if r.get("rule") == tgt and "bound" in (r.get("rule_extra") or {})]
+                if not hit:
+                    raise EconError(f"귀속 비율이 적힌 지급 규칙이 아닙니다: {tgt}")
+                b = hit[0]["rule_extra"]["bound"]
+                for r in hit:
+                    r["rule_extra"] = dict(r["rule_extra"], bound=n)
+                change(i, v, "귀속 비율(%)", b, n)
             elif name in ("변환 수량", "변환 비용"):
                 side, word = ("out", "받는") if name == "변환 수량" else ("in", "내는")
                 q = _int(val)
@@ -1093,9 +1216,54 @@ def run_all(built, workers=1, progress=None, cancel=None):
 CONV_SINK = {"exchange": "교환", "craft": "제작", "dismantle": "분해", "open": "상자 개봉", "sell": "판매", "buy": "구매"}
 
 
+def _gives(x, key, item):
+    """지급 규칙·수령·변환이 이 품목을 주는가(확정 수량, 이어지는 지급, 확률표, 고르는 보상)."""
+    pays = [x.get(key), x.get("then"), *(x.get("sequence") or []), *(x.get("choose") or []), *(d.get("grant") for d in x.get("draws") or [])]
+    return any((g or {}).get(item, 0) > 0 for g in pays)
+
+
+def givers(pack, item):
+    """이 품목을 얻는 곳 [(표, 키)]: 전투 지급 규칙(확정·확률표), 임무·미션·달성 보상, 교환·개봉. 화면마다 따로 세지 않는다.
+    귀속 지갑은 일반 재화의 지급 가운데 귀속 몫(bound)이 붙은 것이다."""
+    w = pack.get("wallets") or {}
+    split = bool(w) and w.get("on", True) is not False and item == w.get("bound")
+    out = []
+    for part, key in (("reward_rules", "grant"), ("claims", "grant"), ("conversions", "outputs")):
+        for k, x in (pack.get(part) or {}).items():
+            if _gives(x, key, item) or split and x.get("bound") and _gives(x, key, w["free"]):
+                out.append((part, k))
+    return out
+
+
+EVERY = {"day": "하루마다", "week": "한 주마다", "month": "한 달마다"}
+
+
+def every(claim):
+    """수령을 얼마나 자주 받는가(화면·엑셀 공용 문구). 유효 기간이 있으면 덧붙인다."""
+    a, b = claim.get("valid") or (None, None)
+    term = " ".join(x for x in (f"{a}부터" if a else "", f"{b} 전까지" if b else "") if x)
+    return (EVERY.get(claim.get("period"), "한 번") if claim.get("limit") == "period" else "한 번") + (f"({term})" if term else "")
+
+
+def takers(pack, item):
+    """이 품목을 쓰는 곳 [(표, 키)]: 성장·제작 비용과 교환·개봉의 재료. 귀속 지갑은 일반 재화만 받는(pay=free) 교환을 뺀 나머지다."""
+    w = pack.get("wallets") or {}
+    split = bool(w) and w.get("on", True) is not False and item == w.get("bound")
+    return [(part, k) for part, key in (("investments", "cost"), ("conversions", "inputs")) for k, x in (pack.get(part) or {}).items()
+            if item in (x.get(key) or {}) or split and w["free"] in (x.get(key) or {}) and x.get("pay") != "free"]
+
+
 def is_conv(pack, src):
     """47차: 변환(교환·제작·분해·개봉) 거래인가. 유입 = 교환 유입, 지출 = 교환 지출(성장 소비가 아니다)."""
     return isinstance(src, str) and src in (pack.get("conversions") or {})
+
+
+def run_name(pack, src):
+    """52차: 허가증을 내고 한 번 더 들어간 거래의 이름(성장 소비가 아니라 전투 입장에 쓴 것). 그 거래가 아니면 None."""
+    if isinstance(src, str) and src.startswith(RUN_SRC):
+        c = pack["contents"].get(src[len(RUN_SRC):])
+        return f"{c['name']} · {RUN_SINK}" if c else RUN_SINK
+    return None
 
 
 def sink_of(pack, src):
@@ -1104,6 +1272,8 @@ def sink_of(pack, src):
         return SPECIAL[src]
     if is_conv(pack, src):
         return CONV_SINK.get(pack["conversions"][src].get("kind"), "교환")
+    if run_name(pack, src):
+        return RUN_SINK
     inv = pack["investments"].get(src)
     if inv is None:
         return "기타"
@@ -1146,12 +1316,12 @@ def ledger_rows(pack, rec, item=None):
         elif k == 0:
             reason = "교환 유입" if src == EXCHANGE_SRC else "조정" if src == ADJUST_SRC else "지급"
         else:
-            reason = SPECIAL.get(src) or ("신규 성장" if is_new(pack, src) else "기존 성장")
+            reason = SPECIAL.get(src) or (RUN_SINK if run_name(pack, src) else None) or ("신규 성장" if is_new(pack, src) else "기존 성장")
         content = src.split("/")[1] if (k == 0 and isinstance(src, str) and src.count("/") >= 2) else src
         cyc = cy or 1
         out.append({"seq": n + 1, "group": g, "char": a, "cycle": cyc, "t": t,
                     "tc": round(t - starts.get(cyc, 0.0), 4), "source": src,
-                    "source_name": names.get(content) or names.get(src) or SPECIAL.get(src) or src,
+                    "source_name": names.get(content) or names.get(src) or SPECIAL.get(src) or run_name(pack, src) or src,
                     "item": cur, "reason": reason, "in": q if k == 0 else 0, "out": q if k == 1 else 0,
                     "before": before, "after": bal[cur],
                     "sink": None if k == 0 else sink_of(pack, src)})
@@ -1175,7 +1345,7 @@ def _kind(pack, k, src):
         return "expired"
     if src == EXCHANGE_SRC:
         return "ex_out"
-    if src in SPECIAL:
+    if src in SPECIAL or run_name(pack, src):
         return "other_out"
     return "spent_new" if is_new(pack, src) else "spent_exist"
 
@@ -1225,6 +1395,10 @@ def audit(pack, rec):
         if bal[cur] < 0:
             probs.append({"type": "negative", "t": t, "item": cur, "src": src, "detail": f"잔고 {bal[cur]}"})
     groups = pay_groups(rec, pack["investments"])
+    two, pol, swap = pack.get("wallets") or {}, pack["policies"], defaultdict(list)
+    for g in rec.get("glog") or []:                            # 룬·쿠폰으로 바꿔 낸 시도(51차 대체 지급): 그 방식의 비용이 기준이다
+        if g[3] == "alt":
+            swap[(round(g[1], 4), g[4])] += [a["cost"] for a in (pol.get("alt_plans") or {}).get(pol.get("alt_plan")) or [] if a["investment"] == g[4] and a["id"] == g[5]]
     fails = _fails(rec)
     undone_by = {(b[3], b[1], int(b[4])): list(b[2]) for b in rec.get("back") or [] if len(b) >= 5}
     backs = Counter()
@@ -1234,7 +1408,9 @@ def audit(pack, rec):
     for (t, src, a, cy, paid, nth) in groups:
         inv = pack["investments"][src]
         cost = Counter({k: v for k, v in (inv.get("cost") or {}).items() if v})
-        if paid != cost:
+        if two.get("on") and paid[two["bound"]]:               # 귀속 골드와 일반 골드는 한 비용을 나눠 낸다(51차 두 지갑)
+            paid, cost = (Counter({k: v for k, v in (x + Counter({two["free"]: x[two["bound"]]})).items() if k != two["bound"]}) for x in (paid, cost))
+        if paid != cost and not any(paid == Counter(c) for c in swap.get((round(t, 4), src), ())):
             probs.append({"type": "partial", "t": t, "src": src, "item": ",".join(sorted(set(paid) | set(cost))),
                           "detail": f"결제 {dict(paid)} ≠ 비용 {dict(cost)}"})
         owner = "account" if inv.get("scope") == "account" else a
@@ -1832,10 +2008,16 @@ def ledger_csv(pack, recs, cond_name, item=None, limit=None):
     return buf.getvalue()
 
 
+def shown(ch, side):
+    """변경 한 줄의 전(before)·후(after) 값을 사람이 읽는 글로: 이름이 있으면 이름, 표면 JSON."""
+    v = ch.get(f"{side}_name") or ch.get(side)
+    return json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v
+
+
 def _chg_text(c, group):
     """설명이 없는 조건(웹에서 만든 조건)의 「바뀐 생산/소비」: 실제 적용한 변경 전 → 후(변수 분류 기준)."""
     groups = {v["name"]: v.get("group") for v in var_catalog()}
-    parts = [f"{x.get('desc') or x.get('var')}: {x.get('before')} → {x.get('after')}" for x in c.get("changes") or []
+    parts = [f"{x.get('desc') or x.get('var')}: {shown(x, 'before')} → {shown(x, 'after')}" for x in c.get("changes") or []
              if groups.get(x.get("var")) == group]
     return " · ".join(parts) or None
 
@@ -1979,10 +2161,7 @@ def export_xlsx(conds, packs, results, items, times, run, title="경제 실험 �
             rows.append([c["key"], c["name"], gname, act, "(변경 없음)", None, None, None, c.get("cell")])
         for ch in chs:
             rows.append([c["key"], c["name"], gname, act, ch.get("desc"), ch.get("field"),
-                         json.dumps(ch.get("before"), ensure_ascii=False) if isinstance(ch.get("before"), (dict, list))
-                         else ch.get("before_name") or ch.get("before"),
-                         json.dumps(ch.get("after"), ensure_ascii=False) if isinstance(ch.get("after"), (dict, list))
-                         else ch.get("after_name") or ch.get("after"), ch.get("cell")])
+                         shown(ch, "before"), shown(ch, "after"), ch.get("cell")])
     sheets.append(SheetSpec(_sheet_name("실험조건", used), rows,
                             widths={0: 10, 1: 36, 2: 16, 3: 30, 4: 30, 5: 18, 6: 14, 7: 14, 8: 16}))
     for it in items:

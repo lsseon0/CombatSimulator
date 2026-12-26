@@ -54,6 +54,9 @@ METRIC = {
     # 47차: 성장 정지·부족(정지 시각·품목·부족량·단계) — 엑셀 「성장정지부족」 시트와 같은 econ.stalls
     "/api/econ/stalls": {"via": "econ.stalls(표본 원장 · 강화 되돌림 기록)", "screens": ["econ.js"],
                          "tests": [("tests/test_heroes47.py", ".stalls("), ("tests/browser/heroes47.js", "[H47-STALL]")]},
+    # 52차: 재화마다 나오는 곳·드는 곳과 콘텐츠별 재화 정책 판정(원본 표로 셈한 최대치 · 시뮬레이션 값과 섞지 않음)
+    "/api/econ/flow": {"via": "flowplan.view(컴파일된 원본 · 엑셀 「재화정책」 표)", "screens": ["source.js"],
+                       "tests": [("tests/test_heroes52.py", ".flow("), ("tests/browser/heroes52.js", "[H52-FLOW]")]},
     "/api/econ/roadmap": {"via": "econ.roadmap(원장 구간 집계)", "screens": ["econ.js"],
                           "tests": [("tests/test_econ41_web.py", ".roadmap("), ("tests/browser/econ41.js", "[E-ROAD]")]},
     "/api/econ/ledger": {"via": "econ.ledger_rows · econ.identity · econ.audit", "screens": ["econ.js"],

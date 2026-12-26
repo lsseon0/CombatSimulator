@@ -1710,7 +1710,7 @@ def make_handler(app: App):
                 raise ApiError(413, "요청이 너무 큽니다")
             try:
                 b = json.loads(self.rfile.read(n) or b"{}")
-            except json.JSONDecodeError:
+            except ValueError:                                          # 글자로 읽히지 않는 몸통(UnicodeDecodeError)도 입력 오류다
                 raise ApiError(400, "JSON 형식이 아닙니다") from None
             if not isinstance(b, dict):
                 raise ApiError(400, "JSON 객체가 필요합니다")
@@ -1827,6 +1827,8 @@ def make_handler(app: App):
                         eca = app.econ
                         if path == "/api/econ/overview":
                             return self._json(eca.overview(g("source")))
+                        if path == "/api/econ/flow":
+                            return self._json(eca.flow(g("source"), g("cond") or None, g("minutes"), g("day") or None))
                         if path == "/api/econ/jobs":
                             return self._json(eca.history())
                         if path == "/api/econ/job":

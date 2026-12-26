@@ -12,6 +12,9 @@ import gzip
 import hashlib
 import json
 import os
+import signal
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 
 from . import econ as E
@@ -130,10 +133,63 @@ def _pair_task(a):
     return [T.first_diff(r, B[r["idx"]], pack, ix) for r in A if r["idx"] in B]
 
 
-def _pool(workers, packs, evals):
-    import multiprocessing as mp
-    ctx = mp.get_context("fork") if hasattr(os, "fork") else mp.get_context()
-    return ctx.Pool(workers, initializer=_init, initargs=(packs, evals))
+class Crew:
+    """계산 프로세스 묶음. 프로세스가 도중에 죽으면(메모리 부족 등) 새로 띄워 끝나지 않은 묶음만 다시 맡긴다.
+    52차 전에는 multiprocessing.Pool을 썼고, 프로세스 하나가 죽으면 그 묶음의 답을 끝없이 기다렸다."""
+
+    MAX_LOST = 3
+
+    def __init__(self, workers, packs, evals):
+        self.workers, self.args, self.lost, self.ex, self.why, self.on_lost = workers, (packs, evals), 0, None, [], lambda: None
+
+    def _open(self):
+        import multiprocessing as mp
+        ctx = mp.get_context("fork") if hasattr(os, "fork") else mp.get_context()
+        self.ex = ProcessPoolExecutor(self.workers, mp_context=ctx, initializer=_init, initargs=self.args)
+
+    def _exit(self):
+        """먼저 죽은 프로세스가 어떻게 끝났는지(까닭을 추측해 적지 않는다). 나머지는 실행기가 정리하며 끝낸 것(SIGTERM)이라 뺀다."""
+        codes = [p.exitcode for p in list((getattr(self.ex, "_processes", None) or {}).values())]
+        names = [signal.Signals(-c).name if c < 0 else f"종료 코드 {c}" for c in codes if c not in (None, 0, -signal.SIGTERM)]
+        return ", ".join(sorted(set(names))) + (" · 메모리 부족일 때 흔함" if "SIGKILL" in names else "") if names else "종료 신호를 확인하지 못함"
+
+    def close(self):
+        ex, self.ex = self.ex, None
+        if ex is None:
+            return
+        procs = list((getattr(ex, "_processes", None) or {}).values())
+        ex.shutdown(wait=False, cancel_futures=True)
+        for p in procs:                                               # 취소했을 때 돌던 묶음이 끝나기를 기다리지 않는다
+            p.terminate()
+        for p in procs:
+            p.join()
+
+    def map(self, fn, tasks, ordered=False):
+        """결과를 끝나는 대로(ordered면 맡긴 차례로) 하나씩 돌려준다."""
+        left, held, turn = dict(enumerate(tasks)), {}, 0
+        while left:
+            if self.ex is None:
+                self._open()
+            try:
+                jobs = {self.ex.submit(fn, t): i for i, t in left.items()}
+                for f in as_completed(jobs):
+                    x, i = f.result(), jobs[f]
+                    del left[i]
+                    if not ordered:
+                        yield x
+                        continue
+                    held[i] = x
+                    while turn in held:
+                        yield held.pop(turn)
+                        turn += 1
+            except BrokenProcessPool:
+                self.lost += 1
+                self.why.append(self._exit())
+                self.close()
+                if self.lost >= self.MAX_LOST:
+                    raise RuntimeError(f"계산 프로세스가 {self.lost}번 도중에 종료돼 멈췄습니다({' / '.join(self.why)}). 끝난 묶음은 저장돼 다시 실행하면 이어서 합니다") from None
+                self.workers = max(1, self.workers // 2)              # 메모리가 모자라 죽은 경우를 대비해 동시에 도는 수를 줄인다
+                self.on_lost()
 
 
 def run_cells(root, built, tempo, run, workers=1, progress=None, cancel=None, on_cell=None, parents=None):
@@ -152,12 +208,18 @@ def run_cells(root, built, tempo, run, workers=1, progress=None, cancel=None, on
     total, done, reused = len(cells) * n, 0, 0
     say = progress or (lambda *a: None)
     stop = cancel or (lambda: False)
-    pool = _pool(workers, packs, evals) if workers > 1 else None
+    pool = Crew(workers, packs, evals) if workers > 1 else None
+    if pool:
+        tell = say
+
+        def say(d, t, r, what):                                      # 프로세스를 잃어 느려졌으면 진행 문구에 까닭을 붙인다
+            tell(d, t, r, what + (f" · 프로세스 {pool.workers}개로 줄임({pool.why[-1]})" if pool.why else ""))
+        pool.on_lost = lambda: say(done, total, reused, "다시 계산")
     if pool is None:
         _init(packs, evals)
 
-    def imap(fn, tasks):
-        return pool.imap_unordered(fn, tasks) if pool else map(fn, tasks)
+    def imap(fn, tasks, ordered=False):
+        return pool.map(fn, tasks, ordered) if pool else map(fn, tasks)
     made = {}
     try:
         for cid, co, o in cells:
@@ -181,7 +243,7 @@ def run_cells(root, built, tempo, run, workers=1, progress=None, cancel=None, on
                 raise Cancelled("취소했습니다")
             say(done, total, reused, "집계")
             acc = T.new_acc()
-            for a in imap(_eval_task, [(str(root), cid, keys[cid], co, o, seed, s, m, extra.get(s)) for s, m in parts]):
+            for a in imap(_eval_task, [(str(root), cid, keys[cid], co, o, seed, s, m, extra.get(s)) for s, m in parts], ordered=True):
                 T.merge(acc, a)
             p, spec, grids = evals[cid]
             doc = T.cell_doc(acc, spec, p, grids[co])
@@ -199,7 +261,7 @@ def run_cells(root, built, tempo, run, workers=1, progress=None, cancel=None, on
                     say(done, total, reused, "전후 비교")
                     d = []
                     if keys[cid] != keys[base]:
-                        for x in imap(_pair_task, [(str(root), base, keys[base], cid, keys[cid], co, o, seed, s, m) for s, m in parts]):
+                        for x in imap(_pair_task, [(str(root), base, keys[base], cid, keys[cid], co, o, seed, s, m) for s, m in parts], ordered=True):
                             d += x
                     pairs[(base, cid, co, o)] = dict(T.compare(made[(base, co, o)], made[(cid, co, o)], evals[base][1], evals[cid][1]),
                                                      same_behaviour=keys[cid] == keys[base], diverged=T._dist(d),
@@ -208,8 +270,7 @@ def run_cells(root, built, tempo, run, workers=1, progress=None, cancel=None, on
                 "errors": {"|".join(k): sum(1 for r in v if r.get("tech")) for k, v in made.items()}}
     finally:
         if pool:
-            pool.terminate()
-            pool.join()
+            pool.close()
 
 
 def _horizon(pack, cohort, r):

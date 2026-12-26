@@ -440,6 +440,8 @@ class GrowthSim(EconomyRules):
             out = [c for c in out if not self.entry_short(c, now)]
         if self.skip_exhausted:
             out = [c for c in out if not self._exhausted(c)]
+        if self.runs:                         # 52차: 출정 횟수가 남은 전투를 앞에, 허가증을 써야 하는 전투를 뒤에 둔다(점수가 같으면 앞의 것)
+            out = [c for c in out if self.run_left(c)] + [c for c in out if not self.run_left(c) and self.permit_ok(c)]
         return out
 
     def _exhausted(self, c):
@@ -488,6 +490,8 @@ class GrowthSim(EconomyRules):
         short = self.entry_short(content)
         if short:
             raise EntryRejected(f"{content}: 입장 능력치가 모자랍니다({', '.join(f'{k} {n}' for k, n in short.items())})")
+        if not self.run_left(content) and not self.permit_ok(content):
+            raise EntryRejected(f"{content}: 이번 기간의 출정 횟수를 다 썼고 출정 허가증도 없습니다")
         p = self.success_rate(content)
         roll = self.rng.random()            # 강제 결과여도 난수 1회 소비
         ok = (roll < p) if success is None else bool(success)
@@ -517,6 +521,7 @@ class GrowthSim(EconomyRules):
         self._pending_event = ev
         if ok:
             cs["successes"] += 1
+            self._use_run(content)
             self._reward(content)
         else:
             cs["fail_minutes"] += m
@@ -541,6 +546,8 @@ class GrowthSim(EconomyRules):
             reason = "콘텐츠 없음"
         elif content not in self.unlocked:
             reason = "잠김: " + ", ".join(describe(c, self.pack) for c in unmet(self.contents[content].get("unlock", []), self))
+        elif success and not self.run_left(content) and not self.permit_ok(content):
+            reason = "출정 횟수 없음"
         ev = None
         if self.record:
             ev = {"type": "attempt", "n": self.attempt_no, "session": session, "minutes_at": self.play,
@@ -557,6 +564,7 @@ class GrowthSim(EconomyRules):
             cs["minutes"] += minutes
             if success:
                 cs["successes"] += 1
+                self._use_run(content)
                 self._reward(content)
             else:
                 cs["fail_minutes"] += minutes
@@ -649,6 +657,8 @@ class GrowthSim(EconomyRules):
                     # 47차 limit.per=clear: 완수 보상 기회는 확률이 빗나가도 쓴 것으로 센다(보상 없는 반복 방지)
                     if (r.get("limit") or {}).get("per") == "clear" and "limits" in self.options:
                         self.limit_n[self._limit_key(rid, r["limit"])] += 1
+                        if (r["limit"].get("cap") or {}).get("unit") == "clear":
+                            self.limit_n[self._cap_key(r["limit"])] += 1
             if got is not None and r.get("draws"):
                 # 47차: 확률 결과표(한 번 뽑을 때 결과 하나, 결과 확률 합 ≤ 1). 정수 수량을 그대로 지급(기대값 지급 아님)
                 g2 = Counter(got[0])
@@ -658,7 +668,7 @@ class GrowthSim(EconomyRules):
                 if r.get("limit") and "limits" in self.options:
                     self.limit_n[self._limit_key(rid, r["limit"])] += 1
                     if r["limit"].get("cap"):
-                        self.limit_n[self._cap_key(r["limit"])] += sum(got[0].values())
+                        self.limit_n[self._cap_key(r["limit"])] += self._cap_use(r["limit"], got[0])
                 self._grant(rid, self._split(got[0], r.get("bound")), got[1])
         if n == 1:
             self.first_clear[content] = self.play
@@ -759,6 +769,8 @@ class GrowthSim(EconomyRules):
 
     def _conv_demand(self):
         """지금 결제를 기다리는 성장(선행 충족·미완료)의 부족 재료를 변환 사슬로 거슬러 올라간 수요 {품목: 부족량}."""
+        if self.convert_in_order:
+            return self._demand_in_order()
         need = Counter()
         for iid in self.pending():
             if not self.prereq_met(iid):
@@ -877,6 +889,8 @@ class GrowthSim(EconomyRules):
         return None
 
     def claim_open(self, cid):
+        if not self._claim_term(self.claims[cid]):
+            return False                      # 52차: 날짜가 정해진 규칙(예고된 변경으로 끝나거나 새로 생기는 지급)
         k = self._claim_key(cid)
         if self.claims[cid].get("pick") and self._pick_key(cid) in self.claim_keys:
             return False                      # 51차: 여러 권리 가운데 기간마다 하나만 고르는 보상에서 이미 골랐다
@@ -884,7 +898,7 @@ class GrowthSim(EconomyRules):
 
     def claimable(self, cid):
         c = self.claims[cid]
-        return self.claim_open(cid) and check_all(c.get("requires", []), self) and self.mission_done(c)
+        return self.claim_open(cid) and check_all(c.get("requires", []), self) and self.mission_done(c) and self._page_open(cid)
 
     def mission_done(self, c, extra=None):
         """49차 기간 미션: 이번 기간(하루·주)에 정해진 콘텐츠를 count번 성공했는가. prev.any = 바로 앞 기간에 하나라도 성공,
@@ -915,7 +929,7 @@ class GrowthSim(EconomyRules):
             if not m or content not in m["contents"] or not self._claim_preview_ok(cid, content):
                 continue
             last = m.get("of") == "prev"
-            if not last and not (self.claim_open(cid) and self._mission_given(c)):
+            if last and not self._claim_term(c, ahead=True) or not last and not (self.claim_open(cid) and self._mission_given(c)):
                 continue
             left = m["count"] - sum(self.clear_n[(c["period"], self.period(c["period"]), x)] for x in m["contents"])
             if left < (1 if last else 2) or left * self.expected_minutes(content) > self._period_left(c["period"]) + NEG_EPS:
@@ -1585,6 +1599,13 @@ class GrowthSim(EconomyRules):
                 if self.record:
                     self.last_choice = {"reason": "new:first_clear", "open": open_}
                 return new[0]
+        if self.quest_first:
+            pick = self._quest_pick(open_)
+            if pick:
+                self.choice_reasons["quest:most_left"] += 1
+                if self.record:
+                    self.last_choice = {"reason": "quest:most_left", "open": open_}
+                return pick
         need, items, conds = self.needs()
         reason, scores, pick = None, None, None
         if self.style.get("choice") == "first_items":

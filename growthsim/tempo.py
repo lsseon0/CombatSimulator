@@ -14,12 +14,13 @@ from __future__ import annotations
 import math
 from bisect import bisect_right
 from collections import Counter, OrderedDict, defaultdict
+from datetime import timedelta
 
 from . import econ as E
-from .economy_rules import clock_of
+from .economy_rules import clock_of, in_term
 from .pack import describe, level_need
 
-CALC = "tempo-4"            # 51차(4): 성장 순서표(직전 단계 이후 시간·무투자 구간·막힌 까닭·구간 수지)와 규칙 발동 수를 함께 낸다. 예전 값은 그대로
+CALC = "tempo-5"            # 52차(5): 막힌 까닭을 가를 때 임무·미션 보상도 얻는 길로 센다. 시각·분위수·수지는 4와 같다
 EPS = 1e-6
 BASES = OrderedDict([("play", "누적 플레이 분"), ("clock", "누적 접속 분(대기 포함)"), ("day", "경과일")])
 QS = (("p50", 0.5), ("p90", 0.9), ("p95", 0.95))
@@ -198,11 +199,16 @@ def index_of(pack):
             its |= set(d.get("grant") or {})
         for it in its:
             convs[it].append((ck, c.get("limit")))
-    return {"targets": targets, "of": of, "makes": makes, "progress": prog, "level_cur": lv, "rules": rules, "convs": convs,
+    shut = {k for k, c in pack["contents"].items() if any(u.get("type") == "cycle" and (u.get("min") or 0) >= 999 for u in c.get("unlock") or [])}
+    claims = defaultdict(list)                # 품목 → 이 품목을 주는 수령(임무·미션·달성 보상). 꺼 둔 콘텐츠를 이겨야 하는 것은 뺀다
+    for cid, c in (pack.get("claims") or {}).items():
+        if not any(q.get("type") == "cleared" and q.get("content") in shut for q in c.get("requires") or []):
+            for it in set(c.get("grant") or {}).union(*(c.get("choose") or [])):
+                claims[it].append(cid)
+    return {"targets": targets, "of": of, "makes": makes, "progress": prog, "level_cur": lv, "rules": rules, "convs": convs, "claims": claims,
             "stops": set(pack["policies"].get("invest_stops") or []),
             "reserve": _reserve_order(pack), "clock": clock_of(pack), "alias": _alias(pack), "gates": _gates(pack),
-            "off_content": {k for k, c in pack["contents"].items()
-                            if any(u.get("type") == "cycle" and (u.get("min") or 0) >= 999 for u in c.get("unlock") or [])},
+            "off_content": shut,
             "journey": J.index_of(pack),
             "days_per_week": int((pack.get("calendar") or {}).get("days_per_week") or 7),
             "per_day": int((pack.get("calendar") or {}).get("sessions_per_day") or 1)}
@@ -226,7 +232,7 @@ class Line:
     """표본 기록 → 시간 축과 상태 전이 순서. 사건 목록 ev = [(거래 순번, 접속 분, 플레이 분, 일, 종류, 캐릭터, 대상, 부가)]."""
 
     def __init__(self, rec, pack, ix):
-        self.rec, self.pack, self.ix = rec, pack, ix
+        self.rec, self.pack, self.ix, self._claimed = rec, pack, ix, None
         acts = rec.get("acts") or []
         self.acts = acts
         self.a_end, self.a_cum, tot = [], [], 0.0
@@ -283,6 +289,15 @@ class Line:
     def ses_tx(self, n):
         """원장 n번째 줄(0부터)이 일어난 접속 번호. 접속하자마자 받은 줄은 전날의 끝과 분이 같아도 새 접속에 속한다."""
         return max(1, bisect_right(self.tx_pos, n)) if self.tx_pos else None
+
+    def claimed(self):
+        """수령 키 → 받은 원장 줄 [(줄 번호, 접속 분)]. 막힌 까닭을 볼 때만 쓰므로 처음 물을 때 만든다."""
+        if self._claimed is None:
+            self._claimed, cl = {}, self.pack.get("claims") or {}
+            for i, (t, k, src, *_rest) in enumerate(self.rec["tx"]):
+                if k == 0 and src in cl:
+                    self._claimed.setdefault(src, []).append((i, t))
+        return self._claimed
 
     def day_tx(self, n, clock):
         s = self.ses_tx(n)
@@ -564,7 +579,7 @@ def diagnose(snap, since, required, crit):
             spent = _spend_since(snap, since, required)
         for cur, n in lack.items():
             src = [r for r in ix["rules"].get(cur, ()) if r[1] not in ix["off_content"]]
-            if not src and not ix["convs"].get(cur):
+            if not src and not ix["convs"].get(cur) and not ix["claims"].get(cur):
                 out.append(("nodata", names[cur], cur, n))
                 continue
             out.append(("supply", names[cur], cur, n))
@@ -653,7 +668,8 @@ def _exhausted(snap, cur):
 
 def _source_state(snap, cur, seen):
     """그 품목을 지금 더 얻을 수 있는가: open 이번 기간에 더 얻을 길이 있음 / capped 열린 길이 모두 기간 한도를 다 씀 / none 열린 길이 없음.
-    49차: 변환(교환·개봉)은 넣을 재료까지 거슬러 본다. 재료를 더 얻을 수 없으면 교환 횟수가 남아도 열린 길이 아니다."""
+    49차: 변환(교환·개봉)은 넣을 재료까지 거슬러 본다. 재료를 더 얻을 수 없으면 교환 횟수가 남아도 열린 길이 아니다.
+    52차: 임무·미션 보상(수령)도 길로 센다. 빼면 임무만 주는 재료가 「획득처 없음」이 된다."""
     line, pack, ix = snap.line, snap.line.pack, snap.line.ix
     out, kinds = "none", ("day", "week", "month", "none") if ix["clock"] else ("day", "week")
     for (rid, c, lim) in ix["rules"].get(cur, ()):
@@ -669,6 +685,11 @@ def _source_state(snap, cur, seen):
         if n < lim["count"] and not _cap_full(snap, lim):
             return "open"
         out = "capped"
+    for cid in ix["claims"].get(cur, ()):
+        st = _claim_state(snap, cid)
+        if st == "open":
+            return "open"
+        out = "capped" if st == "capped" else out
     for ck, lim in ix["convs"].get(cur, ()):
         if ck in seen:
             continue
@@ -692,15 +713,44 @@ def _source_state(snap, cur, seen):
     return out
 
 
+def _claim_state(snap, cid):
+    """수령 하나를 지금 더 받을 수 있는가: open 조건을 채우면 이번 기간에 받는다 / capped 한 번 받는 보상이거나 이번 기간 몫을 이미 받았다 / none 지금은 길이 아니다
+    (주는 기간 밖, 바로 앞 기간에 부여 조건이나 횟수를 못 채움)."""
+    line, pack = snap.line, snap.line.pack
+    c, per = pack["claims"][cid], None
+    if c.get("limit") == "period":
+        per = c["period"]
+    now = _number(line, snap.clock, snap.ses, per or "day")
+    clock = line.ix["clock"]
+    if c.get("valid") and clock:
+        day = clock.start + timedelta(days=clock.day(line.wall(snap.clock, snap.ses)))
+        if not in_term(c["valid"], day.isoformat()):
+            return "none"
+    same = {k for k, x in pack["claims"].items() if c.get("pick") and x.get("pick") == c["pick"]} | {cid}
+    if any(i < snap.pos and (not per or _number(line, t, line.ses_tx(i), per) == now) for x in same for i, t in line.claimed().get(x, ())):
+        return "capped"
+    m = c.get("mission")
+    if m and per:
+        won = Counter(a[2] for a, e in zip(line.acts, line.a_end) if a[3] and e <= snap.clock + 1e-4 and _number(line, e, int(a[5]), per) == now - 1)
+        prev = m.get("prev") or {}
+        if prev.get("any") and not any(won[x] for x in prev["any"]) or any(won[x] for x in prev.get("none") or []):
+            return "none"
+        if m.get("of") == "prev" and sum(won[x] for x in m["contents"]) < m["count"]:
+            return "none"
+    return "open"
+
+
+def _number(line, t, ses, per):
+    """시각 t가 든 기간(하루·주·월)의 번호. 실제 시각 달력이 있으면 09시·목요일 같은 경계로 센다."""
+    if line.ix["clock"]:
+        return line.ix["clock"].number(per, line.wall(t, ses))
+    d, wk = line.day(t) - 1, line.ix["days_per_week"]
+    return d if per == "day" else d // wk
+
+
 def _in(line, t, ses, snap, lim):
     """시각 t가 이 시점과 같은 기간(하루·주·월·평생)에 드는가. 실제 시각 달력이 있으면 09시·목요일 같은 경계로 센다."""
-    per, c = lim["period"], line.ix["clock"]
-    if per == "none":
-        return True
-    if c:
-        return c.number(per, line.wall(t, ses)) == c.number(per, line.wall(snap.clock, snap.ses))
-    d, day, wk = line.day(t) - 1, snap.day - 1, line.ix["days_per_week"]
-    return d == day if per == "day" else d // wk == day // wk
+    return lim["period"] == "none" or _number(line, t, ses, lim["period"]) == _number(line, snap.clock, snap.ses, lim["period"])
 
 
 def _cap_full(snap, lim):
@@ -710,6 +760,10 @@ def _cap_full(snap, lim):
         return False
     line = snap.line
     rules = {rid for rid, r in line.pack["reward_rules"].items() if ((r.get("limit") or {}).get("cap") or {}).get("group") == cap["group"]}
+    if cap.get("unit") == "clear":                                     # 완수로 세는 한도(코어 부스트): 그 묶음이 붙은 전투의 완수 수
+        on = {line.pack["reward_rules"][r]["content"] for r in rules}
+        return sum(1 for a, e in zip(line.acts, line.a_end) if a[2] in on and a[3] and e <= snap.clock + 1e-4
+                   and _in(line, e, int(a[5]), snap, cap)) >= cap["count"]
     got = sum(q for i, (t, k, s, _x, q, _a, _cy) in enumerate(line.rec["tx"][:snap.pos]) if k == 0 and s in rules and _in(line, t, line.ses_tx(i), snap, cap))
     return got >= cap["count"]
 
@@ -1591,7 +1645,7 @@ def _source_namer(pack):
         if s in cont:
             return cont[s]["name"]
         p = str(s).split("/")
-        return cont[p[1]]["name"] if len(p) > 1 and p[1] in cont else E.SPECIAL.get(s, str(s))
+        return cont[p[1]]["name"] if len(p) > 1 and p[1] in cont else E.SPECIAL.get(s) or E.run_name(pack, s) or str(s)
     return f
 
 
