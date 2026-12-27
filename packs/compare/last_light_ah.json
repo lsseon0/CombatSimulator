@@ -1,0 +1,97 @@
+{
+ "id": "last_light_ah",
+ "label": "마지막 등대: 합금 2개 지급 방식(A·B·C)과 구매 순서·해금 시점(D~H)",
+ "note": "가상 데이터. 기준 = packs/last_light.json(기본안 C: 초소장 첫 성공에 합금 2). A~H는 첨부 초안을 옛 원정 기준으로 복원한 뒤 C와의 차이만 남긴 오버레이(packs/overlays/last_light, 복원 기록 RESTORE_LOG.json). 표본 번호 짝수 = 린(guard_solo), 홀수 = 로안(heavy_break). 시드 3101·3102·3103 × 40명, 최대 40번 접속 또는 5회차 완료. 기본 부족분 규칙은 수정 규칙(reachable: 지금 열 수 있는 경로가 있는 첫 성장 항목을 부족분 대상으로). 이전 규칙과의 차이는 results/last_light_policy_fix.json.",
+ "experiment_type": "linked_unlock",
+ "base": {
+  "pack": "packs/last_light.json",
+  "overlays": [],
+  "sets": []
+ },
+ "baseline": "C",
+ "focus_currencies": [
+  "alloy_chip",
+  "ore",
+  "hanner",
+  "ap",
+  "grip_leather",
+  "trial_mark"
+ ],
+ "focus_contents": [
+  "b_region",
+  "f_ore",
+  "x26_r2_sieve",
+  "x26_r2_hammer",
+  "x26_r2_guard"
+ ],
+ "settings": {
+  "plan": "A",
+  "priority": "balanced",
+  "timing": "immediate",
+  "claims": true,
+  "needs_rule": "reachable"
+ },
+ "cohorts": [
+  "novice_25",
+  "expert_25",
+  "novice_50",
+  "expert_50"
+ ],
+ "runs": 40,
+ "seeds": [
+  3101,
+  3102,
+  3103
+ ],
+ "modes": [
+  "linked"
+ ],
+ "candidates": {
+  "C": {
+   "label": "C 초소장 첫 성공에 합금 2(기본안)",
+   "patch": {}
+  },
+  "A": {
+   "label": "A · 직접 모으기",
+   "overlays": [
+    "packs/overlays/last_light/A.json"
+   ]
+  },
+  "B": {
+   "label": "B · 정찰 때 받기",
+   "overlays": [
+    "packs/overlays/last_light/B.json"
+   ]
+  },
+  "D": {
+   "label": "D · 로안 장비 우선",
+   "overlays": [
+    "packs/overlays/last_light/D.json"
+   ]
+  },
+  "E": {
+   "label": "E · 야영지 우선",
+   "overlays": [
+    "packs/overlays/last_light/E.json"
+   ]
+  },
+  "F": {
+   "label": "F · 교본을 얻은 뒤 지도",
+   "overlays": [
+    "packs/overlays/last_light/F.json"
+   ]
+  },
+  "G": {
+   "label": "G · 2회차부터 지도",
+   "overlays": [
+    "packs/overlays/last_light/G.json"
+   ]
+  },
+  "H": {
+   "label": "H · 숙련 다음에 야영지",
+   "overlays": [
+    "packs/overlays/last_light/H.json"
+   ]
+  }
+ }
+}

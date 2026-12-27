@@ -1,0 +1,585 @@
+[
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 1,
+   "table": 5
+  },
+  "input_item": "철광석",
+  "input_item_id": "hk_a86a937adb",
+  "output_item": "옛 장인의 인장",
+  "qty": 38
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 2,
+   "table": 5
+  },
+  "input_item": "초보용 붉은 안료",
+  "input_item_id": "hk_a76a0f9f4f",
+  "output_item": "옛 장인의 인장",
+  "qty": 36
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 3,
+   "table": 5
+  },
+  "input_item": "고급 철광석",
+  "input_item_id": "hk_0d434a25d1",
+  "output_item": "옛 장인의 인장",
+  "qty": 34
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 4,
+   "table": 5
+  },
+  "input_item": "초보용 푸른 안료",
+  "input_item_id": "hk_653c1c3cc2",
+  "output_item": "옛 장인의 인장",
+  "qty": 32
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 5,
+   "table": 5
+  },
+  "input_item": "수습용 투명한 첨가제",
+  "input_item_id": "hk_0b701303f3",
+  "output_item": "옛 장인의 인장",
+  "qty": 24
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 6,
+   "table": 5
+  },
+  "input_item": "초보용 걸쭉한 첨가제",
+  "input_item_id": "hk_d87cf40564",
+  "output_item": "옛 장인의 인장",
+  "qty": 23
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 7,
+   "table": 5
+  },
+  "input_item": "생명의 흔적",
+  "input_item_id": "hk_ea71dbba99",
+  "output_item": "옛 장인의 인장",
+  "qty": 23
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 8,
+   "table": 5
+  },
+  "input_item": "수습용 붉은 안료",
+  "input_item_id": "hk_f4cb0026fc",
+  "output_item": "옛 장인의 인장",
+  "qty": 22
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 9,
+   "table": 5
+  },
+  "input_item": "초보용 투명한 첨가제",
+  "input_item_id": "hk_f4c3b76481",
+  "output_item": "옛 장인의 인장",
+  "qty": 22
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 10,
+   "table": 5
+  },
+  "input_item": "수습용 향기로운 첨가제",
+  "input_item_id": "hk_683bca1f63",
+  "output_item": "옛 장인의 인장",
+  "qty": 22
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 11,
+   "table": 5
+  },
+  "input_item": "수습용 걸쭉한 첨가제",
+  "input_item_id": "hk_077d8bbad9",
+  "output_item": "옛 장인의 인장",
+  "qty": 19
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 12,
+   "table": 5
+  },
+  "input_item": "수습용 노란 안료",
+  "input_item_id": "hk_264e0cf886",
+  "output_item": "옛 장인의 인장",
+  "qty": 17
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 13,
+   "table": 5
+  },
+  "input_item": "초보용 향기로운 첨가제",
+  "input_item_id": "hk_e0c861b743",
+  "output_item": "옛 장인의 인장",
+  "qty": 16
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 14,
+   "table": 5
+  },
+  "input_item": "초보용 노란 안료",
+  "input_item_id": "hk_87ea4e6372",
+  "output_item": "옛 장인의 인장",
+  "qty": 15
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 15,
+   "table": 5
+  },
+  "input_item": "낙원의 옷감",
+  "input_item_id": "hk_fc78a853c5",
+  "output_item": "옛 장인의 인장",
+  "qty": 14
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 16,
+   "table": 5
+  },
+  "input_item": "수습용 푸른 안료",
+  "input_item_id": "hk_a17fff31d0",
+  "output_item": "옛 장인의 인장",
+  "qty": 13
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 17,
+   "table": 5
+  },
+  "input_item": "수련용 노란 안료",
+  "input_item_id": "hk_02b243c9bf",
+  "output_item": "옛 장인의 인장",
+  "qty": 12
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 18,
+   "table": 5
+  },
+  "input_item": "옷감",
+  "input_item_id": "hk_0b6ce11cf9",
+  "output_item": "옛 장인의 인장",
+  "qty": 12
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 19,
+   "table": 5
+  },
+  "input_item": "수련용 걸쭉한 첨가제",
+  "input_item_id": "hk_0256965517",
+  "output_item": "옛 장인의 인장",
+  "qty": 11
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 20,
+   "table": 5
+  },
+  "input_item": "낙원의 가죽",
+  "input_item_id": "hk_8411a10617",
+  "output_item": "옛 장인의 인장",
+  "qty": 11
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 21,
+   "table": 5
+  },
+  "input_item": "포벨로 주석",
+  "input_item_id": "hk_fee4e55af4",
+  "output_item": "옛 장인의 인장",
+  "qty": 11
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 22,
+   "table": 5
+  },
+  "input_item": "수련용 푸른 안료",
+  "input_item_id": "hk_28e7e9af59",
+  "output_item": "옛 장인의 인장",
+  "qty": 10
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 23,
+   "table": 5
+  },
+  "input_item": "상급 옷감",
+  "input_item_id": "hk_091f273d2b",
+  "output_item": "옛 장인의 인장",
+  "qty": 10
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 24,
+   "table": 5
+  },
+  "input_item": "상급 철광석",
+  "input_item_id": "hk_73e17fc740",
+  "output_item": "옛 장인의 인장",
+  "qty": 10
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 25,
+   "table": 5
+  },
+  "input_item": "수련용 투명한 첨가제",
+  "input_item_id": "hk_600750380c",
+  "output_item": "옛 장인의 인장",
+  "qty": 9
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 26,
+   "table": 5
+  },
+  "input_item": "수련용 향기로운 첨가제",
+  "input_item_id": "hk_ca91111a70",
+  "output_item": "옛 장인의 인장",
+  "qty": 8
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 27,
+   "table": 5
+  },
+  "input_item": "안개 봉우리 힘의 원천",
+  "input_item_id": "hk_1032ae37ea",
+  "output_item": "옛 장인의 인장",
+  "qty": 6
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 28,
+   "table": 5
+  },
+  "input_item": "수련용 붉은 안료",
+  "input_item_id": "hk_ca50c31188",
+  "output_item": "옛 장인의 인장",
+  "qty": 5
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 29,
+   "table": 5
+  },
+  "input_item": "고급 옷감",
+  "input_item_id": "hk_8cf362664e",
+  "output_item": "옛 장인의 인장",
+  "qty": 4
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 30,
+   "table": 5
+  },
+  "input_item": "최고급 옷감",
+  "input_item_id": "hk_61509db490",
+  "output_item": "옛 장인의 인장",
+  "qty": 4
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 31,
+   "table": 5
+  },
+  "input_item": "초승달섬 힘의 원천",
+  "input_item_id": "hk_28910eb55f",
+  "output_item": "옛 장인의 인장",
+  "qty": 4
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 32,
+   "table": 5
+  },
+  "input_item": "배의 무덤 힘의 원천",
+  "input_item_id": "hk_526fb425bc",
+  "output_item": "옛 장인의 인장",
+  "qty": 4
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 33,
+   "table": 5
+  },
+  "input_item": "황혼 사막 힘의 원천",
+  "input_item_id": "hk_15e987433a",
+  "output_item": "옛 장인의 인장",
+  "qty": 4
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 34,
+   "table": 5
+  },
+  "input_item": "전문용 푸른 안료",
+  "input_item_id": "hk_0c3ec69049",
+  "output_item": "옛 장인의 인장",
+  "qty": 3
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 35,
+   "table": 5
+  },
+  "input_item": "전문용 향기로운 첨가제",
+  "input_item_id": "hk_f637ba856f",
+  "output_item": "옛 장인의 인장",
+  "qty": 3
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 36,
+   "table": 5
+  },
+  "input_item": "전문용 걸쭉한 첨가제",
+  "input_item_id": "hk_16e3d5773d",
+  "output_item": "옛 장인의 인장",
+  "qty": 3
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 37,
+   "table": 5
+  },
+  "input_item": "전문용 붉은 안료",
+  "input_item_id": "hk_49364a8400",
+  "output_item": "옛 장인의 인장",
+  "qty": 2
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 38,
+   "table": 5
+  },
+  "input_item": "전문용 투명한 첨가제",
+  "input_item_id": "hk_cc134e36c2",
+  "output_item": "옛 장인의 인장",
+  "qty": 2
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 39,
+   "table": 5
+  },
+  "input_item": "정령의 흔적",
+  "input_item_id": "hk_650c7745bc",
+  "output_item": "옛 장인의 인장",
+  "qty": 2
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 40,
+   "table": 5
+  },
+  "input_item": "상급 포벨로 주석",
+  "input_item_id": "hk_db54cead23",
+  "output_item": "옛 장인의 인장",
+  "qty": 2
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 41,
+   "table": 5
+  },
+  "input_item": "전문용 노란 안료",
+  "input_item_id": "hk_ea628b5f08",
+  "output_item": "옛 장인의 인장",
+  "qty": 1
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 42,
+   "table": 5
+  },
+  "input_item": "최고급 철광석",
+  "input_item_id": "hk_4ce54a83fa",
+  "output_item": "옛 장인의 인장",
+  "qty": 1
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 43,
+   "table": 5
+  },
+  "input_item": "낙원석",
+  "input_item_id": "hk_332193b011",
+  "output_item": "옛 장인의 인장",
+  "qty": 1
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 44,
+   "table": 5
+  },
+  "input_item": "동광석",
+  "input_item_id": "hk_af22869c37",
+  "output_item": "옛 장인의 인장",
+  "qty": 1
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 45,
+   "table": 5
+  },
+  "input_item": "은광석",
+  "input_item_id": "hk_204e1520e5",
+  "output_item": "옛 장인의 인장",
+  "qty": 1
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 46,
+   "table": 5
+  },
+  "input_item": "금광석",
+  "input_item_id": "hk_5901025924",
+  "output_item": "옛 장인의 인장",
+  "qty": 1
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 47,
+   "table": 5
+  },
+  "input_item": "불의 흔적",
+  "input_item_id": "hk_bcb90ad291",
+  "output_item": "옛 장인의 인장",
+  "qty": 1
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 48,
+   "table": 5
+  },
+  "input_item": "대지의 흔적",
+  "input_item_id": "hk_7cf9bfdadc",
+  "output_item": "옛 장인의 인장",
+  "qty": 1
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 49,
+   "table": 5
+  },
+  "input_item": "냉기의 흔적",
+  "input_item_id": "hk_25ce848c68",
+  "output_item": "옛 장인의 인장",
+  "qty": 1
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 50,
+   "table": 5
+  },
+  "input_item": "가죽",
+  "input_item_id": "hk_2db984c85b",
+  "output_item": "옛 장인의 인장",
+  "qty": 1
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 51,
+   "table": 5
+  },
+  "input_item": "상급 가죽",
+  "input_item_id": "hk_6b121c583c",
+  "output_item": "옛 장인의 인장",
+  "qty": 1
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 52,
+   "table": 5
+  },
+  "input_item": "고급 가죽",
+  "input_item_id": "hk_2a0e2b56bb",
+  "output_item": "옛 장인의 인장",
+  "qty": 1
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 53,
+   "table": 5
+  },
+  "input_item": "최고급 가죽",
+  "input_item_id": "hk_3e617c69ea",
+  "output_item": "옛 장인의 인장",
+  "qty": 1
+ }
+]

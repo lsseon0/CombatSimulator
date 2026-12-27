@@ -1,0 +1,1524 @@
+[
+ {
+  "evidence": {
+   "doc": "G100",
+   "row": 1,
+   "table": 1
+  },
+  "item": "자르딘 강철 (귀속)",
+  "item_id": "hk_ea7235b44a",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 1,
+  "price_item": "용사의 인장",
+  "price_item_id": "hk_34ee94f153",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "용사의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G100",
+   "row": 2,
+   "table": 1
+  },
+  "item": "타리안 강철 (귀속)",
+  "item_id": "hk_12c2b3ea8d",
+  "limit": 5,
+  "limit_kind": "LIMITED",
+  "limit_owner": "character",
+  "limit_period": "week",
+  "limit_raw": "캐릭터당 일주일 최대 5개 구매 가능",
+  "price": 90,
+  "price_item": "용사의 인장",
+  "price_item_id": "hk_34ee94f153",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "용사의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G100",
+   "row": 3,
+   "table": 1
+  },
+  "item": "불안정한 강화의 룬 (귀속)",
+  "item_id": "hk_b7f29992c9",
+  "limit": 1,
+  "limit_kind": "LIMITED",
+  "limit_owner": "character",
+  "limit_period": "week",
+  "limit_raw": "캐릭터당 일주일 최대 1개 구매 가능",
+  "price": 100,
+  "price_item": "용사의 인장",
+  "price_item_id": "hk_34ee94f153",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "용사의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G100",
+   "row": 4,
+   "table": 1
+  },
+  "item": "불안정한 인챈트의 룬 (귀속)",
+  "item_id": "hk_aea13827b6",
+  "limit": 1,
+  "limit_kind": "LIMITED",
+  "limit_owner": "character",
+  "limit_period": "week",
+  "limit_raw": "캐릭터당 일주일 최대 1개 구매 가능",
+  "price": 235,
+  "price_item": "용사의 인장",
+  "price_item_id": "hk_34ee94f153",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "용사의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G100",
+   "row": 5,
+   "table": 1
+  },
+  "item": "봉인의 힘: 파편",
+  "item_id": "hk_da9f1ca921",
+  "limit": 5,
+  "limit_kind": "LIMITED",
+  "limit_owner": "character",
+  "limit_period": "week",
+  "limit_raw": "캐릭터당 일주일 최대 5개 구매 가능",
+  "price": 20,
+  "price_item": "용사의 인장",
+  "price_item_id": "hk_34ee94f153",
+  "qty_inferred": false,
+  "qty_per_purchase": 15,
+  "shop": "용사의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G100",
+   "row": 6,
+   "table": 1
+  },
+  "item": "전승의 힘: 파편",
+  "item_id": "hk_71dd074c51",
+  "limit": 10,
+  "limit_kind": "LIMITED",
+  "limit_owner": "character",
+  "limit_period": "week",
+  "limit_raw": "캐릭터당 일주일 최대 10개 구매 가능",
+  "price": 10,
+  "price_item": "용사의 인장",
+  "price_item_id": "hk_34ee94f153",
+  "qty_inferred": false,
+  "qty_per_purchase": 50,
+  "shop": "용사의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G100",
+   "row": 7,
+   "table": 1
+  },
+  "item": "와드네의 파편: 무기",
+  "item_id": "hk_ed7ee2a68d",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 80,
+  "price_item": "용사의 인장",
+  "price_item_id": "hk_34ee94f153",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "용사의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G100",
+   "row": 8,
+   "table": 1
+  },
+  "item": "와드네의 파편: 머리 방어구",
+  "item_id": "hk_b22dddef15",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 80,
+  "price_item": "용사의 인장",
+  "price_item_id": "hk_34ee94f153",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "용사의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G100",
+   "row": 9,
+   "table": 1
+  },
+  "item": "와드네의 파편: 다리 방어구",
+  "item_id": "hk_2345eb558e",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 80,
+  "price_item": "용사의 인장",
+  "price_item_id": "hk_34ee94f153",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "용사의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G100",
+   "row": 10,
+   "table": 1
+  },
+  "item": "와드네의 파편: 가슴 방어구",
+  "item_id": "hk_4e87692877",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 80,
+  "price_item": "용사의 인장",
+  "price_item_id": "hk_34ee94f153",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "용사의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G100",
+   "row": 11,
+   "table": 1
+  },
+  "item": "와드네의 파편: 손 방어구",
+  "item_id": "hk_15c030eeec",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 80,
+  "price_item": "용사의 인장",
+  "price_item_id": "hk_34ee94f153",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "용사의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G100",
+   "row": 12,
+   "table": 1
+  },
+  "item": "와드네의 파편: 발 방어구",
+  "item_id": "hk_44ffcd6588",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 80,
+  "price_item": "용사의 인장",
+  "price_item_id": "hk_34ee94f153",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "용사의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G100",
+   "row": 13,
+   "table": 1
+  },
+  "item": "예리한 와드네의 결정",
+  "item_id": "hk_ef06a5f1f5",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 60,
+  "price_item": "용사의 인장",
+  "price_item_id": "hk_34ee94f153",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "용사의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G100",
+   "row": 14,
+   "table": 1
+  },
+  "item": "가벼운 와드네의 결정",
+  "item_id": "hk_f2e0d27086",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 60,
+  "price_item": "용사의 인장",
+  "price_item_id": "hk_34ee94f153",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "용사의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G100",
+   "row": 15,
+   "table": 1
+  },
+  "item": "안정된 와드네의 결정",
+  "item_id": "hk_c6d965903b",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 60,
+  "price_item": "용사의 인장",
+  "price_item_id": "hk_34ee94f153",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "용사의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G100",
+   "row": 16,
+   "table": 1
+  },
+  "item": "오롯한 와드네의 결정",
+  "item_id": "hk_543e8da1a0",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 60,
+  "price_item": "용사의 인장",
+  "price_item_id": "hk_34ee94f153",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "용사의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G100",
+   "row": 17,
+   "table": 1
+  },
+  "item": "단단한 와드네의 결정",
+  "item_id": "hk_c15ff5cbde",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 20,
+  "price_item": "용사의 인장",
+  "price_item_id": "hk_34ee94f153",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "용사의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G100",
+   "row": 18,
+   "table": 1
+  },
+  "item": "매끈한 와드네의 결정",
+  "item_id": "hk_4f986a287c",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 20,
+  "price_item": "용사의 인장",
+  "price_item_id": "hk_34ee94f153",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "용사의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G100",
+   "row": 19,
+   "table": 1
+  },
+  "item": "견고한 와드네의 결정",
+  "item_id": "hk_cff49ad1db",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 20,
+  "price_item": "용사의 인장",
+  "price_item_id": "hk_34ee94f153",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "용사의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G100",
+   "row": 20,
+   "table": 1
+  },
+  "item": "굳건한 와드네의 결정",
+  "item_id": "hk_437f060e52",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 20,
+  "price_item": "용사의 인장",
+  "price_item_id": "hk_34ee94f153",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "용사의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G100",
+   "row": 21,
+   "table": 1
+  },
+  "item": "앰플 추출기 (귀속)",
+  "item_id": "hk_19a867466e",
+  "limit": 20,
+  "limit_kind": "LIMITED",
+  "limit_owner": "character",
+  "limit_period": "month",
+  "limit_raw": "캐릭터당 한 달 최대 20개 구매 가능",
+  "price": 15,
+  "price_item": "용사의 인장",
+  "price_item_id": "hk_34ee94f153",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "용사의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G100",
+   "row": 22,
+   "table": 1
+  },
+  "item": "영광의 무기 문양 선택 상자",
+  "item_id": "hk_687623a353",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 60,
+  "price_item": "용사의 인장",
+  "price_item_id": "hk_34ee94f153",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "용사의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G100",
+   "row": 23,
+   "table": 1
+  },
+  "item": "용사의 인장",
+  "item_id": "hk_34ee94f153",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 2,
+  "price_item": "영광의 인장",
+  "price_item_id": "hk_a0d4b18ed1",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "용사의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G141",
+   "row": 1,
+   "table": 2
+  },
+  "item": "피닉스의 깃털",
+  "item_id": "hk_d43f58d3dc",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 5,
+  "price_item": "헌신의 인장",
+  "price_item_id": "hk_d2d14d8444",
+  "qty_inferred": false,
+  "qty_per_purchase": 5,
+  "shop": "헌신의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G141",
+   "row": 2,
+   "table": 2
+  },
+  "item": "생명의 에르그 결정",
+  "item_id": "hk_edd28a3bdf",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 30,
+  "price_item": "헌신의 인장",
+  "price_item_id": "hk_d2d14d8444",
+  "qty_inferred": false,
+  "qty_per_purchase": 5,
+  "shop": "헌신의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G141",
+   "row": 3,
+   "table": 2
+  },
+  "item": "마법 가루",
+  "item_id": "hk_1a790987e1",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 45,
+  "price_item": "헌신의 인장",
+  "price_item_id": "hk_d2d14d8444",
+  "qty_inferred": false,
+  "qty_per_purchase": 5,
+  "shop": "헌신의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G141",
+   "row": 4,
+   "table": 2
+  },
+  "item": "캠프파이어 키트",
+  "item_id": "hk_4f677e56de",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 5,
+  "price_item": "헌신의 인장",
+  "price_item_id": "hk_d2d14d8444",
+  "qty_inferred": false,
+  "qty_per_purchase": 3,
+  "shop": "헌신의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G141",
+   "row": 5,
+   "table": 2
+  },
+  "item": "길드 캠프파이어 고급 키트",
+  "item_id": "hk_5057228273",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 80,
+  "price_item": "헌신의 인장",
+  "price_item_id": "hk_d2d14d8444",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "헌신의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G141",
+   "row": 6,
+   "table": 2
+  },
+  "item": "창",
+  "item_id": "hk_c214a6b8d0",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 7,
+  "price_item": "헌신의 인장",
+  "price_item_id": "hk_d2d14d8444",
+  "qty_inferred": false,
+  "qty_per_purchase": 10,
+  "shop": "헌신의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G141",
+   "row": 7,
+   "table": 2
+  },
+  "item": "상급 창",
+  "item_id": "hk_2b5ce07ad7",
+  "limit": 5,
+  "limit_kind": "LIMITED",
+  "limit_owner": "character",
+  "limit_period": "day",
+  "limit_raw": "캐릭터당 하루 5개",
+  "price": 15,
+  "price_item": "헌신의 인장",
+  "price_item_id": "hk_d2d14d8444",
+  "qty_inferred": false,
+  "qty_per_purchase": 7,
+  "shop": "헌신의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G141",
+   "row": 8,
+   "table": 2
+  },
+  "item": "갈고리 사슬",
+  "item_id": "hk_9a6e4d9e13",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 7,
+  "price_item": "헌신의 인장",
+  "price_item_id": "hk_d2d14d8444",
+  "qty_inferred": false,
+  "qty_per_purchase": 10,
+  "shop": "헌신의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G141",
+   "row": 9,
+   "table": 2
+  },
+  "item": "채광 폭탄",
+  "item_id": "hk_8dff20d3e8",
+  "limit": 5,
+  "limit_kind": "LIMITED",
+  "limit_owner": "character",
+  "limit_period": "day",
+  "limit_raw": "캐릭터당 하루 5개",
+  "price": 7,
+  "price_item": "헌신의 인장",
+  "price_item_id": "hk_d2d14d8444",
+  "qty_inferred": false,
+  "qty_per_purchase": 5,
+  "shop": "헌신의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G141",
+   "row": 10,
+   "table": 2
+  },
+  "item": "소형 폭탄",
+  "item_id": "hk_35f35245a1",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 8,
+  "price_item": "헌신의 인장",
+  "price_item_id": "hk_d2d14d8444",
+  "qty_inferred": false,
+  "qty_per_purchase": 10,
+  "shop": "헌신의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G141",
+   "row": 11,
+   "table": 2
+  },
+  "item": "상급 소형 폭탄",
+  "item_id": "hk_47157568d8",
+  "limit": 5,
+  "limit_kind": "LIMITED",
+  "limit_owner": "character",
+  "limit_period": "day",
+  "limit_raw": "캐릭터당 하루 5개",
+  "price": 15,
+  "price_item": "헌신의 인장",
+  "price_item_id": "hk_d2d14d8444",
+  "qty_inferred": false,
+  "qty_per_purchase": 7,
+  "shop": "헌신의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G141",
+   "row": 12,
+   "table": 2
+  },
+  "item": "팔라라의 빛",
+  "item_id": "hk_b2eb3dc711",
+  "limit": 5,
+  "limit_kind": "LIMITED",
+  "limit_owner": "character",
+  "limit_period": "day",
+  "limit_raw": "캐릭터당 하루 5개",
+  "price": 10,
+  "price_item": "헌신의 인장",
+  "price_item_id": "hk_d2d14d8444",
+  "qty_inferred": false,
+  "qty_per_purchase": 5,
+  "shop": "헌신의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G141",
+   "row": 13,
+   "table": 2
+  },
+  "item": "점착 폭탄",
+  "item_id": "hk_cf050d9d4f",
+  "limit": 5,
+  "limit_kind": "LIMITED",
+  "limit_owner": "character",
+  "limit_period": "day",
+  "limit_raw": "캐릭터당 하루 5개",
+  "price": 15,
+  "price_item": "헌신의 인장",
+  "price_item_id": "hk_d2d14d8444",
+  "qty_inferred": false,
+  "qty_per_purchase": 4,
+  "shop": "헌신의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G141",
+   "row": 14,
+   "table": 2
+  },
+  "item": "용병단 상급 피로회복제(증정)",
+  "item_id": "hk_f0766482fc",
+  "limit": 1,
+  "limit_kind": "LIMITED",
+  "limit_owner": "character",
+  "limit_period": "day",
+  "limit_raw": "캐릭터당 하루 1개",
+  "price": 15,
+  "price_item": "헌신의 인장",
+  "price_item_id": "hk_d2d14d8444",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "헌신의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G141",
+   "row": 15,
+   "table": 2
+  },
+  "item": "아로마 입욕제",
+  "item_id": "hk_04c706d05a",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 30,
+  "price_item": "헌신의 인장",
+  "price_item_id": "hk_d2d14d8444",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "헌신의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G141",
+   "row": 16,
+   "table": 2
+  },
+  "item": "고급 활력 포션",
+  "item_id": "hk_66840c7db1",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 2,
+  "price_item": "헌신의 인장",
+  "price_item_id": "hk_d2d14d8444",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "헌신의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G143",
+   "row": 1,
+   "table": 2
+  },
+  "item": "용사의 인장",
+  "item_id": "hk_34ee94f153",
+  "limit": 10,
+  "limit_kind": "LIMITED",
+  "limit_owner": "character",
+  "limit_period": "day",
+  "limit_raw": "캐릭터 당 하루 10개",
+  "price": 1,
+  "price_item": "명예의 인장",
+  "price_item_id": "hk_698f145b3a",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "명예의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G143",
+   "row": 2,
+   "table": 2
+  },
+  "item": "용사의 인장",
+  "item_id": "hk_34ee94f153",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 2,
+  "price_item": "명예의 인장",
+  "price_item_id": "hk_698f145b3a",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "명예의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G143",
+   "row": 3,
+   "table": 2
+  },
+  "item": "포춘 쿠키",
+  "item_id": "hk_c58a269968",
+  "limit": 1,
+  "limit_kind": "LIMITED",
+  "limit_owner": "character",
+  "limit_period": "day",
+  "limit_raw": "캐릭터 당 하루 1개",
+  "price": 1,
+  "price_item": "명예의 인장",
+  "price_item_id": "hk_698f145b3a",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "명예의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G143",
+   "row": 4,
+   "table": 2
+  },
+  "item": "AP 획득량 증가 포션 (10회)",
+  "item_id": "hk_7fe9b172c6",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 10,
+  "price_item": "명예의 인장",
+  "price_item_id": "hk_698f145b3a",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "명예의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G143",
+   "row": 5,
+   "table": 2
+  },
+  "item": "아인라허 특별 출입증",
+  "item_id": "hk_8c984e986b",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 10,
+  "price_item": "명예의 인장",
+  "price_item_id": "hk_698f145b3a",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "명예의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G143",
+   "row": 6,
+   "table": 2
+  },
+  "item": "전투 지역 문양 선택 상자",
+  "item_id": "hk_cbb1c7f95b",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 200,
+  "price_item": "명예의 인장",
+  "price_item_id": "hk_698f145b3a",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "명예의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G143",
+   "row": 7,
+   "table": 2
+  },
+  "item": "스토리: 금메달 수여식",
+  "item_id": "hk_2ec26eedfc",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 1,
+  "price_item": "명예의 인장",
+  "price_item_id": "hk_698f145b3a",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "명예의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G143",
+   "row": 8,
+   "table": 2
+  },
+  "item": "스토리: 은메달 수여식",
+  "item_id": "hk_d747ce2101",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 1,
+  "price_item": "명예의 인장",
+  "price_item_id": "hk_698f145b3a",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "명예의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G143",
+   "row": 9,
+   "table": 2
+  },
+  "item": "스토리: 동메달 수여식",
+  "item_id": "hk_1a2beb7407",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "price": 1,
+  "price_item": "명예의 인장",
+  "price_item_id": "hk_698f145b3a",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "명예의 인장 교환상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G102",
+   "row": 1,
+   "table": 1
+  },
+  "item": "여신의 날개 이펙트 상자",
+  "item_id": "hk_db18c497bb",
+  "limit": 1,
+  "limit_kind": "LIMITED",
+  "limit_owner": "character",
+  "limit_period": "lifetime",
+  "limit_raw": "캐릭터당 1회 구매가능",
+  "note": "표에 획득 개수 열이 없음: 1개로 해석(가정 표시)",
+  "price": 1200,
+  "price_item": "길드의 인장",
+  "price_item_id": "hk_509f0ae063",
+  "qty_inferred": true,
+  "qty_per_purchase": 1,
+  "shop": "길드 인장 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G102",
+   "row": 2,
+   "table": 1
+  },
+  "item": "오렌지 하트 날개",
+  "item_id": "hk_14cb47c117",
+  "limit": 1,
+  "limit_kind": "LIMITED",
+  "limit_owner": "character",
+  "limit_period": "lifetime",
+  "limit_raw": "캐릭터당 1회 구매가능",
+  "note": "표에 획득 개수 열이 없음: 1개로 해석(가정 표시)",
+  "price": 1200,
+  "price_item": "길드의 인장",
+  "price_item_id": "hk_509f0ae063",
+  "qty_inferred": true,
+  "qty_per_purchase": 1,
+  "shop": "길드 인장 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G102",
+   "row": 3,
+   "table": 1
+  },
+  "item": "옐로우 하트 날개",
+  "item_id": "hk_1dc74ad008",
+  "limit": 1,
+  "limit_kind": "LIMITED",
+  "limit_owner": "character",
+  "limit_period": "lifetime",
+  "limit_raw": "캐릭터당 1회 구매가능",
+  "note": "표에 획득 개수 열이 없음: 1개로 해석(가정 표시)",
+  "price": 1200,
+  "price_item": "길드의 인장",
+  "price_item_id": "hk_509f0ae063",
+  "qty_inferred": true,
+  "qty_per_purchase": 1,
+  "shop": "길드 인장 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G102",
+   "row": 4,
+   "table": 1
+  },
+  "item": "그린 하트 날개",
+  "item_id": "hk_d3e5e96e97",
+  "limit": 1,
+  "limit_kind": "LIMITED",
+  "limit_owner": "character",
+  "limit_period": "lifetime",
+  "limit_raw": "캐릭터당 1회 구매가능",
+  "note": "표에 획득 개수 열이 없음: 1개로 해석(가정 표시)",
+  "price": 1200,
+  "price_item": "길드의 인장",
+  "price_item_id": "hk_509f0ae063",
+  "qty_inferred": true,
+  "qty_per_purchase": 1,
+  "shop": "길드 인장 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G102",
+   "row": 5,
+   "table": 1
+  },
+  "item": "크리티컬 +1 정령석",
+  "item_id": "hk_9cfe57c6cb",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "note": "표에 획득 개수 열이 없음: 1개로 해석(가정 표시)",
+  "price": 200,
+  "price_item": "길드의 인장",
+  "price_item_id": "hk_509f0ae063",
+  "qty_inferred": true,
+  "qty_per_purchase": 1,
+  "shop": "길드 인장 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G102",
+   "row": 6,
+   "table": 1
+  },
+  "item": "밸런스 +1 정령석",
+  "item_id": "hk_011485632f",
+  "limit": null,
+  "limit_kind": "UNLIMITED",
+  "note": "표에 획득 개수 열이 없음: 1개로 해석(가정 표시)",
+  "price": 200,
+  "price_item": "길드의 인장",
+  "price_item_id": "hk_509f0ae063",
+  "qty_inferred": true,
+  "qty_per_purchase": 1,
+  "shop": "길드 인장 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G102",
+   "row": 7,
+   "table": 1
+  },
+  "item": "게브네의 강화석",
+  "item_id": "hk_70385e7286",
+  "limit": 2,
+  "limit_kind": "LIMITED",
+  "limit_owner": "character",
+  "limit_period": "day",
+  "limit_raw": "캐릭터 당 2회 구입가능 (1일)",
+  "note": "표에 획득 개수 열이 없음: 1개로 해석(가정 표시)",
+  "price": 400,
+  "price_item": "길드의 인장",
+  "price_item_id": "hk_509f0ae063",
+  "qty_inferred": true,
+  "qty_per_purchase": 1,
+  "shop": "길드 인장 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G102",
+   "row": 8,
+   "table": 1
+  },
+  "item": "프리미엄 강화의 룬",
+  "item_id": "hk_14459b6fdf",
+  "limit": 1,
+  "limit_kind": "LIMITED",
+  "limit_owner": "character",
+  "limit_period": "month",
+  "limit_raw": "캐릭터 당 1회 구입가능 (한 달)",
+  "note": "표에 획득 개수 열이 없음: 1개로 해석(가정 표시)",
+  "price": 700,
+  "price_item": "길드의 인장",
+  "price_item_id": "hk_509f0ae063",
+  "qty_inferred": true,
+  "qty_per_purchase": 1,
+  "shop": "길드 인장 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G102",
+   "row": 9,
+   "table": 1
+  },
+  "item": "길드 보물 상자",
+  "item_id": "hk_9cc4abf661",
+  "limit": 2,
+  "limit_kind": "LIMITED",
+  "limit_owner": "character",
+  "limit_period": "day",
+  "limit_raw": "캐릭터 당 2회 구입가능 (1일)",
+  "note": "표에 획득 개수 열이 없음: 1개로 해석(가정 표시)",
+  "price": 100,
+  "price_item": "길드의 인장",
+  "price_item_id": "hk_509f0ae063",
+  "qty_inferred": true,
+  "qty_per_purchase": 1,
+  "shop": "길드 인장 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G102",
+   "row": 10,
+   "table": 1
+  },
+  "item": "AP 100 캡슐 (증정)",
+  "item_id": "hk_dc20e003f7",
+  "limit": 3,
+  "limit_kind": "LIMITED",
+  "limit_owner": "character",
+  "limit_period": "day",
+  "limit_raw": "캐릭터 당 3회 구입가능 (1일)",
+  "note": "표에 획득 개수 열이 없음: 1개로 해석(가정 표시)",
+  "price": 2,
+  "price_item": "길드의 인장",
+  "price_item_id": "hk_509f0ae063",
+  "qty_inferred": true,
+  "qty_per_purchase": 1,
+  "shop": "길드 인장 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G102",
+   "row": 11,
+   "table": 1
+  },
+  "item": "축제의 트로피",
+  "item_id": "hk_8c47974dbc",
+  "limit": 3,
+  "limit_kind": "LIMITED",
+  "limit_owner": "character",
+  "limit_period": "day",
+  "limit_raw": "캐릭터 당 3회 구입가능 (1일)",
+  "note": "표에 획득 개수 열이 없음: 1개로 해석(가정 표시)",
+  "price": 10,
+  "price_item": "길드의 인장",
+  "price_item_id": "hk_509f0ae063",
+  "qty_inferred": true,
+  "qty_per_purchase": 1,
+  "shop": "길드 인장 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G102",
+   "row": 12,
+   "table": 1
+  },
+  "item": "용사의 인장",
+  "item_id": "hk_34ee94f153",
+  "limit": 3,
+  "limit_kind": "LIMITED",
+  "limit_owner": "character",
+  "limit_period": "day",
+  "limit_raw": "캐릭터 당 3회 구입가능 (1일)",
+  "note": "표에 획득 개수 열이 없음: 1개로 해석(가정 표시)",
+  "price": 10,
+  "price_item": "길드의 인장",
+  "price_item_id": "hk_509f0ae063",
+  "qty_inferred": true,
+  "qty_per_purchase": 1,
+  "shop": "길드 인장 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "G102",
+   "row": 13,
+   "table": 1
+  },
+  "item": "[길드] 모험친구 유치원 일반 간식",
+  "item_id": "hk_7cd45f6d08",
+  "limit": 1,
+  "limit_kind": "LIMITED",
+  "limit_owner": "character",
+  "limit_period": "day",
+  "limit_raw": "캐릭터당 1회 구입가능 (1일)",
+  "note": "표에 획득 개수 열이 없음: 1개로 해석(가정 표시)",
+  "price": 5,
+  "price_item": "길드의 인장",
+  "price_item_id": "hk_509f0ae063",
+  "qty_inferred": true,
+  "qty_per_purchase": 1,
+  "shop": "길드 인장 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 1,
+   "table": 34
+  },
+  "item": "스페셜 홀리샤이닝 엔젤 세트 선택 상자",
+  "item_id": "hk_8148bfbe49",
+  "limit": 1,
+  "limit_kind": "LIMITED",
+  "limit_owner": "account",
+  "limit_period": "lifetime",
+  "limit_raw": "ID당 1회",
+  "price": 200,
+  "price_item": "드레스 조각",
+  "price_item_id": "hk_7be297069f",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "드레스 조각 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 2,
+   "table": 34
+  },
+  "item": "스페셜 데스 레이디 세트 선택 상자",
+  "item_id": "hk_0e1bb27e03",
+  "limit": 1,
+  "limit_kind": "LIMITED",
+  "limit_owner": "account",
+  "limit_period": "lifetime",
+  "limit_raw": "ID당 1회",
+  "price": 200,
+  "price_item": "드레스 조각",
+  "price_item_id": "hk_7be297069f",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "드레스 조각 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 3,
+   "table": 34
+  },
+  "item": "스페셜 달빛의 블라우스 세트 선택 상자",
+  "item_id": "hk_51eaccd46f",
+  "limit": 1,
+  "limit_kind": "LIMITED",
+  "limit_owner": "account",
+  "limit_period": "lifetime",
+  "limit_raw": "ID당 1회",
+  "price": 200,
+  "price_item": "드레스 조각",
+  "price_item_id": "hk_7be297069f",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "드레스 조각 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 4,
+   "table": 34
+  },
+  "item": "스페셜 달빛에 적신 블라우스 세트 선택 상자",
+  "item_id": "hk_4602c4f1da",
+  "limit": 1,
+  "limit_kind": "LIMITED",
+  "limit_owner": "account",
+  "limit_period": "lifetime",
+  "limit_raw": "ID당 1회",
+  "price": 200,
+  "price_item": "드레스 조각",
+  "price_item_id": "hk_7be297069f",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "드레스 조각 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 5,
+   "table": 34
+  },
+  "item": "스페셜 달빛의 셔츠 세트",
+  "item_id": "hk_49c52bdf76",
+  "limit": 1,
+  "limit_kind": "LIMITED",
+  "limit_owner": "account",
+  "limit_period": "lifetime",
+  "limit_raw": "ID당 1회",
+  "price": 200,
+  "price_item": "드레스 조각",
+  "price_item_id": "hk_7be297069f",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "드레스 조각 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 6,
+   "table": 34
+  },
+  "item": "스페셜 달빛에 적신 셔츠 세트",
+  "item_id": "hk_86ad9dc092",
+  "limit": 1,
+  "limit_kind": "LIMITED",
+  "limit_owner": "account",
+  "limit_period": "lifetime",
+  "limit_raw": "ID당 1회",
+  "price": 200,
+  "price_item": "드레스 조각",
+  "price_item_id": "hk_7be297069f",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "드레스 조각 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 7,
+   "table": 34
+  },
+  "item": "스페셜 아르카나 세트",
+  "item_id": "hk_890d6b861b",
+  "limit": 1,
+  "limit_kind": "LIMITED",
+  "limit_owner": "account",
+  "limit_period": "lifetime",
+  "limit_raw": "ID당 1회",
+  "price": 200,
+  "price_item": "드레스 조각",
+  "price_item_id": "hk_7be297069f",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "드레스 조각 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 8,
+   "table": 34
+  },
+  "item": "스페셜 데스 나이트 세트",
+  "item_id": "hk_dc324ae283",
+  "limit": 1,
+  "limit_kind": "LIMITED",
+  "limit_owner": "account",
+  "limit_period": "lifetime",
+  "limit_raw": "ID당 1회",
+  "price": 200,
+  "price_item": "드레스 조각",
+  "price_item_id": "hk_7be297069f",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "드레스 조각 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 9,
+   "table": 34
+  },
+  "item": "스페셜 검은 바다의 무법자 세트",
+  "item_id": "hk_f212de3ad5",
+  "limit": 1,
+  "limit_kind": "LIMITED",
+  "limit_owner": "account",
+  "limit_period": "lifetime",
+  "limit_raw": "ID당 1회",
+  "price": 150,
+  "price_item": "드레스 조각",
+  "price_item_id": "hk_7be297069f",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "드레스 조각 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 10,
+   "table": 34
+  },
+  "item": "스페셜 검은 바다의 해적 세트",
+  "item_id": "hk_a623f4efa1",
+  "limit": 1,
+  "limit_kind": "LIMITED",
+  "limit_owner": "account",
+  "limit_period": "lifetime",
+  "limit_raw": "ID당 1회",
+  "price": 150,
+  "price_item": "드레스 조각",
+  "price_item_id": "hk_7be297069f",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "드레스 조각 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 11,
+   "table": 34
+  },
+  "item": "스페셜 실크 오브 골드 세트",
+  "item_id": "hk_5c17d7bb4f",
+  "limit": 1,
+  "limit_kind": "LIMITED",
+  "limit_owner": "account",
+  "limit_period": "lifetime",
+  "limit_raw": "ID당 1회",
+  "price": 150,
+  "price_item": "드레스 조각",
+  "price_item_id": "hk_7be297069f",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "드레스 조각 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 12,
+   "table": 34
+  },
+  "item": "스페셜 프레피걸 세트",
+  "item_id": "hk_8cf2c99e63",
+  "limit": 1,
+  "limit_kind": "LIMITED",
+  "limit_owner": "account",
+  "limit_period": "lifetime",
+  "limit_raw": "ID당 1회",
+  "price": 120,
+  "price_item": "드레스 조각",
+  "price_item_id": "hk_7be297069f",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "드레스 조각 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "row": 13,
+   "table": 34
+  },
+  "item": "스페셜 라이더 세트",
+  "item_id": "hk_b1bd27b0bc",
+  "limit": 1,
+  "limit_kind": "LIMITED",
+  "limit_owner": "account",
+  "limit_period": "lifetime",
+  "limit_raw": "ID당 1회",
+  "price": 120,
+  "price_item": "드레스 조각",
+  "price_item_id": "hk_7be297069f",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "shop": "드레스 조각 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "para": 67,
+   "row": 1,
+   "table": null
+  },
+  "item": "여명의 옷감",
+  "item_id": "hk_185e2c0681",
+  "limit": null,
+  "limit_kind": "UNSTATED",
+  "limit_raw": "구매 한도 문구 없음(미확인)",
+  "price": 30,
+  "price_item": "옛 장인의 인장",
+  "price_item_id": "hk_805fe1a536",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "result_share": "ID 공유",
+  "shop": "옛 장인의 인장 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "para": 67,
+   "row": 2,
+   "table": null
+  },
+  "item": "여명의 광석",
+  "item_id": "hk_7013e7fadc",
+  "limit": null,
+  "limit_kind": "UNSTATED",
+  "limit_raw": "구매 한도 문구 없음(미확인)",
+  "price": 30,
+  "price_item": "옛 장인의 인장",
+  "price_item_id": "hk_805fe1a536",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "result_share": "ID 공유",
+  "shop": "옛 장인의 인장 상점",
+  "status": "OFFICIAL"
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "para": 67,
+   "row": 3,
+   "table": null
+  },
+  "item": "여명의 가죽",
+  "item_id": "hk_f1c2b5c3ac",
+  "limit": null,
+  "limit_kind": "UNSTATED",
+  "limit_raw": "구매 한도 문구 없음(미확인)",
+  "price": 30,
+  "price_item": "옛 장인의 인장",
+  "price_item_id": "hk_805fe1a536",
+  "qty_inferred": false,
+  "qty_per_purchase": 1,
+  "result_share": "ID 공유",
+  "shop": "옛 장인의 인장 상점",
+  "status": "OFFICIAL"
+ }
+]

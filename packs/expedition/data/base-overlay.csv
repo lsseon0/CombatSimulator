@@ -1,0 +1,25 @@
+﻿table,rule_id,operation,legacy_id,target_id,quantity,origin_region,note
+aliases,all currency references,rename_id,char_mat,tech_token,,global,원장·지급·비용·조건·상한·환전·UI 스냅숏 참조를 1:1 동시 치환. 기술 교습권로 단일화. 별도 보너스 지급·환전 없음
+aliases,26 extension only,rename_id,stance_note,training_point,,global,26 확장 자료에서만 1:1 치환. 원본 기본 팩에는 없는 ID. 수련점 중복 생성 금지
+reward_rules,R/f_explore/repeat,replace_grant_currency,ore,grip_leather,2,r1,해당 지급 종류 success 및 원래 수량 유지. 같은 규칙의 다른 지급·아이템 효과 보존
+reward_rules,R/s08_final/repeat,replace_grant_currency,frostcore,abyss,1,r4,해당 지급 종류 success 및 원래 수량 유지. 같은 규칙의 다른 지급·아이템 효과 보존
+reward_rules,R/f_return/repeat,replace_grant_currency,ore,grip_leather,3,r1,해당 지급 종류 success 및 원래 수량 유지. 같은 규칙의 다른 지급·아이템 효과 보존
+reward_rules,R/s02_camp/first,replace_grant_currency,ore,grip_leather,2,r1,해당 지급 종류 first_success 및 원래 수량 유지. 같은 규칙의 다른 지급·아이템 효과 보존
+claims,C/level_2,preserve_grant,ap,ap,1,global,기존 전역 청구 조건·한도 유지. 기술 교습권 수량은 전역 ID 치환 후 표기
+claims,C/level_3,preserve_grant,ap,ap,1,global,기존 전역 청구 조건·한도 유지. 기술 교습권 수량은 전역 ID 치환 후 표기
+claims,C/level_4,preserve_grant,ap,ap,1,global,기존 전역 청구 조건·한도 유지. 기술 교습권 수량은 전역 ID 치환 후 표기
+claims,C/level_5,preserve_grant,ap,ap,1,global,기존 전역 청구 조건·한도 유지. 기술 교습권 수량은 전역 ID 치환 후 표기
+claims,C/level_6,preserve_grant,ap,ap,1,global,기존 전역 청구 조건·한도 유지. 기술 교습권 수량은 전역 ID 치환 후 표기
+claims,C/level_7,preserve_grant,ap,ap,1,global,기존 전역 청구 조건·한도 유지. 기술 교습권 수량은 전역 ID 치환 후 표기
+claims,C/level_8,preserve_grant,ap,ap,1,global,기존 전역 청구 조건·한도 유지. 기술 교습권 수량은 전역 ID 치환 후 표기
+claims,C/level_9,preserve_grant,ap,ap,1,global,기존 전역 청구 조건·한도 유지. 기술 교습권 수량은 전역 ID 치환 후 표기
+claims,C/level_10,preserve_grant,ap,ap,1,global,기존 전역 청구 조건·한도 유지. 기술 교습권 수량은 전역 ID 치환 후 표기
+claims,C/supply_1,preserve_grant,hanner,hanner,4,global,기존 전역 청구 조건·한도 유지. 기술 교습권 수량은 전역 ID 치환 후 표기
+claims,C/supply_1,preserve_grant,tech_token,tech_token,1,global,기존 전역 청구 조건·한도 유지. 기술 교습권 수량은 전역 ID 치환 후 표기
+claims,C/supply_2,set_claim_earn_site,ore,ore,4,r2,기존 조건과 account_once 유지. R2 광맥 정찰(f_ore) 당회 성공 정산에서만 미수령 자격 생성. R2에서 별도 수령 시 이 자격을 소비하고 묶음 1회 정산
+claims,C/supply_2,preserve_grant,ap,ap,1,global,같은 R2 청구의 전역 재화 동반 지급. 독립 청구 없음
+claims,C/supply_3,preserve_grant,tech_token,tech_token,2,global,기존 전역 청구 조건·한도 유지. 기술 교습권 수량은 전역 ID 치환 후 표기
+claims,C/supply_3,preserve_grant,hanner,hanner,6,global,기존 전역 청구 조건·한도 유지. 기술 교습권 수량은 전역 ID 치환 후 표기
+claims,C/cycle_supply,preserve_grant,hanner,hanner,5,global,같은 R2 청구의 전역 재화 동반 지급. 독립 청구 없음
+claims,C/cycle_supply,set_claim_earn_site,ore,ore,3,r2,기존 조건과 cycle 유지. R2 광맥 정찰(f_ore) 당회 성공 정산에서만 미수령 자격 생성. R2에서 별도 수령 시 이 자격을 소비하고 묶음 1회 정산
+campaign.exchange,exchange[0],preserve_global_exchange,hanner,tech_token,1,global,옵션 기본 꺼짐. 기존 회차 전환 정산 조건·기초 보존 Hanner 20·레이트 10:1 유지. 산출 1개당 Hanner 10개 차감. 신규 생산으로 집계하지 않음

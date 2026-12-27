@@ -1,0 +1,239 @@
+{
+ "version": "26.1",
+ "delivery": "1차 플레이 구간: 5전장·엄호검/중격병 개조 6·공용 성장 3·X1/X3",
+ "activities": [
+  "x26_r1_jetty",
+  "x26_r1_bell",
+  "x26_r2_guard",
+  "x26_r2_sieve",
+  "x26_r2_hammer"
+ ],
+ "growth": [
+  "guard_sword.mod.base",
+  "guard_sword.mod.a",
+  "guard_sword.mod.b",
+  "heavy.mod.base",
+  "heavy.mod.a",
+  "heavy.mod.b"
+ ],
+ "shared": [
+  "eq26_wrap",
+  "camp26_chart",
+  "ally26_signal"
+ ],
+ "goals": {
+  "X1": {
+   "stage": "X1",
+   "name": "첫 손맛: 엄호검 방패 강타 + 개조 A/B 하나 장착",
+   "population": "all",
+   "scope": "character",
+   "cycle": 1,
+   "actor": "guard_sword",
+   "group": "guard_solo",
+   "required_investments": [
+    "guard_sword.mod.base"
+   ],
+   "target": {
+    "type": "conditions",
+    "min": 1,
+    "all": [
+     {
+      "type": "equipped_action",
+      "action": "guard_sword.bash"
+     },
+     {
+      "type": "any",
+      "of": [
+       {
+        "type": "mod_equipped",
+        "investment": "guard_sword.mod.a"
+       },
+       {
+        "type": "mod_equipped",
+        "investment": "guard_sword.mod.b"
+       }
+      ]
+     }
+    ]
+   },
+   "deadline": {
+    "unit": "cycle_minutes",
+    "value": 180
+   },
+   "design_target": {
+    "min": 0.65,
+    "basis": "entrants",
+    "note": "기획 목표값(초안 가정). 측정 달성률과 구분"
+   },
+   "diagnostics": "튜토리얼 성공·P04 개방·AP 부족을 분리",
+   "purpose": "1회차 첫 손맛",
+   "basis": "virtual"
+  },
+  "X3": {
+   "stage": "X3",
+   "name": "상위 무기 개조: 중격병 휘두르기 + 되감기 추 장착",
+   "population": "all",
+   "scope": "character",
+   "cycle": 1,
+   "actor": "heavy",
+   "group": "heavy_break",
+   "required_investments": [
+    "heavy.mod.base",
+    "heavy.mod.a"
+   ],
+   "target": {
+    "type": "conditions",
+    "min": 1,
+    "all": [
+     {
+      "type": "equipped_action",
+      "action": "heavy.swing"
+     },
+     {
+      "type": "mod_equipped",
+      "investment": "heavy.mod.a"
+     }
+    ]
+   },
+   "deadline": {
+    "unit": "cycle_minutes",
+    "value": 240
+   },
+   "design_target": {
+    "min": 0.6,
+    "basis": "entrants",
+    "note": "기획 목표값(초안 가정). 측정 달성률과 구분"
+   },
+   "diagnostics": "선별장 합금편·Hanner 부족 및 T1 숙련 지연",
+   "purpose": "1회차 상위 무기 개조",
+   "basis": "virtual"
+  }
+ },
+ "actor_plans": {
+  "exp_guard": {
+   "1": {
+    "control": "guard_sword",
+    "companions": [
+     "lancer"
+    ],
+    "builds": {
+     "guard_sword": "guard_sword.b1"
+    },
+    "note": "1회차: 엄호검 솔로 반격 정책(방패 강타 + 되받는 테두리 우선, B는 대안)",
+    "mods": {
+     "guard_sword.bash.mod": "guard_sword.mod.a"
+    }
+   },
+   "2": {
+    "control": "marksman",
+    "companions": [
+     "guard_sword"
+    ],
+    "builds": {
+     "marksman": "marksman.b1"
+    },
+    "note": "2회차: 다른 액터(표식 사수)의 첫 실용 빌드"
+   },
+   "3": {
+    "control": "guard_sword",
+    "companions": [
+     "marksman"
+    ],
+    "builds": {
+     "guard_sword": "guard_sword.b1"
+    },
+    "note": "3회차: 같은 장비로 액션·동료 조합"
+   },
+   "default": {
+    "control": "guard_sword",
+    "companions": [
+     "marksman"
+    ],
+    "note": "4회차 이후: 선택 도전과 재화 누적"
+   }
+  },
+  "exp_heavy": {
+   "1": {
+    "control": "heavy",
+    "companions": [
+     "lancer"
+    ],
+    "builds": {
+     "heavy": "heavy.b1"
+    },
+    "mods": {
+     "heavy.swing.mod": "heavy.mod.a"
+    },
+    "note": "1회차: 중격병 경직·무기 정책(휘두르기 + 되감기 추)"
+   },
+   "2": {
+    "control": "marksman",
+    "companions": [
+     "guard_sword"
+    ],
+    "builds": {
+     "marksman": "marksman.b1"
+    },
+    "note": "2회차: 다른 액터(표식 사수)의 첫 실용 빌드"
+   },
+   "3": {
+    "control": "guard_sword",
+    "companions": [
+     "marksman"
+    ],
+    "builds": {
+     "guard_sword": "guard_sword.b1"
+    },
+    "note": "3회차: 같은 장비로 액션·동료 조합"
+   },
+   "default": {
+    "control": "guard_sword",
+    "companions": [
+     "marksman"
+    ],
+    "note": "4회차 이후: 선택 도전과 재화 누적"
+   }
+  }
+ },
+ "groups": {
+  "guard_solo": {
+   "name": "엄호검 솔로 반격(X1 배정)",
+   "actor_plan": "exp_guard",
+   "evaluation_actor": "guard_sword",
+   "priority_first": [
+    "guard_sword.mod.base",
+    "guard_sword.mod.a",
+    "guard_sword.mod.b"
+   ],
+   "goals": [
+    "X1"
+   ]
+  },
+  "heavy_break": {
+   "name": "중격병 경직·무기(X3 배정)",
+   "actor_plan": "exp_heavy",
+   "evaluation_actor": "heavy",
+   "priority_first": [
+    "heavy.mod.base",
+    "heavy.mod.a"
+   ],
+   "goals": [
+    "X3"
+   ]
+  }
+ },
+ "second_delivery": {
+  "goals": [
+   "X2",
+   "X4",
+   "X5",
+   "X6"
+  ],
+  "experiments": [
+   "E3",
+   "E4",
+   "E5"
+  ],
+  "note": "나머지 19전장·30개조·9공용 성장은 같은 CSV 형식이며 scope.json 목록에 ID를 넣으면 붙는다(개조 효과 종류는 이미 지원)"
+ }
+}

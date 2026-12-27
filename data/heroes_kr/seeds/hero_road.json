@@ -1,0 +1,585 @@
+[
+ {
+  "attr": "캐릭터 귀속",
+  "evidence": {
+   "doc": "G168",
+   "row": 1,
+   "table": 2
+  },
+  "reward": "영웅의 길 시즌1 보상 상자",
+  "season": 1,
+  "table": "season_rewards"
+ },
+ {
+  "attr": "캐릭터 귀속",
+  "evidence": {
+   "doc": "G168",
+   "row": 2,
+   "table": 2
+  },
+  "reward": "영웅의 길 시즌2 보상 상자\n15,000 골드 / 치프틴 주니어 / 모험친구 이름 변경권",
+  "season": 2,
+  "table": "season_rewards"
+ },
+ {
+  "attr": "캐릭터 귀속",
+  "evidence": {
+   "doc": "G168",
+   "row": 3,
+   "table": 2
+  },
+  "reward": "오르나 보급 장비 및 게임 플레이에 도움이 되는 재화 지급\n※ 상세 구성은 '영웅의 길 시즌 3 보상 목록'을 통해 확인 가능",
+  "season": 3,
+  "table": "season_rewards"
+ },
+ {
+  "evidence": {
+   "col": 0,
+   "doc": "G168",
+   "row": 1,
+   "table": 3
+  },
+  "item": "영웅의 길 무기",
+  "item_id": "hk_0f7d5b121e",
+  "season": 1,
+  "table": "season_box_contents"
+ },
+ {
+  "evidence": {
+   "col": 1,
+   "doc": "G168",
+   "row": 1,
+   "table": 3
+  },
+  "item": "스페셜 아바타 선택 상자 (15일)",
+  "item_id": "hk_62ac3d987c",
+  "season": 2,
+  "table": "season_box_contents"
+ },
+ {
+  "evidence": {
+   "col": 0,
+   "doc": "G168",
+   "row": 2,
+   "table": 3
+  },
+  "item": "전용 장비 머리 방어구 (영웅의 길)",
+  "item_id": "hk_c4b5ae0222",
+  "season": 1,
+  "table": "season_box_contents"
+ },
+ {
+  "evidence": {
+   "col": 1,
+   "doc": "G168",
+   "row": 2,
+   "table": 3
+  },
+  "item": "웨어울프의 앞발 ('영웅의 길', 115레벨 미만)",
+  "item_id": "hk_4b5f00d10e",
+  "season": 2,
+  "table": "season_box_contents"
+ },
+ {
+  "evidence": {
+   "col": 0,
+   "doc": "G168",
+   "row": 3,
+   "table": 3
+  },
+  "item": "전용 장비 가슴 방어구 (영웅의 길)",
+  "item_id": "hk_e134dc50ae",
+  "season": 1,
+  "table": "season_box_contents"
+ },
+ {
+  "evidence": {
+   "col": 0,
+   "doc": "G168",
+   "row": 4,
+   "table": 3
+  },
+  "item": "전용 장비 다리 방어구 (영웅의 길)",
+  "item_id": "hk_cbf1ddb6b1",
+  "season": 1,
+  "table": "season_box_contents"
+ },
+ {
+  "evidence": {
+   "col": 0,
+   "doc": "G168",
+   "row": 5,
+   "table": 3
+  },
+  "item": "전용 장비 손 방어구 (영웅의 길)",
+  "item_id": "hk_6cc64dc189",
+  "season": 1,
+  "table": "season_box_contents"
+ },
+ {
+  "evidence": {
+   "col": 0,
+   "doc": "G168",
+   "row": 6,
+   "table": 3
+  },
+  "item": "전용 장비 발 방어구 (영웅의 길)",
+  "item_id": "hk_770e6f58e6",
+  "season": 1,
+  "table": "season_box_contents"
+ },
+ {
+  "evidence": {
+   "col": 0,
+   "doc": "G168",
+   "row": 7,
+   "table": 3
+  },
+  "item": "혼령의 귀걸이 (영웅의 길)",
+  "item_id": "hk_6e1c5b48be",
+  "season": 1,
+  "table": "season_box_contents"
+ },
+ {
+  "evidence": {
+   "col": 0,
+   "doc": "G168",
+   "row": 8,
+   "table": 3
+  },
+  "item": "정령의 귀걸이 (영웅의 길)",
+  "item_id": "hk_5cabf921a8",
+  "season": 1,
+  "table": "season_box_contents"
+ },
+ {
+  "evidence": {
+   "col": 0,
+   "doc": "G168",
+   "row": 9,
+   "table": 3
+  },
+  "item": "키에루 장미고리 (영웅의 길)",
+  "item_id": "hk_45024051f0",
+  "season": 1,
+  "table": "season_box_contents"
+ },
+ {
+  "evidence": {
+   "col": 0,
+   "doc": "G168",
+   "row": 10,
+   "table": 3
+  },
+  "item": "에메랄드 벨트 (영웅의 길)",
+  "item_id": "hk_e4c9fe98bd",
+  "season": 1,
+  "table": "season_box_contents"
+ },
+ {
+  "evidence": {
+   "col": 0,
+   "doc": "G168",
+   "row": 11,
+   "table": 3
+  },
+  "item": "루비 벨트 (영웅의 길)",
+  "item_id": "hk_9cd10aa0cc",
+  "season": 1,
+  "table": "season_box_contents"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 1,
+   "table": 4
+  },
+  "item": "캐릭터 귀속 골드",
+  "item_id": "hk_23ee308dc2",
+  "qty": 1000000,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 2,
+   "table": 4
+  },
+  "item": "+12 오르나 장비 세트",
+  "item_id": "hk_bc6d7ac9df",
+  "qty": 1,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 3,
+   "table": 4
+  },
+  "item": "+13 110 레벨 악세서리 세트 (귀걸이, 허리띠)",
+  "item_id": "hk_77f75fbae7",
+  "qty": 1,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 4,
+   "table": 4
+  },
+  "item": "+12 110 레벨 악세서리 세트 (반지 2종)",
+  "item_id": "hk_fd36e4d130",
+  "qty": 1,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 5,
+   "table": 4
+  },
+  "item": "강화의 비약",
+  "item_id": "hk_e0b3f96653",
+  "qty": 300,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 6,
+   "table": 4
+  },
+  "item": "뉴에라의 강화석",
+  "item_id": "hk_ecda340ea3",
+  "qty": 200,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 7,
+   "table": 4
+  },
+  "item": "고급 생명력 포션 (귀속)",
+  "item_id": "hk_5f760bd002",
+  "qty": 200,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 8,
+   "table": 4
+  },
+  "item": "자르딘 강철 (귀속)",
+  "item_id": "hk_ea7235b44a",
+  "qty": 60,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 9,
+   "table": 4
+  },
+  "item": "여신의 가호 (귀속)",
+  "item_id": "hk_6248702f9d",
+  "qty": 40,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 10,
+   "table": 4
+  },
+  "item": "최고급 생명력 포션 (귀속)",
+  "item_id": "hk_3cb33c2049",
+  "qty": 20,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 11,
+   "table": 4
+  },
+  "item": "봉인의 힘: 파편",
+  "item_id": "hk_da9f1ca921",
+  "qty": 15,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 12,
+   "table": 4
+  },
+  "item": "여신의 항해 축복석",
+  "item_id": "hk_026eb96a5b",
+  "qty": 10,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 13,
+   "table": 4
+  },
+  "item": "고급 강화의 비약",
+  "item_id": "hk_2a4b5a948b",
+  "qty": 5,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 14,
+   "table": 4
+  },
+  "item": "케아라의 특별한 피로회복제(증정)",
+  "item_id": "hk_3dfdd8e534",
+  "qty": 5,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 15,
+   "table": 4
+  },
+  "item": "퍼펙트 스킬 언트레인 캡슐(증정)",
+  "item_id": "hk_1b165ddaa4",
+  "qty": 5,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 16,
+   "table": 4
+  },
+  "item": "105레벨 달성 뉴에라 재료 상자",
+  "item_id": "hk_94c88ab00f",
+  "qty": 1,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 17,
+   "table": 4
+  },
+  "item": "5,000 AP",
+  "item_id": "hk_8179c076ed",
+  "qty": 1,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 18,
+   "table": 4
+  },
+  "item": "홈 VIP 서비스 (7일, 증정)",
+  "item_id": "hk_f76188cd60",
+  "qty": 1,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 19,
+   "table": 4
+  },
+  "item": "포장된 로센리엔의 날개 (7일, 증정)",
+  "item_id": "hk_d231b6230f",
+  "qty": 1,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 20,
+   "table": 4
+  },
+  "item": "미지의 구리 팔찌 (에메랄드, 루비)",
+  "item_id": "hk_b37d47630d",
+  "qty": 1,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 21,
+   "table": 4
+  },
+  "item": "미지의 구리 팔찌 (다이아몬드, 사파이어)",
+  "item_id": "hk_1a743cb5c9",
+  "qty": 1,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 22,
+   "table": 4
+  },
+  "item": "빛바랜 보석함",
+  "item_id": "hk_cd92633072",
+  "qty": 1,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 23,
+   "table": 4
+  },
+  "item": "견습 배지 (30일, 증정)",
+  "item_id": "hk_3a9f6f346a",
+  "qty": 1,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 24,
+   "table": 4
+  },
+  "item": "하얀 고양이 목걸이 지원품 상자",
+  "item_id": "hk_aa6ae197fa",
+  "qty": 1,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 25,
+   "table": 4
+  },
+  "item": "85레벨 아티팩트 지원품 상자",
+  "item_id": "hk_680c077037",
+  "qty": 1,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 26,
+   "table": 4
+  },
+  "item": "캐릭터 서브 전용 장비 아바타 선택 상자 (15일)",
+  "item_id": "hk_a089ec24c0",
+  "qty": 1,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 27,
+   "table": 4
+  },
+  "item": "스페셜 아바타 선택 상자 (15일)",
+  "item_id": "hk_62ac3d987c",
+  "qty": 1,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "completion_level": 120,
+  "evidence": {
+   "doc": "G168",
+   "row": 28,
+   "table": 4
+  },
+  "item": "꾸미기 패키지",
+  "item_id": "hk_31b0cd74ca",
+  "qty": 1,
+  "season": 3,
+  "table": "season3_completion"
+ },
+ {
+  "evidence": {
+   "doc": "G168",
+   "row": 1,
+   "table": 5
+  },
+  "kind": "기능",
+  "restricted": [
+   "강화",
+   "연마",
+   "인챈트",
+   "정령 합성",
+   "플레이 가이드",
+   "스킬 학습 및 스킬 랭크 상승"
+  ],
+  "table": "restrictions_while_in_progress"
+ },
+ {
+  "evidence": {
+   "doc": "G168",
+   "row": 2,
+   "table": 5
+  },
+  "kind": "아이템",
+  "restricted": [
+   "점핑 포션",
+   "(퍼펙트)스킬 언트레인 캡슐"
+  ],
+  "table": "restrictions_while_in_progress"
+ }
+]

@@ -1,0 +1,36 @@
+# 45차 시작판(59dbbd3) 재현 기록
+
+실행: 깨끗한 59dbbd3 작업 폴더에 tests/test_cleanup45.py를 복사해 실행(제품 코드는 시작판 그대로).
+
+```
+FAIL: test_busy_while_econ_runs (tests.test_cleanup45.Busy45.test_busy_while_econ_runs)
+AssertionError: False is not true : 경제 실험이 실행 중인데 busy가 False
+FAIL: test_e08_copy_shows_names (tests.test_cleanup45.Names45.test_e08_copy_shows_names)
+AssertionError: 'R/f_ore/repeat' unexpectedly found in '지급 수량 · R/f_ore/repeat · ore'
+FAIL: test_no_new_growth_is_not_zero (tests.test_cleanup45.NotApplicable45.test_no_new_growth_is_not_zero)
+AssertionError: 0 is not None : E01: 철광석을 쓰는 신규 성장이 없는데 대상자 0
+Ran 3 tests in 16.368s
+FAILED (failures=3)
+```
+
+브라우저(59dbbd3 서버, 1366×768, docs/45-cleanup/repro/repro45_old.js):
+
+```
+경제 실험 원본=ex-economy, 1 콘텐츠 표 행=96
+「보상·성장 지도」 링크 → 요청: GET /api/studies | GET /api/studies/last_light | POST /api/graph | GET /api/results/example:last_light/series?mode=auto&cohort=
+지도 화면 첫 글:  보상·성장 지도 게임마지막 등대 · 안개를 걷는 사람들(last_light): 4지역·12단계·5회차·캐릭터 12명디파잉 페이트 스타일 캠페인(vdf_campaign): 액션·수평 성장·다회차침수 등대 원정 1차(vdf_expedition): 공용 지갑·지역 재료 · 개조 X1/X3 · E1/E2디파잉 페이트 스타일 캠페인: 장기 도전 제거(연결 실험·불일치 슬롯 확인)가상 시나리오: 2회차 선택 훈련 → 훈련 인장 → 동료
+「성장 로드맵」 링크 → 원본 이름: 마지막 등대 확장판(96개) · 첫 실행본 / 첫 선택 상자 값: ex-expansion
+조합 축: ex-economy에서 2개 → ex-expansion으로 바꾼 뒤 모드=combo, 축=2개
+```
+
+정책 키(웹 예시 vs 경제 엑셀 정책계획):
+
+```
+web 27 excel 133 web_in_excel 27 excel_only 106
+same-key field diffs 0
+```
+
+- 시작판의 웹 「보상 정책」(#/policy)은 별도 예시 게임(last_light, packs/policy/last_light_content.json 27건)을 편집하고,
+  경제 실험이 쓰는 엑셀 원본(정책계획 133행)과 연결되는 경로가 없다. 웹 문서를 통째로 엑셀에 덮어쓰면 엑셀에만 있는 106건이 사라질 수 있는 구조다.
+
+정리 전 전수 감사(T01·T22 전): `tools/econ42_audit.py --samples 20` → runs 2240 points 1344 bad 0 cells_bad 0

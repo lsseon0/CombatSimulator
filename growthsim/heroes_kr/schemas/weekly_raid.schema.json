@@ -1,0 +1,36 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "items": {
+  "properties": {
+   "evidence": {
+    "type": "object"
+   },
+   "mission": {
+    "type": "string"
+   },
+   "qty": {
+    "type": "integer"
+   },
+   "required_runs": {
+    "type": [
+     "integer",
+     "null"
+    ]
+   },
+   "reward_item_id": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "evidence",
+   "mission",
+   "qty",
+   "required_runs",
+   "reward_item_id"
+  ],
+  "type": "object"
+ },
+ "minItems": 7,
+ "title": "heroes_kr seed: weekly_raid",
+ "type": "array"
+}

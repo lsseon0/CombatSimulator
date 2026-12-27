@@ -1,0 +1,25 @@
+{
+  "pack": {"version": "1.0.0+t3"},
+  "currencies": {
+    "rift_shard": {"name": "균열 파편", "role": "G3 · T3 숙련 전용(신규 재화)"}
+  },
+  "investments": {
+    "t3_mastery": {"name": "T3 숙련", "scope": "character",
+                   "requires": [{"type": "invested", "investment": "t2_mastery"}],
+                   "cost": {"rift_shard": 3, "hanner": 8},
+                   "effects": [{"stat": "attack", "line": "weapon", "value": 2}],
+                   "note": "T2 숙련 이후. 가상 신규 성장"}
+  },
+  "goals": {
+    "G3": {"stage": "G3", "name": "T3 무기 누적 공격 +6", "population": "all", "scope": "character",
+           "required_investments": ["t3_mastery"],
+           "target": {"stat": "attack", "lines": ["weapon"], "min": 6},
+           "deadline": {"unit": "play_minutes", "value": 260}}
+  },
+  "policies": {
+    "investment_priority": {
+      "weapon_first": ["node_recovery", "t1_craft", "t1_mastery", "t2_craft", "t2_mastery", "t3_mastery", "armor", "node_counter"],
+      "armor_first": ["node_recovery", "armor", "t1_craft", "t1_mastery", "t2_craft", "t2_mastery", "t3_mastery", "node_counter"]
+    }
+  }
+}

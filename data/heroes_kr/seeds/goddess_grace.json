@@ -1,0 +1,665 @@
+[
+ {
+  "battle": "왕성 토파즈 홀",
+  "difficulty": "일반",
+  "evidence": {
+   "col": 1,
+   "doc": "G165",
+   "row": 1,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "8",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "왕성 토파즈 홀",
+  "difficulty": "싱글",
+  "evidence": {
+   "col": 2,
+   "doc": "G165",
+   "row": 1,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "8",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "왕성 토파즈 홀",
+  "difficulty": "히어로+",
+  "evidence": {
+   "col": 3,
+   "doc": "G165",
+   "row": 1,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": null,
+  "status": "EXPLICIT_NONE"
+ },
+ {
+  "battle": "잊혀진 제단",
+  "difficulty": "일반",
+  "evidence": {
+   "col": 1,
+   "doc": "G165",
+   "row": 2,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "8",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "잊혀진 제단",
+  "difficulty": "싱글",
+  "evidence": {
+   "col": 2,
+   "doc": "G165",
+   "row": 2,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "8",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "잊혀진 제단",
+  "difficulty": "히어로+",
+  "evidence": {
+   "col": 3,
+   "doc": "G165",
+   "row": 2,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": null,
+  "status": "EXPLICIT_NONE"
+ },
+ {
+  "battle": "죽음의 변증법",
+  "difficulty": "일반",
+  "evidence": {
+   "col": 1,
+   "doc": "G165",
+   "row": 3,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "8",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "죽음의 변증법",
+  "difficulty": "싱글",
+  "evidence": {
+   "col": 2,
+   "doc": "G165",
+   "row": 3,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "8",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "죽음의 변증법",
+  "difficulty": "히어로+",
+  "evidence": {
+   "col": 3,
+   "doc": "G165",
+   "row": 3,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": null,
+  "status": "EXPLICIT_NONE"
+ },
+ {
+  "battle": "원한의 암굴",
+  "difficulty": "일반",
+  "evidence": {
+   "col": 1,
+   "doc": "G165",
+   "row": 4,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "8",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "원한의 암굴",
+  "difficulty": "싱글",
+  "evidence": {
+   "col": 2,
+   "doc": "G165",
+   "row": 4,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "8",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "원한의 암굴",
+  "difficulty": "히어로+",
+  "evidence": {
+   "col": 3,
+   "doc": "G165",
+   "row": 4,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": null,
+  "status": "EXPLICIT_NONE"
+ },
+ {
+  "battle": "위대한 사역",
+  "difficulty": "일반",
+  "evidence": {
+   "col": 1,
+   "doc": "G165",
+   "row": 5,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "8",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "위대한 사역",
+  "difficulty": "싱글",
+  "evidence": {
+   "col": 2,
+   "doc": "G165",
+   "row": 5,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "8",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "위대한 사역",
+  "difficulty": "히어로+",
+  "evidence": {
+   "col": 3,
+   "doc": "G165",
+   "row": 5,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": null,
+  "status": "EXPLICIT_NONE"
+ },
+ {
+  "battle": "로흘란의 바람",
+  "difficulty": "일반",
+  "evidence": {
+   "col": 1,
+   "doc": "G165",
+   "row": 6,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "2",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "로흘란의 바람",
+  "difficulty": "싱글",
+  "evidence": {
+   "col": 2,
+   "doc": "G165",
+   "row": 6,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "2",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "로흘란의 바람",
+  "difficulty": "히어로+",
+  "evidence": {
+   "col": 3,
+   "doc": "G165",
+   "row": 6,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "4",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "창조와 파괴의 성소",
+  "difficulty": "일반",
+  "evidence": {
+   "col": 1,
+   "doc": "G165",
+   "row": 7,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "2",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "창조와 파괴의 성소",
+  "difficulty": "싱글",
+  "evidence": {
+   "col": 2,
+   "doc": "G165",
+   "row": 7,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "2",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "창조와 파괴의 성소",
+  "difficulty": "히어로+",
+  "evidence": {
+   "col": 3,
+   "doc": "G165",
+   "row": 7,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "4",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "검의 무덤",
+  "difficulty": "일반",
+  "evidence": {
+   "col": 1,
+   "doc": "G165",
+   "row": 8,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "2",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "검의 무덤",
+  "difficulty": "싱글",
+  "evidence": {
+   "col": 2,
+   "doc": "G165",
+   "row": 8,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "2",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "검의 무덤",
+  "difficulty": "히어로+",
+  "evidence": {
+   "col": 3,
+   "doc": "G165",
+   "row": 8,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "4",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "시드 별궁",
+  "difficulty": "일반",
+  "evidence": {
+   "col": 1,
+   "doc": "G165",
+   "row": 9,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "2",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "시드 별궁",
+  "difficulty": "싱글",
+  "evidence": {
+   "col": 2,
+   "doc": "G165",
+   "row": 9,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "2",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "시드 별궁",
+  "difficulty": "히어로+",
+  "evidence": {
+   "col": 3,
+   "doc": "G165",
+   "row": 9,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "4",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "제단을 지키는 자",
+  "difficulty": "일반",
+  "evidence": {
+   "col": 1,
+   "doc": "G165",
+   "row": 10,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "2",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "제단을 지키는 자",
+  "difficulty": "싱글",
+  "evidence": {
+   "col": 2,
+   "doc": "G165",
+   "row": 10,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "2",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "제단을 지키는 자",
+  "difficulty": "히어로+",
+  "evidence": {
+   "col": 3,
+   "doc": "G165",
+   "row": 10,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "4",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "그릇된 고해",
+  "difficulty": "일반",
+  "evidence": {
+   "col": 1,
+   "doc": "G165",
+   "row": 11,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "2",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "그릇된 고해",
+  "difficulty": "싱글",
+  "evidence": {
+   "col": 2,
+   "doc": "G165",
+   "row": 11,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "2",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "그릇된 고해",
+  "difficulty": "히어로+",
+  "evidence": {
+   "col": 3,
+   "doc": "G165",
+   "row": 11,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "4",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "탐욕의 연회장",
+  "difficulty": "일반",
+  "evidence": {
+   "col": 1,
+   "doc": "G165",
+   "row": 12,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "2",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "탐욕의 연회장",
+  "difficulty": "싱글",
+  "evidence": {
+   "col": 2,
+   "doc": "G165",
+   "row": 12,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "2",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "탐욕의 연회장",
+  "difficulty": "히어로+",
+  "evidence": {
+   "col": 3,
+   "doc": "G165",
+   "row": 12,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "4",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "따를 수 없는 예언",
+  "difficulty": "일반",
+  "evidence": {
+   "col": 1,
+   "doc": "G165",
+   "row": 13,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "2",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "따를 수 없는 예언",
+  "difficulty": "싱글",
+  "evidence": {
+   "col": 2,
+   "doc": "G165",
+   "row": 13,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "2",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "따를 수 없는 예언",
+  "difficulty": "히어로+",
+  "evidence": {
+   "col": 3,
+   "doc": "G165",
+   "row": 13,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "4",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "정의를 망각한 대성당",
+  "difficulty": "일반",
+  "evidence": {
+   "col": 1,
+   "doc": "G165",
+   "row": 14,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "2",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "정의를 망각한 대성당",
+  "difficulty": "싱글",
+  "evidence": {
+   "col": 2,
+   "doc": "G165",
+   "row": 14,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "2",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "정의를 망각한 대성당",
+  "difficulty": "히어로+",
+  "evidence": {
+   "col": 3,
+   "doc": "G165",
+   "row": 14,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "4",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "풍요의 숲",
+  "difficulty": "일반",
+  "evidence": {
+   "col": 1,
+   "doc": "G165",
+   "row": 15,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "2",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "풍요의 숲",
+  "difficulty": "싱글",
+  "evidence": {
+   "col": 2,
+   "doc": "G165",
+   "row": 15,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "2",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "풍요의 숲",
+  "difficulty": "히어로+",
+  "evidence": {
+   "col": 3,
+   "doc": "G165",
+   "row": 15,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "4",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "하늘과 땅이 만나는 곳",
+  "difficulty": "일반",
+  "evidence": {
+   "col": 1,
+   "doc": "G165",
+   "row": 16,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "2",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "하늘과 땅이 만나는 곳",
+  "difficulty": "싱글",
+  "evidence": {
+   "col": 2,
+   "doc": "G165",
+   "row": 16,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "2",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "하늘과 땅이 만나는 곳",
+  "difficulty": "히어로+",
+  "evidence": {
+   "col": 3,
+   "doc": "G165",
+   "row": 16,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "4",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "황금 나무 언덕",
+  "difficulty": "일반",
+  "evidence": {
+   "col": 1,
+   "doc": "G165",
+   "row": 17,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "2",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "황금 나무 언덕",
+  "difficulty": "싱글",
+  "evidence": {
+   "col": 2,
+   "doc": "G165",
+   "row": 17,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "2",
+  "status": "OFFICIAL"
+ },
+ {
+  "battle": "황금 나무 언덕",
+  "difficulty": "히어로+",
+  "evidence": {
+   "col": 3,
+   "doc": "G165",
+   "row": 17,
+   "table": 3
+  },
+  "max_pct": "100",
+  "points_pct": "4",
+  "status": "OFFICIAL"
+ }
+]

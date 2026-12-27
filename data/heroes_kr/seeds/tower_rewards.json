@@ -1,0 +1,195 @@
+[
+ {
+  "component_probabilities": null,
+  "components": [],
+  "evidence": {
+   "doc": "G136",
+   "row": 1,
+   "table": 1
+  },
+  "floor": 5,
+  "mode_required": "보통",
+  "open_mode": "direct",
+  "qty": 15,
+  "reward": "용사의 인장 15개",
+  "reward_item_id": "hk_34ee94f153"
+ },
+ {
+  "component_probabilities": null,
+  "components": [
+   {
+    "item": "일일미션 완료 티켓",
+    "item_id": "hk_346c0cea24",
+    "qty_max": 5,
+    "qty_min": 5,
+    "text": "일일미션 완료 티켓 5개"
+   },
+   {
+    "item": "월간미션 완료 티켓",
+    "item_id": "hk_117bc118df",
+    "qty_max": 1,
+    "qty_min": 1,
+    "text": "월간미션 완료 티켓 1개"
+   }
+  ],
+  "evidence": {
+   "doc": "G136",
+   "row": 2,
+   "table": 1
+  },
+  "floor": 10,
+  "mode_required": "보통",
+  "open_mode": "choose_1",
+  "qty": 1,
+  "reward": "기간 미션 쿠폰 선택 상자",
+  "reward_item_id": "hk_fbe54da06f"
+ },
+ {
+  "component_probabilities": "UNVERIFIED",
+  "components": [
+   {
+    "item": "미지의 조각 2단계",
+    "item_id": "hk_e97944b948",
+    "qty_max": 3,
+    "qty_min": 1,
+    "text": "미지의 조각 2단계 1~3개"
+   },
+   {
+    "item": "투쟁의 조각 2단계",
+    "item_id": "hk_ecfb8261c0",
+    "qty_max": 3,
+    "qty_min": 1,
+    "text": "투쟁의 조각 2단계 1~3개"
+   }
+  ],
+  "evidence": {
+   "doc": "G136",
+   "row": 3,
+   "table": 1
+  },
+  "floor": 15,
+  "mode_required": "보통",
+  "open_mode": "random_1",
+  "qty": 1,
+  "reward": "미지와 투쟁의 조각 상자",
+  "reward_item_id": "hk_39aed5a5f7"
+ },
+ {
+  "component_probabilities": null,
+  "components": [
+   {
+    "item": "공유 보관함 이용권 (30일)",
+    "item_id": "hk_5588c7fd7c",
+    "qty_max": 1,
+    "qty_min": 1,
+    "text": "공유 보관함 이용권 (30일) 1개"
+   },
+   {
+    "item": "게브네의 강화석",
+    "item_id": "hk_70385e7286",
+    "qty_max": 1,
+    "qty_min": 1,
+    "text": "게브네의 강화석 1개"
+   },
+   {
+    "item": "AP 2000 캡슐 (ID 공유 가능)",
+    "item_id": "hk_002e5223c9",
+    "qty_max": 1,
+    "qty_min": 1,
+    "text": "AP 2000 캡슐 (ID 공유 가능) 1개"
+   },
+   {
+    "item": "자르딘 강철 (귀속)",
+    "item_id": "hk_ea7235b44a",
+    "qty_max": 5,
+    "qty_min": 5,
+    "text": "자르딘 강철 (귀속) 5개"
+   }
+  ],
+  "evidence": {
+   "doc": "G136",
+   "row": 4,
+   "table": 1
+  },
+  "floor": 20,
+  "mode_required": "보통",
+  "open_mode": "choose_1",
+  "qty": 1,
+  "reward": "미혹의 탑 20층 선택 상자",
+  "reward_item_id": "hk_df86a74312"
+ },
+ {
+  "component_probabilities": null,
+  "components": [
+   {
+    "item": "일일미션 완료 티켓",
+    "item_id": "hk_346c0cea24",
+    "qty_max": 10,
+    "qty_min": 10,
+    "text": "일일미션 완료 티켓 10개"
+   },
+   {
+    "item": "프리미엄 강화의 룬",
+    "item_id": "hk_14459b6fdf",
+    "qty_max": 1,
+    "qty_min": 1,
+    "text": "프리미엄 강화의 룬 1개"
+   },
+   {
+    "item": "로센리엔의 전투 완수 스크롤",
+    "item_id": "hk_21dbad8088",
+    "qty_max": 5,
+    "qty_min": 5,
+    "text": "로센리엔의 전투 완수 스크롤 5개"
+   }
+  ],
+  "evidence": {
+   "doc": "G136",
+   "row": 5,
+   "table": 1
+  },
+  "floor": 25,
+  "mode_required": "보통",
+  "open_mode": "choose_1",
+  "qty": 1,
+  "reward": "미혹의 탑 25층 선택 상자",
+  "reward_item_id": "hk_8d3ff53b73"
+ },
+ {
+  "component_probabilities": null,
+  "components": [
+   {
+    "item": "고대의 타이틀 선택 상자",
+    "item_id": "hk_6a6857f70b",
+    "qty_max": 1,
+    "qty_min": 1,
+    "text": "고대의 타이틀 선택 상자 1개"
+   },
+   {
+    "item": "알케미 리퀘드: TP +50 (5회) (ID 공유 가능)",
+    "item_id": "hk_aaae1ef5fe",
+    "qty_max": 30,
+    "qty_min": 30,
+    "text": "알케미 리퀘드: TP +50 (5회) (ID 공유 가능) 30개"
+   },
+   {
+    "item": "'실험용 아바타 염색 앰플 (비어있음)'",
+    "item_id": "hk_ea05b16598",
+    "qty_max": 1,
+    "qty_min": 1,
+    "text": "'실험용 아바타 염색 앰플 (비어있음)' 1개"
+   }
+  ],
+  "evidence": {
+   "doc": "G136",
+   "row": 6,
+   "table": 1
+  },
+  "floor": 30,
+  "mode_required": "보통",
+  "open_mode": "choose_1",
+  "qty": 1,
+  "reward": "미혹의 탑 30층 선택 상자",
+  "reward_item_id": "hk_0876603233"
+ }
+]

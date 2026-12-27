@@ -1,0 +1,37 @@
+﻿node_id,name,actor_id,target_action_id,kind,min_cycle,milestone,prereq,cost,equip_group,trigger,effect
+guard_sword.mod.base,강타 받침,guard_sword,guard_sword.bash,foundation,1,P02,,grip_leather:2|hanner:2,,방패 강타 성공,다음 기회까지 방벽 표지 1개를 남긴다.
+guard_sword.mod.a,되받는 테두리,guard_sword,guard_sword.bash,variant,1,P04,guard_sword.mod.base,training_point:3|ap:1,guard_sword.bash.mod,방벽 표지가 있을 때 다음 적 공격 기회,표지를 소비해 반격 기회 1회를 연다.
+guard_sword.mod.b,동료 가림판,guard_sword,guard_sword.bash,variant,1,P04,guard_sword.mod.base,grip_leather:3|ap:1,guard_sword.bash.mod,방벽 표지가 있을 때 다음 동료 쪽 적 공격 기회,표지를 소비해 동료를 보호한다. 다음 동료 자연 빈틈에서 사용한 장착 액티브의 첫 입력 실패를 한 번 재판정한다. 비용·대기 재부과 없음. 전투 종료 시 소멸.
+flash_sword.mod.base,잔보 손잡이,flash_sword,flash_sword.quick,foundation,1,P02,,grip_leather:2|ap:1,,속참 성공,다음 두 기회 동안 남는 잔보 표지를 1개 얻는다.
+flash_sword.mod.a,그림자 추격,flash_sword,flash_sword.quick,variant,1,P04,flash_sword.mod.base,grip_leather:3|hanner:3,flash_sword.quick.mod,잔보가 있는 동안 회피 성공,표지를 소비해 추격 연계 기회 1회를 연다.
+flash_sword.mod.b,되돌이 보폭,flash_sword,flash_sword.quick,variant,1,P04,flash_sword.mod.base,training_point:3|hanner:3,flash_sword.quick.mod,잔보가 있는 동안 다음 적 공격 기회,표지를 소비해 회피 자원 momentum을 1 회복한다.
+heavy.mod.base,관성 축,heavy,heavy.swing,foundation,1,P02,,grip_leather:2|hanner:2,,휘두르기 성공,다음 두 기회 동안 관성 표지 1개를 보존한다.
+heavy.mod.a,되감기 추,heavy,heavy.swing,variant,1,P05,heavy.mod.base,alloy_chip:2|hanner:3,heavy.swing.mod,관성 상태에서 충전 기회 도착,표지를 소비해 charge를 1 회복한다.
+heavy.mod.b,쇄도 받침,heavy,heavy.swing,variant,1,P05,heavy.mod.base,training_point:3|ore:2,heavy.swing.mod,관성 상태에서 경직 기회 도착,표지를 소비해 강타 후속 기회 1회를 연다.
+lancer.mod.base,거리 눈금,lancer,lancer.thrust,foundation,1,P04,,training_point:2|hanner:2,,찌르기 성공,두 기회 동안 거리 표지 1개를 보관한다.
+lancer.mod.a,이탈 디딤,lancer,lancer.thrust,variant,1,P06,lancer.mod.base,grip_leather:4|emblem:1,lancer.thrust.mod,표지 유지 중 적 공격 기회,표지를 소비해 도약 연계 기회 1회를 연다.
+lancer.mod.b,고정 디딤,lancer,lancer.thrust,variant,1,P06,lancer.mod.base,alloy_chip:2|ap:2,lancer.thrust.mod,표지 유지 중 적 시전 기회,표지를 소비해 시전 견제 기회 1회를 연다.
+twin.mod.base,교대 고리,twin,twin.twin_cut,foundation,1,P04,,grip_leather:2|hanner:2,,쌍참 성공,두 기회 동안 교대 표지 1개를 얻는다.
+twin.mod.a,바깥 교차,twin,twin.twin_cut,variant,1,P06,twin.mod.base,training_point:4|emblem:1,twin.twin_cut.mod,교대 표지 보유 중 적 공격 기회,표지를 소비해 교차 막기 기회 1회를 연다.
+twin.mod.b,안쪽 맞물림,twin,twin.twin_cut,variant,1,P06,twin.mod.base,alloy_chip:2|grip_leather:2,twin.twin_cut.mod,교대 표지 보유 중 연계 기회,표지를 소비해 flow를 2 회복한다.
+warder.mod.base,결계 매듭,warder,warder.seal,foundation,1,P05,,training_point:3|ap:2,,봉인 성공,이후 세 기회 동안 회수할 수 있는 매듭 1개를 둔다.
+warder.mod.a,회수 매듭,warder,warder.seal,variant,1,P07,warder.mod.base,training_point:3|tech_token:2,warder.seal.mod,매듭 유지 중 거점 위치 기회,매듭을 회수해 ward를 2 회복한다.
+warder.mod.b,공유 매듭,warder,warder.seal,variant,1,P07,warder.mod.base,alloy_chip:2|emblem:2,warder.seal.mod,매듭 유지 중 동료 쪽 빈틈 기회,매듭을 소비해 동료 연계 기회 1회를 연다.
+marksman.mod.base,시선 홈,marksman,marksman.aimed,foundation,2,P05,,grip_leather:3|hanner:4,,조준 사격 성공,다음 세 기회 동안 전이 표지 1개를 남긴다.
+marksman.mod.a,새김 표식,marksman,marksman.aimed,variant,2,P06,marksman.mod.base,training_point:4|tech_token:2,marksman.aimed.mod,전이 표지 유지 중 표식 기회,표지를 소비해 focus를 2 회복한다.
+marksman.mod.b,넘김 표식,marksman,marksman.aimed,variant,2,P06,marksman.mod.base,alloy_chip:3|emblem:2,marksman.aimed.mod,전이 표지 유지 중 동료 쪽 빈틈 기회,표지를 소비해 동료 표식 추격 기회 1회를 연다.
+suppressor.mod.base,압착 매듭,suppressor,suppressor.shove,foundation,2,P07,,alloy_chip:3|ore:3,,밀치기 성공,다음 두 기회에 쓸 압착 표지 1개를 얻는다.
+suppressor.mod.a,중심 꺾기,suppressor,suppressor.shove,variant,2,P08,suppressor.mod.base,grip_leather:4|frostcore:2,suppressor.shove.mod,압착 표지 유지 중 경직 기회,표지를 소비해 제압 연계 기회 1회를 연다.
+suppressor.mod.b,등받이 고정,suppressor,suppressor.shove,variant,2,P08,suppressor.mod.base,training_point:4|emblem:1,suppressor.shove.mod,압착 표지 유지 중 동료 쪽 적 공격 기회,표지를 소비해 동료를 보호한다. 다음 동료 자연 빈틈에서 사용한 장착 액티브의 첫 입력 실패를 한 번 재판정한다. 비용·대기 재부과 없음. 전투 종료 시 소멸.
+pulse.mod.base,잔파 조율,pulse,pulse.bolt,foundation,3,P08,,training_point:4|frostcore:2,,맥동탄 성공,다음 세 기회 동안 잔파 표지 1개를 남긴다.
+pulse.mod.a,역진폭,pulse,pulse.bolt,variant,3,P09,pulse.mod.base,alloy_chip:4|abyss:2,pulse.bolt.mod,잔파 표지 유지 중 적 시전 기회,표지를 소비해 시전 중단 대응 기회 1회를 연다.
+pulse.mod.b,동조파,pulse,pulse.bolt,variant,3,P09,pulse.mod.base,grip_leather:4|trial_mark:2,pulse.bolt.mod,잔파 표지 유지 중 연계 기회,표지를 소비해 pulse를 2 회복한다.
+tempo.mod.base,박자 못,tempo,tempo.tap,foundation,2,P06,,training_point:3|ap:2,,가벼운 베기 성공,다음 두 기회 동안 여린박 표지 1개를 남긴다.
+tempo.mod.a,겹박,tempo,tempo.tap,variant,2,P08,tempo.mod.base,grip_leather:4|tech_token:2,tempo.tap.mod,여린박 유지 중 연계 기회,표지를 소비해 beat를 2 회복한다.
+tempo.mod.b,쉼박,tempo,tempo.tap,variant,2,P08,tempo.mod.base,alloy_chip:3|emblem:1,tempo.tap.mod,여린박 유지 중 적 시전 기회,표지를 소비해 시전 견제 연계 기회 1회를 연다.
+bastion.mod.base,거점 말뚝,bastion,bastion.volley_post,foundation,3,P09,,alloy_chip:4|frostcore:2,,거점 사격 성공,다음 세 기회 동안 이동할 수 있는 지점 표지 1개를 둔다.
+bastion.mod.a,고수 말뚝,bastion,bastion.volley_post,variant,3,P10,bastion.mod.base,grip_leather:5|abyss:2,bastion.volley_post.mod,지점 표지 유지 중 동료 쪽 적 공격 기회,표지를 소비해 동료를 보호한다. 다음 동료 자연 빈틈에서 사용한 장착 액티브의 첫 입력 실패를 한 번 재판정한다. 비용·대기 재부과 없음. 전투 종료 시 소멸.
+bastion.mod.b,전진 말뚝,bastion,bastion.volley_post,variant,3,P10,bastion.mod.base,training_point:5|cycle_seal:1,bastion.volley_post.mod,지점 표지 유지 중 거점 위치 기회,표지를 소비해 거점 이전 기회 1회를 연다.
+echo.mod.base,잔향 홈,echo,echo.ring,foundation,4,P10,,alloy_chip:4|abyss:2,,울림 베기 성공,다음 세 기회 동안 직전 연계를 기록하는 잔향 표지 1개를 얻는다.
+echo.mod.a,되짚는 울림,echo,echo.ring,variant,4,P10,echo.mod.base,training_point:5|cycle_seal:1,echo.ring.mod,"잔향 표지 유지 중 자연 연계 기회이며, 직전 성공 연계 이력 보유",표지를 소비해 이번 전투에서 앞서 성공한 가장 최근 자연 연계와 같은 종류의 후속 기회 1회를 연다. 이력이 없으면 표지를 유지하며 만료 규칙을 따른다.
+echo.mod.b,흩는 울림,echo,echo.ring,variant,4,P10,echo.mod.base,grip_leather:5|trial_mark:2,echo.ring.mod,잔향 표지 유지 중 적 시전 기회,표지를 소비해 시전 견제 기회 1회로 바꾼다.

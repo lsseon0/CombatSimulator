@@ -1,0 +1,50 @@
+// 45차 재현(시작판 59dbbd3 서버에서 실행): 경제 실험에서 고른 원본과 다른 원본을 여는 링크, 원본을 바꿔도 남는 조합 축.
+// 사용: cd tests/browser && BASE=http://127.0.0.1:8845 OUT=dir node ../../docs/45-cleanup/repro/repro45_old.js
+const { chromium } = require('playwright');
+const fs = require('fs');
+(async () => {
+  const base = process.env.BASE, out = process.env.OUT || '.';
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 1366, height: 768 } });
+  const log = [];
+  const reqs = [];
+  p.on('request', (r) => { if (r.url().includes('/api/')) reqs.push(r.method() + ' ' + r.url().replace(base, '')); });
+  await p.goto(base + '/#/econ/contents');
+  await p.waitForSelector('#ec-src');
+  await p.selectOption('#ec-src', 'ex-economy');
+  await p.waitForTimeout(1200);
+  const n = await p.$$eval('#app table tbody tr', (x) => x.length);
+  log.push(`경제 실험 원본=ex-economy, 1 콘텐츠 표 행=${n}`);
+  reqs.length = 0;
+  await p.click('a[href="#/map"]');
+  await p.waitForTimeout(2500);
+  const mapReq = reqs.filter((r) => /study|drafts|results|graph|studies/.test(r));
+  const mapTxt = (await p.textContent('#app')).replace(/\s+/g, ' ').slice(0, 240);
+  log.push(`「보상·성장 지도」 링크 → 요청: ${mapReq.slice(0, 4).join(' | ')}`);
+  log.push(`지도 화면 첫 글: ${mapTxt}`);
+  await p.screenshot({ path: `${out}/old_map_from_econ.png` });
+  await p.goto(base + '/#/econ/growth');
+  await p.waitForTimeout(1500);
+  await p.click('a[href="#/roadmap"]');
+  await p.waitForSelector('#rm-src-name', { timeout: 20000 }).catch(() => {});
+  const rmName = await p.textContent('#rm-src-name').catch(() => '(없음)');
+  const rmSel = await p.evaluate(() => (document.querySelector('select') || {}).value);
+  log.push(`「성장 로드맵」 링크 → 원본 이름: ${rmName} / 첫 선택 상자 값: ${rmSel}`);
+  await p.screenshot({ path: `${out}/old_roadmap_from_econ.png` });
+  // 조합 축: ex-economy에서 축 추가 → 원본 전환 → 축이 남는가
+  await p.goto(base + '/#/econ/exp');
+  await p.waitForSelector('[data-mode="combo"]');
+  await p.click('[data-mode="combo"]');
+  await p.click('#ec-add-axis');
+  const ax1 = await p.$$eval('.ec-axis', (x) => x.length);
+  await p.selectOption('#ec-src', 'ex-expansion');
+  await p.waitForTimeout(1500);
+  await p.goto(base + '/#/econ/exp');
+  await p.waitForTimeout(1500);
+  const mode = await p.evaluate(() => (document.querySelector('[data-mode].on') || {}).dataset?.mode);
+  const ax2 = await p.$$eval('.ec-axis', (x) => x.length);
+  log.push(`조합 축: ex-economy에서 ${ax1}개 → ex-expansion으로 바꾼 뒤 모드=${mode}, 축=${ax2}개`);
+  fs.writeFileSync(`${out}/repro45_old.txt`, log.join('\n') + '\n');
+  console.log(log.join('\n'));
+  await b.close();
+})();

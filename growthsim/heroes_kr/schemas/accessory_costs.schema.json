@@ -1,0 +1,51 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "items": {
+  "properties": {
+   "cost_item_id": {
+    "type": "string"
+   },
+   "equip_level": {
+    "type": "integer"
+   },
+   "evidence": {
+    "type": "object"
+   },
+   "in_window": {
+    "type": "boolean"
+   },
+   "qty": {
+    "type": [
+     "integer",
+     "null"
+    ]
+   },
+   "stage_from": {
+    "type": "integer"
+   },
+   "stage_to": {
+    "type": "integer"
+   },
+   "status": {
+    "enum": [
+     "OFFICIAL",
+     "EXPLICIT_NONE"
+    ]
+   }
+  },
+  "required": [
+   "cost_item_id",
+   "equip_level",
+   "evidence",
+   "in_window",
+   "qty",
+   "stage_from",
+   "stage_to",
+   "status"
+  ],
+  "type": "object"
+ },
+ "minItems": 1000,
+ "title": "heroes_kr seed: accessory_costs",
+ "type": "array"
+}

@@ -1,0 +1,86 @@
+[
+ {
+  "choose": 1,
+  "claim_after_reset": "이전 주 완료분에서 선택",
+  "claim_id": "weekly_raid_choice",
+  "evidence": [
+   {
+    "doc": "G158",
+    "para": 7,
+    "text": "2. 매주 주간 레이드 전투 미션이 7종이 제공되며, 완료한 미션 중 1종의 보상을 선택해서 받을 수 있습니다."
+   },
+   {
+    "doc": "G158",
+    "para": 8,
+    "text": ": 레이드 전투 완료 미션은 매주 목요일 오전 9시에 초기화됩니다."
+   },
+   {
+    "doc": "G158",
+    "para": 9,
+    "text": ": 미션 초기화 이후 '보상 관리' 메뉴를 통해 이전 주간에 완료한 미션 보상 중 하나를 선택할 수 있습니다."
+   },
+   {
+    "doc": "G158",
+    "para": 15,
+    "text": "3. 장비 공유 캐릭터 간에는 주간 레이드 보상의 미션 달성 횟수가 동기화되며,"
+   }
+  ],
+  "expire_unclaimed": "UNVERIFIED",
+  "offered": 7,
+  "reset": "목 9:00",
+  "share_group": "장비 공유 캐릭터(달성 횟수 동기화)",
+  "subject": "주간 레이드 미션 보상"
+ },
+ {
+  "choose": null,
+  "claim_after_reset": "불가(초기화 전에 수령)",
+  "claim_id": "period_mission",
+  "daily_all_bonus": "일일미션 완료 티켓",
+  "evidence": [
+   {
+    "doc": "G88",
+    "para": 25,
+    "text": "- 각 미션의 초기화 시점은 아래와 같으며, 미션을 완료하셨다면 꼭! 초기화 전에 완료 보상을 받아 주시기를 바랍니다."
+   },
+   {
+    "doc": "G88",
+    "para": 18,
+    "text": "※ 장비 공유 중인 캐릭터들은 (전투) 미션의 진행 상황과 보상 획득 상태가 공유됩니다."
+   },
+   {
+    "doc": "G88",
+    "para": 16,
+    "text": "※ 일일 미션의 경우, 매일 부여되는 세 가지 미션을 모두 완료하면 ‘일일미션 완료 티켓’을 추가로 획득할 수 있습니다."
+   }
+  ],
+  "expire_unclaimed": "초기화 시 소멸",
+  "offered": null,
+  "reset": "mission_resets 참조",
+  "share_group": "장비 공유 캐릭터((전투) 미션 상태 공유)",
+  "subject": "기간 미션(일일·주간·월간)"
+ },
+ {
+  "choose": null,
+  "claim_after_reset": null,
+  "claim_id": "leap_season",
+  "ends": "2027-06-17T09:00+09:00",
+  "evidence": [
+   {
+    "doc": "E67",
+    "para": 2,
+    "text": "- 영웅의 도약 진행 기간: 2026년 12월 10일(목) 점검 이후 ~ 2027년 6월 17일(목) 오전 9시 전까지"
+   },
+   {
+    "doc": "P1251",
+    "para": 13,
+    "text": "- 영웅의 도약 종료 전 완료하고 수령하지 않은 미션 보상이 우편으로 지급되지 않는 문제를 수정합니다."
+   }
+  ],
+  "expire_unclaimed": "종료 전 완료·미수령 보상은 우편 지급(이전 시즌 수정 공지 근거)",
+  "offered": null,
+  "reset": null,
+  "share_group": null,
+  "starts": "2026-12-10 점검 이후",
+  "subject": "영웅의 도약"
+ }
+]

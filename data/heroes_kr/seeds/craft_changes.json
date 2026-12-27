@@ -1,0 +1,509 @@
+[
+ {
+  "after": "강화의 비약 10개",
+  "after_lines": [
+   {
+    "item": "강화의 비약",
+    "item_id": "hk_e0b3f96653",
+    "qty": 10
+   }
+  ],
+  "before": "정령의 흔적 1개",
+  "evidence": {
+   "doc": "P1265",
+   "row": 1,
+   "table": 3
+  },
+  "kind": "commission_material_change",
+  "partial_recipe": true,
+  "product": "축복받은 마법 가루"
+ },
+ {
+  "after": "여명의 광석 1개",
+  "after_lines": [
+   {
+    "item": "여명의 광석",
+    "item_id": "hk_7013e7fadc",
+    "qty": 1
+   }
+  ],
+  "before": "철광석 1개",
+  "evidence": {
+   "doc": "P1265",
+   "row": 2,
+   "table": 3
+  },
+  "kind": "commission_material_change",
+  "partial_recipe": true,
+  "product": "창"
+ },
+ {
+  "after": "여명의 광석 1개",
+  "after_lines": [
+   {
+    "item": "여명의 광석",
+    "item_id": "hk_7013e7fadc",
+    "qty": 1
+   }
+  ],
+  "before": "고급 철광석 2개",
+  "evidence": {
+   "doc": "P1265",
+   "row": 3,
+   "table": 3
+  },
+  "kind": "commission_material_change",
+  "partial_recipe": true,
+  "product": "최고급 강화석"
+ },
+ {
+  "after": "여명의 광석 1개",
+  "after_lines": [
+   {
+    "item": "여명의 광석",
+    "item_id": "hk_7013e7fadc",
+    "qty": 1
+   }
+  ],
+  "before": "철광석 1개",
+  "evidence": {
+   "doc": "P1265",
+   "row": 4,
+   "table": 3
+  },
+  "kind": "commission_material_change",
+  "partial_recipe": true,
+  "product": "채광 폭탄"
+ },
+ {
+  "after": "여명의 광석 1개",
+  "after_lines": [
+   {
+    "item": "여명의 광석",
+    "item_id": "hk_7013e7fadc",
+    "qty": 1
+   }
+  ],
+  "before": "철광석 1개",
+  "evidence": {
+   "doc": "P1265",
+   "row": 5,
+   "table": 3
+  },
+  "kind": "commission_material_change",
+  "partial_recipe": true,
+  "product": "소형 폭탄"
+ },
+ {
+  "after": "여명의 광석 1개",
+  "after_lines": [
+   {
+    "item": "여명의 광석",
+    "item_id": "hk_7013e7fadc",
+    "qty": 1
+   }
+  ],
+  "before": "철광석 1개",
+  "evidence": {
+   "doc": "P1265",
+   "row": 6,
+   "table": 3
+  },
+  "kind": "commission_material_change",
+  "partial_recipe": true,
+  "product": "상급 소형 폭탄"
+ },
+ {
+  "after": "여명의 광석 1개",
+  "after_lines": [
+   {
+    "item": "여명의 광석",
+    "item_id": "hk_7013e7fadc",
+    "qty": 1
+   }
+  ],
+  "before": "철광석 1개",
+  "evidence": {
+   "doc": "P1265",
+   "row": 7,
+   "table": 3
+  },
+  "kind": "commission_material_change",
+  "partial_recipe": true,
+  "product": "갈고리 사슬"
+ },
+ {
+  "after": "여명의 광석 2개",
+  "after_lines": [
+   {
+    "item": "여명의 광석",
+    "item_id": "hk_7013e7fadc",
+    "qty": 2
+   }
+  ],
+  "before": "동광석 2개, 은광석 1개, 철광석 2개",
+  "evidence": {
+   "doc": "P1265",
+   "row": 8,
+   "table": 3
+  },
+  "kind": "commission_material_change",
+  "partial_recipe": true,
+  "product": "상급 방어구 임시 수리 키트"
+ },
+ {
+  "after": "여명의 광석 4개",
+  "after_lines": [
+   {
+    "item": "여명의 광석",
+    "item_id": "hk_7013e7fadc",
+    "qty": 4
+   }
+  ],
+  "before": "철광석 4개",
+  "evidence": {
+   "doc": "P1265",
+   "row": 9,
+   "table": 3
+  },
+  "kind": "commission_material_change",
+  "partial_recipe": true,
+  "product": "점착 폭탄"
+ },
+ {
+  "after_item": "여명의 광석",
+  "after_item_id": "hk_7013e7fadc",
+  "after_qty": 1,
+  "before": "낙원석",
+  "equip_levels": [
+   85,
+   90,
+   100
+  ],
+  "evidence": {
+   "doc": "P1265",
+   "row": 1,
+   "table": 6
+  },
+  "kind": "accessory_material_change",
+  "stage_to_max": 3,
+  "stage_to_min": 1
+ },
+ {
+  "after_item": "여명의 가죽",
+  "after_item_id": "hk_f1c2b5c3ac",
+  "after_qty": 1,
+  "before": "낙원의 가죽",
+  "equip_levels": [
+   85,
+   90,
+   100
+  ],
+  "evidence": {
+   "doc": "P1265",
+   "row": 2,
+   "table": 6
+  },
+  "kind": "accessory_material_change",
+  "stage_to_max": 6,
+  "stage_to_min": 4
+ },
+ {
+  "after_item": "여명의 옷감",
+  "after_item_id": "hk_185e2c0681",
+  "after_qty": 1,
+  "before": "낙원의 옷감",
+  "equip_levels": [
+   85,
+   90,
+   100
+  ],
+  "evidence": {
+   "doc": "P1265",
+   "row": 3,
+   "table": 6
+  },
+  "kind": "accessory_material_change",
+  "stage_to_max": 9,
+  "stage_to_min": 7
+ },
+ {
+  "after_item": "여명의 광석",
+  "after_item_id": "hk_7013e7fadc",
+  "after_qty": 1,
+  "before": "낙원석",
+  "equip_levels": [
+   85,
+   90,
+   100
+  ],
+  "evidence": {
+   "doc": "P1265",
+   "row": 4,
+   "table": 6
+  },
+  "kind": "accessory_material_change",
+  "stage_to_max": 12,
+  "stage_to_min": 10
+ },
+ {
+  "after_item": "여명의 가죽",
+  "after_item_id": "hk_f1c2b5c3ac",
+  "after_qty": 1,
+  "before": "낙원의 가죽",
+  "equip_levels": [
+   85,
+   90,
+   100
+  ],
+  "evidence": {
+   "doc": "P1265",
+   "row": 5,
+   "table": 6
+  },
+  "kind": "accessory_material_change",
+  "stage_to_max": 15,
+  "stage_to_min": 13
+ },
+ {
+  "after_item": "여명의 옷감",
+  "after_item_id": "hk_185e2c0681",
+  "after_qty": 1,
+  "before": "낙원의 옷감",
+  "equip_levels": [
+   85,
+   90,
+   100
+  ],
+  "evidence": {
+   "doc": "P1265",
+   "row": 6,
+   "table": 6
+  },
+  "kind": "accessory_material_change",
+  "stage_to_max": 18,
+  "stage_to_min": 16
+ },
+ {
+  "after_item": "여명의 광석",
+  "after_item_id": "hk_7013e7fadc",
+  "after_qty": 1,
+  "before": "낙원석",
+  "equip_levels": [
+   85,
+   90,
+   100
+  ],
+  "evidence": {
+   "doc": "P1265",
+   "row": 7,
+   "table": 6
+  },
+  "kind": "accessory_material_change",
+  "stage_to_max": 19,
+  "stage_to_min": 19
+ },
+ {
+  "after_item": "여명의 가죽",
+  "after_item_id": "hk_f1c2b5c3ac",
+  "after_qty": 1,
+  "before": "낙원의 가죽",
+  "equip_levels": [
+   85,
+   90,
+   100
+  ],
+  "evidence": {
+   "doc": "P1265",
+   "row": 8,
+   "table": 6
+  },
+  "kind": "accessory_material_change",
+  "stage_to_max": 20,
+  "stage_to_min": 20
+ },
+ {
+  "content": "붉게 물든 지역",
+  "evidence": {
+   "doc": "P1265",
+   "row": 1,
+   "table": 4
+  },
+  "kind": "new_material_source",
+  "method": "채광, 에르그 항아리 파괴"
+ },
+ {
+  "content": "이상한 여행자",
+  "evidence": {
+   "doc": "P1265",
+   "row": 2,
+   "table": 4
+  },
+  "kind": "new_material_source",
+  "method": "칠흑빛 비밀의 상자(1~3) 개봉"
+ },
+ {
+  "content": "파르홀른 원정단 미션",
+  "evidence": {
+   "doc": "P1265",
+   "row": 3,
+   "table": 4
+  },
+  "kind": "new_material_source",
+  "method": "파르홀른 유물 상자(일반~레어) 개봉"
+ },
+ {
+  "content": "길드 농장",
+  "evidence": {
+   "doc": "P1265",
+   "row": 4,
+   "table": 4
+  },
+  "kind": "new_material_source",
+  "method": "길드 광석 수확"
+ },
+ {
+  "after": 390,
+  "before": 375,
+  "evidence": {
+   "doc": "P1265",
+   "row": 1,
+   "table": 7
+  },
+  "kind": "recipe_proficiency_change",
+  "profession": "금속 무기",
+  "recipe": "댄싱 로즈"
+ },
+ {
+  "after": 390,
+  "before": 375,
+  "evidence": {
+   "doc": "P1265",
+   "row": 2,
+   "table": 7
+  },
+  "kind": "recipe_proficiency_change",
+  "profession": "금속 무기",
+  "recipe": "서든"
+ },
+ {
+  "after": 390,
+  "before": 375,
+  "evidence": {
+   "doc": "P1265",
+   "row": 3,
+   "table": 7
+  },
+  "kind": "recipe_proficiency_change",
+  "profession": "금속 무기",
+  "recipe": "리벤지 블레이드"
+ },
+ {
+  "after": 390,
+  "before": 380,
+  "evidence": {
+   "doc": "P1265",
+   "row": 4,
+   "table": 7
+  },
+  "kind": "recipe_proficiency_change",
+  "profession": "금속 갑옷",
+  "recipe": "크라켄 스몰실드"
+ },
+ {
+  "after": 390,
+  "before": 380,
+  "evidence": {
+   "doc": "P1265",
+   "row": 5,
+   "table": 7
+  },
+  "kind": "recipe_proficiency_change",
+  "profession": "금속 갑옷",
+  "recipe": "크라켄 라지실드"
+ },
+ {
+  "after": 390,
+  "before": 370,
+  "evidence": {
+   "doc": "P1265",
+   "row": 6,
+   "table": 7
+  },
+  "kind": "recipe_proficiency_change",
+  "profession": "재봉",
+  "recipe": "실버 폭스 이어링"
+ },
+ {
+  "after": 390,
+  "before": 370,
+  "evidence": {
+   "doc": "P1265",
+   "row": 7,
+   "table": 7
+  },
+  "kind": "recipe_proficiency_change",
+  "profession": "재봉",
+  "recipe": "실버 폭스 메일"
+ },
+ {
+  "after": 390,
+  "before": 370,
+  "evidence": {
+   "doc": "P1265",
+   "row": 8,
+   "table": 7
+  },
+  "kind": "recipe_proficiency_change",
+  "profession": "재봉",
+  "recipe": "실버 폭스 팬츠"
+ },
+ {
+  "after": 390,
+  "before": 370,
+  "evidence": {
+   "doc": "P1265",
+   "row": 9,
+   "table": 7
+  },
+  "kind": "recipe_proficiency_change",
+  "profession": "재봉",
+  "recipe": "실버 폭스 건틀릿"
+ },
+ {
+  "after": 390,
+  "before": 370,
+  "evidence": {
+   "doc": "P1265",
+   "row": 10,
+   "table": 7
+  },
+  "kind": "recipe_proficiency_change",
+  "profession": "재봉",
+  "recipe": "실버 폭스 부츠"
+ },
+ {
+  "after": 390,
+  "before": 380,
+  "evidence": {
+   "doc": "P1265",
+   "row": 11,
+   "table": 7
+  },
+  "kind": "recipe_proficiency_change",
+  "profession": "세공",
+  "recipe": "심해의 괴인"
+ },
+ {
+  "after": 390,
+  "before": 380,
+  "evidence": {
+   "doc": "P1265",
+   "row": 12,
+   "table": 7
+  },
+  "kind": "recipe_proficiency_change",
+  "profession": "세공",
+  "recipe": "초승달의 선고"
+ }
+]

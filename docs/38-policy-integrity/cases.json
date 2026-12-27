@@ -1,0 +1,553 @@
+{
+ "format": "policy-cases/1",
+ "source": "docs/38-policy-integrity/CLAUDE-38.md §3·§4",
+ "start_commit": "e4f502cf8453197c26853fbaa3a26c5786b69989",
+ "note": "사례 ID별 실제 시험 이름과 기대값. tools/verify_policy.py가 이 파일과 실행 기록을 대조한다. 기대값을 바꾸려면 새 판(새 기준 팩 버전)으로 추가하고 기존 값은 지우지 않는다.",
+ "browser_script": "tests/browser/policy_integrity.js",
+ "cases": [
+  {
+   "id": "A01",
+   "group": "A",
+   "kind": "재현",
+   "condition": "초소장 1개 계획으로 만든 변경안을 0개로 수정 후 3101로 원래 계획 재비교",
+   "expect": "수정 전 실제 0개. 수정 후 초소장 10개, 합금 유입 34·소비 28·잔고 6. 기존 0개 파일 보존, 1개는 별도 후보",
+   "check": "팩·원장·UI",
+   "tests": [
+    "test_policy_integrity.A_FrozenRun.test_A01_draft_edited_to_zero_recompare_runs_one"
+   ],
+   "browser": false,
+   "evidence": "small_ledger"
+  },
+  {
+   "id": "A02",
+   "group": "A",
+   "kind": "재현",
+   "condition": "같은 절차로 변경안을 9개로 저장 후 4101로 재비교",
+   "expect": "수정 전 실제 90개. 수정 후 초소장 10개, 합금 유입 35·소비 30·잔고 5. 변경 기록 2→1과 10명 개별 지급 일치",
+   "check": "팩·원장·UI",
+   "tests": [
+    "test_policy_integrity.A_FrozenRun.test_A02_draft_edited_to_nine_recompare_runs_one"
+   ],
+   "browser": false,
+   "evidence": "small_ledger"
+  },
+  {
+   "id": "A03",
+   "group": "A",
+   "kind": "보호",
+   "condition": "수정 없는 동일 계획을 연속 클릭하고 네트워크 응답 유실 후 같은 키로 재시도",
+   "expect": "복제·중복 지급 없이 한 요청당 실행 1건. 새 요청이면 별도 실행 가능. 같은 키에 다른 수량은 충돌",
+   "check": "요청·저장소",
+   "tests": [
+    "test_policy_integrity.A_Submit.test_A03_same_request_key_one_run"
+   ],
+   "browser": false
+  },
+  {
+   "id": "A04",
+   "group": "A",
+   "kind": "보호",
+   "condition": "검증 직후 제출 전 변경안 값을 9로 바꿈. 별도 시험에서 후보 하나의 빌드 결과를 의도적으로 불일치시킴",
+   "expect": "앞 시험은 동결한 1개로 실행. 뒤 시험은 큐·완료 기록·부분 생성물 0건. submit 진입 시점에 필수 파일 전부 존재",
+   "check": "동기화 지점·큐·원장",
+   "tests": [
+    "test_policy_integrity.A_Submit.test_A04_change_after_validation_runs_frozen",
+    "test_policy_integrity.A_Submit.test_A04_build_mismatch_zero_artifacts",
+    "test_policy_integrity.A_Submit.test_A04_all_files_exist_at_submit"
+   ],
+   "browser": false
+  },
+  {
+   "id": "A05",
+   "group": "A",
+   "kind": "재현",
+   "condition": "광차 철광석 3개 출처에 합금 계획 저장 후 같은 출처 ID의 철광석을 19로 수정",
+   "expect": "확인 전 409, 생성 0건. 기존 스냅숏 3개와 새 기준 복사 19개를 별도 확인. 다른 정책·게임·없는 판도 거부",
+   "check": "API·팩",
+   "tests": [
+    "test_policy_integrity.A05_SourceChanged.test_A05_conflict_before_confirmation",
+    "test_policy_integrity.A05_SourceChanged.test_A05_open_old_and_copy_new_are_separate",
+    "test_policy_integrity.A05_SourceChanged.test_A05_reject_other_policy_game_missing_revision"
+   ],
+   "browser": false
+  },
+  {
+   "id": "A06",
+   "group": "A",
+   "kind": "재현",
+   "condition": "과거 실행의 비기본 후보와 액션 성향에서 새 비교를 파생하고 다시 실행. 원 변경안은 편집",
+   "expect": "원래 후보가 BASE다. 선택 집단 2개, 시드 3101, 각 10명, 모드·설정·성향·필터·정책이 유지된다. 재실행 후 새 번호와 부모 기록, 동일 조건의 원장 일치",
+   "check": "명세·원장",
+   "tests": [
+    "test_policy_integrity.A06_DeriveFromRun.test_A06_inherits_request_and_settings",
+    "test_policy_integrity.A06_DeriveFromRun.test_A06_rerun_keeps_policy_record_and_parent",
+    "test_policy_integrity.A06_DeriveFromRun.test_A06_rerun_ledgers_match"
+   ],
+   "browser": false
+  },
+  {
+   "id": "B01",
+   "group": "B",
+   "kind": "재현",
+   "condition": "지도 광차 합금 1→3, 철광석 3→6 미저장. 정책 열기→계획 합금 2→저장→비교",
+   "expect": "정책 현행 3·권장 1·차이 +2. BASE 합금 3, 후보 2, 철광석은 양쪽 모두 6. 원본 1·3 불변",
+   "check": "UI·팩·원장",
+   "tests": [
+    "test_policy_integrity.B_ServerGuards.test_B01_editing_pack_base_and_candidate",
+    "test_browser.BrowserRegression.test_policy_integrity"
+   ],
+   "browser": true
+  },
+  {
+   "id": "B02",
+   "group": "B",
+   "kind": "재현",
+   "condition": "원본에서 광차 2개 계획 저장. 같은 게임·정책·계획으로 지도·편집 지도·표·출처 연결 흐름을 열고 새로고침",
+   "expect": "모두 현행 1·권장 1·계획 2·차이 +1. 선택 계획과 판 표시. 과거 실행은 해당 후보의 수량으로 읽기 전용",
+   "check": "UI·API",
+   "tests": [
+    "test_browser.BrowserRegression.test_policy_integrity"
+   ],
+   "browser": true
+  },
+  {
+   "id": "B03",
+   "group": "B",
+   "kind": "재현",
+   "condition": "같은 2개 계획을 두 탭에서 열고 A가 4 저장, B가 3 입력 후 변경안 만들기",
+   "expect": "B의 수량 저장 409 뒤 변경안·비교·확정·내보내기 요청 각각 0건. 현재 4 유지, B의 3 복구 가능, 2개 생성 성공 문구 없음",
+   "check": "UI·요청·저장소",
+   "tests": [
+    "test_policy_integrity.B_ServerGuards.test_B03_stale_save_then_zero_followups",
+    "test_browser.BrowserRegression.test_policy_integrity"
+   ],
+   "browser": true
+  },
+  {
+   "id": "B04",
+   "group": "B",
+   "kind": "재현",
+   "condition": "5개 계획에 6 입력 후 별도 4개 계획으로 전환, 복구·취소·새로고침. 다른 탭에서 서버 판도 변경",
+   "expect": "4개 계획에 6이 보이거나 저장되지 않는다. 6은 원 계획에서만 복구한다. 오래된 판은 충돌 처리",
+   "check": "UI·저장소",
+   "tests": [
+    "test_policy_integrity.B_ServerGuards.test_B04_legacy_id_only_resolves_once",
+    "test_browser.BrowserRegression.test_policy_integrity"
+   ],
+   "browser": true
+  },
+  {
+   "id": "B05",
+   "group": "B",
+   "kind": "보호",
+   "condition": "느린 요청 중 콘텐츠·계획·게임 전환, 저장 중 연결 끊김, 잘못된 입력 직후 실행",
+   "expect": "마지막 선택만 표시. 오류·취소 뒤 생성 0건. 서버 성공 응답만 잃은 경우 재조회·동일 키 재시도로 중복 방지",
+   "check": "UI·요청",
+   "tests": [
+    "test_policy_integrity.B_ServerGuards.test_B05_invalid_input_zero_created",
+    "test_browser.BrowserRegression.test_policy_integrity"
+   ],
+   "browser": true
+  },
+  {
+   "id": "B06",
+   "group": "B",
+   "kind": "재현",
+   "condition": "비교 후 미저장 수량·기준·관측 기간·선택 집단을 각각 바꾸고 검토 화면으로 돌아와 새로고침",
+   "expect": "입력 불일치가 지속되는 동안 ‘이전 결과’와 필요한 작업 표시. 표시용 필터만 바뀌면 기존 기록 재집계 가능. 예전 결과를 새 계획의 검증 근거로 확정할 수 없음",
+   "check": "UI·실행 ID",
+   "tests": [
+    "test_browser.BrowserRegression.test_policy_integrity"
+   ],
+   "browser": true
+  },
+  {
+   "id": "C01",
+   "group": "C",
+   "kind": "재현",
+   "condition": "1개 계획 1판과 일치하는 실행을 붙여 정책 1판→검토 2판→확정 3판. 계획의 다음 판을 0개로 수정하고 이름도 변경",
+   "expect": "확정 당시 링크를 다시 열어도 3판과 1개, 원래 이름·판정·실행만 표시. 이후 이력 혼입 0건. 정책 단독 확정도 별도 검증",
+   "check": "HTML·CSV·JSON",
+   "tests": [
+    "test_policy_integrity.C_Bundle.test_C01_final_link_frozen",
+    "test_policy_integrity.C_Bundle.test_C01_policy_only_finalize_labelled"
+   ],
+   "browser": false,
+   "evidence": "export"
+  },
+  {
+   "id": "C02",
+   "group": "C",
+   "kind": "재현",
+   "condition": "C01 JSON을 데이터가 전혀 없는 별도 저장 폴더의 새 앱에서 검사→가져오기→서버 재시작→재출력. 0개 계획도 반복",
+   "expect": "미리보기 쓰기 0건. 새 초안에 새 ID로 수량 계획 연결. 1과 0을 구별. 근거·원래 기준·승인 예외 이력·실행 출처 및 공통 지급표 동일",
+   "check": "두 저장소·파일 파싱",
+   "tests": [
+    "test_policy_integrity.C_Bundle.test_C02_round_trip_import_restart"
+   ],
+   "browser": false
+  },
+  {
+   "id": "C03",
+   "group": "C",
+   "kind": "보호",
+   "condition": "같은 ID 재가져오기, 구형 JSON의 quantities, 미등록 규칙·위조 해시, 두 번째 파일 저장 실패, 저장 중 재시작",
+   "expect": "충돌·손실을 사전 표시. 기존 파일 덮어쓰기 0건. 복구 후 온전한 묶음 또는 아무것도 없음. 누락된 과거 실행은 ‘기록 없음’",
+   "check": "파일·저장소",
+   "tests": [
+    "test_policy_integrity.C_Bundle.test_C03_reimport_legacy_forged_atomic"
+   ],
+   "browser": false
+  },
+  {
+   "id": "C04",
+   "group": "C",
+   "kind": "재현",
+   "condition": "일반 문서 저장으로 final 주입, 검토 중 수량 교체 후 승인, 없는 품목·최소 99 최대 2·잘못된 날짜의 승인 예외 가져오기",
+   "expect": "잘못된 확정·활성 예외 0건. 범위·날짜·ID 오류를 검증 시 보고. 변경된 묶음은 재검토 필요",
+   "check": "API·저장소",
+   "tests": [
+    "test_policy_integrity.C_Bundle.test_C04_no_bad_final_or_active_exception"
+   ],
+   "browser": false
+  },
+  {
+   "id": "C05",
+   "group": "C",
+   "kind": "재현",
+   "condition": "6개 유형에 사용자 성장 기준 1판을 지정하고 3101 실행. 첫 제작 기한을 1분으로 바꿔 2판 저장 후 과거 실행 재열람",
+   "expect": "예시 대신 지정한 기준 사용. 원 판정과 동일 입력 재실행은 10/10 유지. 2판으로 명시적 재평가만 0/10. 원 실행·공유본 보존",
+   "check": "UI·기준 본문·원장",
+   "tests": [
+    "test_policy_integrity.C05_Criteria.test_C05_assigned_criteria_and_frozen_body"
+   ],
+   "browser": false
+  },
+  {
+   "id": "C06",
+   "group": "C",
+   "kind": "보호",
+   "condition": "유형 두 개에 서로 다른 기준을 연결하고 세 번째는 직접 검토로 둠. 대상이 0명인 경우도 확인",
+   "expect": "유형별 기준과 판 구분. 직접 검토는 자동 합격 없음. 0명·미관측·없는 기준을 각각 구별. 표본 없는 집단을 전체 집단으로 대체하지 않음",
+   "check": "UI·판정표",
+   "tests": [
+    "test_policy_integrity.C05_Criteria.test_C06_per_type_criteria_manual_and_empty"
+   ],
+   "browser": false
+  },
+  {
+   "id": "D01",
+   "group": "D",
+   "kind": "재현",
+   "condition": "계정 최초 수령 가능, 시작 재고 0. 부두 복구 방수 가죽 2, 광차 끌어올리기 철광석 7, 합금 선별 합금 2, 산성 봉화 수리 골드 5",
+   "expect": "첫 3회 누적은 각각 2·3·4 / 3·5·7 / 2·3·4 / 3·4·5. 필요 성공은 각각 1·3·1·3회. 첫 추가 소진 후 기본만 받을 때 2·4·2·5회",
+   "check": "실제 지급·가이드·UI",
+   "tests": [
+    "test_policy_integrity.D_Judgement.test_D01_successes_needed_with_first_extra"
+   ],
+   "browser": false
+  },
+  {
+   "id": "D02",
+   "group": "D",
+   "kind": "보호",
+   "condition": "성공 0회, 실패, 재고 충분, 순서 지급, 상한, 중복 설계도, 별도 수령, 같은 회차와 다음 회차 첫 성공",
+   "expect": "실패·성공 0은 추가 지급 0. 재고 충분은 필요 0회. 수문장 결투 기술점 3·0·1, 설계도 중복 0. 별도 수령 자동 합산 0. 확인 불가 상태를 수량 0으로 표시하지 않음",
+   "check": "엔진·가이드",
+   "tests": [
+    "test_policy_integrity.D_Judgement.test_D02_zero_fail_stock_gate_blueprint_unknown"
+   ],
+   "browser": false
+  },
+  {
+   "id": "D03",
+   "group": "D",
+   "kind": "재현",
+   "condition": "광차 호송의 같은 성공 시점에 합금 +3 규칙을 추가하고 기존 1개를 0으로 변경. 같은 우선순위의 자동 연결 기준도 중복 추가",
+   "expect": "시점 합계 4→3, 개별 지급 1→0. 시점 합계 기준 1개를 설정하면 둘 다 초과. 원 규칙만 변경. 중복 기준은 대상 선택 전 보류",
+   "check": "규칙·거래·판정",
+   "tests": [
+    "test_policy_integrity.D_Judgement.test_D03_timepoint_total_vs_rule_part"
+   ],
+   "browser": false
+  },
+  {
+   "id": "D04",
+   "group": "D",
+   "kind": "재현",
+   "condition": "전역 철광석 금지에 개별 허용 1~5를 더한다. 다른 시험에서 미계획 금지품 3을 0으로 계획",
+   "expect": "현행 3은 금지 위반. 계획 0은 금지 해소. 개별 기준이나 승인 예외로 금지 우회 불가",
+   "check": "가이드·비교·공유",
+   "tests": [
+    "test_policy_integrity.D_Judgement.test_D04_forbid_wins"
+   ],
+   "browser": false
+  },
+  {
+   "id": "D05",
+   "group": "D",
+   "kind": "재현",
+   "condition": "초소장 최초 합금 2에 원 기준 0~1, 승인 예외 0~2. 재검토일 전날·당일·다음 날의 서버 시계를 사용",
+   "expect": "전날·당일 허용, 다음 날 새 검토는 초과 1건. 가이드·개요·영향·비교·공유가 일치하고 과거 실행은 당시 판정 유지. 원 기준과 이탈 1개도 표시",
+   "check": "공통 판정·UI·파일",
+   "tests": [
+    "test_policy_integrity.D_Judgement.test_D05_exception_date_inclusive"
+   ],
+   "browser": false
+  },
+  {
+   "id": "D06",
+   "group": "D",
+   "kind": "재현",
+   "condition": "첫 장비 r2 보관→저장→재개→복원. 광차 연결 해제 후 재연결",
+   "expect": "보관 단계의 하위 계획은 비활성, 복원 시 원 연결 유지. 해제 시 목록과 상세 모두 미연결 및 연결 버튼 표시. 다른 활성 계획은 그대로",
+   "check": "UI·판정·공유",
+   "tests": [
+    "test_policy_integrity.D_Judgement.test_D06_archive_stage_and_unlink"
+   ],
+   "browser": false
+  },
+  {
+   "id": "D07",
+   "group": "D",
+   "kind": "재현",
+   "condition": "3101 BASE 10명 2회차 0분 골드를 장부와 정책 비교에서 확인",
+   "expect": "평균 기초 39.3·소비 12.1·잔고 27.2. 표본 0은 38·4·34. 회차 이월은 기초이며 같은 시각 소비를 이중 차감하지 않음",
+   "check": "원장·장부·UI",
+   "tests": [
+    "test_policy_integrity.D_Ledger.test_D07_cycle2_opening"
+   ],
+   "browser": false,
+   "evidence": "cycle_open"
+  },
+  {
+   "id": "D08",
+   "group": "D",
+   "kind": "재현",
+   "condition": "초보·숙련 두 집단 각 10명을 따로 선택한 뒤 전체 선택. T=150과 관측 범위 밖 99999분, 캐릭터·성향 필터도 확인",
+   "expect": "같은 관측 정의의 공급과 성장 분모가 선택 집단과 일치. 기한 내 관측자 수 표시. 관측자 0이면 보류. 36차 로안 60/120명 구분 유지",
+   "check": "원장·분모·UI",
+   "tests": [
+    "test_policy_integrity.D_Ledger.test_D08_cohort_selection_and_denominators"
+   ],
+   "browser": false
+  },
+  {
+   "id": "E01",
+   "group": "E",
+   "kind": "재현",
+   "condition": "새 세션에서 정책 없는 campaign의 유형별 정책 열기. last_light 방문 후 다시 전환",
+   "expect": "첫 정책 만들기→유형 1개→단계·계획 1개→콘텐츠 연결→저장→재열람 가능. 다른 게임 문서 노출 0건",
+   "check": "UI·저장소",
+   "tests": [
+    "test_policy_integrity.E_Server.test_E01_first_policy_for_empty_game",
+    "test_browser.BrowserRegression.test_policy_integrity"
+   ],
+   "browser": true
+  },
+  {
+   "id": "E02",
+   "group": "E",
+   "kind": "보호",
+   "condition": "1366×768에서 광차 선택→지급 방향 확인→해당 계획 바로가기→수량·범위 수정→영향 보기→저장",
+   "expect": "수량 입력 전에 유형 방침·목적·권장·차이 표시. 관련 유형·단계만 우선 노출. 처음과 끝에서 저장·영향·변경 수가 보이고 버튼 겹침과 문서 가로 넘침 없음",
+   "check": "UI·위치 측정·캡처",
+   "tests": [
+    "test_browser.BrowserRegression.test_policy_integrity"
+   ],
+   "browser": true
+  },
+  {
+   "id": "E03",
+   "group": "E",
+   "kind": "보호",
+   "condition": "기존 예시를 복제해 유형 목표·방향만 수정 후 단계 추가·복제·품목 연결. 음수·소수·최소 초과·빈칸·0도 시험",
+   "expect": "정책만 편집 시 원본과 지급량 해시 불변. 빈칸 유지, 0 명시 제거. 잘못된 값은 화면·서버 모두 거부. 기존 예시 읽기 전용 유지",
+   "check": "UI·API·해시",
+   "tests": [
+    "test_policy_integrity.E_Server.test_E03_validation_and_hash_stability",
+    "test_browser.BrowserRegression.test_policy_integrity"
+   ],
+   "browser": true
+  },
+  {
+   "id": "F01",
+   "group": "F",
+   "kind": "보호",
+   "condition": "새 작업자가 지도에서 시작해 수정→비교 완료→검토 요청→확정→파일 다운로드→다른 앱으로 가져오기까지 한 흐름으로 수행",
+   "expect": "DOM·서버·실행 명세·완료 원장·다운로드 파일·재출력의 해당 값이 정의에 맞게 일치. 단계를 끊어 중간 데이터를 직접 심지 않음",
+   "check": "두 브라우저 세션·원장·파일",
+   "tests": [
+    "test_browser.BrowserRegression.test_policy_integrity"
+   ],
+   "browser": true
+  },
+  {
+   "id": "F02",
+   "group": "F",
+   "kind": "보호",
+   "condition": "표준 3안 전수 재실행과 35~37차 회귀. 최초 1개안과 0개안의 다른 보상 검증",
+   "expect": "아래 두 기준표 전 항목 재현. 기술점 1과 설계도 보존. 기존 지급 내역 160·109행 표시 열 키 누락 0. 원래 플레이 경로·배치·편집 기능 보존",
+   "check": "실행 및 테스트 기록",
+   "tests": [
+    "test_policy_integrity.F02_Standard.test_F02_standard_three_plans",
+    "test_policy_integrity.R_SmallTable.test_REF_small_table_six_rows",
+    "test_content_policy.OldTableFixed.test_extended_fields",
+    "test_consumer_registry.ConsumerRegistry.test_result_policy_uses_shared_payout_table",
+    "test_browser.BrowserRegression.test_full_page_flows",
+    "test_browser.BrowserRegression.test_policy_scenario"
+   ],
+   "browser": false,
+   "evidence": "standard_table"
+  },
+  {
+   "id": "F03",
+   "group": "F",
+   "kind": "보호",
+   "condition": "합금 외 철광석·골드와 별도 임시 콘텐츠 ID를 사용해 같은 업무를 반복. 원본으로 되돌리기와 무관 필드 편집도 수행",
+   "expect": "원 지급에는 합치지 않은 변경이 섞이지 않는다. 입력하지 않은 필드는 보존. 원상 복귀하면 원본 해시·실제 지급도 복귀. 콘텐츠 ID별 하드코딩 금지",
+   "check": "팩·원장·UI",
+   "tests": [
+    "test_policy_integrity.F03_OtherItems.test_F03_ore_gold_temp_content_and_revert"
+   ],
+   "browser": false
+  }
+ ],
+ "references": {
+  "pack": {
+   "id": "last_light",
+   "version": "1.2.0",
+   "sha256": {
+    "original": "feb89e947f3d323908f3c8790427611b56311535cb48a7e3f6f31e158118f50b",
+    "one": "91370bf979574f2ca6733bfcbaa46244e8333547059a1f885fffae5a04529c29",
+    "zero": "633814ec8a2fb898282a817786e9aa457ab8fa8c64660dfd5a4adcdd40a96547"
+   }
+  },
+  "small": {
+   "runs_per_seed": 10,
+   "cohort": "novice_25",
+   "T": 150,
+   "rows": [
+    {
+     "seed": 3101,
+     "plan": 2,
+     "boss": 20,
+     "in": 28,
+     "out": 28,
+     "bal": 0
+    },
+    {
+     "seed": 3101,
+     "plan": 1,
+     "boss": 10,
+     "in": 34,
+     "out": 28,
+     "bal": 6
+    },
+    {
+     "seed": 3101,
+     "plan": 0,
+     "boss": 0,
+     "in": 27,
+     "out": 26,
+     "bal": 1
+    },
+    {
+     "seed": 4101,
+     "plan": 2,
+     "boss": 20,
+     "in": 32,
+     "out": 30,
+     "bal": 2
+    },
+    {
+     "seed": 4101,
+     "plan": 1,
+     "boss": 10,
+     "in": 35,
+     "out": 30,
+     "bal": 5
+    },
+    {
+     "seed": 4101,
+     "plan": 0,
+     "boss": 0,
+     "in": 30,
+     "out": 30,
+     "bal": 0
+    }
+   ]
+  },
+  "standard": {
+   "seeds": [
+    4101,
+    4102,
+    4103
+   ],
+   "runs_per_seed": 100,
+   "criteria": "ex_first_gear",
+   "rows": [
+    {
+     "plan": 2,
+     "craft": 290,
+     "mastery": 284,
+     "median": 0,
+     "same": 52.3,
+     "boss": 584,
+     "sieve": 300,
+     "inflow": 884,
+     "out": 866,
+     "bal": 18,
+     "short": 6
+    },
+    {
+     "plan": 1,
+     "craft": 287,
+     "mastery": 272,
+     "median": 7,
+     "same": 5.3,
+     "boss": 292,
+     "sieve": 705,
+     "inflow": 997,
+     "out": 838,
+     "bal": 159,
+     "short": 15
+    },
+    {
+     "plan": 0,
+     "craft": 285,
+     "mastery": 261,
+     "median": 13,
+     "same": 7.3,
+     "boss": 0,
+     "sieve": 833,
+     "inflow": 833,
+     "out": 816,
+     "bal": 17,
+     "short": 24
+    }
+   ]
+  },
+  "d07": {
+   "seed": 3101,
+   "cand": "BASE",
+   "item": "hanner",
+   "cycle": "2",
+   "n": 10,
+   "open_mean": 39.3,
+   "out_mean": 12.1,
+   "bal_mean": 27.2,
+   "sample0": [
+    38,
+    4,
+    34
+   ]
+  },
+  "c01": {
+   "boss_alloy_planned": 1,
+   "revision": 3,
+   "qplan_name": "초소장 합금 1",
+   "rule_item": "R/b_region/first|alloy_chip"
+  }
+ }
+}

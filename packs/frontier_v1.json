@@ -1,0 +1,173 @@
+{
+  "pack": {
+    "id": "frontier",
+    "version": "1.0.0",
+    "schema": "growth-pack/1",
+    "title": "가상 개척지 성장 팩",
+    "data_notice": "모든 콘텐츠·보상·비용·시간·성공률·목표는 실무 검토용 가상 기준입니다. 디파잉 페이트의 공식 수치가 아닙니다."
+  },
+  "currencies": {
+    "xp": {"name": "XP", "spendable": false},
+    "ap": {"name": "AP"},
+    "ore": {"name": "광석"},
+    "hanner": {"name": "Hanner"},
+    "emblem": {"name": "휘장"},
+    "frostcore": {"name": "서리핵"},
+    "trust": {"name": "신뢰", "spendable": false}
+  },
+  "items": {
+    "bp_t1": {"name": "T1 설계도", "scope": "account"},
+    "bp_t2": {"name": "T2 설계도", "scope": "account"}
+  },
+  "stats": {
+    "attack": {"name": "공격", "lines": {"weapon": "무기 계통", "exclusive_node": "전용 노드"}},
+    "survival": {"name": "생존", "lines": {"common_node": "공용 노드", "armor": "방호구"}}
+  },
+  "contents": {
+    "merc_training": {"name": "용병 훈련", "kind": "field", "minutes": {"success": 5, "fail": 3},
+                      "unlock": []},
+    "ruined_outpost": {"name": "폐허 초소", "kind": "field", "minutes": {"success": 8, "fail": 5},
+                       "unlock": [{"type": "cleared", "content": "merc_training"}]},
+    "ore_scout": {"name": "광맥 정찰", "kind": "field", "minutes": {"success": 7, "fail": 4},
+                  "unlock": [{"type": "cleared", "content": "ruined_outpost"}]},
+    "supply_escort": {"name": "보급로 호위", "kind": "field", "minutes": {"success": 8, "fail": 5},
+                      "unlock": [{"type": "cleared", "content": "ruined_outpost"}]},
+    "outpost_captain": {"name": "초소 대장", "kind": "boss", "minutes": {"success": 11, "fail": 7},
+                        "unlock": [{"type": "cleared", "content": "ruined_outpost"}]},
+    "snow_chase": {"name": "설원 추격", "kind": "field", "minutes": {"success": 13, "fail": 8},
+                   "unlock": [{"type": "cleared", "content": "outpost_captain"}]},
+    "snow_final": {"name": "설원 결전", "kind": "boss", "minutes": {"success": 16, "fail": 10},
+                   "unlock": [{"type": "cleared", "content": "snow_chase"},
+                              {"type": "earned", "currency": "xp", "min": 100}]}
+  },
+  "reward_rules": {
+    "R/merc_training/repeat": {"content": "merc_training", "when": "success", "grant": {"xp": 12, "ore": 1, "hanner": 2}},
+    "R/merc_training/first": {"content": "merc_training", "when": "first_success", "grant": {"ap": 1}},
+    "R/ruined_outpost/repeat": {"content": "ruined_outpost", "when": "success", "grant": {"xp": 20, "ore": 2, "hanner": 3}},
+    "R/ruined_outpost/first": {"content": "ruined_outpost", "when": "first_success", "grant": {"ore": 2}},
+    "R/ore_scout/repeat": {"content": "ore_scout", "when": "success", "grant": {"xp": 14, "ore": 4, "hanner": 2}},
+    "R/supply_escort/repeat": {"content": "supply_escort", "when": "success", "grant": {"xp": 14, "ore": 1, "hanner": 5}},
+    "R/supply_escort/first": {"content": "supply_escort", "when": "first_success", "grant": {"trust": 1}},
+    "R/outpost_captain/repeat": {"content": "outpost_captain", "when": "success", "grant": {"xp": 25, "ore": 1, "hanner": 3}},
+    "R/outpost_captain/first": {"content": "outpost_captain", "when": "first_success",
+                                "grant": {"ap": 1}, "items": ["bp_t1"]},
+    "R/outpost_captain/emblem_A": {"content": "outpost_captain", "when": "success", "plans": ["A", "C"],
+                                   "grant": {"emblem": 1}},
+    "R/outpost_captain/emblem_B": {"content": "outpost_captain", "when": "success", "plans": ["B"],
+                                   "sequence": [{"emblem": 2}, {"emblem": 1}, {"emblem": 0}], "then": {"emblem": 1}},
+    "R/supply_escort/emblem_bonus_C": {"content": "supply_escort", "when": "success_count_after", "plans": ["C"],
+                                       "after": [{"type": "cleared", "content": "outpost_captain"}],
+                                       "at_count": 2, "grant": {"emblem": 1}},
+    "R/snow_chase/repeat": {"content": "snow_chase", "when": "success", "grant": {"xp": 30, "ore": 1, "frostcore": 1, "hanner": 4}},
+    "R/snow_chase/first": {"content": "snow_chase", "when": "first_success", "items": ["bp_t2"]},
+    "R/snow_final/repeat": {"content": "snow_final", "when": "success", "grant": {"xp": 35, "frostcore": 1, "hanner": 4}}
+  },
+  "claims": {
+    "C/escort_supply": {"name": "호위 일회 보급", "limit": "account_once",
+                        "requires": [{"type": "cleared", "content": "ruined_outpost"},
+                                     {"type": "balance", "currency": "trust", "min": 1}],
+                        "grant": {"ore": 2, "hanner": 2}}
+  },
+  "investments": {
+    "node_recovery": {"name": "공용 회복 노드", "scope": "account", "requires": [],
+                      "cost": {"ap": 1}, "effects": [{"stat": "survival", "line": "common_node", "value": 1}]},
+    "node_counter": {"name": "전용 반격 노드", "scope": "character",
+                     "requires": [{"type": "invested", "investment": "node_recovery"}],
+                     "cost": {"ap": 1}, "effects": [{"stat": "attack", "line": "exclusive_node", "value": 1}]},
+    "t1_craft": {"name": "T1 제작", "scope": "character", "requires": [{"type": "item", "item": "bp_t1"}],
+                 "cost": {"ore": 7, "hanner": 5}, "effects": [{"stat": "attack", "line": "weapon", "value": 0}],
+                 "note": "캐릭터별 외형 해금"},
+    "t1_mastery": {"name": "T1 숙련", "scope": "character", "requires": [{"type": "invested", "investment": "t1_craft"}],
+                   "cost": {"emblem": 3, "hanner": 2}, "effects": [{"stat": "attack", "line": "weapon", "value": 2}]},
+    "t2_craft": {"name": "T2 제작", "scope": "character",
+                 "requires": [{"type": "item", "item": "bp_t2"}, {"type": "invested", "investment": "t1_mastery"}],
+                 "cost": {"ore": 5, "hanner": 5}, "effects": [{"stat": "attack", "line": "weapon", "value": 0}]},
+    "t2_mastery": {"name": "T2 숙련", "scope": "character", "requires": [{"type": "invested", "investment": "t2_craft"}],
+                   "cost": {"frostcore": 3, "hanner": 3}, "effects": [{"stat": "attack", "line": "weapon", "value": 2}]},
+    "armor": {"name": "방호구", "scope": "character", "requires": [],
+              "cost": {"ore": 3, "hanner": 6}, "effects": [{"stat": "survival", "line": "armor", "value": 2}]}
+  },
+  "goals": {
+    "G0": {"stage": "G0", "name": "공용 회복 노드", "population": "all", "scope": "account",
+           "required_investments": ["node_recovery"],
+           "target": {"stat": "survival", "lines": ["common_node"], "min": 1},
+           "deadline": {"unit": "play_minutes", "value": 25}},
+    "G1": {"stage": "G1", "name": "T1 무기 공격 +2", "population": "all", "scope": "character",
+           "required_investments": ["t1_craft", "t1_mastery"],
+           "target": {"stat": "attack", "lines": ["weapon"], "min": 2},
+           "deadline": {"unit": "play_minutes", "value": 100}},
+    "G2": {"stage": "G2", "name": "T2 무기 누적 공격 +4", "population": "all", "scope": "character",
+           "required_investments": ["t2_craft", "t2_mastery"],
+           "target": {"stat": "attack", "lines": ["weapon"], "min": 4},
+           "deadline": {"unit": "play_minutes", "value": 200}}
+  },
+  "profiles": {
+    "novice": {"name": "초보", "success": {"merc_training": 0.85, "ruined_outpost": 0.75, "ore_scout": 0.8,
+                                          "supply_escort": 0.75, "outpost_captain": 0.55, "snow_chase": 0.5,
+                                          "snow_final": 0.4}},
+    "expert": {"name": "숙련", "success": {"merc_training": 0.97, "ruined_outpost": 0.92, "ore_scout": 0.95,
+                                          "supply_escort": 0.92, "outpost_captain": 0.8, "snow_chase": 0.75,
+                                          "snow_final": 0.65}}
+  },
+  "cohorts": {
+    "novice_25": {"profile": "novice", "session_minutes": 25, "label": "초보·25분"},
+    "expert_25": {"profile": "expert", "session_minutes": 25, "label": "숙련·25분"},
+    "novice_50": {"profile": "novice", "session_minutes": 50, "label": "초보·50분"},
+    "expert_50": {"profile": "expert", "session_minutes": 50, "label": "숙련·50분"}
+  },
+  "combat": {"stat_bonus_per_point": 0.0, "min_rate": 0.05, "max_rate": 0.95,
+             "note": "기본값 0: 성공률은 프로필·콘텐츠별로 고정이고 투자로 바뀌지 않는다. 민감도 확인 때만 올린다."},
+  "observation": {"max_sessions": 30,
+                  "note": "누적 플레이 시간이 가장 늦은 목표 기한에 닿을 때까지 관측한다. 보스 첫 성공으로 끝내지 않는다."},
+  "policies": {
+    "choice": {"type": "goal_directed", "item_weight": 1000},
+    "investment_priority": {
+      "weapon_first": ["node_recovery", "t1_craft", "t1_mastery", "t2_craft", "t2_mastery", "armor", "node_counter"],
+      "armor_first": ["node_recovery", "armor", "t1_craft", "t1_mastery", "t2_craft", "t2_mastery", "node_counter"]
+    },
+    "investment_timing": {
+      "immediate": "우선순위대로 투자 가능한 항목을 즉시 산다.",
+      "reserve": "아래 항목을 사면 더 높은 우선순위 항목(선행 조건이 충족됐거나 그 사슬에 있는 것)의 비용을 못 내게 될 때는 보류한다.",
+      "hold": "아무것도 사지 않는다(검증용)."
+    },
+    "defaults": {"plan": "A", "priority": "weapon_first", "timing": "immediate", "claims": true}
+  },
+  "reward_plans": {
+    "A": {"name": "대장 성공마다 휘장 1", "note": "기준안"},
+    "B": {"name": "대장 성공 순서대로 휘장 2·1·0, 이후 1", "note": "대장 3회 성공 시점에 A와 총량이 같다(3개)"},
+    "C": {"name": "A + 대장 첫 성공 이후 호위 2회 성공에 휘장 1(1회)", "note": "수급처(호위)와 총량(+1)이 함께 바뀐다"}
+  },
+  "experiments": {
+    "replay": {
+      "plans": ["A", "B", "C"],
+      "source": {"plan": "A", "priority": "weapon_first", "timing": "immediate", "claims": true},
+      "checkpoint": {"content": "outpost_captain", "currency": "emblem", "counts": [1, 2, 3, 4],
+                     "note": "대장 k번째 성공 직후 누적 휘장(수령·호위 보너스 포함)"},
+      "reference_log": [
+        {"content": "merc_training", "success": true},
+        {"content": "ruined_outpost", "success": true},
+        {"content": "supply_escort", "success": true},
+        {"content": "outpost_captain", "success": true},
+        {"content": "supply_escort", "success": true},
+        {"content": "outpost_captain", "success": false},
+        {"content": "outpost_captain", "success": true},
+        {"content": "supply_escort", "success": true},
+        {"content": "outpost_captain", "success": true},
+        {"content": "outpost_captain", "success": true}
+      ]
+    },
+    "linked": {
+      "inflow": {
+        "A": {"plan": "A", "claims": true, "label": "A 기준"},
+        "B": {"plan": "B", "claims": true, "label": "B 앞당김"},
+        "C": {"plan": "C", "claims": true, "label": "C 호위 추가"},
+        "A_noclaim": {"plan": "A", "claims": false, "label": "A 보급 미수령"}
+      },
+      "priority": ["weapon_first", "armor_first"],
+      "timing": ["immediate", "reserve"],
+      "cohorts": ["novice_25", "expert_25", "novice_50", "expert_50"],
+      "runs": 1000,
+      "seeds": [20261208, 20261209, 20261210]
+    }
+  }
+}

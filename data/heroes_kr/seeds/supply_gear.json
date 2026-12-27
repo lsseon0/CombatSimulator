@@ -1,0 +1,214 @@
+[
+ {
+  "evidence": {
+   "col": 1,
+   "doc": "G49",
+   "row": 1,
+   "table": 2
+  },
+  "guide_date": "2025-12-18",
+  "item": "견습 배지",
+  "level": 50,
+  "note": "2025-12-18 가이드. 2026 적용성은 이후 변경 대조 필요(P1265 영웅의 길·보급 변경 확인)",
+  "period_days": 30,
+  "slot": "cash:badge",
+  "status": "OFFICIAL_GUIDE_2025"
+ },
+ {
+  "evidence": {
+   "col": 1,
+   "doc": "G49",
+   "row": 1,
+   "table": 2
+  },
+  "guide_date": "2025-12-18",
+  "item": "+3 나이트호크 무기·머리·가슴·다리·손·발",
+  "level": 70,
+  "note": "2025-12-18 가이드. 2026 적용성은 이후 변경 대조 필요(P1265 영웅의 길·보급 변경 확인)",
+  "slot": "weapon+armor5",
+  "status": "OFFICIAL_GUIDE_2025"
+ },
+ {
+  "evidence": {
+   "col": 1,
+   "doc": "G49",
+   "row": 1,
+   "table": 2
+  },
+  "guide_date": "2025-12-18",
+  "item": "하얀 고양이 목걸이",
+  "level": 70,
+  "note": "2025-12-18 가이드. 2026 적용성은 이후 변경 대조 필요(P1265 영웅의 길·보급 변경 확인)",
+  "period_days": 30,
+  "slot": "cash:necklace",
+  "status": "OFFICIAL_GUIDE_2025"
+ },
+ {
+  "evidence": {
+   "col": 1,
+   "doc": "G49",
+   "row": 1,
+   "table": 2
+  },
+  "guide_date": "2025-12-18",
+  "item": "하얀 고양이 브로치",
+  "level": 75,
+  "note": "2025-12-18 가이드. 2026 적용성은 이후 변경 대조 필요(P1265 영웅의 길·보급 변경 확인)",
+  "period_days": 30,
+  "slot": "brooch",
+  "status": "OFFICIAL_GUIDE_2025"
+ },
+ {
+  "evidence": {
+   "col": 1,
+   "doc": "G49",
+   "row": 1,
+   "table": 3
+  },
+  "guide_date": "2025-12-18",
+  "item": "아마겟돈 무기·머리·가슴·다리·손·발",
+  "level": 80,
+  "note": "2025-12-18 가이드. 2026 적용성은 이후 변경 대조 필요(P1265 영웅의 길·보급 변경 확인)",
+  "slot": "weapon+armor5",
+  "status": "OFFICIAL_GUIDE_2025"
+ },
+ {
+  "evidence": {
+   "col": 1,
+   "doc": "G49",
+   "row": 1,
+   "table": 3
+  },
+  "guide_date": "2025-12-18",
+  "item": "기간제 아티팩트",
+  "level": 80,
+  "note": "2025-12-18 가이드. 2026 적용성은 이후 변경 대조 필요(P1265 영웅의 길·보급 변경 확인)",
+  "period_days": 30,
+  "slot": "artifact",
+  "status": "OFFICIAL_GUIDE_2025"
+ },
+ {
+  "evidence": {
+   "col": 1,
+   "doc": "G49",
+   "row": 1,
+   "table": 3
+  },
+  "guide_date": "2025-12-18",
+  "item": "미지의 구리 팔찌 + 결합 보석",
+  "level": 85,
+  "note": "2025-12-18 가이드. 2026 적용성은 이후 변경 대조 필요(P1265 영웅의 길·보급 변경 확인)",
+  "slot": "bracelet",
+  "status": "OFFICIAL_GUIDE_2025"
+ },
+ {
+  "enchanted": true,
+  "enhance": 12,
+  "evidence": {
+   "col": 0,
+   "doc": "G49",
+   "row": 0,
+   "table": 4
+  },
+  "guide_date": "2025-12-18",
+  "item": "90레벨 무기·방어구·귀걸이·벨트·반지2",
+  "level": 90,
+  "note": "2025-12-18 가이드. 2026 적용성은 이후 변경 대조 필요(P1265 영웅의 길·보급 변경 확인)",
+  "slot": "weapon+armor5+accessory4",
+  "status": "OFFICIAL_GUIDE_2025"
+ },
+ {
+  "enchanted": true,
+  "enhance": 12,
+  "evidence": {
+   "col": 0,
+   "doc": "G49",
+   "row": 0,
+   "table": 4
+  },
+  "guide_date": "2025-12-18",
+  "item": "95레벨 무기·방어구·귀걸이·벨트·반지2",
+  "level": 95,
+  "note": "2025-12-18 가이드. 2026 적용성은 이후 변경 대조 필요(P1265 영웅의 길·보급 변경 확인)",
+  "slot": "weapon+armor5+accessory4",
+  "status": "OFFICIAL_GUIDE_2025"
+ },
+ {
+  "enchanted": true,
+  "enhance": 12,
+  "evidence": {
+   "col": 0,
+   "doc": "G49",
+   "row": 0,
+   "table": 4
+  },
+  "guide_date": "2025-12-18",
+  "item": "100레벨 무기·방어구·귀걸이·벨트·반지2",
+  "level": 100,
+  "note": "2025-12-18 가이드. 2026 적용성은 이후 변경 대조 필요(P1265 영웅의 길·보급 변경 확인)",
+  "slot": "weapon+armor5+accessory4",
+  "status": "OFFICIAL_GUIDE_2025"
+ },
+ {
+  "enchanted": true,
+  "enhance": 12,
+  "evidence": {
+   "col": 0,
+   "doc": "G49",
+   "row": 0,
+   "table": 4
+  },
+  "guide_date": "2025-12-18",
+  "item": "105레벨 무기·방어구·귀걸이·벨트·반지2",
+  "level": 105,
+  "note": "2025-12-18 가이드. 2026 적용성은 이후 변경 대조 필요(P1265 영웅의 길·보급 변경 확인)",
+  "slot": "weapon+armor5+accessory4",
+  "status": "OFFICIAL_GUIDE_2025"
+ },
+ {
+  "enchanted": true,
+  "enhance": 12,
+  "evidence": {
+   "col": 0,
+   "doc": "G49",
+   "row": 0,
+   "table": 4
+  },
+  "guide_date": "2025-12-18",
+  "item": "110레벨 무기·방어구·귀걸이·벨트·반지2",
+  "level": 110,
+  "note": "2025-12-18 가이드. 2026 적용성은 이후 변경 대조 필요(P1265 영웅의 길·보급 변경 확인)",
+  "slot": "weapon+armor5+accessory4",
+  "status": "OFFICIAL_GUIDE_2025"
+ },
+ {
+  "evidence": {
+   "col": 0,
+   "doc": "G49",
+   "row": 0,
+   "table": 4
+  },
+  "guide_date": "2025-12-18",
+  "item": "수호부(피오나: 방패, 아리샤: 캐스틀릿)",
+  "level": 95,
+  "note": "2025-12-18 가이드. 2026 적용성은 이후 변경 대조 필요(P1265 영웅의 길·보급 변경 확인)",
+  "slot": "secondary",
+  "status": "OFFICIAL_GUIDE_2025"
+ },
+ {
+  "enchanted": true,
+  "enhance": 12,
+  "evidence": {
+   "col": 0,
+   "doc": "G49",
+   "row": 0,
+   "table": 4
+  },
+  "guide_date": "2025-12-18",
+  "item": "115레벨 무기·방어구",
+  "level": 115,
+  "note": "2025-12-18 가이드. 2026 적용성은 이후 변경 대조 필요(P1265 영웅의 길·보급 변경 확인)",
+  "slot": "weapon+armor5",
+  "status": "OFFICIAL_GUIDE_2025"
+ }
+]

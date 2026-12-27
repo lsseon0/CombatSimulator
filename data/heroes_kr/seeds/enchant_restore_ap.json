@@ -1,0 +1,926 @@
+[
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 10,
+  "equip_level": 90,
+  "evidence": {
+   "col": 1,
+   "doc": "G74",
+   "row": 1,
+   "table": 1
+  },
+  "qty": 1000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 10,
+  "equip_level": 95,
+  "evidence": {
+   "col": 2,
+   "doc": "G74",
+   "row": 1,
+   "table": 1
+  },
+  "qty": 1000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 10,
+  "equip_level": 100,
+  "evidence": {
+   "col": 3,
+   "doc": "G74",
+   "row": 1,
+   "table": 1
+  },
+  "qty": 1000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 10,
+  "equip_level": 105,
+  "evidence": {
+   "col": 4,
+   "doc": "G74",
+   "row": 1,
+   "table": 1
+  },
+  "qty": 2000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 10,
+  "equip_level": 110,
+  "evidence": {
+   "col": 5,
+   "doc": "G74",
+   "row": 1,
+   "table": 1
+  },
+  "qty": 3000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 10,
+  "equip_level": 115,
+  "evidence": {
+   "col": 6,
+   "doc": "G74",
+   "row": 1,
+   "table": 1
+  },
+  "qty": 4000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 11,
+  "equip_level": 90,
+  "evidence": {
+   "col": 1,
+   "doc": "G74",
+   "row": 2,
+   "table": 1
+  },
+  "qty": 1500,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 11,
+  "equip_level": 95,
+  "evidence": {
+   "col": 2,
+   "doc": "G74",
+   "row": 2,
+   "table": 1
+  },
+  "qty": 1500,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 11,
+  "equip_level": 100,
+  "evidence": {
+   "col": 3,
+   "doc": "G74",
+   "row": 2,
+   "table": 1
+  },
+  "qty": 1500,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 11,
+  "equip_level": 105,
+  "evidence": {
+   "col": 4,
+   "doc": "G74",
+   "row": 2,
+   "table": 1
+  },
+  "qty": 2500,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 11,
+  "equip_level": 110,
+  "evidence": {
+   "col": 5,
+   "doc": "G74",
+   "row": 2,
+   "table": 1
+  },
+  "qty": 3500,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 11,
+  "equip_level": 115,
+  "evidence": {
+   "col": 6,
+   "doc": "G74",
+   "row": 2,
+   "table": 1
+  },
+  "qty": 4500,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 12,
+  "equip_level": 90,
+  "evidence": {
+   "col": 1,
+   "doc": "G74",
+   "row": 3,
+   "table": 1
+  },
+  "qty": 2000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 12,
+  "equip_level": 95,
+  "evidence": {
+   "col": 2,
+   "doc": "G74",
+   "row": 3,
+   "table": 1
+  },
+  "qty": 2000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 12,
+  "equip_level": 100,
+  "evidence": {
+   "col": 3,
+   "doc": "G74",
+   "row": 3,
+   "table": 1
+  },
+  "qty": 2000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 12,
+  "equip_level": 105,
+  "evidence": {
+   "col": 4,
+   "doc": "G74",
+   "row": 3,
+   "table": 1
+  },
+  "qty": 3000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 12,
+  "equip_level": 110,
+  "evidence": {
+   "col": 5,
+   "doc": "G74",
+   "row": 3,
+   "table": 1
+  },
+  "qty": 4000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 12,
+  "equip_level": 115,
+  "evidence": {
+   "col": 6,
+   "doc": "G74",
+   "row": 3,
+   "table": 1
+  },
+  "qty": 5000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 13,
+  "equip_level": 90,
+  "evidence": {
+   "col": 1,
+   "doc": "G74",
+   "row": 4,
+   "table": 1
+  },
+  "qty": 2500,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 13,
+  "equip_level": 95,
+  "evidence": {
+   "col": 2,
+   "doc": "G74",
+   "row": 4,
+   "table": 1
+  },
+  "qty": 2500,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 13,
+  "equip_level": 100,
+  "evidence": {
+   "col": 3,
+   "doc": "G74",
+   "row": 4,
+   "table": 1
+  },
+  "qty": 2500,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 13,
+  "equip_level": 105,
+  "evidence": {
+   "col": 4,
+   "doc": "G74",
+   "row": 4,
+   "table": 1
+  },
+  "qty": 3500,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 13,
+  "equip_level": 110,
+  "evidence": {
+   "col": 5,
+   "doc": "G74",
+   "row": 4,
+   "table": 1
+  },
+  "qty": 4500,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 13,
+  "equip_level": 115,
+  "evidence": {
+   "col": 6,
+   "doc": "G74",
+   "row": 4,
+   "table": 1
+  },
+  "qty": 5500,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 14,
+  "equip_level": 90,
+  "evidence": {
+   "col": 1,
+   "doc": "G74",
+   "row": 5,
+   "table": 1
+  },
+  "qty": 3000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 14,
+  "equip_level": 95,
+  "evidence": {
+   "col": 2,
+   "doc": "G74",
+   "row": 5,
+   "table": 1
+  },
+  "qty": 3000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 14,
+  "equip_level": 100,
+  "evidence": {
+   "col": 3,
+   "doc": "G74",
+   "row": 5,
+   "table": 1
+  },
+  "qty": 3000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 14,
+  "equip_level": 105,
+  "evidence": {
+   "col": 4,
+   "doc": "G74",
+   "row": 5,
+   "table": 1
+  },
+  "qty": 4000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 14,
+  "equip_level": 110,
+  "evidence": {
+   "col": 5,
+   "doc": "G74",
+   "row": 5,
+   "table": 1
+  },
+  "qty": 5000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 14,
+  "equip_level": 115,
+  "evidence": {
+   "col": 6,
+   "doc": "G74",
+   "row": 5,
+   "table": 1
+  },
+  "qty": 6000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 15,
+  "equip_level": 90,
+  "evidence": {
+   "col": 1,
+   "doc": "G74",
+   "row": 6,
+   "table": 1
+  },
+  "qty": 4000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 15,
+  "equip_level": 95,
+  "evidence": {
+   "col": 2,
+   "doc": "G74",
+   "row": 6,
+   "table": 1
+  },
+  "qty": 4000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 15,
+  "equip_level": 100,
+  "evidence": {
+   "col": 3,
+   "doc": "G74",
+   "row": 6,
+   "table": 1
+  },
+  "qty": 4000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 15,
+  "equip_level": 105,
+  "evidence": {
+   "col": 4,
+   "doc": "G74",
+   "row": 6,
+   "table": 1
+  },
+  "qty": 5000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 15,
+  "equip_level": 110,
+  "evidence": {
+   "col": 5,
+   "doc": "G74",
+   "row": 6,
+   "table": 1
+  },
+  "qty": 6000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 15,
+  "equip_level": 115,
+  "evidence": {
+   "col": 6,
+   "doc": "G74",
+   "row": 6,
+   "table": 1
+  },
+  "qty": 7000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 16,
+  "equip_level": 90,
+  "evidence": {
+   "col": 1,
+   "doc": "G74",
+   "row": 7,
+   "table": 1
+  },
+  "qty": 20000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 16,
+  "equip_level": 95,
+  "evidence": {
+   "col": 2,
+   "doc": "G74",
+   "row": 7,
+   "table": 1
+  },
+  "qty": 20000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 16,
+  "equip_level": 100,
+  "evidence": {
+   "col": 3,
+   "doc": "G74",
+   "row": 7,
+   "table": 1
+  },
+  "qty": 20000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 16,
+  "equip_level": 105,
+  "evidence": {
+   "col": 4,
+   "doc": "G74",
+   "row": 7,
+   "table": 1
+  },
+  "qty": 21000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 16,
+  "equip_level": 110,
+  "evidence": {
+   "col": 5,
+   "doc": "G74",
+   "row": 7,
+   "table": 1
+  },
+  "qty": null,
+  "status": "EXPLICIT_NONE"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 16,
+  "equip_level": 115,
+  "evidence": {
+   "col": 6,
+   "doc": "G74",
+   "row": 7,
+   "table": 1
+  },
+  "qty": null,
+  "status": "EXPLICIT_NONE"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 17,
+  "equip_level": 90,
+  "evidence": {
+   "col": 1,
+   "doc": "G74",
+   "row": 8,
+   "table": 1
+  },
+  "qty": 30000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 17,
+  "equip_level": 95,
+  "evidence": {
+   "col": 2,
+   "doc": "G74",
+   "row": 8,
+   "table": 1
+  },
+  "qty": 30000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 17,
+  "equip_level": 100,
+  "evidence": {
+   "col": 3,
+   "doc": "G74",
+   "row": 8,
+   "table": 1
+  },
+  "qty": 30000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 17,
+  "equip_level": 105,
+  "evidence": {
+   "col": 4,
+   "doc": "G74",
+   "row": 8,
+   "table": 1
+  },
+  "qty": 31000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 17,
+  "equip_level": 110,
+  "evidence": {
+   "col": 5,
+   "doc": "G74",
+   "row": 8,
+   "table": 1
+  },
+  "qty": null,
+  "status": "EXPLICIT_NONE"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 17,
+  "equip_level": 115,
+  "evidence": {
+   "col": 6,
+   "doc": "G74",
+   "row": 8,
+   "table": 1
+  },
+  "qty": null,
+  "status": "EXPLICIT_NONE"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 18,
+  "equip_level": 90,
+  "evidence": {
+   "col": 1,
+   "doc": "G74",
+   "row": 9,
+   "table": 1
+  },
+  "qty": 40000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 18,
+  "equip_level": 95,
+  "evidence": {
+   "col": 2,
+   "doc": "G74",
+   "row": 9,
+   "table": 1
+  },
+  "qty": 40000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 18,
+  "equip_level": 100,
+  "evidence": {
+   "col": 3,
+   "doc": "G74",
+   "row": 9,
+   "table": 1
+  },
+  "qty": 40000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 18,
+  "equip_level": 105,
+  "evidence": {
+   "col": 4,
+   "doc": "G74",
+   "row": 9,
+   "table": 1
+  },
+  "qty": 41000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 18,
+  "equip_level": 110,
+  "evidence": {
+   "col": 5,
+   "doc": "G74",
+   "row": 9,
+   "table": 1
+  },
+  "qty": null,
+  "status": "EXPLICIT_NONE"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 18,
+  "equip_level": 115,
+  "evidence": {
+   "col": 6,
+   "doc": "G74",
+   "row": 9,
+   "table": 1
+  },
+  "qty": null,
+  "status": "EXPLICIT_NONE"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 19,
+  "equip_level": 90,
+  "evidence": {
+   "col": 1,
+   "doc": "G74",
+   "row": 10,
+   "table": 1
+  },
+  "qty": 50000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 19,
+  "equip_level": 95,
+  "evidence": {
+   "col": 2,
+   "doc": "G74",
+   "row": 10,
+   "table": 1
+  },
+  "qty": 50000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 19,
+  "equip_level": 100,
+  "evidence": {
+   "col": 3,
+   "doc": "G74",
+   "row": 10,
+   "table": 1
+  },
+  "qty": 50000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 19,
+  "equip_level": 105,
+  "evidence": {
+   "col": 4,
+   "doc": "G74",
+   "row": 10,
+   "table": 1
+  },
+  "qty": 51000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 19,
+  "equip_level": 110,
+  "evidence": {
+   "col": 5,
+   "doc": "G74",
+   "row": 10,
+   "table": 1
+  },
+  "qty": null,
+  "status": "EXPLICIT_NONE"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 19,
+  "equip_level": 115,
+  "evidence": {
+   "col": 6,
+   "doc": "G74",
+   "row": 10,
+   "table": 1
+  },
+  "qty": null,
+  "status": "EXPLICIT_NONE"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 20,
+  "equip_level": 90,
+  "evidence": {
+   "col": 1,
+   "doc": "G74",
+   "row": 11,
+   "table": 1
+  },
+  "qty": 100000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 20,
+  "equip_level": 95,
+  "evidence": {
+   "col": 2,
+   "doc": "G74",
+   "row": 11,
+   "table": 1
+  },
+  "qty": 100000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 20,
+  "equip_level": 100,
+  "evidence": {
+   "col": 3,
+   "doc": "G74",
+   "row": 11,
+   "table": 1
+  },
+  "qty": 100000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 20,
+  "equip_level": 105,
+  "evidence": {
+   "col": 4,
+   "doc": "G74",
+   "row": 11,
+   "table": 1
+  },
+  "qty": 101000,
+  "status": "OFFICIAL"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 20,
+  "equip_level": 110,
+  "evidence": {
+   "col": 5,
+   "doc": "G74",
+   "row": 11,
+   "table": 1
+  },
+  "qty": null,
+  "status": "EXPLICIT_NONE"
+ },
+ {
+  "cost_item": "AP",
+  "cost_item_id": "hk_bc5af774c8",
+  "enhance_stage": 20,
+  "equip_level": 115,
+  "evidence": {
+   "col": 6,
+   "doc": "G74",
+   "row": 11,
+   "table": 1
+  },
+  "qty": null,
+  "status": "EXPLICIT_NONE"
+ }
+]

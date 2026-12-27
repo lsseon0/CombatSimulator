@@ -1,0 +1,91 @@
+[
+ {
+  "evidence": {
+   "doc": "G100",
+   "para": 6,
+   "text": "- 최대 소지 개수는 캐릭터당 1500개이며, 일일 제한 전투를 통해 획득할 수 있는 개수는 하루 최대 20개입니다."
+  },
+  "kind": "hold_cap",
+  "limit_id": "hold:용사의 인장",
+  "overflow": "UNSTATED",
+  "period": null,
+  "qty": 1500,
+  "reset": null,
+  "share_scope": "character",
+  "source_id": "G100",
+  "status": "OFFICIAL",
+  "subject": "용사의 인장"
+ },
+ {
+  "evidence": {
+   "doc": "G100",
+   "para": 6,
+   "text": "- 최대 소지 개수는 캐릭터당 1500개이며, 일일 제한 전투를 통해 획득할 수 있는 개수는 하루 최대 20개입니다."
+  },
+  "kind": "gain_cap",
+  "limit_id": "daily_battle:용사의 인장",
+  "overflow": null,
+  "period": "day",
+  "qty": 20,
+  "reset": "매일 9:00",
+  "share_scope": "character",
+  "source_id": "G100",
+  "status": "OFFICIAL",
+  "subject": "용사의 인장(일일 제한 전투 획득)"
+ },
+ {
+  "evidence": {
+   "doc": "P1265",
+   "para": 65,
+   "text": ": 분해를 통해 획득한 '옛 장인의 인장'이 최대 보유량인 99,999개를 초과할 경우 초과분은 우편으로 지급됩니다."
+  },
+  "kind": "hold_cap",
+  "limit_id": "hold:옛 장인의 인장",
+  "overflow": "mail",
+  "period": null,
+  "qty": 99999,
+  "reset": null,
+  "share_scope": "character",
+  "source_id": "P1265",
+  "status": "OFFICIAL",
+  "subject": "옛 장인의 인장"
+ },
+ {
+  "evidence": {
+   "doc": "G157",
+   "para": null,
+   "row": 1,
+   "table": 1,
+   "text": "일일 10회\n(보통 난이도는 1회, 히어로+ 난이도는 2회씩 차감)\n※ 싱글 난이도는 사용 불가"
+  },
+  "kind": "use_cap",
+  "limit_id": "core_boost:110레벨 이상 레이드 전투",
+  "overflow": null,
+  "period": "day",
+  "qty": 10,
+  "reset": "매일 오전 9시",
+  "share_scope": "장비 공유 캐릭터(횟수 동기화)",
+  "source_id": "G157",
+  "status": "OFFICIAL",
+  "subject": "코어 부스트 · 110레벨 이상 레이드 전투"
+ },
+ {
+  "evidence": {
+   "doc": "G157",
+   "para": null,
+   "row": 2,
+   "table": 1,
+   "text": "주간 8회"
+  },
+  "kind": "use_cap",
+  "limit_id": "core_boost:특수 전투\n(스페셜 던전, 시공간 왜곡)",
+  "overflow": null,
+  "period": "week",
+  "qty": 8,
+  "reset": "매주 목요일 오전 9시",
+  "share_scope": "장비 공유 캐릭터(횟수 동기화)",
+  "source_id": "G157",
+  "status": "OFFICIAL",
+  "subject": "코어 부스트 · 특수 전투\n(스페셜 던전, 시공간 왜곡)"
+ }
+]

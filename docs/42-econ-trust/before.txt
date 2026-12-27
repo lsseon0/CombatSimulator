@@ -1,0 +1,269 @@
+# 42차 재현 시험 — 수정 전(시작판 2942e77, 제품 코드 무변경) 실행 기록
+# 명령: PYTHONPATH=.:tools python3 -m unittest tests.test_econ42 -v
+test_absolute_and_multiplier_ambiguous_blocked (tests.test_econ42.R1Conditions.test_absolute_and_multiplier_ambiguous_blocked) ... FAIL
+test_explicit_free_stage_allowed (tests.test_econ42.R1Conditions.test_explicit_free_stage_allowed) ... ok
+test_gem41_baseline_has_no_new_spend (tests.test_econ42.R1Conditions.test_gem41_baseline_has_no_new_spend) ... FAIL
+test_limit_and_qty_order_independent (tests.test_econ42.R1Conditions.test_limit_and_qty_order_independent) ... FAIL
+test_meaningless_change_reported (tests.test_econ42.R1Conditions.test_meaningless_change_reported) ... FAIL
+test_per_condition_sample_override_counts (tests.test_econ42.R1Conditions.test_per_condition_sample_override_counts) ... FAIL
+test_same_field_conflict_blocked (tests.test_econ42.R1Conditions.test_same_field_conflict_blocked) ... FAIL
+test_sheet_duplicate_condition_key (tests.test_econ42.R1Conditions.test_sheet_duplicate_condition_key) ... FAIL
+test_sheet_empty_target (tests.test_econ42.R1Conditions.test_sheet_empty_target) ... FAIL
+test_sheet_typo_condition_key (tests.test_econ42.R1Conditions.test_sheet_typo_condition_key) ... FAIL
+test_stage_without_cost_not_free (tests.test_econ42.R1Conditions.test_stage_without_cost_not_free) ... FAIL
+test_cycle_reset_stage_history (tests.test_econ42.R2Scope.test_cycle_reset_stage_history) ... FAIL
+test_e05_60min_no_future_tx (tests.test_econ42.R2Scope.test_e05_60min_no_future_tx) ... FAIL
+test_ended_condition_not_filled (tests.test_econ42.R2Scope.test_ended_condition_not_filled) ... FAIL
+test_engine_balance_equals_ledger (tests.test_econ42.R2Scope.test_engine_balance_equals_ledger) ... FAIL
+test_expiry_is_not_growth_consumption (tests.test_econ42.R2Scope.test_expiry_is_not_growth_consumption) ... FAIL
+test_hand_end_15 (tests.test_econ42.R2Scope.test_hand_end_15) ... FAIL
+test_identity_detects_tamper (tests.test_econ42.R2Scope.test_identity_detects_tamper) ... FAIL
+test_roadmap_cycle_not_entered (tests.test_econ42.R2Scope.test_roadmap_cycle_not_entered) ... FAIL
+test_roadmap_targets_not_merged (tests.test_econ42.R2Scope.test_roadmap_targets_not_merged) ... FAIL
+test_population_vs_holders (tests.test_econ42.R3Shortage.test_population_vs_holders) ... FAIL
+test_sum_then_subtract_once (tests.test_econ42.R3Shortage.test_sum_then_subtract_once) ... FAIL
+test_ten_and_two_fifteens (tests.test_econ42.R3Shortage.test_ten_and_two_fifteens) ... FAIL
+test_export_all_items (tests.test_econ42.R4Export.test_export_all_items) ... FAIL
+
+======================================================================
+FAIL: test_absolute_and_multiplier_ambiguous_blocked (tests.test_econ42.R1Conditions.test_absolute_and_multiplier_ambiguous_blocked)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_econ42.py", line 72, in test_absolute_and_multiplier_ambiguous_blocked
+    self.assertIsNone(pack)
+    ~~~~~~~~~~~~~~~~~^^^^^^
+AssertionError: {'pack': {'id': 'last_light_ex39', 'version': '41.0', 'schema': 'growth-pack/3', 'title': '마지막 등대 경제 실험판(확장판 + 가설 성장 3종)', 'data_notice': '가상 액션 RPG의 경제 검토용 데이터입니다(39차 확장판 제안 규격, 공식 수치 아님). · 무기 강화·스킬 레벨·장비 옵션은 가설 데이터(경제 실험용, 공식 데이터 아님)'}, 'currencies': {'hanner': {'name': '골드', 'kind': 'currency', 'role': '지역 공용 화폐. 장비와 기술 교습, 야영지 설비에 함께 사용'}, 'ap': {'name': '기술점', 'kind': 'currency', 'role': '기술 배우기와 전투 방식 선택. 지역 이동 후에도 보유'}, 'trial_mark': {'name': '도전 증표', 'kind': 'currency', 'role': '후반 공용 훈련, 서리 장비 마무리와 4회차 탐사 일지에 사용'}, 'grip_leather': {'name': '방수 가죽', 'kind': 'material', 'role': '초반 장비와 방어·이동 기술', 'origin': 'r1'}, 'ore': {'name': '철광석', 'kind': 'material', 'role': '장비 제작과 광맥 지도', 'origin': 'r2'}, 'alloy_chip': {'name': '합금 조각', 'kind': 'material', 'role': '첫 장비 숙련과 기술 변형이 함께 쓰는 재료', 'origin': 'r2'}, 'frostcore': {'name': '서리 결정', 'kind': 'material', 'role': '상급 장비와 기술 변형', 'origin': 'r3'}, 'abyss': {'name': '등대 유리', 'kind': 'material', 'role': '최종 장비와 고급 기술', 'origin': 'r4'}, 'xp': {'name': '여정 경험치', 'kind': 'progress', 'role': '누적 경험치로 여정 레벨 상승', 'spendable': False}, 'credit': {'name': '보급 실적', 'kind': 'progress', 'role': '3·6·10 달성 시 보급품 수령', 'spendable': False}, 'tide_knot': {'name': '물결 매듭', 'kind': 'material', 'role': '나루 구조대·나루 엄호 지시·1지역 캐릭터 연계·2회차 장기 성장이 나눠 쓰는 1지역 재료', 'origin': 'r1'}, 'press_plate': {'name': '압축 강판', 'kind': 'material', 'role': '선별 공방·선별장 교대 지시·2지역 캐릭터 연계·3회차 장기 성장이 나눠 쓰는 2지역 재료', 'origin': 'r2'}, 'ice_resin': {'name': '빙결 수지', 'kind': 'material', 'role': '해빙 작업대·수문 해빙 지시·3지역 캐릭터 연계·4회차 장기 성장이 나눠 쓰는 3지역 재료', 'origin': 'r3'}, 'lamp_wick': {'name': '등불 심지', 'kind': 'material', 'role': '등대 정비소·등대 신호 지시·4지역 캐릭터 연계·5회차 장기 성장이 나눠 쓰는 4지역 재료', 'origin': 'r4'}}, 'items': {'bp_t1': {'name': '경비대 장비 설계도', 'scope': 'account'}, 'bp_t2': {'name': '서리 장비 설계도', 'scope': 'account'}, 'variant_manual': {'name': '변형 교본', 'scope': 'account'}, 'deep_manual': {'name': '심화 교본', 'scope': 'account'}, 'echo_sigil': {'name': '회랑의 인장(장기 도전)', 'scope': 'account'}, 'return_sigil': {'name': '옛 야영지의 인장(2회차 복귀)', 'scope': 'account'}, 'ferry_pass': {'name': '도선 허가증', 'scope': 'account', 'role': '안개 수로 활동과 나루 구조대의 자격(소비하지 않음)'}, 'roll_plan': {'name': '압연 도면', 'scope': 'account', 'role': '가열로 재점화와 선별 공방의 자격(소비하지 않음)'}, 'thaw_log': {'name': '해빙 기록', 'scope': 'account', 'role': '수몰 기록실·얼음 종지기·해빙실과 해빙 작업대의 자격'}, 'lighthouse_key': {'name': '등대 열쇠', 'scope': 'account', 'role': '등대 내부 활동과 등대 정비소의 자격(소비하지 않음)'}}, 'stats': {'attack': {'name': '공격', 'lines': {'weapon': '주 장비', 'exclusive_node': '공격 훈련', 'combo2': '연계 분기(장착 중)', 'long_term': '장기 성장'}}, 'survival': {'name': '생존', 'lines': {'common_node': '기초 훈련', 'stat_gear': '방어구', 'combo2': '연계 분기(장착 중)', 'long_term': '장기 성장'}}}, 'slots': {'weapon': {'name': '무기'}, 'stat_gear': {'name': '스탯 장비'}}, 'opportunity_types': {'incoming': {'name': '적 공격', 'side': 'player'}, 'opening': {'name': '빈틈', 'side': 'player'}, 'combo': {'name': '연계 구간', 'side': 'player'}, 'stagger': {'name': '적 경직', 'side': 'player'}, 'cast': {'name': '적 시전', 'side': 'player'}, 'charge': {'name': '충전 기회', 'side': 'player'}, 'mark': {'name': '표식 기회', 'side': 'player'}, 'zone': {'name': '거점 위치', 'side': 'player'}, 'ally_incoming': {'name': '동료 쪽 적 공격', 'side': 'ally', 'as': 'incoming'}, 'ally_opening': {'name': '동료 쪽 빈틈', 'side': 'ally', 'as': 'opening'}}, 'actors': {'guard_sword': {'name': '린 · 수호대장', 'group': 'start', 'archetype': {'style': '시작 선택', 'representative': '가드 후 반격'}, 'resources': {'stance': {'max': 3, 'start': 1, 'regen': 0.5}}, 'basis': 'virtual', 'start_choice': True, 'unlock': []}}, 'actions': {'guard_sword.guard': {'name': '가드', 'actor': 'guard_sword', 'kind': 'signature', 'initial': True, 'trigger': 'incoming', 'produces': ['guard_success'], 'category': 'defense', 'effect': 'block', 'basis': 'virtual'}, 'guard_sword.counter': {'name': '반격 변형: 가드 반격', 'actor': 'guard_sword', 'kind': 'variant', 'of': 'guard_sword.guard', 'trigger': 'incoming', 'requires': 'guard_success', 'category': 'counter', 'effect': 'counter_hit', 'cost': {'stance': 1}, 'basis': 'virtual'}, 'guard_sword.protect': {'name': '보호 변형: 엄호 자세', 'actor': 'guard_sword', 'kind': 'variant', 'of': 'guard_sword.guard', 'trigger': 'incoming', 'requires': 'guard_success', 'category': 'defense', 'effect': 'follow_guard', 'cost': {}, 'basis': 'virtual'}, 'guard_sword.bash': {'name': '방패 강타', 'actor': 'guard_sword', 'kind': 'active', 'trigger': 'opening', 'category': 'combo', 'effect': 'damage', 'cooldown': 1, 'cost': {}, 'basis': 'virtual', 'initial': True}, 'guard_sword.taunt': {'name': '도발', 'actor': 'guard_sword', 'kind': 'active', 'trigger': 'stagger', 'category': 'resource', 'effect': 'aggro', 'cooldown': 2, 'cost': {}, 'basis': 'virtual'}, 'guard_sword.rally': {'name': '결속', 'actor': 'guard_sword', 'kind': 'active', 'trigger': 'combo', 'category': 'resource', 'effect': 'buff', 'cooldown': 2, 'cost': {'stance': 2}, 'basis': 'virtual'}, 'guard_sword.bulwark': {'name': '성벽', 'actor': 'guard_sword', 'kind': 'active', 'trigger': 'cast', 'category': 'defense', 'effect': 'interrupt', 'cooldown': 3, 'cost': {}, 'basis': 'virtual', 'cancelable': True}}, 'builds': {}, 'party': {'active_slots': 1, 'companion_slots': 0, 'companion_requires': [], 'companion_weight': 0}, 'combat': {'stat_bonus_per_point': 0.012, 'min_rate': 0.05, 'max_rate': 0.97, 'note': '공격과 생존 1점당 성공률 +1.2%p. 기술 변형은 사용 기회로 측정한다.'}, 'observation': {'max_sessions': 40, 'min_minutes': 2000, 'note': '관측 40세션(25분 코호트 1000분·50분 코호트 2000분) 또는 5회차 완주까지(가상)'}, 'calendar': {'sessions_per_day': 1, 'days_per_week': 7}, 'provenance': {'legend': {'official_rule': '공식 자료로 확인한 구조 규칙(수치 아님)', 'requested_spec': '요청 사양으로 정한 구조·수치(가상)', 'virtual': '가상 수치·가정'}, 'official_rules': [{'id': 'journey_shared', 'rule': '여정 레벨은 모든 캐릭터가 공유한다', 'source': '2026-04 공식 AMA (docs/01)'}, {'id': 'abilities_split', 'rule': '어빌리티는 공용과 캐릭터 전용으로 나뉜다', 'source': '2025 알파 성장 가이드 (docs/01)'}, {'id': 'blueprint_or', 'rule': '설계도는 보스 처치 또는 특수 임무로 얻고 계정 단위, 제작은 캐릭터별', 'source': '2025 알파 성장 가이드 (docs/01)'}, {'id': 'companion_shared', 'rule': '동료는 플레이 캐릭터와 같은 성장 항목을 쓰고 역할을 바꿔도 진행이 남는다', 'source': '동료 공식 공지 (docs/01)'}], 'requested_structure': ['마지막 등대 · 설계 수치', '12명, 조작 캐릭터 1명과 동료 1명', '경비대 장비 제작 공격 +1, 숙련 후 +2. 서리 장비 제작 +3, 숙련 후 +4.', '지역 재료는 산지에서 얻고 모든 지역에서 쓴다.'], 'unsupported': ['가상 플레이 결과로 손맛이나 선호를 직접 판정할 수 없다.'], 'expedition': {'base': 'vdf_expedition', 'delivery': '마지막 등대 · 43개 활동, 캐릭터 12명, 공용 재화 3종. 7f31c3c 기반 독립 가상 설정'}}, 'levels': {'name': '여정 레벨', 'currency': 'xp', 'thresholds': [30, 80, 150, 240, 350, 480, 630, 800, 1000], 'basis': 'virtual'}, 'regions': {'r1': {'name': '물안개 나루'}, 'r2': {'name': '잿빛 선별장'}, 'r3': {'name': '서리 수문'}, 'r4': {'name': '침수 등대'}}, 'gear': {'t1_weapon': {'name': '경비대 장비', 'slot': 'weapon', 'ilvl': 10, 'tier': 1, 'effects': [{'stat': 'attack', 'line': 'weapon', 'value': 1}], 'basis': 'virtual'}, 't2_weapon': {'name': '서리 장비', 'slot': 'weapon', 'ilvl': 20, 'tier': 2, 'effects': [{'stat': 'attack', 'line': 'weapon', 'value': 3}], 'basis': 'virtual'}, 'statgear_1': {'name': '경비대 흉갑', 'slot': 'stat_gear', 'ilvl': 10, 'tier': 1, 'effects': [{'stat': 'survival', 'line': 'stat_gear', 'value': 2}], 'basis': 'virtual'}, 'statgear_2': {'name': '등대 수호복', 'slot': 'stat_gear', 'ilvl': 20, 'tier': 2, 'effects': [{'stat': 'survival', 'line': 'stat_gear', 'value': 4}], 'basis': 'virtual'}}, 'milestones': [], 'contents': {'tick': {'name': '채집', 'kind': 'story', 'region': 'r1', 'minutes': {'success': 10, 'fail': 10}, 'unlock': [], 'opportunities': {'combo': 1, 'incoming': 2, 'opening': 1}, 'interrupt': 0.1, 'profile': 's00_prologue'}}, 'reward_rules': {'R/tick': {'content': 'tick', 'when': 'success', 'grant': {'hanner': 10}}}, 'reward_plans': {'A': {'name': '기본 지급', 'note': '가상'}}, 'claims': {}, 'investments': {'slot@1': {'name': '구매 슬롯 +1', 'scope': 'account', 'requires': [{'type': 'play_minutes', 'min': 20}], 'cost': {'hanner': 40}, 'effects': [], 'category': '구매', 'growth_system': 'buy', 'growth_target': 'slot', 'growth_stage': 1}, 'slot@2': {'name': '구매 슬롯 +2', 'scope': 'account', 'requires': [{'type': 'invested', 'investment': 'slot@1'}, {'type': 'play_minutes', 'min': 40}], 'cost': {'hanner': 30}, 'effects': [], 'category': '구매', 'growth_system': 'buy', 'growth_target': 'slot', 'growth_stage': 2}, 'slot@3': {'name': '구매 슬롯 +3', 'scope': 'account', 'requires': [{'type': 'invested', 'investment': 'slot@2'}, {'type': 'play_minutes', 'min': 60}], 'cost': {'hanner': 30}, 'effects': [], 'category': '구매', 'growth_system': 'buy', 'growth_target': 'slot', 'growth_stage': 3}}, 'goals': {}, 'profiles': {'novice': {'name': '초보', 'timing': 0.55, 'success': {'tick': 1.0}}, 'expert': {'name': '숙련', 'timing': 0.8, 'success': {'tick': 1.0}}}, 'cohorts': {'novice_25': {'profile': 'novice', 'session_minutes': 600, 'label': '초보·25분'}, 'expert_25': {'profile': 'expert', 'session_minutes': 600, 'label': '숙련·25분'}, 'novice_50': {'profile': 'novice', 'session_minutes': 600, 'label': '초보·50분'}, 'expert_50': {'profile': 'expert', 'session_minutes': 600, 'label': '숙련·50분'}}, 'policies': {'choice': {'type': 'goal_directed', 'item_weight': 1000, 'story_min_rate': 0.35}, 'investment_priority': {'balanced': ['slot@1', 'slot@2', 'slot@3'], 'weapon_first': ['slot@1', 'slot@2', 'slot@3'], 'action_first': ['slot@1', 'slot@2', 'slot@3']}, 'play_goals': {}, 'investment_timing': {'immediate': '우선순위대로 즉시', 'reserve': '상위 항목 비용 보호', 'hold': '투자 안 함(검증용)'}, 'actor_plans': {'solo': {'1': {'control': 'guard_sword', 'companions': [], 'builds': {}}}}, 'defaults': {'plan': 'A', 'priority': 'balanced', 'timing': 'immediate', 'claims': True, 'options': {'limits': False, 'inventory_cap': False, 'exchange': False}, 'actor_plan': 'solo', 'evaluation_actor': 'guard_sword', 'max_cycles': 1, 'auto_next_cycle': False, 'cycle_linger_minutes': 0, 'settle': 'fixed_point'}, 'simulation_minutes': 60}, 'campaign': {'max_cycles': 1, 'complete_when': [{'type': 'cleared', 'content': 'tick'}], 'inventory_caps': {'hanner': 100, 'ore': 40}}} is not None
+
+======================================================================
+FAIL: test_gem41_baseline_has_no_new_spend (tests.test_econ42.R1Conditions.test_gem41_baseline_has_no_new_spend)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_econ42.py", line 131, in test_gem41_baseline_has_no_new_spend
+    self.assertEqual(ring, [], "기준 조건(추가 성장 없음)은 연마를 결제하지 않는다")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [[93.0, 1, 'ring@1', 'gem41', 2, 'guard_sw[56 chars], 1]] != []
+
+First list contains 2 additional elements.
+First extra element 0:
+[93.0, 1, 'ring@1', 'gem41', 2, 'guard_sword', 1]
+
++ []
+- [[93.0, 1, 'ring@1', 'gem41', 2, 'guard_sword', 1],
+-  [121.0, 1, 'ring@2', 'gem41', 2, 'guard_sword', 1]] : 기준 조건(추가 성장 없음)은 연마를 결제하지 않는다
+
+======================================================================
+FAIL: test_limit_and_qty_order_independent (tests.test_econ42.R1Conditions.test_limit_and_qty_order_independent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_econ42.py", line 57, in test_limit_and_qty_order_independent
+    self.assertEqual(totals(rec["tx"], "hanner", 60), (60, 45, 15), vs[0]["var"])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (20, 15, 5) != (60, 45, 15)
+
+First differing element 0:
+20
+60
+
+- (20, 15, 5)
++ (60, 45, 15) : 지급 한도
+
+======================================================================
+FAIL: test_meaningless_change_reported (tests.test_econ42.R1Conditions.test_meaningless_change_reported)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_econ42.py", line 80, in test_meaningless_change_reported
+    self.assertTrue(any("바뀌지 않" in w["message"] for w in warns), "현재 값과 같은 변경은 알린다")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : 현재 값과 같은 변경은 알린다
+
+======================================================================
+FAIL: test_per_condition_sample_override_counts (tests.test_econ42.R1Conditions.test_per_condition_sample_override_counts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_econ42.py", line 144, in test_per_condition_sample_override_counts
+    self.assertEqual(p["total"], 1, "조건별 표본 구성이 실제 실행 수")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 8 != 1 : 조건별 표본 구성이 실제 실행 수
+
+======================================================================
+FAIL: test_same_field_conflict_blocked (tests.test_econ42.R1Conditions.test_same_field_conflict_blocked)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_econ42.py", line 64, in test_same_field_conflict_blocked
+    self.assertIsNone(pack, "같은 칸을 두 번 바꾸면 실행 전에 막는다(나중 값으로 덮어쓰지 않는다)")
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'pack': {'id': 'last_light_ex39', 'version': '41.0', 'schema': 'growth-pack/3', 'title': '마지막 등대 경제 실험판(확장판 + 가설 성장 3종)', 'data_notice': '가상 액션 RPG의 경제 검토용 데이터입니다(39차 확장판 제안 규격, 공식 수치 아님). · 무기 강화·스킬 레벨·장비 옵션은 가설 데이터(경제 실험용, 공식 데이터 아님)'}, 'currencies': {'hanner': {'name': '골드', 'kind': 'currency', 'role': '지역 공용 화폐. 장비와 기술 교습, 야영지 설비에 함께 사용'}, 'ap': {'name': '기술점', 'kind': 'currency', 'role': '기술 배우기와 전투 방식 선택. 지역 이동 후에도 보유'}, 'trial_mark': {'name': '도전 증표', 'kind': 'currency', 'role': '후반 공용 훈련, 서리 장비 마무리와 4회차 탐사 일지에 사용'}, 'grip_leather': {'name': '방수 가죽', 'kind': 'material', 'role': '초반 장비와 방어·이동 기술', 'origin': 'r1'}, 'ore': {'name': '철광석', 'kind': 'material', 'role': '장비 제작과 광맥 지도', 'origin': 'r2'}, 'alloy_chip': {'name': '합금 조각', 'kind': 'material', 'role': '첫 장비 숙련과 기술 변형이 함께 쓰는 재료', 'origin': 'r2'}, 'frostcore': {'name': '서리 결정', 'kind': 'material', 'role': '상급 장비와 기술 변형', 'origin': 'r3'}, 'abyss': {'name': '등대 유리', 'kind': 'material', 'role': '최종 장비와 고급 기술', 'origin': 'r4'}, 'xp': {'name': '여정 경험치', 'kind': 'progress', 'role': '누적 경험치로 여정 레벨 상승', 'spendable': False}, 'credit': {'name': '보급 실적', 'kind': 'progress', 'role': '3·6·10 달성 시 보급품 수령', 'spendable': False}, 'tide_knot': {'name': '물결 매듭', 'kind': 'material', 'role': '나루 구조대·나루 엄호 지시·1지역 캐릭터 연계·2회차 장기 성장이 나눠 쓰는 1지역 재료', 'origin': 'r1'}, 'press_plate': {'name': '압축 강판', 'kind': 'material', 'role': '선별 공방·선별장 교대 지시·2지역 캐릭터 연계·3회차 장기 성장이 나눠 쓰는 2지역 재료', 'origin': 'r2'}, 'ice_resin': {'name': '빙결 수지', 'kind': 'material', 'role': '해빙 작업대·수문 해빙 지시·3지역 캐릭터 연계·4회차 장기 성장이 나눠 쓰는 3지역 재료', 'origin': 'r3'}, 'lamp_wick': {'name': '등불 심지', 'kind': 'material', 'role': '등대 정비소·등대 신호 지시·4지역 캐릭터 연계·5회차 장기 성장이 나눠 쓰는 4지역 재료', 'origin': 'r4'}}, 'items': {'bp_t1': {'name': '경비대 장비 설계도', 'scope': 'account'}, 'bp_t2': {'name': '서리 장비 설계도', 'scope': 'account'}, 'variant_manual': {'name': '변형 교본', 'scope': 'account'}, 'deep_manual': {'name': '심화 교본', 'scope': 'account'}, 'echo_sigil': {'name': '회랑의 인장(장기 도전)', 'scope': 'account'}, 'return_sigil': {'name': '옛 야영지의 인장(2회차 복귀)', 'scope': 'account'}, 'ferry_pass': {'name': '도선 허가증', 'scope': 'account', 'role': '안개 수로 활동과 나루 구조대의 자격(소비하지 않음)'}, 'roll_plan': {'name': '압연 도면', 'scope': 'account', 'role': '가열로 재점화와 선별 공방의 자격(소비하지 않음)'}, 'thaw_log': {'name': '해빙 기록', 'scope': 'account', 'role': '수몰 기록실·얼음 종지기·해빙실과 해빙 작업대의 자격'}, 'lighthouse_key': {'name': '등대 열쇠', 'scope': 'account', 'role': '등대 내부 활동과 등대 정비소의 자격(소비하지 않음)'}}, 'stats': {'attack': {'name': '공격', 'lines': {'weapon': '주 장비', 'exclusive_node': '공격 훈련', 'combo2': '연계 분기(장착 중)', 'long_term': '장기 성장'}}, 'survival': {'name': '생존', 'lines': {'common_node': '기초 훈련', 'stat_gear': '방어구', 'combo2': '연계 분기(장착 중)', 'long_term': '장기 성장'}}}, 'slots': {'weapon': {'name': '무기'}, 'stat_gear': {'name': '스탯 장비'}}, 'opportunity_types': {'incoming': {'name': '적 공격', 'side': 'player'}, 'opening': {'name': '빈틈', 'side': 'player'}, 'combo': {'name': '연계 구간', 'side': 'player'}, 'stagger': {'name': '적 경직', 'side': 'player'}, 'cast': {'name': '적 시전', 'side': 'player'}, 'charge': {'name': '충전 기회', 'side': 'player'}, 'mark': {'name': '표식 기회', 'side': 'player'}, 'zone': {'name': '거점 위치', 'side': 'player'}, 'ally_incoming': {'name': '동료 쪽 적 공격', 'side': 'ally', 'as': 'incoming'}, 'ally_opening': {'name': '동료 쪽 빈틈', 'side': 'ally', 'as': 'opening'}}, 'actors': {'guard_sword': {'name': '린 · 수호대장', 'group': 'start', 'archetype': {'style': '시작 선택', 'representative': '가드 후 반격'}, 'resources': {'stance': {'max': 3, 'start': 1, 'regen': 0.5}}, 'basis': 'virtual', 'start_choice': True, 'unlock': []}}, 'actions': {'guard_sword.guard': {'name': '가드', 'actor': 'guard_sword', 'kind': 'signature', 'initial': True, 'trigger': 'incoming', 'produces': ['guard_success'], 'category': 'defense', 'effect': 'block', 'basis': 'virtual'}, 'guard_sword.counter': {'name': '반격 변형: 가드 반격', 'actor': 'guard_sword', 'kind': 'variant', 'of': 'guard_sword.guard', 'trigger': 'incoming', 'requires': 'guard_success', 'category': 'counter', 'effect': 'counter_hit', 'cost': {'stance': 1}, 'basis': 'virtual'}, 'guard_sword.protect': {'name': '보호 변형: 엄호 자세', 'actor': 'guard_sword', 'kind': 'variant', 'of': 'guard_sword.guard', 'trigger': 'incoming', 'requires': 'guard_success', 'category': 'defense', 'effect': 'follow_guard', 'cost': {}, 'basis': 'virtual'}, 'guard_sword.bash': {'name': '방패 강타', 'actor': 'guard_sword', 'kind': 'active', 'trigger': 'opening', 'category': 'combo', 'effect': 'damage', 'cooldown': 1, 'cost': {}, 'basis': 'virtual', 'initial': True}, 'guard_sword.taunt': {'name': '도발', 'actor': 'guard_sword', 'kind': 'active', 'trigger': 'stagger', 'category': 'resource', 'effect': 'aggro', 'cooldown': 2, 'cost': {}, 'basis': 'virtual'}, 'guard_sword.rally': {'name': '결속', 'actor': 'guard_sword', 'kind': 'active', 'trigger': 'combo', 'category': 'resource', 'effect': 'buff', 'cooldown': 2, 'cost': {'stance': 2}, 'basis': 'virtual'}, 'guard_sword.bulwark': {'name': '성벽', 'actor': 'guard_sword', 'kind': 'active', 'trigger': 'cast', 'category': 'defense', 'effect': 'interrupt', 'cooldown': 3, 'cost': {}, 'basis': 'virtual', 'cancelable': True}}, 'builds': {}, 'party': {'active_slots': 1, 'companion_slots': 0, 'companion_requires': [], 'companion_weight': 0}, 'combat': {'stat_bonus_per_point': 0.012, 'min_rate': 0.05, 'max_rate': 0.97, 'note': '공격과 생존 1점당 성공률 +1.2%p. 기술 변형은 사용 기회로 측정한다.'}, 'observation': {'max_sessions': 40, 'min_minutes': 2000, 'note': '관측 40세션(25분 코호트 1000분·50분 코호트 2000분) 또는 5회차 완주까지(가상)'}, 'calendar': {'sessions_per_day': 1, 'days_per_week': 7}, 'provenance': {'legend': {'official_rule': '공식 자료로 확인한 구조 규칙(수치 아님)', 'requested_spec': '요청 사양으로 정한 구조·수치(가상)', 'virtual': '가상 수치·가정'}, 'official_rules': [{'id': 'journey_shared', 'rule': '여정 레벨은 모든 캐릭터가 공유한다', 'source': '2026-04 공식 AMA (docs/01)'}, {'id': 'abilities_split', 'rule': '어빌리티는 공용과 캐릭터 전용으로 나뉜다', 'source': '2025 알파 성장 가이드 (docs/01)'}, {'id': 'blueprint_or', 'rule': '설계도는 보스 처치 또는 특수 임무로 얻고 계정 단위, 제작은 캐릭터별', 'source': '2025 알파 성장 가이드 (docs/01)'}, {'id': 'companion_shared', 'rule': '동료는 플레이 캐릭터와 같은 성장 항목을 쓰고 역할을 바꿔도 진행이 남는다', 'source': '동료 공식 공지 (docs/01)'}], 'requested_structure': ['마지막 등대 · 설계 수치', '12명, 조작 캐릭터 1명과 동료 1명', '경비대 장비 제작 공격 +1, 숙련 후 +2. 서리 장비 제작 +3, 숙련 후 +4.', '지역 재료는 산지에서 얻고 모든 지역에서 쓴다.'], 'unsupported': ['가상 플레이 결과로 손맛이나 선호를 직접 판정할 수 없다.'], 'expedition': {'base': 'vdf_expedition', 'delivery': '마지막 등대 · 43개 활동, 캐릭터 12명, 공용 재화 3종. 7f31c3c 기반 독립 가상 설정'}}, 'levels': {'name': '여정 레벨', 'currency': 'xp', 'thresholds': [30, 80, 150, 240, 350, 480, 630, 800, 1000], 'basis': 'virtual'}, 'regions': {'r1': {'name': '물안개 나루'}, 'r2': {'name': '잿빛 선별장'}, 'r3': {'name': '서리 수문'}, 'r4': {'name': '침수 등대'}}, 'gear': {'t1_weapon': {'name': '경비대 장비', 'slot': 'weapon', 'ilvl': 10, 'tier': 1, 'effects': [{'stat': 'attack', 'line': 'weapon', 'value': 1}], 'basis': 'virtual'}, 't2_weapon': {'name': '서리 장비', 'slot': 'weapon', 'ilvl': 20, 'tier': 2, 'effects': [{'stat': 'attack', 'line': 'weapon', 'value': 3}], 'basis': 'virtual'}, 'statgear_1': {'name': '경비대 흉갑', 'slot': 'stat_gear', 'ilvl': 10, 'tier': 1, 'effects': [{'stat': 'survival', 'line': 'stat_gear', 'value': 2}], 'basis': 'virtual'}, 'statgear_2': {'name': '등대 수호복', 'slot': 'stat_gear', 'ilvl': 20, 'tier': 2, 'effects': [{'stat': 'survival', 'line': 'stat_gear', 'value': 4}], 'basis': 'virtual'}}, 'milestones': [], 'contents': {'tick': {'name': '채집', 'kind': 'story', 'region': 'r1', 'minutes': {'success': 10, 'fail': 10}, 'unlock': [], 'opportunities': {'combo': 1, 'incoming': 2, 'opening': 1}, 'interrupt': 0.1, 'profile': 's00_prologue'}}, 'reward_rules': {'R/tick': {'content': 'tick', 'when': 'success', 'grant': {'hanner': 20}}}, 'reward_plans': {'A': {'name': '기본 지급', 'note': '가상'}}, 'claims': {}, 'investments': {'slot@1': {'name': '구매 슬롯 +1', 'scope': 'account', 'requires': [{'type': 'play_minutes', 'min': 20}], 'cost': {'hanner': 15}, 'effects': [], 'category': '구매', 'growth_system': 'buy', 'growth_target': 'slot', 'growth_stage': 1}, 'slot@2': {'name': '구매 슬롯 +2', 'scope': 'account', 'requires': [{'type': 'invested', 'investment': 'slot@1'}, {'type': 'play_minutes', 'min': 40}], 'cost': {'hanner': 15}, 'effects': [], 'category': '구매', 'growth_system': 'buy', 'growth_target': 'slot', 'growth_stage': 2}, 'slot@3': {'name': '구매 슬롯 +3', 'scope': 'account', 'requires': [{'type': 'invested', 'investment': 'slot@2'}, {'type': 'play_minutes', 'min': 60}], 'cost': {'hanner': 15}, 'effects': [], 'category': '구매', 'growth_system': 'buy', 'growth_target': 'slot', 'growth_stage': 3}}, 'goals': {}, 'profiles': {'novice': {'name': '초보', 'timing': 0.55, 'success': {'tick': 1.0}}, 'expert': {'name': '숙련', 'timing': 0.8, 'success': {'tick': 1.0}}}, 'cohorts': {'novice_25': {'profile': 'novice', 'session_minutes': 600, 'label': '초보·25분'}, 'expert_25': {'profile': 'expert', 'session_minutes': 600, 'label': '숙련·25분'}, 'novice_50': {'profile': 'novice', 'session_minutes': 600, 'label': '초보·50분'}, 'expert_50': {'profile': 'expert', 'session_minutes': 600, 'label': '숙련·50분'}}, 'policies': {'choice': {'type': 'goal_directed', 'item_weight': 1000, 'story_min_rate': 0.35}, 'investment_priority': {'balanced': ['slot@1', 'slot@2', 'slot@3'], 'weapon_first': ['slot@1', 'slot@2', 'slot@3'], 'action_first': ['slot@1', 'slot@2', 'slot@3']}, 'play_goals': {}, 'investment_timing': {'immediate': '우선순위대로 즉시', 'reserve': '상위 항목 비용 보호', 'hold': '투자 안 함(검증용)'}, 'actor_plans': {'solo': {'1': {'control': 'guard_sword', 'companions': [], 'builds': {}}}}, 'defaults': {'plan': 'A', 'priority': 'balanced', 'timing': 'immediate', 'claims': True, 'options': {'limits': False, 'inventory_cap': False, 'exchange': False}, 'actor_plan': 'solo', 'evaluation_actor': 'guard_sword', 'max_cycles': 1, 'auto_next_cycle': False, 'cycle_linger_minutes': 0, 'settle': 'fixed_point'}, 'simulation_minutes': 60}, 'campaign': {'max_cycles': 1, 'complete_when': [{'type': 'cleared', 'content': 'tick'}], 'inventory_caps': {'hanner': 100, 'ore': 40}}} is not None : 같은 칸을 두 번 바꾸면 실행 전에 막는다(나중 값으로 덮어쓰지 않는다)
+
+======================================================================
+FAIL: test_sheet_duplicate_condition_key (tests.test_econ42.R1Conditions.test_sheet_duplicate_condition_key)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_econ42.py", line 91, in test_sheet_duplicate_condition_key
+    self.assertIn(("실험조건", "A18"), cells, "중복 조건 키는 덮어쓰지 않고 오류")
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('실험조건', 'A18') not found in [] : 중복 조건 키는 덮어쓰지 않고 오류
+
+======================================================================
+FAIL: test_sheet_empty_target (tests.test_econ42.R1Conditions.test_sheet_empty_target)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_econ42.py", line 102, in test_sheet_empty_target
+    self.assertIn(("실험변수", f"D{row}"), [(e.get("sheet"), e.get("cell")) for e in r["errors"]],
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                  "대상이 비면 전체에 적용하지 않고 오류")
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('실험변수', 'D17') not found in [] : 대상이 비면 전체에 적용하지 않고 오류
+
+======================================================================
+FAIL: test_sheet_typo_condition_key (tests.test_econ42.R1Conditions.test_sheet_typo_condition_key)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_econ42.py", line 85, in test_sheet_typo_condition_key
+    self.assertIn(("실험변수", "A5"), cells, "없는 조건 키의 변수는 행·열과 함께 오류")
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('실험변수', 'A5') not found in [] : 없는 조건 키의 변수는 행·열과 함께 오류
+
+======================================================================
+FAIL: test_stage_without_cost_not_free (tests.test_econ42.R1Conditions.test_stage_without_cost_not_free)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_econ42.py", line 109, in test_stage_without_cost_not_free
+    self.assertIsNone(res["pack"], "정의·비용 없는 4단계를 무료로 결제하지 않는다")
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'pack': {'id': 'last_light_ex39', 'version': '41.0', 'schema': 'growth-pack/3', 'title': '마지막 등대 경제 실험판(확장판 + 가설 성장 3종)', 'data_notice': '가상 액션 RPG의 경제 검토용 데이터입니다(39차 확장판 제안 규격, 공식 수치 아님). · 무기 강화·스킬 레벨·장비 옵션은 가설 데이터(경제 실험용, 공식 데이터 아님)'}, 'currencies': {'hanner': {'name': '골드', 'kind': 'currency', 'role': '지역 공용 화폐. 장비와 기술 교습, 야영지 설비에 함께 사용'}, 'ap': {'name': '기술점', 'kind': 'currency', 'role': '기술 배우기와 전투 방식 선택. 지역 이동 후에도 보유'}, 'trial_mark': {'name': '도전 증표', 'kind': 'currency', 'role': '후반 공용 훈련, 서리 장비 마무리와 4회차 탐사 일지에 사용'}, 'grip_leather': {'name': '방수 가죽', 'kind': 'material', 'role': '초반 장비와 방어·이동 기술', 'origin': 'r1'}, 'ore': {'name': '철광석', 'kind': 'material', 'role': '장비 제작과 광맥 지도', 'origin': 'r2'}, 'alloy_chip': {'name': '합금 조각', 'kind': 'material', 'role': '첫 장비 숙련과 기술 변형이 함께 쓰는 재료', 'origin': 'r2'}, 'frostcore': {'name': '서리 결정', 'kind': 'material', 'role': '상급 장비와 기술 변형', 'origin': 'r3'}, 'abyss': {'name': '등대 유리', 'kind': 'material', 'role': '최종 장비와 고급 기술', 'origin': 'r4'}, 'xp': {'name': '여정 경험치', 'kind': 'progress', 'role': '누적 경험치로 여정 레벨 상승', 'spendable': False}, 'credit': {'name': '보급 실적', 'kind': 'progress', 'role': '3·6·10 달성 시 보급품 수령', 'spendable': False}, 'tide_knot': {'name': '물결 매듭', 'kind': 'material', 'role': '나루 구조대·나루 엄호 지시·1지역 캐릭터 연계·2회차 장기 성장이 나눠 쓰는 1지역 재료', 'origin': 'r1'}, 'press_plate': {'name': '압축 강판', 'kind': 'material', 'role': '선별 공방·선별장 교대 지시·2지역 캐릭터 연계·3회차 장기 성장이 나눠 쓰는 2지역 재료', 'origin': 'r2'}, 'ice_resin': {'name': '빙결 수지', 'kind': 'material', 'role': '해빙 작업대·수문 해빙 지시·3지역 캐릭터 연계·4회차 장기 성장이 나눠 쓰는 3지역 재료', 'origin': 'r3'}, 'lamp_wick': {'name': '등불 심지', 'kind': 'material', 'role': '등대 정비소·등대 신호 지시·4지역 캐릭터 연계·5회차 장기 성장이 나눠 쓰는 4지역 재료', 'origin': 'r4'}}, 'items': {'bp_t1': {'name': '경비대 장비 설계도', 'scope': 'account'}, 'bp_t2': {'name': '서리 장비 설계도', 'scope': 'account'}, 'variant_manual': {'name': '변형 교본', 'scope': 'account'}, 'deep_manual': {'name': '심화 교본', 'scope': 'account'}, 'echo_sigil': {'name': '회랑의 인장(장기 도전)', 'scope': 'account'}, 'return_sigil': {'name': '옛 야영지의 인장(2회차 복귀)', 'scope': 'account'}, 'ferry_pass': {'name': '도선 허가증', 'scope': 'account', 'role': '안개 수로 활동과 나루 구조대의 자격(소비하지 않음)'}, 'roll_plan': {'name': '압연 도면', 'scope': 'account', 'role': '가열로 재점화와 선별 공방의 자격(소비하지 않음)'}, 'thaw_log': {'name': '해빙 기록', 'scope': 'account', 'role': '수몰 기록실·얼음 종지기·해빙실과 해빙 작업대의 자격'}, 'lighthouse_key': {'name': '등대 열쇠', 'scope': 'account', 'role': '등대 내부 활동과 등대 정비소의 자격(소비하지 않음)'}}, 'stats': {'attack': {'name': '공격', 'lines': {'weapon': '주 장비', 'exclusive_node': '공격 훈련', 'combo2': '연계 분기(장착 중)', 'long_term': '장기 성장'}}, 'survival': {'name': '생존', 'lines': {'common_node': '기초 훈련', 'stat_gear': '방어구', 'combo2': '연계 분기(장착 중)', 'long_term': '장기 성장'}}}, 'slots': {'weapon': {'name': '무기'}, 'stat_gear': {'name': '스탯 장비'}}, 'opportunity_types': {'incoming': {'name': '적 공격', 'side': 'player'}, 'opening': {'name': '빈틈', 'side': 'player'}, 'combo': {'name': '연계 구간', 'side': 'player'}, 'stagger': {'name': '적 경직', 'side': 'player'}, 'cast': {'name': '적 시전', 'side': 'player'}, 'charge': {'name': '충전 기회', 'side': 'player'}, 'mark': {'name': '표식 기회', 'side': 'player'}, 'zone': {'name': '거점 위치', 'side': 'player'}, 'ally_incoming': {'name': '동료 쪽 적 공격', 'side': 'ally', 'as': 'incoming'}, 'ally_opening': {'name': '동료 쪽 빈틈', 'side': 'ally', 'as': 'opening'}}, 'actors': {'guard_sword': {'name': '린 · 수호대장', 'group': 'start', 'archetype': {'style': '시작 선택', 'representative': '가드 후 반격'}, 'resources': {'stance': {'max': 3, 'start': 1, 'regen': 0.5}}, 'basis': 'virtual', 'start_choice': True, 'unlock': []}}, 'actions': {'guard_sword.guard': {'name': '가드', 'actor': 'guard_sword', 'kind': 'signature', 'initial': True, 'trigger': 'incoming', 'produces': ['guard_success'], 'category': 'defense', 'effect': 'block', 'basis': 'virtual'}, 'guard_sword.counter': {'name': '반격 변형: 가드 반격', 'actor': 'guard_sword', 'kind': 'variant', 'of': 'guard_sword.guard', 'trigger': 'incoming', 'requires': 'guard_success', 'category': 'counter', 'effect': 'counter_hit', 'cost': {'stance': 1}, 'basis': 'virtual'}, 'guard_sword.protect': {'name': '보호 변형: 엄호 자세', 'actor': 'guard_sword', 'kind': 'variant', 'of': 'guard_sword.guard', 'trigger': 'incoming', 'requires': 'guard_success', 'category': 'defense', 'effect': 'follow_guard', 'cost': {}, 'basis': 'virtual'}, 'guard_sword.bash': {'name': '방패 강타', 'actor': 'guard_sword', 'kind': 'active', 'trigger': 'opening', 'category': 'combo', 'effect': 'damage', 'cooldown': 1, 'cost': {}, 'basis': 'virtual', 'initial': True}, 'guard_sword.taunt': {'name': '도발', 'actor': 'guard_sword', 'kind': 'active', 'trigger': 'stagger', 'category': 'resource', 'effect': 'aggro', 'cooldown': 2, 'cost': {}, 'basis': 'virtual'}, 'guard_sword.rally': {'name': '결속', 'actor': 'guard_sword', 'kind': 'active', 'trigger': 'combo', 'category': 'resource', 'effect': 'buff', 'cooldown': 2, 'cost': {'stance': 2}, 'basis': 'virtual'}, 'guard_sword.bulwark': {'name': '성벽', 'actor': 'guard_sword', 'kind': 'active', 'trigger': 'cast', 'category': 'defense', 'effect': 'interrupt', 'cooldown': 3, 'cost': {}, 'basis': 'virtual', 'cancelable': True}}, 'builds': {}, 'party': {'active_slots': 1, 'companion_slots': 0, 'companion_requires': [], 'companion_weight': 0}, 'combat': {'stat_bonus_per_point': 0.012, 'min_rate': 0.05, 'max_rate': 0.97, 'note': '공격과 생존 1점당 성공률 +1.2%p. 기술 변형은 사용 기회로 측정한다.'}, 'observation': {'max_sessions': 40, 'min_minutes': 2000, 'note': '관측 40세션(25분 코호트 1000분·50분 코호트 2000분) 또는 5회차 완주까지(가상)'}, 'calendar': {'sessions_per_day': 1, 'days_per_week': 7}, 'provenance': {'legend': {'official_rule': '공식 자료로 확인한 구조 규칙(수치 아님)', 'requested_spec': '요청 사양으로 정한 구조·수치(가상)', 'virtual': '가상 수치·가정'}, 'official_rules': [{'id': 'journey_shared', 'rule': '여정 레벨은 모든 캐릭터가 공유한다', 'source': '2026-04 공식 AMA (docs/01)'}, {'id': 'abilities_split', 'rule': '어빌리티는 공용과 캐릭터 전용으로 나뉜다', 'source': '2025 알파 성장 가이드 (docs/01)'}, {'id': 'blueprint_or', 'rule': '설계도는 보스 처치 또는 특수 임무로 얻고 계정 단위, 제작은 캐릭터별', 'source': '2025 알파 성장 가이드 (docs/01)'}, {'id': 'companion_shared', 'rule': '동료는 플레이 캐릭터와 같은 성장 항목을 쓰고 역할을 바꿔도 진행이 남는다', 'source': '동료 공식 공지 (docs/01)'}], 'requested_structure': ['마지막 등대 · 설계 수치', '12명, 조작 캐릭터 1명과 동료 1명', '경비대 장비 제작 공격 +1, 숙련 후 +2. 서리 장비 제작 +3, 숙련 후 +4.', '지역 재료는 산지에서 얻고 모든 지역에서 쓴다.'], 'unsupported': ['가상 플레이 결과로 손맛이나 선호를 직접 판정할 수 없다.'], 'expedition': {'base': 'vdf_expedition', 'delivery': '마지막 등대 · 43개 활동, 캐릭터 12명, 공용 재화 3종. 7f31c3c 기반 독립 가상 설정'}}, 'levels': {'name': '여정 레벨', 'currency': 'xp', 'thresholds': [30, 80, 150, 240, 350, 480, 630, 800, 1000], 'basis': 'virtual'}, 'regions': {'r1': {'name': '물안개 나루'}, 'r2': {'name': '잿빛 선별장'}, 'r3': {'name': '서리 수문'}, 'r4': {'name': '침수 등대'}}, 'gear': {'t1_weapon': {'name': '경비대 장비', 'slot': 'weapon', 'ilvl': 10, 'tier': 1, 'effects': [{'stat': 'attack', 'line': 'weapon', 'value': 1}], 'basis': 'virtual'}, 't2_weapon': {'name': '서리 장비', 'slot': 'weapon', 'ilvl': 20, 'tier': 2, 'effects': [{'stat': 'attack', 'line': 'weapon', 'value': 3}], 'basis': 'virtual'}, 'statgear_1': {'name': '경비대 흉갑', 'slot': 'stat_gear', 'ilvl': 10, 'tier': 1, 'effects': [{'stat': 'survival', 'line': 'stat_gear', 'value': 2}], 'basis': 'virtual'}, 'statgear_2': {'name': '등대 수호복', 'slot': 'stat_gear', 'ilvl': 20, 'tier': 2, 'effects': [{'stat': 'survival', 'line': 'stat_gear', 'value': 4}], 'basis': 'virtual'}}, 'milestones': [], 'contents': {'tick': {'name': '채집', 'kind': 'story', 'region': 'r1', 'minutes': {'success': 10, 'fail': 10}, 'unlock': [], 'opportunities': {'combo': 1, 'incoming': 2, 'opening': 1}, 'interrupt': 0.1, 'profile': 's00_prologue'}}, 'reward_rules': {'R/tick': {'content': 'tick', 'when': 'success', 'grant': {'hanner': 10}}}, 'reward_plans': {'A': {'name': '기본 지급', 'note': '가상'}}, 'claims': {}, 'investments': {'slot@1': {'name': '구매 슬롯 +1', 'scope': 'account', 'requires': [{'type': 'play_minutes', 'min': 20}], 'cost': {'hanner': 15}, 'effects': [], 'category': '구매', 'growth_system': 'buy', 'growth_target': 'slot', 'growth_stage': 1}, 'slot@2': {'name': '구매 슬롯 +2', 'scope': 'account', 'requires': [{'type': 'invested', 'investment': 'slot@1'}, {'type': 'play_minutes', 'min': 40}], 'cost': {'hanner': 15}, 'effects': [], 'category': '구매', 'growth_system': 'buy', 'growth_target': 'slot', 'growth_stage': 2}, 'slot@3': {'name': '구매 슬롯 +3', 'scope': 'account', 'requires': [{'type': 'invested', 'investment': 'slot@2'}, {'type': 'play_minutes', 'min': 60}], 'cost': {'hanner': 15}, 'effects': [], 'category': '구매', 'growth_system': 'buy', 'growth_target': 'slot', 'growth_stage': 3}, 'slot@4': {'name': '구매 슬롯 +4', 'scope': 'account', 'requires': [{'type': 'invested', 'investment': 'slot@3'}], 'cost': {}, 'effects': [], 'category': '구매', 'growth_system': 'buy', 'growth_target': 'slot', 'growth_stage': 4}}, 'goals': {}, 'profiles': {'novice': {'name': '초보', 'timing': 0.55, 'success': {'tick': 1.0}}, 'expert': {'name': '숙련', 'timing': 0.8, 'success': {'tick': 1.0}}}, 'cohorts': {'novice_25': {'profile': 'novice', 'session_minutes': 600, 'label': '초보·25분'}, 'expert_25': {'profile': 'expert', 'session_minutes': 600, 'label': '숙련·25분'}, 'novice_50': {'profile': 'novice', 'session_minutes': 600, 'label': '초보·50분'}, 'expert_50': {'profile': 'expert', 'session_minutes': 600, 'label': '숙련·50분'}}, 'policies': {'choice': {'type': 'goal_directed', 'item_weight': 1000, 'story_min_rate': 0.35}, 'investment_priority': {'balanced': ['slot@1', 'slot@2', 'slot@3', 'slot@4'], 'weapon_first': ['slot@1', 'slot@2', 'slot@3', 'slot@4'], 'action_first': ['slot@1', 'slot@2', 'slot@3', 'slot@4']}, 'play_goals': {}, 'investment_timing': {'immediate': '우선순위대로 즉시', 'reserve': '상위 항목 비용 보호', 'hold': '투자 안 함(검증용)'}, 'actor_plans': {'solo': {'1': {'control': 'guard_sword', 'companions': [], 'builds': {}}}}, 'defaults': {'plan': 'A', 'priority': 'balanced', 'timing': 'immediate', 'claims': True, 'options': {'limits': False, 'inventory_cap': False, 'exchange': False}, 'actor_plan': 'solo', 'evaluation_actor': 'guard_sword', 'max_cycles': 1, 'auto_next_cycle': False, 'cycle_linger_minutes': 0, 'settle': 'fixed_point'}, 'simulation_minutes': 60}, 'campaign': {'max_cycles': 1, 'complete_when': [{'type': 'cleared', 'content': 'tick'}], 'inventory_caps': {'hanner': 100, 'ore': 40}}} is not None : 정의·비용 없는 4단계를 무료로 결제하지 않는다
+
+======================================================================
+FAIL: test_cycle_reset_stage_history (tests.test_econ42.R2Scope.test_cycle_reset_stage_history)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_econ42.py", line 198, in test_cycle_reset_stage_history
+    self.assertEqual(at[15.0]["avg_stage"], 0, "10분 전환 뒤 15분에는 0단계")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1.0 != 0 : 10분 전환 뒤 15분에는 0단계
+
+======================================================================
+FAIL: test_e05_60min_no_future_tx (tests.test_econ42.R2Scope.test_e05_60min_no_future_tx)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_econ42.py", line 159, in test_e05_60min_no_future_tx
+    self.assertLessEqual(max(x[0] for x in rec["tx"]), 60.0, "종료 뒤에 끝난 활동의 거래는 보고 원장에 없다")
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 69.0 not less than or equal to 60.0 : 종료 뒤에 끝난 활동의 거래는 보고 원장에 없다
+
+======================================================================
+FAIL: test_ended_condition_not_filled (tests.test_econ42.R2Scope.test_ended_condition_not_filled)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_econ42.py", line 175, in test_ended_condition_not_filled
+    self.assertTrue(s["A"][1].get("ended"), "30분 조건의 60분 값은 「관측 종료」")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None is not true : 30분 조건의 60분 값은 「관측 종료」
+
+======================================================================
+FAIL: test_engine_balance_equals_ledger (tests.test_econ42.R2Scope.test_engine_balance_equals_ledger)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_econ42.py", line 235, in test_engine_balance_equals_ledger
+    self.assertEqual(bad, 0, "엔진 기말 = 종료 시각까지의 보고 원장 합")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 7 != 0 : 엔진 기말 = 종료 시각까지의 보고 원장 합
+
+======================================================================
+FAIL: test_expiry_is_not_growth_consumption (tests.test_econ42.R2Scope.test_expiry_is_not_growth_consumption)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_econ42.py", line 189, in test_expiry_is_not_growth_consumption
+    self.assertEqual((f["cum_prod"], f["cum_cons"], f.get("cum_expired"), f["stock"]), (10, 5, 5, 0))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (10.0, 10.0, None, 0.0) != (10, 5, 5, 0)
+
+First differing element 1:
+10.0
+5
+
+- (10.0, 10.0, None, 0.0)
++ (10, 5, 5, 0)
+
+======================================================================
+FAIL: test_hand_end_15 (tests.test_econ42.R2Scope.test_hand_end_15)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_econ42.py", line 166, in test_hand_end_15
+    self.assertEqual(totals(rec["tx"], "hanner"), (10, 0, 10))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: (20, 15, 5) != (10, 0, 10)
+
+First differing element 0:
+20
+10
+
+- (20, 15, 5)
++ (10, 0, 10)
+
+======================================================================
+FAIL: test_identity_detects_tamper (tests.test_econ42.R2Scope.test_identity_detects_tamper)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_econ42.py", line 183, in test_identity_detects_tamper
+    self.assertTrue(any(d.get("ok") is False for d in ident.values()), "기말 4 변조를 잡는다")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : 기말 4 변조를 잡는다
+
+======================================================================
+FAIL: test_roadmap_cycle_not_entered (tests.test_econ42.R2Scope.test_roadmap_cycle_not_entered)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_econ42.py", line 206, in test_roadmap_cycle_not_entered
+    self.assertEqual(rm[0].get("n_obs", 1), 0, "2회차에 들어가지 않은 표본은 관측 수 0(미진입)")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0 : 2회차에 들어가지 않은 표본은 관측 수 0(미진입)
+
+======================================================================
+FAIL: test_roadmap_targets_not_merged (tests.test_econ42.R2Scope.test_roadmap_targets_not_merged)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_econ42.py", line 217, in test_roadmap_targets_not_merged
+    self.assertEqual(len(rm[0].get("targets", rm[0]["systems"])), 2)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_population_vs_holders (tests.test_econ42.R3Shortage.test_population_vs_holders)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_econ42.py", line 269, in test_population_vs_holders
+    self.assertEqual(x.get("short_all_mean"), 5.5)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != 5.5
+
+======================================================================
+FAIL: test_sum_then_subtract_once (tests.test_econ42.R3Shortage.test_sum_then_subtract_once)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_econ42.py", line 251, in test_sum_then_subtract_once
+    self.assertEqual(x.get("short_open_mean", x["short_mean"]), 11)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 6.0 != 11
+
+======================================================================
+FAIL: test_ten_and_two_fifteens (tests.test_econ42.R3Shortage.test_ten_and_two_fifteens)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_econ42.py", line 257, in test_ten_and_two_fifteens
+    self.assertEqual(x.get("short_open_mean", x["short_mean"]), 20)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 10.0 != 20
+
+======================================================================
+FAIL: test_export_all_items (tests.test_econ42.R4Export.test_export_all_items)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "tests/test_econ42.py", line 300, in test_export_all_items
+    self.assertIn(pack["currencies"][k]["name"], wb, f"{k} 시트")
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '골드' not found in '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets><sheet name="실험조건" sheetId="1" r:id="rId1"/><sheet name="비교_hanner" sheetId="2" r:id="rId2"/><sheet name="비교_ore" sheetId="3" r:id="rId3"/><sheet name="비교_ap" sheetId="4" r:id="rId4"/><sheet name="비교_grip_leather" sheetId="5" r:id="rId5"/><sheet name="성장누적" sheetId="6" r:id="rId6"/></sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>' : hanner 시트
+
+----------------------------------------------------------------------
+Ran 24 tests in 20.969s
+
+FAILED (failures=23)

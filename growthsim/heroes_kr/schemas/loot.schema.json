@@ -1,0 +1,47 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "items": {
+  "properties": {
+   "battle": {
+    "type": "string"
+   },
+   "boost_doubles_prob": {
+    "type": "boolean"
+   },
+   "boost_only": {
+    "type": "boolean"
+   },
+   "evidence": {
+    "type": "object"
+   },
+   "item_id": {
+    "type": "string"
+   },
+   "prob": {
+    "type": "null"
+   },
+   "qty": {
+    "type": "null"
+   },
+   "qty_prob_status": {
+    "enum": [
+     "UNVERIFIED"
+    ]
+   }
+  },
+  "required": [
+   "battle",
+   "boost_doubles_prob",
+   "boost_only",
+   "evidence",
+   "item_id",
+   "prob",
+   "qty",
+   "qty_prob_status"
+  ],
+  "type": "object"
+ },
+ "minItems": 250,
+ "title": "heroes_kr seed: loot",
+ "type": "array"
+}

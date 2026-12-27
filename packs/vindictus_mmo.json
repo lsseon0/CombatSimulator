@@ -1,0 +1,1347 @@
+{
+ "pack": {
+  "id": "vindictus_mmo",
+  "version": "1.0.0",
+  "schema": "growth-pack/2",
+  "title": "마영전 비교 팩(MMO형): 레벨·스토리 출정, 퀘스트·시험 제작, 보급→제작→승급→연마",
+  "data_notice": "마비노기 영웅전의 구조를 비교용으로 단순화한 가상 팩입니다. 수치·확률·주기 한도는 모두 가상이며 공식 수치가 아닙니다."
+ },
+ "provenance": {
+  "legend": {
+   "official_rule": "공식 자료로 확인한 구조 원리(수치 아님)",
+   "requested_spec": "요청 사양으로 정한 구조(공식 수치 미확인)",
+   "virtual": "가상 수치·가정"
+  },
+  "official_rules": [
+   {
+    "id": "story_and_repeat_level",
+    "rule": "스토리와 반복 전투가 레벨업 경로다",
+    "source": "마비노기 영웅전 글로벌 입문 가이드 (docs/01)"
+   },
+   {
+    "id": "equipment_sources",
+    "rule": "장비는 스토리 보상·전투 드롭·제작으로 얻는다",
+    "source": "마비노기 영웅전 글로벌 장비 가이드 (docs/01)"
+   },
+   {
+    "id": "supplied_equipment",
+    "rule": "성장 목표(레벨·스토리) 달성 보상으로 지원 장비를 준다",
+    "source": "마비노기 영웅전 글로벌 지원 장비 가이드 (docs/01)"
+   },
+   {
+    "id": "pity_reference",
+    "rule": "실패 시 보정이 쌓여 최대면 확정 성공하는 재련(참고 원리)",
+    "source": "로스트아크 재련 가이드 (docs/01) — 비교작 원리, 이 팩 수치 아님"
+   }
+  ],
+  "requested_structure": [
+   "출정: 레벨 AND 스토리",
+   "제작: NPC 퀘스트 AND 숙련 시험",
+   "액세서리 강화: 대상 아이템 레벨 검사",
+   "보급 장비 → 기존 장비를 쓰는 제작 → 확정 승급 → 부위·능력치별 연마",
+   "하위 연마 MAX 전 상위 연마 잠김",
+   "옵션: 확률 강화·실패 보정·코어 부스트·주간 선택 수령·주간 상한(장비 공유 그룹)"
+  ],
+  "unsupported": [
+   "거래·경매장",
+   "강화 파괴·하락",
+   "세트 효과·인챈트",
+   "피로도·입장권",
+   "파티 매칭·레이드 인원",
+   "국내 현행 레벨별 지급표"
+  ]
+ },
+ "currencies": {
+  "xp": {
+   "name": "경험치",
+   "spendable": false,
+   "role": "캐릭터 레벨(이 팩은 계정 공유로 단순화)"
+  },
+  "gold": {
+   "name": "골드",
+   "role": "공용 재화: 제작·승급·연마·강화가 경쟁"
+  },
+  "mat_common": {
+   "name": "일반 재료",
+   "role": "제작"
+  },
+  "mat_rare": {
+   "name": "출정 재료",
+   "role": "승급·무기 강화"
+  },
+  "polish_stone": {
+   "name": "연마석",
+   "role": "연마"
+  },
+  "acc_stone": {
+   "name": "액세서리 강화석",
+   "role": "액세서리 강화"
+  },
+  "core": {
+   "name": "코어",
+   "role": "코어 부스트(옵션): 확률 강화 1회에 1개, 성공률 가산"
+  }
+ },
+ "items": {},
+ "stats": {
+  "attack": {
+   "name": "공격",
+   "lines": {
+    "weapon": "무기",
+    "polish": "연마",
+    "enhance": "강화",
+    "accessory": "액세서리"
+   }
+  },
+  "survival": {
+   "name": "생존",
+   "lines": {
+    "armor": "방어구",
+    "polish": "연마"
+   }
+  }
+ },
+ "slots": {
+  "weapon": {
+   "name": "무기"
+  },
+  "armor": {
+   "name": "방어구"
+  },
+  "accessory": {
+   "name": "액세서리"
+  }
+ },
+ "gear": {
+  "supply_sword": {
+   "name": "보급 무기",
+   "slot": "weapon",
+   "ilvl": 10,
+   "tier": 0,
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "weapon",
+     "value": 2
+    }
+   ],
+   "basis": "official_rule"
+  },
+  "crafted_sword": {
+   "name": "제작 무기",
+   "slot": "weapon",
+   "ilvl": 20,
+   "tier": 1,
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "weapon",
+     "value": 4
+    }
+   ],
+   "basis": "requested_spec"
+  },
+  "promoted_sword": {
+   "name": "승급 무기",
+   "slot": "weapon",
+   "ilvl": 30,
+   "tier": 2,
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "weapon",
+     "value": 6
+    }
+   ],
+   "basis": "requested_spec"
+  },
+  "supply_armor": {
+   "name": "보급 방어구",
+   "slot": "armor",
+   "ilvl": 10,
+   "tier": 0,
+   "effects": [
+    {
+     "stat": "survival",
+     "line": "armor",
+     "value": 2
+    }
+   ],
+   "basis": "official_rule"
+  },
+  "supply_ring": {
+   "name": "보급 반지",
+   "slot": "accessory",
+   "ilvl": 10,
+   "tier": 0,
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "accessory",
+     "value": 1
+    }
+   ],
+   "basis": "official_rule"
+  },
+  "crafted_ring": {
+   "name": "제작 반지",
+   "slot": "accessory",
+   "ilvl": 20,
+   "tier": 1,
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "accessory",
+     "value": 2
+    }
+   ],
+   "basis": "virtual"
+  }
+ },
+ "levels": {
+  "name": "레벨",
+  "currency": "xp",
+  "thresholds": [
+   30,
+   70,
+   120,
+   180,
+   250,
+   330,
+   420,
+   520,
+   640
+  ],
+  "basis": "virtual"
+ },
+ "characters": {
+  "hero": {
+   "name": "주 캐릭터",
+   "share_group": "g1"
+  },
+  "alt": {
+   "name": "보조 캐릭터(같은 장비 공유 그룹)",
+   "share_group": "g1"
+  }
+ },
+ "calendar": {
+  "sessions_per_day": 1,
+  "days_per_week": 7,
+  "note": "하루 한 회차, 7회차 = 1주(가상)"
+ },
+ "contents": {
+  "prologue": {
+   "name": "스토리: 프롤로그",
+   "kind": "story",
+   "minutes": {
+    "success": 6,
+    "fail": 4
+   },
+   "unlock": []
+  },
+  "forest": {
+   "name": "일반 전투: 알베 숲",
+   "kind": "field",
+   "minutes": {
+    "success": 8,
+    "fail": 5
+   },
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "prologue"
+    }
+   ]
+  },
+  "story_2": {
+   "name": "스토리: 콜헨 의뢰",
+   "kind": "story",
+   "minutes": {
+    "success": 9,
+    "fail": 6
+   },
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "prologue"
+    }
+   ]
+  },
+  "npc_quest": {
+   "name": "NPC 퀘스트: 대장장이 의뢰",
+   "kind": "quest",
+   "minutes": {
+    "success": 6,
+    "fail": 4
+   },
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "story_2"
+    }
+   ]
+  },
+  "prof_trial": {
+   "name": "숙련 시험",
+   "kind": "trial",
+   "minutes": {
+    "success": 10,
+    "fail": 7
+   },
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "npc_quest"
+    },
+    {
+     "type": "level",
+     "min": 4
+    }
+   ]
+  },
+  "raid_1": {
+   "name": "출정: 지하 수로",
+   "kind": "boss",
+   "minutes": {
+    "success": 14,
+    "fail": 9
+   },
+   "unlock": [
+    {
+     "type": "level",
+     "min": 5
+    },
+    {
+     "type": "cleared",
+     "content": "story_2"
+    }
+   ]
+  },
+  "story_3": {
+   "name": "스토리: 폐광",
+   "kind": "story",
+   "minutes": {
+    "success": 10,
+    "fail": 7
+   },
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "raid_1"
+    }
+   ]
+  },
+  "raid_2": {
+   "name": "출정: 폐광 깊은 곳",
+   "kind": "boss",
+   "minutes": {
+    "success": 18,
+    "fail": 11
+   },
+   "unlock": [
+    {
+     "type": "level",
+     "min": 8
+    },
+    {
+     "type": "cleared",
+     "content": "story_3"
+    }
+   ]
+  }
+ },
+ "reward_rules": {
+  "R/prologue/first": {
+   "content": "prologue",
+   "when": "first_success",
+   "grant": {
+    "xp": 30,
+    "gold": 10
+   },
+   "basis": "virtual"
+  },
+  "R/prologue/repeat": {
+   "content": "prologue",
+   "when": "success",
+   "grant": {
+    "xp": 6
+   },
+   "basis": "virtual"
+  },
+  "R/forest/repeat": {
+   "content": "forest",
+   "when": "success",
+   "grant": {
+    "xp": 16,
+    "gold": 6,
+    "mat_common": 2
+   },
+   "basis": "virtual"
+  },
+  "R/story_2/first": {
+   "content": "story_2",
+   "when": "first_success",
+   "grant": {
+    "xp": 40,
+    "gold": 10
+   },
+   "basis": "virtual"
+  },
+  "R/story_2/repeat": {
+   "content": "story_2",
+   "when": "success",
+   "grant": {
+    "xp": 10,
+    "mat_common": 1
+   },
+   "basis": "virtual"
+  },
+  "R/npc_quest/first": {
+   "content": "npc_quest",
+   "when": "first_success",
+   "grant": {
+    "xp": 20
+   },
+   "basis": "virtual"
+  },
+  "R/npc_quest/repeat": {
+   "content": "npc_quest",
+   "when": "success",
+   "grant": {
+    "xp": 4,
+    "gold": 2
+   },
+   "basis": "virtual"
+  },
+  "R/prof_trial/first": {
+   "content": "prof_trial",
+   "when": "first_success",
+   "grant": {
+    "xp": 30,
+    "mat_common": 3
+   },
+   "basis": "virtual"
+  },
+  "R/prof_trial/repeat": {
+   "content": "prof_trial",
+   "when": "success",
+   "grant": {
+    "xp": 12,
+    "gold": 3
+   },
+   "basis": "virtual"
+  },
+  "R/raid_1/repeat": {
+   "content": "raid_1",
+   "when": "success",
+   "grant": {
+    "xp": 30,
+    "gold": 12,
+    "mat_rare": 1,
+    "polish_stone": 2,
+    "acc_stone": 1,
+    "core": 1
+   },
+   "limit": {
+    "period": "week",
+    "count": 6,
+    "scope": "share_group"
+   },
+   "note": "주간 상한(옵션 limits): 장비 공유 그룹 g1 단위로 주 6회",
+   "basis": "virtual"
+  },
+  "R/raid_1/first": {
+   "content": "raid_1",
+   "when": "first_success",
+   "grant": {
+    "mat_rare": 2
+   },
+   "basis": "virtual"
+  },
+  "R/story_3/first": {
+   "content": "story_3",
+   "when": "first_success",
+   "grant": {
+    "xp": 50,
+    "gold": 15
+   },
+   "basis": "virtual"
+  },
+  "R/story_3/repeat": {
+   "content": "story_3",
+   "when": "success",
+   "grant": {
+    "xp": 12,
+    "mat_common": 2
+   },
+   "basis": "virtual"
+  },
+  "R/raid_2/repeat": {
+   "content": "raid_2",
+   "when": "success",
+   "grant": {
+    "xp": 40,
+    "gold": 18,
+    "mat_rare": 1,
+    "polish_stone": 3,
+    "acc_stone": 1,
+    "core": 1
+   },
+   "limit": {
+    "period": "week",
+    "count": 5,
+    "scope": "share_group"
+   },
+   "basis": "virtual"
+  },
+  "R/raid_2/first": {
+   "content": "raid_2",
+   "when": "first_success",
+   "grant": {
+    "acc_stone": 2
+   },
+   "basis": "virtual"
+  }
+ },
+ "claims": {
+  "C/supply_gear": {
+   "name": "보급 장비 수령",
+   "limit": "character_once",
+   "requires": [
+    {
+     "type": "cleared",
+     "content": "prologue"
+    }
+   ],
+   "gear": [
+    "supply_sword",
+    "supply_armor",
+    "supply_ring"
+   ],
+   "grant": {
+    "gold": 20
+   },
+   "basis": "official_rule",
+   "note": "캐릭터마다 한 번"
+  },
+  "C/weekly_choice": {
+   "name": "주간 선택 수령",
+   "limit": "period",
+   "period": "week",
+   "scope": "share_group",
+   "option": "weekly_choice",
+   "requires": [
+    {
+     "type": "cleared",
+     "content": "raid_1"
+    }
+   ],
+   "choose": [
+    {
+     "polish_stone": 3
+    },
+    {
+     "mat_rare": 2
+    },
+    {
+     "acc_stone": 2
+    }
+   ],
+   "basis": "requested_spec",
+   "note": "옵션. 장비 공유 그룹 단위 주 1회, 부족 재화를 가장 많이 메우는 묶음 선택"
+  },
+  "C/level_3": {
+   "name": "레벨 3 달성 보상",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "level",
+     "min": 3
+    }
+   ],
+   "grant": {
+    "gold": 10
+   },
+   "basis": "official_rule",
+   "note": "성장 목표 달성 보상(원리는 공식, 수량은 가상)"
+  },
+  "C/level_5": {
+   "name": "레벨 5 달성 보상",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "level",
+     "min": 5
+    }
+   ],
+   "grant": {
+    "gold": 15,
+    "mat_common": 3
+   },
+   "basis": "official_rule",
+   "note": "성장 목표 달성 보상(원리는 공식, 수량은 가상)"
+  },
+  "C/level_7": {
+   "name": "레벨 7 달성 보상",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "level",
+     "min": 7
+    }
+   ],
+   "grant": {
+    "gold": 20,
+    "polish_stone": 2
+   },
+   "basis": "official_rule",
+   "note": "성장 목표 달성 보상(원리는 공식, 수량은 가상)"
+  },
+  "C/level_9": {
+   "name": "레벨 9 달성 보상",
+   "limit": "account_once",
+   "requires": [
+    {
+     "type": "level",
+     "min": 9
+    }
+   ],
+   "grant": {
+    "gold": 25,
+    "acc_stone": 1
+   },
+   "basis": "official_rule",
+   "note": "성장 목표 달성 보상(원리는 공식, 수량은 가상)"
+  }
+ },
+ "investments": {
+  "craft_sword": {
+   "name": "무기 제작(보급 무기 사용)",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "cleared",
+     "content": "npc_quest"
+    },
+    {
+     "type": "cleared",
+     "content": "prof_trial"
+    },
+    {
+     "type": "gear",
+     "gear": "supply_sword"
+    }
+   ],
+   "cost": {
+    "mat_common": 10,
+    "gold": 30
+   },
+   "effects": [],
+   "makes_gear": "crafted_sword",
+   "consumes_gear": "supply_sword",
+   "basis": "requested_spec",
+   "note": "NPC 퀘스트 AND 숙련 시험 AND 보급 무기 보유. 보급 무기를 재료로 쓴다"
+  },
+  "promote_sword": {
+   "name": "무기 확정 승급",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "gear",
+     "gear": "crafted_sword"
+    },
+    {
+     "type": "cleared",
+     "content": "raid_1"
+    }
+   ],
+   "cost": {
+    "mat_rare": 6,
+    "gold": 40
+   },
+   "effects": [],
+   "makes_gear": "promoted_sword",
+   "consumes_gear": "crafted_sword",
+   "basis": "requested_spec"
+  },
+  "polish_atk_1": {
+   "name": "무기 연마: 공격 I 1단계",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "gear",
+     "gear": "promoted_sword"
+    }
+   ],
+   "cost": {
+    "polish_stone": 2,
+    "gold": 10
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "polish",
+     "value": 1,
+     "gear": "promoted_sword"
+    }
+   ],
+   "basis": "requested_spec"
+  },
+  "polish_atk_2": {
+   "name": "무기 연마: 공격 I 2단계",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "gear",
+     "gear": "promoted_sword"
+    },
+    {
+     "type": "invested",
+     "investment": "polish_atk_1"
+    }
+   ],
+   "cost": {
+    "polish_stone": 3,
+    "gold": 10
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "polish",
+     "value": 1,
+     "gear": "promoted_sword"
+    }
+   ],
+   "basis": "requested_spec"
+  },
+  "polish_atk_3": {
+   "name": "무기 연마: 공격 I 3단계 (MAX)",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "gear",
+     "gear": "promoted_sword"
+    },
+    {
+     "type": "invested",
+     "investment": "polish_atk_2"
+    }
+   ],
+   "cost": {
+    "polish_stone": 4,
+    "gold": 15
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "polish",
+     "value": 1,
+     "gear": "promoted_sword"
+    }
+   ],
+   "basis": "requested_spec"
+  },
+  "polish_atk2_1": {
+   "name": "무기 연마: 공격 II 1단계",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "gear",
+     "gear": "promoted_sword"
+    },
+    {
+     "type": "invested",
+     "investment": "polish_atk_3"
+    }
+   ],
+   "cost": {
+    "polish_stone": 5,
+    "gold": 20
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "polish",
+     "value": 2,
+     "gear": "promoted_sword"
+    }
+   ],
+   "basis": "requested_spec",
+   "note": "공격 I MAX(3단계) 전에는 잠김"
+  },
+  "polish_atk2_2": {
+   "name": "무기 연마: 공격 II 2단계",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "gear",
+     "gear": "promoted_sword"
+    },
+    {
+     "type": "invested",
+     "investment": "polish_atk2_1"
+    }
+   ],
+   "cost": {
+    "polish_stone": 6,
+    "gold": 25
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "polish",
+     "value": 2,
+     "gear": "promoted_sword"
+    }
+   ],
+   "basis": "requested_spec"
+  },
+  "polish_def_1": {
+   "name": "방어구 연마: 생존 1단계",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "gear",
+     "gear": "supply_armor"
+    }
+   ],
+   "cost": {
+    "polish_stone": 2,
+    "gold": 10
+   },
+   "effects": [
+    {
+     "stat": "survival",
+     "line": "polish",
+     "value": 1,
+     "gear": "supply_armor"
+    }
+   ],
+   "basis": "requested_spec"
+  },
+  "polish_def_2": {
+   "name": "방어구 연마: 생존 2단계",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "gear",
+     "gear": "supply_armor"
+    },
+    {
+     "type": "invested",
+     "investment": "polish_def_1"
+    }
+   ],
+   "cost": {
+    "polish_stone": 3,
+    "gold": 10
+   },
+   "effects": [
+    {
+     "stat": "survival",
+     "line": "polish",
+     "value": 1,
+     "gear": "supply_armor"
+    }
+   ],
+   "basis": "requested_spec"
+  },
+  "polish_def_3": {
+   "name": "방어구 연마: 생존 3단계",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "gear",
+     "gear": "supply_armor"
+    },
+    {
+     "type": "invested",
+     "investment": "polish_def_2"
+    }
+   ],
+   "cost": {
+    "polish_stone": 4,
+    "gold": 15
+   },
+   "effects": [
+    {
+     "stat": "survival",
+     "line": "polish",
+     "value": 1,
+     "gear": "supply_armor"
+    }
+   ],
+   "basis": "requested_spec"
+  },
+  "enh_sword_1": {
+   "name": "무기 강화 +1",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "gear",
+     "gear": "promoted_sword"
+    }
+   ],
+   "cost": {
+    "mat_rare": 1,
+    "gold": 15
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "enhance",
+     "value": 1,
+     "gear": "promoted_sword"
+    }
+   ],
+   "chance": {
+    "rate": 0.8,
+    "pity_step": 0.1,
+    "boost": {
+     "currency": "core",
+     "bonus": 0.25
+    }
+   },
+   "basis": "requested_spec",
+   "note": "옵션 chance가 꺼지면 확정"
+  },
+  "enh_sword_2": {
+   "name": "무기 강화 +2",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "gear",
+     "gear": "promoted_sword"
+    },
+    {
+     "type": "invested",
+     "investment": "enh_sword_1"
+    }
+   ],
+   "cost": {
+    "mat_rare": 1,
+    "gold": 15
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "enhance",
+     "value": 1,
+     "gear": "promoted_sword"
+    }
+   ],
+   "chance": {
+    "rate": 0.6,
+    "pity_step": 0.1,
+    "boost": {
+     "currency": "core",
+     "bonus": 0.25
+    }
+   },
+   "basis": "requested_spec",
+   "note": "옵션 chance가 꺼지면 확정"
+  },
+  "enh_sword_3": {
+   "name": "무기 강화 +3",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "gear",
+     "gear": "promoted_sword"
+    },
+    {
+     "type": "invested",
+     "investment": "enh_sword_2"
+    }
+   ],
+   "cost": {
+    "mat_rare": 1,
+    "gold": 20
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "enhance",
+     "value": 1,
+     "gear": "promoted_sword"
+    }
+   ],
+   "chance": {
+    "rate": 0.45,
+    "pity_step": 0.1,
+    "boost": {
+     "currency": "core",
+     "bonus": 0.25
+    }
+   },
+   "basis": "requested_spec",
+   "note": "옵션 chance가 꺼지면 확정"
+  },
+  "craft_ring": {
+   "name": "반지 제작(보급 반지 사용)",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "cleared",
+     "content": "prof_trial"
+    },
+    {
+     "type": "gear",
+     "gear": "supply_ring"
+    }
+   ],
+   "cost": {
+    "mat_common": 6,
+    "mat_rare": 1,
+    "gold": 20
+   },
+   "effects": [],
+   "makes_gear": "crafted_ring",
+   "consumes_gear": "supply_ring",
+   "basis": "virtual"
+  },
+  "acc_enh_1": {
+   "name": "액세서리 강화 +1",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "item_level",
+     "slot": "accessory",
+     "min": 20
+    }
+   ],
+   "cost": {
+    "acc_stone": 1,
+    "gold": 10
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "accessory",
+     "value": 1,
+     "gear": "crafted_ring"
+    }
+   ],
+   "chance": {
+    "rate": 0.7,
+    "pity_step": 0.1,
+    "boost": {
+     "currency": "core",
+     "bonus": 0.25
+    }
+   },
+   "basis": "requested_spec",
+   "note": "대상(장착 액세서리) 아이템 레벨 20 이상"
+  },
+  "acc_enh_2": {
+   "name": "액세서리 강화 +2",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "item_level",
+     "slot": "accessory",
+     "min": 20
+    },
+    {
+     "type": "invested",
+     "investment": "acc_enh_1"
+    }
+   ],
+   "cost": {
+    "acc_stone": 2,
+    "gold": 10
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "accessory",
+     "value": 1,
+     "gear": "crafted_ring"
+    }
+   ],
+   "chance": {
+    "rate": 0.55,
+    "pity_step": 0.1,
+    "boost": {
+     "currency": "core",
+     "bonus": 0.25
+    }
+   },
+   "basis": "requested_spec",
+   "note": "대상(장착 액세서리) 아이템 레벨 20 이상"
+  },
+  "acc_enh_3": {
+   "name": "액세서리 강화 +3",
+   "scope": "character",
+   "requires": [
+    {
+     "type": "item_level",
+     "slot": "accessory",
+     "min": 20
+    },
+    {
+     "type": "invested",
+     "investment": "acc_enh_2"
+    }
+   ],
+   "cost": {
+    "acc_stone": 3,
+    "gold": 15
+   },
+   "effects": [
+    {
+     "stat": "attack",
+     "line": "accessory",
+     "value": 1,
+     "gear": "crafted_ring"
+    }
+   ],
+   "chance": {
+    "rate": 0.4,
+    "pity_step": 0.1,
+    "boost": {
+     "currency": "core",
+     "bonus": 0.25
+    }
+   },
+   "basis": "requested_spec",
+   "note": "대상(장착 액세서리) 아이템 레벨 20 이상"
+  }
+ },
+ "goals": {
+  "X1": {
+   "stage": "X1",
+   "name": "첫 제작 무기 장착",
+   "population": "all",
+   "scope": "character",
+   "required_investments": [
+    "craft_sword"
+   ],
+   "target": {
+    "type": "gear_tier",
+    "slot": "weapon",
+    "min": 1
+   },
+   "deadline": {
+    "unit": "play_minutes",
+    "value": 100
+   },
+   "basis": "requested_spec",
+   "compare_key": "craft_weapon_equipped"
+  },
+  "X2": {
+   "stage": "X2",
+   "name": "상위 무기 장착",
+   "population": "all",
+   "scope": "character",
+   "required_investments": [
+    "promote_sword"
+   ],
+   "target": {
+    "type": "gear_tier",
+    "slot": "weapon",
+    "min": 2
+   },
+   "deadline": {
+    "unit": "play_minutes",
+    "value": 200
+   },
+   "basis": "requested_spec",
+   "compare_key": "upper_weapon_equipped"
+  },
+  "M1": {
+   "stage": "M1",
+   "name": "무기 연마 공격 I MAX",
+   "population": "all",
+   "scope": "character",
+   "required_investments": [
+    "polish_atk_3"
+   ],
+   "target": {
+    "stat": "attack",
+    "lines": [
+     "polish"
+    ],
+    "min": 3
+   },
+   "deadline": {
+    "unit": "play_minutes",
+    "value": 200
+   },
+   "basis": "requested_spec"
+  },
+  "M2": {
+   "stage": "M2",
+   "name": "액세서리 강화 +3",
+   "population": "all",
+   "scope": "character",
+   "required_investments": [
+    "acc_enh_3"
+   ],
+   "target": {
+    "stat": "attack",
+    "lines": [
+     "accessory"
+    ],
+    "min": 5
+   },
+   "deadline": {
+    "unit": "play_minutes",
+    "value": 260
+   },
+   "basis": "requested_spec"
+  },
+  "M3": {
+   "stage": "M3",
+   "name": "무기 연마 공격 II 2단계",
+   "population": "all",
+   "scope": "character",
+   "required_investments": [
+    "polish_atk2_2"
+   ],
+   "target": {
+    "stat": "attack",
+    "lines": [
+     "polish"
+    ],
+    "min": 7
+   },
+   "deadline": {
+    "unit": "play_minutes",
+    "value": 360
+   },
+   "basis": "virtual"
+  }
+ },
+ "profiles": {
+  "novice": {
+   "name": "초보",
+   "success": {
+    "prologue": 0.95,
+    "forest": 0.8,
+    "story_2": 0.85,
+    "npc_quest": 0.95,
+    "prof_trial": 0.6,
+    "raid_1": 0.5,
+    "story_3": 0.8,
+    "raid_2": 0.4
+   }
+  },
+  "expert": {
+   "name": "숙련",
+   "success": {
+    "prologue": 0.99,
+    "forest": 0.95,
+    "story_2": 0.97,
+    "npc_quest": 0.99,
+    "prof_trial": 0.85,
+    "raid_1": 0.8,
+    "story_3": 0.95,
+    "raid_2": 0.7
+   }
+  }
+ },
+ "cohorts": {
+  "novice_25": {
+   "profile": "novice",
+   "session_minutes": 25,
+   "label": "초보·25분"
+  },
+  "expert_25": {
+   "profile": "expert",
+   "session_minutes": 25,
+   "label": "숙련·25분"
+  },
+  "novice_50": {
+   "profile": "novice",
+   "session_minutes": 50,
+   "label": "초보·50분"
+  },
+  "expert_50": {
+   "profile": "expert",
+   "session_minutes": 50,
+   "label": "숙련·50분"
+  }
+ },
+ "combat": {
+  "stat_bonus_per_point": 0.0,
+  "min_rate": 0.05,
+  "max_rate": 0.95,
+  "note": "성공률 고정"
+ },
+ "observation": {
+  "max_sessions": 40,
+  "min_minutes": 420,
+  "note": "마지막 기한 뒤 420분까지 재화 흐름 관측"
+ },
+ "policies": {
+  "choice": {
+   "type": "goal_directed",
+   "item_weight": 1000
+  },
+  "investment_priority": {
+   "weapon_first": [
+    "craft_sword",
+    "promote_sword",
+    "polish_atk_1",
+    "polish_atk_2",
+    "polish_atk_3",
+    "craft_ring",
+    "acc_enh_1",
+    "acc_enh_2",
+    "acc_enh_3",
+    "enh_sword_1",
+    "enh_sword_2",
+    "enh_sword_3",
+    "polish_atk2_1",
+    "polish_atk2_2",
+    "polish_def_1",
+    "polish_def_2",
+    "polish_def_3"
+   ],
+   "balanced": [
+    "craft_sword",
+    "craft_ring",
+    "promote_sword",
+    "polish_def_1",
+    "polish_atk_1",
+    "acc_enh_1",
+    "polish_atk_2",
+    "polish_def_2",
+    "acc_enh_2",
+    "polish_atk_3",
+    "polish_def_3",
+    "acc_enh_3",
+    "enh_sword_1",
+    "enh_sword_2",
+    "enh_sword_3",
+    "polish_atk2_1",
+    "polish_atk2_2"
+   ]
+  },
+  "investment_timing": {
+   "immediate": "우선순위대로 즉시",
+   "reserve": "상위 항목 비용 보호",
+   "hold": "투자 안 함(검증용)"
+  },
+  "defaults": {
+   "plan": "A",
+   "priority": "weapon_first",
+   "timing": "immediate",
+   "claims": true,
+   "options": {
+    "limits": false,
+    "chance": false,
+    "pity": false,
+    "core_boost": false,
+    "weekly_choice": false
+   }
+  }
+ },
+ "reward_plans": {
+  "A": {
+   "name": "기본 지급",
+   "note": "가상"
+  }
+ }
+}

@@ -1,0 +1,62 @@
+{
+  "id": "t3_acceptance_v1",
+  "note": "가상 허용 기준(검토용). 성장 달성률·재화·시간 비중만 쓰고 보스 클리어율은 쓰지 않는다.",
+  "modes": [
+    "linked"
+  ],
+  "rules": [
+    {
+      "id": "G3_novice_floor",
+      "label": "초보 G3 달성률 ≥ 75%",
+      "metric": "achievement_rate",
+      "goal": "G3",
+      "cohorts": [
+        "novice_25",
+        "novice_50"
+      ],
+      "min": 0.75,
+      "why": "신규 성장은 짧은 회차 초보도 기한 안에 대부분 마쳐야 한다"
+    },
+    {
+      "id": "G3_needs_play",
+      "label": "G2→G3 달성 간격 P50 ≥ 10분",
+      "metric": "goal_gap_p50",
+      "from": "G2",
+      "to": "G3",
+      "cohorts": "all",
+      "min": 10,
+      "why": "G2 파밍 중 쌓인 재화만으로 즉시 끝나면 신규 성장이 플레이를 만들지 못한다"
+    },
+    {
+      "id": "G1G2_no_regress",
+      "label": "G1·G2 달성률 하락 ≤ 1%p (T3 미도입 대비)",
+      "metric": "achievement_delta_vs_reference",
+      "goals": [
+        "G1",
+        "G2"
+      ],
+      "cohorts": "all",
+      "min": -0.01,
+      "why": "신규 성장이 기존 단계의 재료를 빼앗지 않아야 한다"
+    },
+    {
+      "id": "snow_chase_share",
+      "label": "설원 추격 시간 비중 ≤ 35%",
+      "metric": "time_share",
+      "content": "snow_chase",
+      "cohorts": "all",
+      "max": 0.35,
+      "why": "한 콘텐츠 반복 집중 방지"
+    },
+    {
+      "id": "shard_surplus",
+      "label": "G3 달성자의 기말 균열 파편 P90 ≤ 2",
+      "metric": "end_balance_p90",
+      "currency": "rift_shard",
+      "among_achieved": "G3",
+      "cohorts": "all",
+      "max": 2,
+      "why": "쓸 곳 없는 신규 재화 과잉 지급 방지(달성 못 한 표본의 보유분은 부족으로 따로 본다)"
+    }
+  ]
+}

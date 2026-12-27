@@ -1,0 +1,2575 @@
+{
+ "stats": {
+  "attack": {
+   "name": "공격",
+   "lines": {
+    "weapon": "주 장비",
+    "exclusive_node": "공격 훈련"
+   }
+  },
+  "survival": {
+   "name": "생존",
+   "lines": {
+    "common_node": "기초 훈련",
+    "stat_gear": "방어구"
+   }
+  }
+ },
+ "slots": {
+  "weapon": {
+   "name": "무기"
+  },
+  "stat_gear": {
+   "name": "스탯 장비"
+  }
+ },
+ "opportunity_types": {
+  "incoming": {
+   "name": "적 공격",
+   "side": "player"
+  },
+  "opening": {
+   "name": "빈틈",
+   "side": "player"
+  },
+  "combo": {
+   "name": "연계 구간",
+   "side": "player"
+  },
+  "stagger": {
+   "name": "적 경직",
+   "side": "player"
+  },
+  "cast": {
+   "name": "적 시전",
+   "side": "player"
+  },
+  "charge": {
+   "name": "충전 기회",
+   "side": "player"
+  },
+  "mark": {
+   "name": "표식 기회",
+   "side": "player"
+  },
+  "zone": {
+   "name": "거점 위치",
+   "side": "player"
+  },
+  "ally_incoming": {
+   "name": "동료 쪽 적 공격",
+   "side": "ally",
+   "as": "incoming"
+  },
+  "ally_opening": {
+   "name": "동료 쪽 빈틈",
+   "side": "ally",
+   "as": "opening"
+  }
+ },
+ "actors": {
+  "guard_sword": {
+   "name": "린 · 수호대장",
+   "group": "start",
+   "archetype": {
+    "style": "시작 선택",
+    "representative": "가드 후 반격"
+   },
+   "resources": {
+    "stance": {
+     "max": 3,
+     "start": 1,
+     "regen": 0.5
+    }
+   },
+   "basis": "virtual",
+   "start_choice": true,
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "s01_training"
+    }
+   ]
+  },
+  "flash_sword": {
+   "name": "이엘 · 검객",
+   "group": "start",
+   "archetype": {
+    "style": "시작 선택",
+    "representative": "회피 후 추격"
+   },
+   "resources": {
+    "momentum": {
+     "max": 3,
+     "start": 1,
+     "regen": 0.5
+    }
+   },
+   "basis": "virtual",
+   "start_choice": true,
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "s01_training"
+    }
+   ]
+  },
+  "heavy": {
+   "name": "로안 · 돌격대장",
+   "group": "start",
+   "archetype": {
+    "style": "시작 선택",
+    "representative": "충전 강타"
+   },
+   "resources": {
+    "charge": {
+     "max": 4,
+     "start": 0,
+     "regen": 1.0
+    }
+   },
+   "basis": "virtual",
+   "start_choice": true,
+   "unlock": [
+    {
+     "type": "cleared",
+     "content": "s01_training"
+    }
+   ]
+  },
+  "lancer": {
+   "name": "하란 · 창술가",
+   "group": "explore",
+   "archetype": {
+    "style": "탐색·동료·보급",
+    "representative": "거리 조절"
+   },
+   "resources": {
+    "reach": {
+     "max": 3,
+     "start": 1,
+     "regen": 0.5
+    }
+   },
+   "basis": "virtual",
+   "unlock": [
+    {
+     "type": "milestone",
+     "milestone": "P02"
+    }
+   ]
+  },
+  "twin": {
+   "name": "비아 · 쌍검사",
+   "group": "explore",
+   "archetype": {
+    "style": "탐색·동료·보급",
+    "representative": "자세 전환"
+   },
+   "resources": {
+    "flow": {
+     "max": 4,
+     "start": 1,
+     "regen": 0.5
+    }
+   },
+   "basis": "virtual",
+   "unlock": [
+    {
+     "type": "milestone",
+     "milestone": "P03"
+    }
+   ]
+  },
+  "warder": {
+   "name": "라헬 · 결계술사",
+   "group": "explore",
+   "archetype": {
+    "style": "탐색·동료·보급",
+    "representative": "결계 회수·반격"
+   },
+   "resources": {
+    "ward": {
+     "max": 3,
+     "start": 1,
+     "regen": 0.5
+    }
+   },
+   "basis": "virtual",
+   "unlock": [
+    {
+     "type": "milestone",
+     "milestone": "P04"
+    }
+   ]
+  },
+  "marksman": {
+   "name": "리오 · 표식 사수",
+   "group": "craft",
+   "archetype": {
+    "style": "제작·상위 도전",
+    "representative": "집중·표식 전이"
+   },
+   "resources": {
+    "focus": {
+     "max": 4,
+     "start": 1,
+     "regen": 0.5
+    }
+   },
+   "basis": "virtual",
+   "unlock": [
+    {
+     "type": "milestone",
+     "milestone": "P05"
+    }
+   ]
+  },
+  "suppressor": {
+   "name": "오른 · 제압 전문가",
+   "group": "craft",
+   "archetype": {
+    "style": "제작·상위 도전",
+    "representative": "경직 후 제압"
+   },
+   "resources": {
+    "grip": {
+     "max": 3,
+     "start": 0,
+     "regen": 0.5
+    }
+   },
+   "basis": "virtual",
+   "unlock": [
+    {
+     "type": "milestone",
+     "milestone": "P07"
+    }
+   ]
+  },
+  "pulse": {
+   "name": "세라 · 파동술사",
+   "group": "craft",
+   "archetype": {
+    "style": "제작·상위 도전",
+    "representative": "시전 중단 대응"
+   },
+   "resources": {
+    "pulse": {
+     "max": 3,
+     "start": 1,
+     "regen": 0.5
+    }
+   },
+   "basis": "virtual",
+   "unlock": [
+    {
+     "type": "milestone",
+     "milestone": "P08"
+    }
+   ]
+  },
+  "tempo": {
+   "name": "르네 · 리듬 검사",
+   "group": "craft",
+   "archetype": {
+    "style": "제작·상위 도전",
+    "representative": "연타 자원 축적·소비"
+   },
+   "resources": {
+    "beat": {
+     "max": 5,
+     "start": 0,
+     "regen": 0.0
+    }
+   },
+   "basis": "virtual",
+   "unlock": [
+    {
+     "type": "milestone",
+     "milestone": "P06"
+    }
+   ]
+  },
+  "bastion": {
+   "name": "브린 · 거점 수비병",
+   "group": "repeat",
+   "archetype": {
+    "style": "반복·선택 도전",
+    "representative": "거점 설치·이전"
+   },
+   "resources": {
+    "post": {
+     "max": 3,
+     "start": 1,
+     "regen": 0.3
+    }
+   },
+   "basis": "virtual",
+   "unlock": [
+    {
+     "type": "milestone",
+     "milestone": "P09"
+    }
+   ]
+  },
+  "echo": {
+   "name": "엘라 · 메아리 검사",
+   "group": "repeat",
+   "archetype": {
+    "style": "반복·선택 도전",
+    "representative": "직전 연계 재연·교체"
+   },
+   "resources": {
+    "echo": {
+     "max": 3,
+     "start": 0,
+     "regen": 0.5
+    }
+   },
+   "basis": "virtual",
+   "unlock": [
+    {
+     "type": "any",
+     "of": [
+      {
+       "type": "item",
+       "item": "echo_sigil"
+      },
+      {
+       "type": "item",
+       "item": "return_sigil"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "actions": {
+  "guard_sword.guard": {
+   "name": "가드",
+   "actor": "guard_sword",
+   "kind": "signature",
+   "initial": true,
+   "trigger": "incoming",
+   "produces": [
+    "guard_success"
+   ],
+   "category": "defense",
+   "effect": "block",
+   "basis": "virtual"
+  },
+  "guard_sword.counter": {
+   "name": "반격 변형: 가드 반격",
+   "actor": "guard_sword",
+   "kind": "variant",
+   "of": "guard_sword.guard",
+   "trigger": "incoming",
+   "requires": "guard_success",
+   "category": "counter",
+   "effect": "counter_hit",
+   "cost": {
+    "stance": 1
+   },
+   "basis": "virtual"
+  },
+  "guard_sword.protect": {
+   "name": "보호 변형: 엄호 자세",
+   "actor": "guard_sword",
+   "kind": "variant",
+   "of": "guard_sword.guard",
+   "trigger": "incoming",
+   "requires": "guard_success",
+   "category": "defense",
+   "effect": "follow_guard",
+   "cost": {},
+   "basis": "virtual"
+  },
+  "guard_sword.bash": {
+   "name": "방패 강타",
+   "actor": "guard_sword",
+   "kind": "active",
+   "trigger": "opening",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 1,
+   "cost": {},
+   "basis": "virtual",
+   "initial": true
+  },
+  "guard_sword.taunt": {
+   "name": "도발",
+   "actor": "guard_sword",
+   "kind": "active",
+   "trigger": "stagger",
+   "category": "resource",
+   "effect": "aggro",
+   "cooldown": 2,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "guard_sword.rally": {
+   "name": "결속",
+   "actor": "guard_sword",
+   "kind": "active",
+   "trigger": "combo",
+   "category": "resource",
+   "effect": "buff",
+   "cooldown": 2,
+   "cost": {
+    "stance": 2
+   },
+   "basis": "virtual"
+  },
+  "guard_sword.bulwark": {
+   "name": "성벽",
+   "actor": "guard_sword",
+   "kind": "active",
+   "trigger": "cast",
+   "category": "defense",
+   "effect": "interrupt",
+   "cooldown": 3,
+   "cost": {},
+   "basis": "virtual",
+   "cancelable": true
+  },
+  "flash_sword.dodge": {
+   "name": "회피",
+   "actor": "flash_sword",
+   "kind": "signature",
+   "initial": true,
+   "trigger": "incoming",
+   "produces": [
+    "dodge_success"
+   ],
+   "category": "evade",
+   "effect": "evade",
+   "basis": "virtual"
+  },
+  "flash_sword.pursue": {
+   "name": "추격 변형: 회피 추격",
+   "actor": "flash_sword",
+   "kind": "variant",
+   "of": "flash_sword.dodge",
+   "trigger": "incoming",
+   "requires": "dodge_success",
+   "category": "counter",
+   "effect": "chase_hit",
+   "cost": {
+    "momentum": 1
+   },
+   "basis": "virtual"
+  },
+  "flash_sword.reposition": {
+   "name": "재배치 변형: 거리 벌리기",
+   "actor": "flash_sword",
+   "kind": "variant",
+   "of": "flash_sword.dodge",
+   "trigger": "incoming",
+   "requires": "dodge_success",
+   "category": "evade",
+   "effect": "reposition",
+   "cost": {},
+   "basis": "virtual"
+  },
+  "flash_sword.quick": {
+   "name": "속참",
+   "actor": "flash_sword",
+   "kind": "active",
+   "trigger": "opening",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 0,
+   "cost": {},
+   "basis": "virtual",
+   "initial": true
+  },
+  "flash_sword.afterimage": {
+   "name": "잔상",
+   "actor": "flash_sword",
+   "kind": "active",
+   "trigger": "combo",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 2,
+   "cost": {
+    "momentum": 1
+   },
+   "basis": "virtual"
+  },
+  "flash_sword.dash_cut": {
+   "name": "돌진 베기",
+   "actor": "flash_sword",
+   "kind": "active",
+   "trigger": "stagger",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 1,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "flash_sword.blink": {
+   "name": "순보",
+   "actor": "flash_sword",
+   "kind": "active",
+   "trigger": "cast",
+   "category": "evade",
+   "effect": "interrupt",
+   "cooldown": 3,
+   "cost": {},
+   "basis": "virtual",
+   "cancelable": true
+  },
+  "heavy.charge_strike": {
+   "name": "충전 강타",
+   "actor": "heavy",
+   "kind": "signature",
+   "initial": true,
+   "trigger": "charge",
+   "produces": [
+    "charged"
+   ],
+   "category": "combo",
+   "effect": "heavy_hit",
+   "basis": "virtual"
+  },
+  "heavy.shockwave": {
+   "name": "충격파 변형",
+   "actor": "heavy",
+   "kind": "variant",
+   "of": "heavy.charge_strike",
+   "trigger": "charge",
+   "requires": "charged",
+   "category": "combo",
+   "effect": "area_hit",
+   "cost": {
+    "charge": 1
+   },
+   "basis": "virtual"
+  },
+  "heavy.armor_break": {
+   "name": "갑옷 파쇄 변형",
+   "actor": "heavy",
+   "kind": "variant",
+   "of": "heavy.charge_strike",
+   "trigger": "charge",
+   "requires": "charged",
+   "category": "combo",
+   "effect": "break",
+   "cost": {
+    "charge": 2
+   },
+   "basis": "virtual"
+  },
+  "heavy.swing": {
+   "name": "휘두르기",
+   "actor": "heavy",
+   "kind": "active",
+   "trigger": "opening",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 0,
+   "cost": {},
+   "basis": "virtual",
+   "initial": true
+  },
+  "heavy.slam": {
+   "name": "지면 강타",
+   "actor": "heavy",
+   "kind": "active",
+   "trigger": "stagger",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 2,
+   "cost": {
+    "charge": 1
+   },
+   "basis": "virtual"
+  },
+  "heavy.war_cry": {
+   "name": "함성",
+   "actor": "heavy",
+   "kind": "active",
+   "trigger": "combo",
+   "category": "resource",
+   "effect": "buff",
+   "cooldown": 3,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "heavy.iron_skin": {
+   "name": "강철 피부",
+   "actor": "heavy",
+   "kind": "active",
+   "trigger": "incoming",
+   "category": "defense",
+   "effect": "block",
+   "cooldown": 3,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "lancer.spacing": {
+   "name": "간격 잡기",
+   "actor": "lancer",
+   "kind": "signature",
+   "initial": true,
+   "trigger": "opening",
+   "produces": [
+    "spaced"
+   ],
+   "category": "evade",
+   "effect": "spacing",
+   "basis": "virtual"
+  },
+  "lancer.lunge": {
+   "name": "돌입 변형",
+   "actor": "lancer",
+   "kind": "variant",
+   "of": "lancer.spacing",
+   "trigger": "opening",
+   "requires": "spaced",
+   "category": "combo",
+   "effect": "lunge_hit",
+   "cost": {
+    "reach": 1
+   },
+   "basis": "virtual"
+  },
+  "lancer.sweep": {
+   "name": "쓸기 변형",
+   "actor": "lancer",
+   "kind": "variant",
+   "of": "lancer.spacing",
+   "trigger": "opening",
+   "requires": "spaced",
+   "category": "combo",
+   "effect": "area_hit",
+   "cost": {
+    "reach": 1
+   },
+   "basis": "virtual"
+  },
+  "lancer.thrust": {
+   "name": "찌르기",
+   "actor": "lancer",
+   "kind": "active",
+   "trigger": "stagger",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 0,
+   "cost": {},
+   "basis": "virtual",
+   "initial": true
+  },
+  "lancer.vault": {
+   "name": "장대 도약",
+   "actor": "lancer",
+   "kind": "active",
+   "trigger": "incoming",
+   "category": "evade",
+   "effect": "evade",
+   "cooldown": 2,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "lancer.pin": {
+   "name": "꿰기",
+   "actor": "lancer",
+   "kind": "active",
+   "trigger": "cast",
+   "category": "counter",
+   "effect": "interrupt",
+   "cooldown": 3,
+   "cost": {},
+   "basis": "virtual",
+   "cancelable": true
+  },
+  "lancer.whirl": {
+   "name": "회전창",
+   "actor": "lancer",
+   "kind": "active",
+   "trigger": "combo",
+   "category": "combo",
+   "effect": "area_hit",
+   "cooldown": 2,
+   "cost": {
+    "reach": 2
+   },
+   "basis": "virtual"
+  },
+  "twin.swap": {
+   "name": "자세 전환",
+   "actor": "twin",
+   "kind": "signature",
+   "initial": true,
+   "trigger": "combo",
+   "produces": [
+    "swapped"
+   ],
+   "category": "resource",
+   "effect": "stance_swap",
+   "basis": "virtual"
+  },
+  "twin.flurry": {
+   "name": "난무 변형",
+   "actor": "twin",
+   "kind": "variant",
+   "of": "twin.swap",
+   "trigger": "combo",
+   "requires": "swapped",
+   "category": "combo",
+   "effect": "flurry_hit",
+   "cost": {
+    "flow": 1
+   },
+   "basis": "virtual"
+  },
+  "twin.parry_stance": {
+   "name": "받아넘기기 변형",
+   "actor": "twin",
+   "kind": "variant",
+   "of": "twin.swap",
+   "trigger": "combo",
+   "requires": "swapped",
+   "category": "counter",
+   "effect": "parry",
+   "cost": {},
+   "basis": "virtual"
+  },
+  "twin.twin_cut": {
+   "name": "쌍참",
+   "actor": "twin",
+   "kind": "active",
+   "trigger": "opening",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 0,
+   "cost": {},
+   "basis": "virtual",
+   "initial": true
+  },
+  "twin.cross_guard": {
+   "name": "교차 막기",
+   "actor": "twin",
+   "kind": "active",
+   "trigger": "incoming",
+   "category": "defense",
+   "effect": "block",
+   "cooldown": 2,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "twin.rend": {
+   "name": "찢기",
+   "actor": "twin",
+   "kind": "active",
+   "trigger": "stagger",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 1,
+   "cost": {
+    "flow": 1
+   },
+   "basis": "virtual"
+  },
+  "twin.shadow": {
+   "name": "그림자 걸음",
+   "actor": "twin",
+   "kind": "active",
+   "trigger": "cast",
+   "category": "evade",
+   "effect": "interrupt",
+   "cooldown": 3,
+   "cost": {},
+   "basis": "virtual",
+   "cancelable": true
+  },
+  "warder.ward": {
+   "name": "결계",
+   "actor": "warder",
+   "kind": "signature",
+   "initial": true,
+   "trigger": "incoming",
+   "produces": [
+    "warded"
+   ],
+   "category": "defense",
+   "effect": "ward",
+   "basis": "virtual"
+  },
+  "warder.recall_burst": {
+   "name": "회수 폭발 변형",
+   "actor": "warder",
+   "kind": "variant",
+   "of": "warder.ward",
+   "trigger": "incoming",
+   "requires": "warded",
+   "category": "counter",
+   "effect": "ward_burst",
+   "cost": {
+    "ward": 1
+   },
+   "basis": "virtual"
+  },
+  "warder.ward_chain": {
+   "name": "결계 연결 변형",
+   "actor": "warder",
+   "kind": "variant",
+   "of": "warder.ward",
+   "trigger": "incoming",
+   "requires": "warded",
+   "category": "defense",
+   "effect": "ally_cover",
+   "cost": {},
+   "basis": "virtual"
+  },
+  "warder.seal": {
+   "name": "봉인",
+   "actor": "warder",
+   "kind": "active",
+   "trigger": "cast",
+   "category": "counter",
+   "effect": "interrupt",
+   "cooldown": 2,
+   "cost": {},
+   "basis": "virtual",
+   "cancelable": true,
+   "initial": true
+  },
+  "warder.barrier": {
+   "name": "방벽",
+   "actor": "warder",
+   "kind": "active",
+   "trigger": "opening",
+   "category": "defense",
+   "effect": "shield",
+   "cooldown": 2,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "warder.pulse_ward": {
+   "name": "결계 파동",
+   "actor": "warder",
+   "kind": "active",
+   "trigger": "combo",
+   "category": "combo",
+   "effect": "area_hit",
+   "cooldown": 2,
+   "cost": {
+    "ward": 1
+   },
+   "basis": "virtual"
+  },
+  "warder.sanctuary": {
+   "name": "성역",
+   "actor": "warder",
+   "kind": "active",
+   "trigger": "zone",
+   "category": "defense",
+   "effect": "zone_hold",
+   "cooldown": 3,
+   "cost": {
+    "ward": 2
+   },
+   "basis": "virtual"
+  },
+  "marksman.mark": {
+   "name": "표식",
+   "actor": "marksman",
+   "kind": "signature",
+   "initial": true,
+   "trigger": "mark",
+   "produces": [
+    "marked"
+   ],
+   "category": "resource",
+   "effect": "mark",
+   "basis": "virtual"
+  },
+  "marksman.transfer": {
+   "name": "표식 전이 변형",
+   "actor": "marksman",
+   "kind": "variant",
+   "of": "marksman.mark",
+   "trigger": "mark",
+   "requires": "marked",
+   "category": "combo",
+   "effect": "mark_transfer",
+   "cost": {
+    "focus": 1
+   },
+   "basis": "virtual"
+  },
+  "marksman.focus_shot": {
+   "name": "집중 사격 변형",
+   "actor": "marksman",
+   "kind": "variant",
+   "of": "marksman.mark",
+   "trigger": "mark",
+   "requires": "marked",
+   "category": "combo",
+   "effect": "focus_hit",
+   "cost": {
+    "focus": 2
+   },
+   "basis": "virtual"
+  },
+  "marksman.aimed": {
+   "name": "조준 사격",
+   "actor": "marksman",
+   "kind": "active",
+   "trigger": "opening",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 0,
+   "cost": {},
+   "basis": "virtual",
+   "initial": true
+  },
+  "marksman.retreat": {
+   "name": "후퇴 사격",
+   "actor": "marksman",
+   "kind": "active",
+   "trigger": "incoming",
+   "category": "evade",
+   "effect": "evade",
+   "cooldown": 2,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "marksman.pin_shot": {
+   "name": "고정 사격",
+   "actor": "marksman",
+   "kind": "active",
+   "trigger": "stagger",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 1,
+   "cost": {
+    "focus": 1
+   },
+   "basis": "virtual"
+  },
+  "marksman.volley": {
+   "name": "일제 사격",
+   "actor": "marksman",
+   "kind": "active",
+   "trigger": "combo",
+   "category": "combo",
+   "effect": "area_hit",
+   "cooldown": 3,
+   "cost": {
+    "focus": 2
+   },
+   "basis": "virtual"
+  },
+  "suppressor.suppress": {
+   "name": "제압",
+   "actor": "suppressor",
+   "kind": "signature",
+   "initial": true,
+   "trigger": "stagger",
+   "produces": [
+    "pinned"
+   ],
+   "category": "combo",
+   "effect": "pin",
+   "basis": "virtual"
+  },
+  "suppressor.crush": {
+   "name": "분쇄 변형",
+   "actor": "suppressor",
+   "kind": "variant",
+   "of": "suppressor.suppress",
+   "trigger": "stagger",
+   "requires": "pinned",
+   "category": "combo",
+   "effect": "crush",
+   "cost": {
+    "grip": 1
+   },
+   "basis": "virtual"
+  },
+  "suppressor.hold": {
+   "name": "구속 변형",
+   "actor": "suppressor",
+   "kind": "variant",
+   "of": "suppressor.suppress",
+   "trigger": "stagger",
+   "requires": "pinned",
+   "category": "defense",
+   "effect": "hold",
+   "cost": {},
+   "basis": "virtual"
+  },
+  "suppressor.shove": {
+   "name": "밀치기",
+   "actor": "suppressor",
+   "kind": "active",
+   "trigger": "opening",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 0,
+   "cost": {},
+   "basis": "virtual",
+   "initial": true
+  },
+  "suppressor.brace": {
+   "name": "버티기",
+   "actor": "suppressor",
+   "kind": "active",
+   "trigger": "incoming",
+   "category": "defense",
+   "effect": "block",
+   "cooldown": 2,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "suppressor.grapple": {
+   "name": "붙잡기",
+   "actor": "suppressor",
+   "kind": "active",
+   "trigger": "cast",
+   "category": "counter",
+   "effect": "interrupt",
+   "cooldown": 3,
+   "cost": {},
+   "basis": "virtual",
+   "cancelable": true
+  },
+  "suppressor.quake": {
+   "name": "진동",
+   "actor": "suppressor",
+   "kind": "active",
+   "trigger": "combo",
+   "category": "combo",
+   "effect": "area_hit",
+   "cooldown": 3,
+   "cost": {
+    "grip": 2
+   },
+   "basis": "virtual"
+  },
+  "pulse.disrupt": {
+   "name": "맥동 차단",
+   "actor": "pulse",
+   "kind": "signature",
+   "initial": true,
+   "trigger": "cast",
+   "produces": [
+    "disrupted"
+   ],
+   "category": "counter",
+   "effect": "interrupt",
+   "basis": "virtual"
+  },
+  "pulse.echo_pulse": {
+   "name": "잔향 변형",
+   "actor": "pulse",
+   "kind": "variant",
+   "of": "pulse.disrupt",
+   "trigger": "cast",
+   "requires": "disrupted",
+   "category": "combo",
+   "effect": "pulse_hit",
+   "cost": {
+    "pulse": 1
+   },
+   "basis": "virtual"
+  },
+  "pulse.shield_pulse": {
+   "name": "보호막 변형",
+   "actor": "pulse",
+   "kind": "variant",
+   "of": "pulse.disrupt",
+   "trigger": "cast",
+   "requires": "disrupted",
+   "category": "defense",
+   "effect": "ally_cover",
+   "cost": {},
+   "basis": "virtual"
+  },
+  "pulse.bolt": {
+   "name": "맥동탄",
+   "actor": "pulse",
+   "kind": "active",
+   "trigger": "opening",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 0,
+   "cost": {},
+   "basis": "virtual",
+   "initial": true
+  },
+  "pulse.phase": {
+   "name": "위상 회피",
+   "actor": "pulse",
+   "kind": "active",
+   "trigger": "incoming",
+   "category": "evade",
+   "effect": "evade",
+   "cooldown": 2,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "pulse.surge": {
+   "name": "과충전",
+   "actor": "pulse",
+   "kind": "active",
+   "trigger": "combo",
+   "category": "resource",
+   "effect": "buff",
+   "cooldown": 3,
+   "cost": {
+    "pulse": 1
+   },
+   "basis": "virtual"
+  },
+  "pulse.field": {
+   "name": "맥동장",
+   "actor": "pulse",
+   "kind": "active",
+   "trigger": "zone",
+   "category": "defense",
+   "effect": "zone_hold",
+   "cooldown": 3,
+   "cost": {
+    "pulse": 2
+   },
+   "basis": "virtual"
+  },
+  "tempo.beat": {
+   "name": "박자 베기",
+   "actor": "tempo",
+   "kind": "signature",
+   "initial": true,
+   "trigger": "combo",
+   "produces": [
+    "on_beat"
+   ],
+   "category": "resource",
+   "effect": "beat_hit",
+   "basis": "virtual"
+  },
+  "tempo.finisher": {
+   "name": "마무리 변형",
+   "actor": "tempo",
+   "kind": "variant",
+   "of": "tempo.beat",
+   "trigger": "combo",
+   "requires": "on_beat",
+   "category": "combo",
+   "effect": "finisher",
+   "cost": {
+    "beat": 3
+   },
+   "basis": "virtual"
+  },
+  "tempo.tempo_guard": {
+   "name": "박자 막기 변형",
+   "actor": "tempo",
+   "kind": "variant",
+   "of": "tempo.beat",
+   "trigger": "combo",
+   "requires": "on_beat",
+   "category": "defense",
+   "effect": "follow_guard",
+   "cost": {
+    "beat": 2
+   },
+   "basis": "virtual"
+  },
+  "tempo.tap": {
+   "name": "가벼운 베기",
+   "actor": "tempo",
+   "kind": "active",
+   "trigger": "opening",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 0,
+   "cost": {},
+   "basis": "virtual",
+   "initial": true
+  },
+  "tempo.syncopate": {
+   "name": "엇박 회피",
+   "actor": "tempo",
+   "kind": "active",
+   "trigger": "incoming",
+   "category": "evade",
+   "effect": "evade",
+   "cooldown": 2,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "tempo.accent": {
+   "name": "강박",
+   "actor": "tempo",
+   "kind": "active",
+   "trigger": "stagger",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 1,
+   "cost": {
+    "beat": 1
+   },
+   "basis": "virtual"
+  },
+  "tempo.rest": {
+   "name": "쉼표",
+   "actor": "tempo",
+   "kind": "active",
+   "trigger": "cast",
+   "category": "counter",
+   "effect": "interrupt",
+   "cooldown": 3,
+   "cost": {},
+   "basis": "virtual",
+   "cancelable": true
+  },
+  "bastion.entrench": {
+   "name": "거점 설치",
+   "actor": "bastion",
+   "kind": "signature",
+   "initial": true,
+   "trigger": "zone",
+   "produces": [
+    "entrenched"
+   ],
+   "category": "defense",
+   "effect": "zone_hold",
+   "basis": "virtual"
+  },
+  "bastion.relocate": {
+   "name": "거점 이전 변형",
+   "actor": "bastion",
+   "kind": "variant",
+   "of": "bastion.entrench",
+   "trigger": "zone",
+   "requires": "entrenched",
+   "category": "evade",
+   "effect": "relocate",
+   "cost": {
+    "post": 1
+   },
+   "basis": "virtual"
+  },
+  "bastion.fortify": {
+   "name": "요새화 변형",
+   "actor": "bastion",
+   "kind": "variant",
+   "of": "bastion.entrench",
+   "trigger": "zone",
+   "requires": "entrenched",
+   "category": "defense",
+   "effect": "fortify",
+   "cost": {
+    "post": 1
+   },
+   "basis": "virtual"
+  },
+  "bastion.volley_post": {
+   "name": "거점 사격",
+   "actor": "bastion",
+   "kind": "active",
+   "trigger": "opening",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 0,
+   "cost": {},
+   "basis": "virtual",
+   "initial": true
+  },
+  "bastion.wall": {
+   "name": "방벽 세우기",
+   "actor": "bastion",
+   "kind": "active",
+   "trigger": "incoming",
+   "category": "defense",
+   "effect": "block",
+   "cooldown": 2,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "bastion.mine": {
+   "name": "지뢰",
+   "actor": "bastion",
+   "kind": "active",
+   "trigger": "stagger",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 2,
+   "cost": {
+    "post": 1
+   },
+   "basis": "virtual"
+  },
+  "bastion.signal": {
+   "name": "신호탄",
+   "actor": "bastion",
+   "kind": "active",
+   "trigger": "cast",
+   "category": "counter",
+   "effect": "interrupt",
+   "cooldown": 3,
+   "cost": {},
+   "basis": "virtual",
+   "cancelable": true
+  },
+  "echo.echo": {
+   "name": "메아리",
+   "actor": "echo",
+   "kind": "signature",
+   "initial": true,
+   "trigger": "combo",
+   "produces": [
+    "echoed"
+   ],
+   "category": "combo",
+   "effect": "echo_hit",
+   "basis": "virtual"
+  },
+  "echo.replay": {
+   "name": "재연 변형",
+   "actor": "echo",
+   "kind": "variant",
+   "of": "echo.echo",
+   "trigger": "combo",
+   "requires": "echoed",
+   "category": "combo",
+   "effect": "replay_combo",
+   "cost": {
+    "echo": 1
+   },
+   "basis": "virtual"
+  },
+  "echo.swap_combo": {
+   "name": "연계 교체 변형",
+   "actor": "echo",
+   "kind": "variant",
+   "of": "echo.echo",
+   "trigger": "combo",
+   "requires": "echoed",
+   "category": "resource",
+   "effect": "swap_combo",
+   "cost": {
+    "echo": 1
+   },
+   "basis": "virtual"
+  },
+  "echo.ring": {
+   "name": "울림 베기",
+   "actor": "echo",
+   "kind": "active",
+   "trigger": "opening",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 0,
+   "cost": {},
+   "basis": "virtual",
+   "initial": true
+  },
+  "echo.fade": {
+   "name": "흐림",
+   "actor": "echo",
+   "kind": "active",
+   "trigger": "incoming",
+   "category": "evade",
+   "effect": "evade",
+   "cooldown": 2,
+   "cost": {},
+   "basis": "virtual"
+  },
+  "echo.resound": {
+   "name": "공명",
+   "actor": "echo",
+   "kind": "active",
+   "trigger": "stagger",
+   "category": "combo",
+   "effect": "damage",
+   "cooldown": 1,
+   "cost": {
+    "echo": 1
+   },
+   "basis": "virtual"
+  },
+  "echo.hush": {
+   "name": "정적",
+   "actor": "echo",
+   "kind": "active",
+   "trigger": "cast",
+   "category": "counter",
+   "effect": "interrupt",
+   "cooldown": 3,
+   "cost": {},
+   "basis": "virtual",
+   "cancelable": true
+  }
+ },
+ "builds": {
+  "guard_sword.b1": {
+   "name": "린 · 기본 / 가드 반격",
+   "actor": "guard_sword",
+   "default": true,
+   "actives": [
+    "guard_sword.taunt",
+    "guard_sword.bash",
+    "guard_sword.rally",
+    "guard_sword.bulwark"
+   ],
+   "variants": [
+    "guard_sword.counter",
+    "guard_sword.protect"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "guard_sword.taunt",
+     "guard_sword.bash"
+    ],
+    "variants": [
+     "guard_sword.counter"
+    ]
+   }
+  },
+  "guard_sword.b2": {
+   "name": "린 · 대안 / 엄호 자세",
+   "actor": "guard_sword",
+   "actives": [
+    "guard_sword.taunt",
+    "guard_sword.bash",
+    "guard_sword.rally",
+    "guard_sword.bulwark"
+   ],
+   "variants": [
+    "guard_sword.protect",
+    "guard_sword.counter"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "guard_sword.taunt",
+     "guard_sword.bash"
+    ],
+    "variants": [
+     "guard_sword.protect"
+    ]
+   }
+  },
+  "flash_sword.b1": {
+   "name": "이엘 · 기본 / 회피 추격",
+   "actor": "flash_sword",
+   "default": true,
+   "actives": [
+    "flash_sword.afterimage",
+    "flash_sword.quick",
+    "flash_sword.dash_cut",
+    "flash_sword.blink"
+   ],
+   "variants": [
+    "flash_sword.pursue",
+    "flash_sword.reposition"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "flash_sword.afterimage",
+     "flash_sword.quick"
+    ],
+    "variants": [
+     "flash_sword.pursue"
+    ]
+   }
+  },
+  "flash_sword.b2": {
+   "name": "이엘 · 대안 / 거리 벌리기",
+   "actor": "flash_sword",
+   "actives": [
+    "flash_sword.afterimage",
+    "flash_sword.quick",
+    "flash_sword.dash_cut",
+    "flash_sword.blink"
+   ],
+   "variants": [
+    "flash_sword.reposition",
+    "flash_sword.pursue"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "flash_sword.afterimage",
+     "flash_sword.quick"
+    ],
+    "variants": [
+     "flash_sword.reposition"
+    ]
+   }
+  },
+  "heavy.b1": {
+   "name": "로안 · 기본 / 충격파 변형",
+   "actor": "heavy",
+   "default": true,
+   "actives": [
+    "heavy.slam",
+    "heavy.swing",
+    "heavy.war_cry",
+    "heavy.iron_skin"
+   ],
+   "variants": [
+    "heavy.shockwave",
+    "heavy.armor_break"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "heavy.slam",
+     "heavy.swing"
+    ],
+    "variants": [
+     "heavy.shockwave"
+    ]
+   }
+  },
+  "heavy.b2": {
+   "name": "로안 · 대안 / 갑옷 파쇄 변형",
+   "actor": "heavy",
+   "actives": [
+    "heavy.slam",
+    "heavy.swing",
+    "heavy.war_cry",
+    "heavy.iron_skin"
+   ],
+   "variants": [
+    "heavy.armor_break",
+    "heavy.shockwave"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "heavy.slam",
+     "heavy.swing"
+    ],
+    "variants": [
+     "heavy.armor_break"
+    ]
+   }
+  },
+  "lancer.b1": {
+   "name": "하란 · 기본 / 돌입 변형",
+   "actor": "lancer",
+   "default": true,
+   "actives": [
+    "lancer.vault",
+    "lancer.thrust",
+    "lancer.pin",
+    "lancer.whirl"
+   ],
+   "variants": [
+    "lancer.lunge",
+    "lancer.sweep"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "lancer.vault",
+     "lancer.thrust"
+    ],
+    "variants": [
+     "lancer.lunge"
+    ]
+   }
+  },
+  "lancer.b2": {
+   "name": "하란 · 대안 / 쓸기 변형",
+   "actor": "lancer",
+   "actives": [
+    "lancer.vault",
+    "lancer.thrust",
+    "lancer.pin",
+    "lancer.whirl"
+   ],
+   "variants": [
+    "lancer.sweep",
+    "lancer.lunge"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "lancer.vault",
+     "lancer.thrust"
+    ],
+    "variants": [
+     "lancer.sweep"
+    ]
+   }
+  },
+  "twin.b1": {
+   "name": "비아 · 기본 / 난무 변형",
+   "actor": "twin",
+   "default": true,
+   "actives": [
+    "twin.cross_guard",
+    "twin.twin_cut",
+    "twin.rend",
+    "twin.shadow"
+   ],
+   "variants": [
+    "twin.flurry",
+    "twin.parry_stance"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "twin.cross_guard",
+     "twin.twin_cut"
+    ],
+    "variants": [
+     "twin.flurry"
+    ]
+   }
+  },
+  "twin.b2": {
+   "name": "비아 · 대안 / 받아넘기기 변형",
+   "actor": "twin",
+   "actives": [
+    "twin.cross_guard",
+    "twin.twin_cut",
+    "twin.rend",
+    "twin.shadow"
+   ],
+   "variants": [
+    "twin.parry_stance",
+    "twin.flurry"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "twin.cross_guard",
+     "twin.twin_cut"
+    ],
+    "variants": [
+     "twin.parry_stance"
+    ]
+   }
+  },
+  "warder.b1": {
+   "name": "라헬 · 기본 / 회수 폭발 변형",
+   "actor": "warder",
+   "default": true,
+   "actives": [
+    "warder.barrier",
+    "warder.seal",
+    "warder.pulse_ward",
+    "warder.sanctuary"
+   ],
+   "variants": [
+    "warder.recall_burst",
+    "warder.ward_chain"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "warder.barrier",
+     "warder.seal"
+    ],
+    "variants": [
+     "warder.recall_burst"
+    ]
+   }
+  },
+  "warder.b2": {
+   "name": "라헬 · 대안 / 결계 연결 변형",
+   "actor": "warder",
+   "actives": [
+    "warder.barrier",
+    "warder.seal",
+    "warder.pulse_ward",
+    "warder.sanctuary"
+   ],
+   "variants": [
+    "warder.ward_chain",
+    "warder.recall_burst"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "warder.barrier",
+     "warder.seal"
+    ],
+    "variants": [
+     "warder.ward_chain"
+    ]
+   }
+  },
+  "marksman.b1": {
+   "name": "리오 · 기본 / 표식 전이 변형",
+   "actor": "marksman",
+   "default": true,
+   "actives": [
+    "marksman.retreat",
+    "marksman.aimed",
+    "marksman.pin_shot",
+    "marksman.volley"
+   ],
+   "variants": [
+    "marksman.transfer",
+    "marksman.focus_shot"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "marksman.retreat",
+     "marksman.aimed"
+    ],
+    "variants": [
+     "marksman.transfer"
+    ]
+   }
+  },
+  "marksman.b2": {
+   "name": "리오 · 대안 / 집중 사격 변형",
+   "actor": "marksman",
+   "actives": [
+    "marksman.retreat",
+    "marksman.aimed",
+    "marksman.pin_shot",
+    "marksman.volley"
+   ],
+   "variants": [
+    "marksman.focus_shot",
+    "marksman.transfer"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "marksman.retreat",
+     "marksman.aimed"
+    ],
+    "variants": [
+     "marksman.focus_shot"
+    ]
+   }
+  },
+  "suppressor.b1": {
+   "name": "오른 · 기본 / 분쇄 변형",
+   "actor": "suppressor",
+   "default": true,
+   "actives": [
+    "suppressor.brace",
+    "suppressor.shove",
+    "suppressor.grapple",
+    "suppressor.quake"
+   ],
+   "variants": [
+    "suppressor.crush",
+    "suppressor.hold"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "suppressor.brace",
+     "suppressor.shove"
+    ],
+    "variants": [
+     "suppressor.crush"
+    ]
+   }
+  },
+  "suppressor.b2": {
+   "name": "오른 · 대안 / 구속 변형",
+   "actor": "suppressor",
+   "actives": [
+    "suppressor.brace",
+    "suppressor.shove",
+    "suppressor.grapple",
+    "suppressor.quake"
+   ],
+   "variants": [
+    "suppressor.hold",
+    "suppressor.crush"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "suppressor.brace",
+     "suppressor.shove"
+    ],
+    "variants": [
+     "suppressor.hold"
+    ]
+   }
+  },
+  "pulse.b1": {
+   "name": "세라 · 기본 / 잔향 변형",
+   "actor": "pulse",
+   "default": true,
+   "actives": [
+    "pulse.phase",
+    "pulse.bolt",
+    "pulse.surge",
+    "pulse.field"
+   ],
+   "variants": [
+    "pulse.echo_pulse",
+    "pulse.shield_pulse"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "pulse.phase",
+     "pulse.bolt"
+    ],
+    "variants": [
+     "pulse.echo_pulse"
+    ]
+   }
+  },
+  "pulse.b2": {
+   "name": "세라 · 대안 / 보호막 변형",
+   "actor": "pulse",
+   "actives": [
+    "pulse.phase",
+    "pulse.bolt",
+    "pulse.surge",
+    "pulse.field"
+   ],
+   "variants": [
+    "pulse.shield_pulse",
+    "pulse.echo_pulse"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "pulse.phase",
+     "pulse.bolt"
+    ],
+    "variants": [
+     "pulse.shield_pulse"
+    ]
+   }
+  },
+  "tempo.b1": {
+   "name": "르네 · 기본 / 마무리 변형",
+   "actor": "tempo",
+   "default": true,
+   "actives": [
+    "tempo.syncopate",
+    "tempo.tap",
+    "tempo.accent",
+    "tempo.rest"
+   ],
+   "variants": [
+    "tempo.finisher",
+    "tempo.tempo_guard"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "tempo.syncopate",
+     "tempo.tap"
+    ],
+    "variants": [
+     "tempo.finisher"
+    ]
+   }
+  },
+  "tempo.b2": {
+   "name": "르네 · 대안 / 박자 막기 변형",
+   "actor": "tempo",
+   "actives": [
+    "tempo.syncopate",
+    "tempo.tap",
+    "tempo.accent",
+    "tempo.rest"
+   ],
+   "variants": [
+    "tempo.tempo_guard",
+    "tempo.finisher"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "tempo.syncopate",
+     "tempo.tap"
+    ],
+    "variants": [
+     "tempo.tempo_guard"
+    ]
+   }
+  },
+  "bastion.b1": {
+   "name": "브린 · 기본 / 거점 이전 변형",
+   "actor": "bastion",
+   "default": true,
+   "actives": [
+    "bastion.wall",
+    "bastion.volley_post",
+    "bastion.mine",
+    "bastion.signal"
+   ],
+   "variants": [
+    "bastion.relocate",
+    "bastion.fortify"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "bastion.wall",
+     "bastion.volley_post"
+    ],
+    "variants": [
+     "bastion.relocate"
+    ]
+   }
+  },
+  "bastion.b2": {
+   "name": "브린 · 대안 / 요새화 변형",
+   "actor": "bastion",
+   "actives": [
+    "bastion.wall",
+    "bastion.volley_post",
+    "bastion.mine",
+    "bastion.signal"
+   ],
+   "variants": [
+    "bastion.fortify",
+    "bastion.relocate"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "bastion.wall",
+     "bastion.volley_post"
+    ],
+    "variants": [
+     "bastion.fortify"
+    ]
+   }
+  },
+  "echo.b1": {
+   "name": "엘라 · 기본 / 재연 변형",
+   "actor": "echo",
+   "default": true,
+   "actives": [
+    "echo.fade",
+    "echo.ring",
+    "echo.resound",
+    "echo.hush"
+   ],
+   "variants": [
+    "echo.replay",
+    "echo.swap_combo"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "echo.fade",
+     "echo.ring"
+    ],
+    "variants": [
+     "echo.replay"
+    ]
+   }
+  },
+  "echo.b2": {
+   "name": "엘라 · 대안 / 연계 교체 변형",
+   "actor": "echo",
+   "actives": [
+    "echo.fade",
+    "echo.ring",
+    "echo.resound",
+    "echo.hush"
+   ],
+   "variants": [
+    "echo.swap_combo",
+    "echo.replay"
+   ],
+   "practical": [
+    {
+     "type": "invested",
+     "investment": "t1_mastery"
+    },
+    {
+     "type": "learned_count",
+     "kind": "active",
+     "min": 3
+    },
+    {
+     "type": "learned_count",
+     "kind": "variant",
+     "min": 1
+    }
+   ],
+   "equip": {
+    "gear": {
+     "weapon": {
+      "min_tier": 1
+     }
+    },
+    "actives": [
+     "echo.fade",
+     "echo.ring"
+    ],
+    "variants": [
+     "echo.swap_combo"
+    ]
+   }
+  }
+ },
+ "party": {
+  "active_slots": 2,
+  "companion_slots": 1,
+  "companion_requires": [
+   {
+    "type": "any",
+    "of": [
+     {
+      "type": "milestone",
+      "milestone": "P03"
+     },
+     {
+      "type": "cycle",
+      "min": 2
+     }
+    ]
+   }
+  ],
+  "companion_weight": 0.5,
+  "note": "동료 장비 공격·생존 합의 절반을 전투 성공률 보정에 더한다(가상)"
+ },
+ "combat": {
+  "stat_bonus_per_point": 0.012,
+  "min_rate": 0.05,
+  "max_rate": 0.97,
+  "note": "공격과 생존 1점당 성공률 +1.2%p. 기술 변형은 사용 기회로 측정한다."
+ },
+ "observation": {
+  "max_sessions": 40,
+  "min_minutes": 2000,
+  "note": "관측 40세션(25분 코호트 1000분·50분 코호트 2000분) 또는 5회차 완주까지(가상)"
+ },
+ "calendar": {
+  "sessions_per_day": 1,
+  "days_per_week": 7
+ },
+ "provenance": {
+  "legend": {
+   "official_rule": "공식 자료로 확인한 구조 규칙(수치 아님)",
+   "requested_spec": "요청 사양으로 정한 구조·수치(가상)",
+   "virtual": "가상 수치·가정"
+  },
+  "official_rules": [
+   {
+    "id": "journey_shared",
+    "rule": "여정 레벨은 모든 캐릭터가 공유한다",
+    "source": "2026-04 공식 AMA (docs/01)"
+   },
+   {
+    "id": "abilities_split",
+    "rule": "어빌리티는 공용과 캐릭터 전용으로 나뉜다",
+    "source": "2025 알파 성장 가이드 (docs/01)"
+   },
+   {
+    "id": "blueprint_or",
+    "rule": "설계도는 보스 처치 또는 특수 임무로 얻고 계정 단위, 제작은 캐릭터별",
+    "source": "2025 알파 성장 가이드 (docs/01)"
+   },
+   {
+    "id": "companion_shared",
+    "rule": "동료는 플레이 캐릭터와 같은 성장 항목을 쓰고 역할을 바꿔도 진행이 남는다",
+    "source": "동료 공식 공지 (docs/01)"
+   }
+  ],
+  "requested_structure": [
+   "마지막 등대 · 설계 수치",
+   "12명, 조작 캐릭터 1명과 동료 1명",
+   "경비대 장비 제작 공격 +1, 숙련 후 +2. 서리 장비 제작 +3, 숙련 후 +4.",
+   "지역 재료는 산지에서 얻고 모든 지역에서 쓴다."
+  ],
+  "unsupported": [
+   "가상 플레이 결과로 손맛이나 선호를 직접 판정할 수 없다."
+  ],
+  "expedition": {
+   "base": "vdf_expedition",
+   "delivery": "마지막 등대 · 43개 활동, 캐릭터 12명, 공용 재화 3종. 7f31c3c 기반 독립 가상 설정"
+  }
+ },
+ "format": "combat-base/1",
+ "source": {
+  "pack": "last_light",
+  "version": "1.2.0"
+ },
+ "_profiles": {
+  "novice": {
+   "name": "초보"
+  },
+  "expert": {
+   "name": "숙련"
+  }
+ },
+ "_priorities": [
+  "balanced",
+  "weapon_first",
+  "action_first"
+ ]
+}

@@ -1,0 +1,43 @@
+# 제출용 웹 데모(portfolio/site)를 GitHub Pages에 올린다. 사람이 Actions 화면에서 직접 실행할 때만 돈다.
+# 먼저 할 일: 이 파일이 기본 브랜치에 있어야 하고, Settings > Pages > Source가 「GitHub Actions」여야 한다.
+name: portfolio-pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portfolio-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 원본에서 다시 만든 결과와 대조
+        run: python portfolio/build.py --check
+      - name: 공개할 파일만 모으기
+        run: python portfolio/build.py --out "$RUNNER_TEMP/pages"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/pages
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

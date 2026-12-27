@@ -1,0 +1,16 @@
+{
+  "pack": {"version": "1.0.0+frost_cave"},
+  "contents": {
+    "frost_cave": {"name": "얼음 동굴", "kind": "field", "minutes": {"success": 9, "fail": 6},
+                   "unlock": [{"type": "cleared", "content": "snow_chase"}],
+                   "note": "여덟 번째 콘텐츠: 엔진 수정 없이 데이터만으로 추가한 예시"}
+  },
+  "reward_rules": {
+    "R/frost_cave/repeat": {"content": "frost_cave", "when": "success", "grant": {"xp": 18, "frostcore": 2, "hanner": 1}},
+    "R/frost_cave/first": {"content": "frost_cave", "when": "first_success", "grant": {"ore": 3}}
+  },
+  "profiles": {
+    "novice": {"success": {"frost_cave": 0.6}},
+    "expert": {"success": {"frost_cave": 0.85}}
+  }
+}

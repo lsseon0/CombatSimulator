@@ -1,0 +1,88 @@
+{
+ "base_restore": {
+  "draft": "31e1f457a1a0",
+  "base": {
+   "study": "expedition",
+   "pack_id": "vdf_expedition",
+   "version": "26.1",
+   "sha256": "8a0fb3f2b65b2f20eb06c8517d9ea0a10c4400821184a33c7de9f280f3f46492",
+   "label": "침수 등대 원정 1차(vdf_expedition): 공용 지갑·지역 재료 · 개조 X1/X3 · E1/E2",
+   "cloned": "2026-12-12T17:36:35"
+  },
+  "differs_from_pack_only_in": [
+   "goals.C1A.name",
+   "goals.C1B.name",
+   "goals.C2.name",
+   "goals.C2.purpose",
+   "goals.C3.name",
+   "goals.C3.purpose",
+   "goals.C4.name",
+   "goals.C5.name",
+   "goals.G0.name",
+   "goals.X1.diagnostics",
+   "goals.X1.name",
+   "goals.X1.purpose",
+   "goals.X3.diagnostics",
+   "goals.X3.name",
+   "goals.X3.purpose"
+  ]
+ },
+ "variants": {
+  "A": {
+   "source": "31e1f457a1b1",
+   "name": "마지막 등대 A · 직접 모으기",
+   "paths": [
+    "reward_rules.R/b_region/first.grant.alloy_chip"
+   ]
+  },
+  "B": {
+   "source": "31e1f457a1b2",
+   "name": "마지막 등대 B · 정찰 때 받기",
+   "paths": [
+    "reward_rules.R/b_region/first.grant.alloy_chip",
+    "reward_rules.R/f_ore/bonus"
+   ]
+  },
+  "D": {
+   "source": "31e1f457a1b4",
+   "name": "마지막 등대 D · 로안 장비 우선",
+   "paths": [
+    "policies.groups.heavy_break.priority_first"
+   ]
+  },
+  "E": {
+   "source": "31e1f457a1b5",
+   "name": "마지막 등대 E · 야영지 우선",
+   "paths": [
+    "policies.groups.guard_solo.priority_first",
+    "policies.groups.heavy_break.priority_first"
+   ]
+  },
+  "F": {
+   "source": "31e1f457a1b6",
+   "name": "마지막 등대 F · 교본을 얻은 뒤 지도",
+   "paths": [
+    "investments.camp26_chart.requires",
+    "policies.groups.guard_solo.priority_first",
+    "policies.groups.heavy_break.priority_first"
+   ]
+  },
+  "G": {
+   "source": "31e1f457a1b7",
+   "name": "마지막 등대 G · 2회차부터 지도",
+   "paths": [
+    "investments.camp26_chart.requires",
+    "policies.groups.guard_solo.priority_first",
+    "policies.groups.heavy_break.priority_first"
+   ]
+  },
+  "H": {
+   "source": "31e1f457a1b8",
+   "name": "마지막 등대 H · 숙련 다음에 야영지",
+   "paths": [
+    "policies.groups.guard_solo.priority_first",
+    "policies.groups.heavy_break.priority_first"
+   ]
+  }
+ }
+}

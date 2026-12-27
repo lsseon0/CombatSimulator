@@ -1,0 +1,752 @@
+[
+ {
+  "consecutive_fails": 1,
+  "evidence": {
+   "col": 1,
+   "doc": "G66",
+   "row": 1,
+   "table": 3
+  },
+  "kind": "rate_bonus_pct",
+  "pct": "2",
+  "stage_from": 10,
+  "stage_to": 11,
+  "status": "OFFICIAL",
+  "value": "2%"
+ },
+ {
+  "consecutive_fails": 2,
+  "evidence": {
+   "col": 2,
+   "doc": "G66",
+   "row": 1,
+   "table": 3
+  },
+  "kind": "rate_bonus_pct",
+  "pct": "100",
+  "stage_from": 10,
+  "stage_to": 11,
+  "status": "OFFICIAL",
+  "value": "100%"
+ },
+ {
+  "consecutive_fails": 3,
+  "evidence": {
+   "col": 3,
+   "doc": "G66",
+   "row": 1,
+   "table": 3
+  },
+  "kind": "rate_bonus_pct",
+  "pct": null,
+  "stage_from": 10,
+  "stage_to": 11,
+  "status": "EXPLICIT_NONE",
+  "value": null
+ },
+ {
+  "consecutive_fails": 4,
+  "evidence": {
+   "col": 4,
+   "doc": "G66",
+   "row": 1,
+   "table": 3
+  },
+  "kind": "rate_bonus_pct",
+  "pct": null,
+  "stage_from": 10,
+  "stage_to": 11,
+  "status": "EXPLICIT_NONE",
+  "value": null
+ },
+ {
+  "consecutive_fails": 5,
+  "evidence": {
+   "col": 5,
+   "doc": "G66",
+   "row": 1,
+   "table": 3
+  },
+  "kind": "rate_bonus_pct",
+  "pct": null,
+  "stage_from": 10,
+  "stage_to": 11,
+  "status": "EXPLICIT_NONE",
+  "value": null
+ },
+ {
+  "consecutive_fails": 1,
+  "evidence": {
+   "col": 1,
+   "doc": "G66",
+   "row": 2,
+   "table": 3
+  },
+  "kind": "rate_bonus_pct",
+  "pct": "2",
+  "stage_from": 11,
+  "stage_to": 12,
+  "status": "OFFICIAL",
+  "value": "2%"
+ },
+ {
+  "consecutive_fails": 2,
+  "evidence": {
+   "col": 2,
+   "doc": "G66",
+   "row": 2,
+   "table": 3
+  },
+  "kind": "rate_bonus_pct",
+  "pct": "100",
+  "stage_from": 11,
+  "stage_to": 12,
+  "status": "OFFICIAL",
+  "value": "100%"
+ },
+ {
+  "consecutive_fails": 3,
+  "evidence": {
+   "col": 3,
+   "doc": "G66",
+   "row": 2,
+   "table": 3
+  },
+  "kind": "rate_bonus_pct",
+  "pct": null,
+  "stage_from": 11,
+  "stage_to": 12,
+  "status": "EXPLICIT_NONE",
+  "value": null
+ },
+ {
+  "consecutive_fails": 4,
+  "evidence": {
+   "col": 4,
+   "doc": "G66",
+   "row": 2,
+   "table": 3
+  },
+  "kind": "rate_bonus_pct",
+  "pct": null,
+  "stage_from": 11,
+  "stage_to": 12,
+  "status": "EXPLICIT_NONE",
+  "value": null
+ },
+ {
+  "consecutive_fails": 5,
+  "evidence": {
+   "col": 5,
+   "doc": "G66",
+   "row": 2,
+   "table": 3
+  },
+  "kind": "rate_bonus_pct",
+  "pct": null,
+  "stage_from": 11,
+  "stage_to": 12,
+  "status": "EXPLICIT_NONE",
+  "value": null
+ },
+ {
+  "consecutive_fails": 1,
+  "evidence": {
+   "col": 1,
+   "doc": "G66",
+   "row": 3,
+   "table": 3
+  },
+  "kind": "rate_bonus_pct",
+  "pct": "2",
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "OFFICIAL",
+  "value": "2%"
+ },
+ {
+  "consecutive_fails": 2,
+  "evidence": {
+   "col": 2,
+   "doc": "G66",
+   "row": 3,
+   "table": 3
+  },
+  "kind": "rate_bonus_pct",
+  "pct": "5",
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "OFFICIAL",
+  "value": "5%"
+ },
+ {
+  "consecutive_fails": 3,
+  "evidence": {
+   "col": 3,
+   "doc": "G66",
+   "row": 3,
+   "table": 3
+  },
+  "kind": "rate_bonus_pct",
+  "pct": "100",
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "OFFICIAL",
+  "value": "100%"
+ },
+ {
+  "consecutive_fails": 4,
+  "evidence": {
+   "col": 4,
+   "doc": "G66",
+   "row": 3,
+   "table": 3
+  },
+  "kind": "rate_bonus_pct",
+  "pct": null,
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "EXPLICIT_NONE",
+  "value": null
+ },
+ {
+  "consecutive_fails": 5,
+  "evidence": {
+   "col": 5,
+   "doc": "G66",
+   "row": 3,
+   "table": 3
+  },
+  "kind": "rate_bonus_pct",
+  "pct": null,
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "EXPLICIT_NONE",
+  "value": null
+ },
+ {
+  "consecutive_fails": 1,
+  "evidence": {
+   "col": 1,
+   "doc": "G66",
+   "row": 4,
+   "table": 3
+  },
+  "kind": "rate_bonus_pct",
+  "pct": "2",
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "OFFICIAL",
+  "value": "2%"
+ },
+ {
+  "consecutive_fails": 2,
+  "evidence": {
+   "col": 2,
+   "doc": "G66",
+   "row": 4,
+   "table": 3
+  },
+  "kind": "rate_bonus_pct",
+  "pct": "5",
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "OFFICIAL",
+  "value": "5%"
+ },
+ {
+  "consecutive_fails": 3,
+  "evidence": {
+   "col": 3,
+   "doc": "G66",
+   "row": 4,
+   "table": 3
+  },
+  "kind": "rate_bonus_pct",
+  "pct": "10",
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "OFFICIAL",
+  "value": "10%"
+ },
+ {
+  "consecutive_fails": 4,
+  "evidence": {
+   "col": 4,
+   "doc": "G66",
+   "row": 4,
+   "table": 3
+  },
+  "kind": "rate_bonus_pct",
+  "pct": "100",
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "OFFICIAL",
+  "value": "100%"
+ },
+ {
+  "consecutive_fails": 5,
+  "evidence": {
+   "col": 5,
+   "doc": "G66",
+   "row": 4,
+   "table": 3
+  },
+  "kind": "rate_bonus_pct",
+  "pct": null,
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "EXPLICIT_NONE",
+  "value": null
+ },
+ {
+  "consecutive_fails": 1,
+  "evidence": {
+   "col": 1,
+   "doc": "G66",
+   "row": 5,
+   "table": 3
+  },
+  "kind": "rate_bonus_pct",
+  "pct": "2",
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "OFFICIAL",
+  "value": "2%"
+ },
+ {
+  "consecutive_fails": 2,
+  "evidence": {
+   "col": 2,
+   "doc": "G66",
+   "row": 5,
+   "table": 3
+  },
+  "kind": "rate_bonus_pct",
+  "pct": "5",
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "OFFICIAL",
+  "value": "5%"
+ },
+ {
+  "consecutive_fails": 3,
+  "evidence": {
+   "col": 3,
+   "doc": "G66",
+   "row": 5,
+   "table": 3
+  },
+  "kind": "rate_bonus_pct",
+  "pct": "10",
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "OFFICIAL",
+  "value": "10%"
+ },
+ {
+  "consecutive_fails": 4,
+  "evidence": {
+   "col": 4,
+   "doc": "G66",
+   "row": 5,
+   "table": 3
+  },
+  "kind": "rate_bonus_pct",
+  "pct": "13",
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "OFFICIAL",
+  "value": "13%"
+ },
+ {
+  "consecutive_fails": 5,
+  "evidence": {
+   "col": 5,
+   "doc": "G66",
+   "row": 5,
+   "table": 3
+  },
+  "kind": "rate_bonus_pct",
+  "pct": "100",
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "OFFICIAL",
+  "value": "100%"
+ },
+ {
+  "consecutive_fails": 1,
+  "evidence": {
+   "col": 1,
+   "doc": "G66",
+   "row": 1,
+   "table": 4
+  },
+  "kind": "stat_bonus_pct",
+  "pct": "50",
+  "stage_from": 10,
+  "stage_to": 11,
+  "status": "OFFICIAL",
+  "value": "50%"
+ },
+ {
+  "consecutive_fails": 2,
+  "evidence": {
+   "col": 2,
+   "doc": "G66",
+   "row": 1,
+   "table": 4
+  },
+  "kind": "stat_bonus_pct",
+  "pct": null,
+  "stage_from": 10,
+  "stage_to": 11,
+  "status": "EXPLICIT_NONE",
+  "value": null
+ },
+ {
+  "consecutive_fails": 3,
+  "evidence": {
+   "col": 3,
+   "doc": "G66",
+   "row": 1,
+   "table": 4
+  },
+  "kind": "stat_bonus_pct",
+  "pct": null,
+  "stage_from": 10,
+  "stage_to": 11,
+  "status": "EXPLICIT_NONE",
+  "value": null
+ },
+ {
+  "consecutive_fails": 4,
+  "evidence": {
+   "col": 4,
+   "doc": "G66",
+   "row": 1,
+   "table": 4
+  },
+  "kind": "stat_bonus_pct",
+  "pct": null,
+  "stage_from": 10,
+  "stage_to": 11,
+  "status": "EXPLICIT_NONE",
+  "value": null
+ },
+ {
+  "consecutive_fails": 1,
+  "evidence": {
+   "col": 1,
+   "doc": "G66",
+   "row": 2,
+   "table": 4
+  },
+  "kind": "stat_bonus_pct",
+  "pct": "50",
+  "stage_from": 11,
+  "stage_to": 12,
+  "status": "OFFICIAL",
+  "value": "50%"
+ },
+ {
+  "consecutive_fails": 2,
+  "evidence": {
+   "col": 2,
+   "doc": "G66",
+   "row": 2,
+   "table": 4
+  },
+  "kind": "stat_bonus_pct",
+  "pct": null,
+  "stage_from": 11,
+  "stage_to": 12,
+  "status": "EXPLICIT_NONE",
+  "value": null
+ },
+ {
+  "consecutive_fails": 3,
+  "evidence": {
+   "col": 3,
+   "doc": "G66",
+   "row": 2,
+   "table": 4
+  },
+  "kind": "stat_bonus_pct",
+  "pct": null,
+  "stage_from": 11,
+  "stage_to": 12,
+  "status": "EXPLICIT_NONE",
+  "value": null
+ },
+ {
+  "consecutive_fails": 4,
+  "evidence": {
+   "col": 4,
+   "doc": "G66",
+   "row": 2,
+   "table": 4
+  },
+  "kind": "stat_bonus_pct",
+  "pct": null,
+  "stage_from": 11,
+  "stage_to": 12,
+  "status": "EXPLICIT_NONE",
+  "value": null
+ },
+ {
+  "consecutive_fails": 1,
+  "evidence": {
+   "col": 1,
+   "doc": "G66",
+   "row": 3,
+   "table": 4
+  },
+  "kind": "stat_bonus_pct",
+  "pct": "33.3",
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "OFFICIAL",
+  "value": "33.3%"
+ },
+ {
+  "consecutive_fails": 2,
+  "evidence": {
+   "col": 2,
+   "doc": "G66",
+   "row": 3,
+   "table": 4
+  },
+  "kind": "stat_bonus_pct",
+  "pct": "66.7",
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "OFFICIAL",
+  "value": "66.7%"
+ },
+ {
+  "consecutive_fails": 3,
+  "evidence": {
+   "col": 3,
+   "doc": "G66",
+   "row": 3,
+   "table": 4
+  },
+  "kind": "stat_bonus_pct",
+  "pct": null,
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "EXPLICIT_NONE",
+  "value": null
+ },
+ {
+  "consecutive_fails": 4,
+  "evidence": {
+   "col": 4,
+   "doc": "G66",
+   "row": 3,
+   "table": 4
+  },
+  "kind": "stat_bonus_pct",
+  "pct": null,
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "EXPLICIT_NONE",
+  "value": null
+ },
+ {
+  "consecutive_fails": 1,
+  "evidence": {
+   "col": 1,
+   "doc": "G66",
+   "row": 4,
+   "table": 4
+  },
+  "kind": "stat_bonus_pct",
+  "pct": "25",
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "OFFICIAL",
+  "value": "25%"
+ },
+ {
+  "consecutive_fails": 2,
+  "evidence": {
+   "col": 2,
+   "doc": "G66",
+   "row": 4,
+   "table": 4
+  },
+  "kind": "stat_bonus_pct",
+  "pct": "50",
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "OFFICIAL",
+  "value": "50%"
+ },
+ {
+  "consecutive_fails": 3,
+  "evidence": {
+   "col": 3,
+   "doc": "G66",
+   "row": 4,
+   "table": 4
+  },
+  "kind": "stat_bonus_pct",
+  "pct": "75",
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "OFFICIAL",
+  "value": "75%"
+ },
+ {
+  "consecutive_fails": 4,
+  "evidence": {
+   "col": 4,
+   "doc": "G66",
+   "row": 4,
+   "table": 4
+  },
+  "kind": "stat_bonus_pct",
+  "pct": null,
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "EXPLICIT_NONE",
+  "value": null
+ },
+ {
+  "consecutive_fails": 1,
+  "evidence": {
+   "col": 1,
+   "doc": "G66",
+   "row": 5,
+   "table": 4
+  },
+  "kind": "stat_bonus_pct",
+  "pct": "20",
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "OFFICIAL",
+  "value": "20%"
+ },
+ {
+  "consecutive_fails": 2,
+  "evidence": {
+   "col": 2,
+   "doc": "G66",
+   "row": 5,
+   "table": 4
+  },
+  "kind": "stat_bonus_pct",
+  "pct": "40",
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "OFFICIAL",
+  "value": "40%"
+ },
+ {
+  "consecutive_fails": 3,
+  "evidence": {
+   "col": 3,
+   "doc": "G66",
+   "row": 5,
+   "table": 4
+  },
+  "kind": "stat_bonus_pct",
+  "pct": "60",
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "OFFICIAL",
+  "value": "60%"
+ },
+ {
+  "consecutive_fails": 4,
+  "evidence": {
+   "col": 4,
+   "doc": "G66",
+   "row": 5,
+   "table": 4
+  },
+  "kind": "stat_bonus_pct",
+  "pct": "80",
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "OFFICIAL",
+  "value": "80%"
+ },
+ {
+  "consecutive_fails": null,
+  "evidence": {
+   "col": 1,
+   "doc": "G66",
+   "row": 1,
+   "table": 5
+  },
+  "kind": "guarantee",
+  "pct": null,
+  "stage_from": 10,
+  "stage_to": 11,
+  "status": "OFFICIAL",
+  "value": "연속 2회 실패 시"
+ },
+ {
+  "consecutive_fails": null,
+  "evidence": {
+   "col": 1,
+   "doc": "G66",
+   "row": 2,
+   "table": 5
+  },
+  "kind": "guarantee",
+  "pct": null,
+  "stage_from": 11,
+  "stage_to": 12,
+  "status": "OFFICIAL",
+  "value": "연속 2회 실패 시"
+ },
+ {
+  "consecutive_fails": null,
+  "evidence": {
+   "col": 1,
+   "doc": "G66",
+   "row": 3,
+   "table": 5
+  },
+  "kind": "guarantee",
+  "pct": null,
+  "stage_from": 12,
+  "stage_to": 13,
+  "status": "OFFICIAL",
+  "value": "연속 3회 실패 시"
+ },
+ {
+  "consecutive_fails": null,
+  "evidence": {
+   "col": 1,
+   "doc": "G66",
+   "row": 4,
+   "table": 5
+  },
+  "kind": "guarantee",
+  "pct": null,
+  "stage_from": 13,
+  "stage_to": 14,
+  "status": "OFFICIAL",
+  "value": "연속 4회 실패 시"
+ },
+ {
+  "consecutive_fails": null,
+  "evidence": {
+   "col": 1,
+   "doc": "G66",
+   "row": 5,
+   "table": 5
+  },
+  "kind": "guarantee",
+  "pct": null,
+  "stage_from": 14,
+  "stage_to": 15,
+  "status": "OFFICIAL",
+  "value": "연속 5회 실패 시"
+ }
+]

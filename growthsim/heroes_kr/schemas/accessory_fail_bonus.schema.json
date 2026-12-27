@@ -1,0 +1,48 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "items": {
+  "properties": {
+   "bonus_pct": {
+    "pattern": "decimal",
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "consecutive_fails": {
+    "type": "integer"
+   },
+   "evidence": {
+    "type": "object"
+   },
+   "guaranteed": {
+    "type": "boolean"
+   },
+   "stage_to_from": {
+    "type": "integer"
+   },
+   "stage_to_to": {
+    "type": "integer"
+   },
+   "status": {
+    "enum": [
+     "OFFICIAL",
+     "EXPLICIT_NONE"
+    ]
+   }
+  },
+  "required": [
+   "bonus_pct",
+   "consecutive_fails",
+   "evidence",
+   "guaranteed",
+   "stage_to_from",
+   "stage_to_to",
+   "status"
+  ],
+  "type": "object"
+ },
+ "minItems": 60,
+ "title": "heroes_kr seed: accessory_fail_bonus",
+ "type": "array"
+}

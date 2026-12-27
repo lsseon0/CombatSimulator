@@ -1,0 +1,37 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "items": {
+  "properties": {
+   "dawn_ore": {
+    "type": "integer"
+   },
+   "evidence": {
+    "type": "object"
+   },
+   "new_era_ore": {
+    "type": "integer"
+   },
+   "pct": {
+    "pattern": "decimal",
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "total": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "dawn_ore",
+   "evidence",
+   "new_era_ore",
+   "pct",
+   "total"
+  ],
+  "type": "object"
+ },
+ "minItems": 9,
+ "title": "heroes_kr seed: mining_outcomes",
+ "type": "array"
+}

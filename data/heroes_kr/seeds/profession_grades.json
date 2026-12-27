@@ -1,0 +1,32 @@
+[
+ {
+  "evidence": {
+   "doc": "G118",
+   "row": 1,
+   "table": 1
+  },
+  "grade": "수련공",
+  "max": 350,
+  "min": 0
+ },
+ {
+  "evidence": {
+   "doc": "G118",
+   "row": 2,
+   "table": 1
+  },
+  "grade": "전문가",
+  "max": 399,
+  "min": 351
+ },
+ {
+  "evidence": {
+   "doc": "G118",
+   "row": 3,
+   "table": 1
+  },
+  "grade": "장인",
+  "max": 449,
+  "min": 400
+ }
+]

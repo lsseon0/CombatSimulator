@@ -1,0 +1,7 @@
+{
+  "pack": {"version": "1.0.0+t3+shard"},
+  "reward_rules": {
+    "R/snow_chase/rift_shard": {"content": "snow_chase", "when": "success", "grant": {"rift_shard": 1},
+                                "note": "설원 추격 성공 보상에 균열 파편 추가(가상)"}
+  }
+}

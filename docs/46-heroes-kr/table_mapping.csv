@@ -1,0 +1,57 @@
+logical_table,logical_field,implemented_table,implemented_columns,mapping,schema_check,note
+data_revisions,revision,data_revisions,rev_id+label+seed_sha256+status,구현,열 확인,판 이중 적재 거부·실패 시 전체 롤백
+sources,source,sources,source_id+url+title+source_type+basis_date+response_sha256+status,구현,열 확인,
+field_evidence,evidence,field_evidence,fact_table+fact_key+field+source_id+doc_table+doc_row+doc_col,구현,열 확인,원문 셀 좌표
+field_conflicts,conflict,field_conflicts,value_a+source_a+value_b+source_b+decision,구현,열 확인,현행 0건
+verification_backlog,blocked result,verification_backlog,field+reason+blocks+next_step,구현,열 확인,막힌 계산을 blocks 열로 연결
+master_items,item_id/name/kind,master_items,item_id+name+kind,구현,열 확인,골드·AP·인장·상자·재료 구분
+master_items,bound/ID 공유,master_items,bound+id_shareable+gift+period_days,구현,열 확인,공유 가능·귀속·선물·기간 별개 열
+item_variants,variant,master_items,name,동등,열 확인,판·캡슐(AP 캡슐≠AP)은 별도 item_id로 분리
+item_use_rules,use,item_links,item_id+link+text+source_id,동등,열 확인,획득처/사용처 문장(link=source/use)
+item_use_rules,use(비용),cost_lines,action_id+item_id+qty,동등,열 확인,성장 소비
+master_levels,level/exp_to_next/cumulative_xp/scope,master_levels,level+exp_to_next+cumulative_xp+scope+status,구현,열 확인,XP 미공개 → NULL+UNVERIFIED(사유는 verification_backlog)
+route_steps,hero road / leap,reward_rules,kind+subject+source_id,동등,열 확인,kind=hero_road_completion·leap_mission·leap_bundle
+unlock_conditions,unlock,master_contents,min_level+recommended_level+unlock,동등,열 확인,
+supply_grants,supply,table_facts,kind+subject+stage+values_json+status,동등,열 확인,"kind=supply_gear(G49 레벨 보급 14행, 2025 가이드) · 중복 지급 시험 R06"
+master_contents,content,master_contents,content_id+name+kind+difficulty,구현,열 확인,
+content_requirements,requirement,master_contents,min_level+unlock,부분,열 확인,입장 재화·인원은 공식 표 없음
+master_content_schedules,schedule,claim_rules,reset+starts+ends,부분,열 확인,"주간·월간 갱신, 도약 기간. 콘텐츠별 개장 시간표 미공개"
+limit_rules,limit,limit_rules,subject+kind+qty+period+reset+share_scope+overflow,구현,열 확인,hold_cap/gain_cap/use_cap
+limit_rules,주기 갱신,table_facts,kind+subject+values_json,동등,열 확인,kind=mission_resets·core_boost
+limit_rules,구매 한도,master_seals_shops,limit_qty+limit_period+limit_owner+limit_kind+limit_raw,구현,열 확인,문구 미해석은 UNPARSED
+reward_rules,rule,reward_rules,rule_id+kind+subject+period+draw_mode+choose_n,구현,열 확인,fixed_bundle/random/choice/obtainable_only
+reward_groups,group,claim_rules,claim_id+offered+choose+share_group,동등,열 확인,선택 N개·공유 그룹
+reward_lines,line,reward_lines,item_id+qty+qty_min+qty_max+prob_pct+boost_doubles_prob+status,구현,열 확인,미공개 수량·확률은 NULL+상태
+box_contents,box line,reward_lines,rule_id+item_id+qty,동등,열 확인,reward_rules.kind=box_open/box_contents
+box_contents,box prob,prob_lines,source_id+table_no+keys_json+pct,동등,열 확인,확률표(PR) 원행
+master_equipment_bases,base,growth_actions,family+band+equipment_level,부분,열 확인,장비 기본 능력치 표는 이번 범위(재화 흐름) 밖
+master_enhance_curves,curve,master_enhance_curves,curve_id+family+band+equipment_level+stage_from+stage_to+success_rate_pct,구현,열 확인,
+master_polish_curves,polish,master_recipes,kind+stage+product,동등,열 확인,kind=polish_cost/polish_stat · 배수 확률은 prob_lines PR53
+master_enchants,enchant,prob_lines,source_id+keys_json+pct,부분,열 확인,인챈트 확률표 원행. 접두/접미 동시 규칙은 문장만
+master_spirits_and_gems,spirit,master_recipes,kind+product,동등,열 확인,kind=required_material(주입)·material_matrix
+master_recipes,recipe,master_recipes,recipe_id+kind+product+stage,구현,열 확인,
+master_recipes,inputs,recipe_lines,recipe_id+item_id+qty,구현,열 확인,
+master_seals_shops,shop line,master_seals_shops,shop+item_id+qty_per_purchase+price_item_id+price,구현,열 확인,가격과 1회 산출 수량 분리
+master_seals_shops,변환·분해,conversions,kind+input_item_id+input_qty+output_item_id+output_qty+fee_item_id+fee_qty,구현,열 확인,npc_sell 포함
+growth_actions,action,growth_actions,action_id+kind+stage_from+stage_to+fail_result+curve_id,구현,열 확인,
+cost_lines,cost,cost_lines,action_id+item_id+qty+status,구현,열 확인,
+outcome_rules,outcome,outcome_rules,outcome_id+subject+draw_mode,구현,열 확인,PR23 채광
+outcome_lines,outcome line,outcome_lines,outcome_id+line_no+pct+item_id+qty,구현,열 확인,
+stat_effects,effect,stat_effects,effect_source+subject+threshold+stat+value+sum_group+permanence+excluded_contents,구현,열 확인,결사대·아인라허·원정단
+bonus_curves,fail bonus,bonus_curves,family+stage_to_min+stage_to_max+consecutive_fails+bonus_pct+guaranteed,구현,열 확인,
+master_squad_rewards,battle threshold,content_points,content_id+point+per_clear_pct+max_pct,동등,열 확인,달성도 기준
+master_squad_rewards,effect,stat_effects,effect_source+threshold+stat+value,동등,열 확인,effect_source=결사대
+master_ein_lacher_rewards,medal→title→effect,table_facts,kind+subject+values_json,부분,열 확인,kind=ein_titles(P1265 타이틀 효과 제거 7행) · 메달 획득 사건은 원장에 없음
+profession_progress,grade band,table_facts,kind+subject+stage+values_json,동등,열 확인,kind=profession_grades(G118) · 보너스 목표는 reward_rules kind=profession_bonus
+master_expedition_tiers,tier,stat_effects,effect_source+threshold+stat+value+excluded_contents,동등,열 확인,effect_source=원정단
+(표 사실),gold split / fail matrix,table_facts,kind+subject+table_subject+stage+values_json,구현,열 확인,정형화 전 표 사실(원문 좌표 포함)
+scenarios,scenario,scenarios,scenario_id+kind+base_scenario+spec_json,구현,열 확인,FIXTURE/SCENARIO 분리
+simulation_runs,run,simulation_runs,run_id+scenario_id+seed+engine+data_sha256,구현,열 확인,
+ledger_entries,entry,ledger_entries,seq+t_min+tx_id+attempt_id+owner+location+item_id+flow+qty+before_qty+after_qty+rule,구현,열 확인,
+period_counters,counter,(메모리) Ledger.counters,,동등,DB 밖((메모리) Ledger.counters),규칙·주체·기간 키 → 사용 횟수
+mailbox / inventory_lots,location,ledger_entries,location,동등,열 확인,char:/id:/mail: 위치 구분
+accounts / characters / sharing_memberships,owner,ledger_entries,owner,부분,열 확인,가상 계정만(실계정 수집 금지)
+equipment_items / options / skill_states,gear,(메모리) Ledger.gear,,부분,DB 밖((메모리) Ledger.gear),강화 단계·실패 누적만
+raw_snapshots / character_identifiers,snapshot,,,미구현,DB 밖(없음),Open API 키 없음 · 실계정 자료 수집 범위 밖
+event_seasons / enrollments / missions / event_grants / claim_rights,event,claim_rules,claim_id+starts+ends+claim_after_reset+expire_unclaimed,부분,열 확인,도약·기간 미션 수령 규칙
+samples / attempts / stat_contributions / checkpoints,sample,ledger_entries,attempt_id,부분,열 확인,표본·체크포인트는 45차 앱 엔진(wbrun) 결과 파일에서 관리

@@ -1,0 +1,100 @@
+{
+ "policies": {
+  "actor_plans": {
+   "exp_guard": {
+    "1": {
+     "control": "guard_sword",
+     "companions": [
+      "lancer"
+     ],
+     "builds": {
+      "guard_sword": "guard_sword.b1"
+     },
+     "note": "1회차: 시작 액터로 성장축 개방과 완주"
+    },
+    "2": {
+     "control": "marksman",
+     "companions": [
+      "guard_sword"
+     ],
+     "builds": {
+      "marksman": "marksman.b1"
+     },
+     "note": "2회차: 다른 액터(표식 사수)의 첫 실용 빌드"
+    },
+    "3": {
+     "control": "guard_sword",
+     "companions": [
+      "marksman"
+     ],
+     "builds": {
+      "guard_sword": "guard_sword.b1"
+     },
+     "note": "3회차: 같은 장비로 액션·동료 조합"
+    },
+    "default": {
+     "control": "guard_sword",
+     "companions": [
+      "marksman"
+     ],
+     "note": "4회차 이후: 선택 도전과 재화 누적"
+    }
+   },
+   "exp_heavy": {
+    "1": {
+     "control": "heavy",
+     "companions": [
+      "lancer"
+     ],
+     "builds": {
+      "heavy": "heavy.b1"
+     },
+     "note": "1회차: 중격병"
+    },
+    "2": {
+     "control": "marksman",
+     "companions": [
+      "guard_sword"
+     ],
+     "builds": {
+      "marksman": "marksman.b1"
+     },
+     "note": "2회차: 다른 액터(표식 사수)의 첫 실용 빌드"
+    },
+    "3": {
+     "control": "guard_sword",
+     "companions": [
+      "marksman"
+     ],
+     "builds": {
+      "guard_sword": "guard_sword.b1"
+     },
+     "note": "3회차: 같은 장비로 액션·동료 조합"
+    },
+    "default": {
+     "control": "guard_sword",
+     "companions": [
+      "marksman"
+     ],
+     "note": "4회차 이후: 선택 도전과 재화 누적"
+    }
+   }
+  },
+  "groups": {
+   "guard_solo": {
+    "name": "엄호검 솔로 반격(X1 배정)",
+    "actor_plan": "exp_guard",
+    "evaluation_actor": "guard_sword",
+    "priority_first": [],
+    "goals": []
+   },
+   "heavy_break": {
+    "name": "중격병 경직·무기(X3 배정)",
+    "actor_plan": "exp_heavy",
+    "evaluation_actor": "heavy",
+    "priority_first": [],
+    "goals": []
+   }
+  }
+ }
+}

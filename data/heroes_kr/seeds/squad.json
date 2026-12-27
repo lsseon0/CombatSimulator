@@ -1,0 +1,668 @@
+{
+ "achievement_effects": [
+  {
+   "battle": "사념의 바다",
+   "evidence": {
+    "col": 1,
+    "doc": "G91",
+    "row": 1,
+    "table": 3
+   },
+   "stat": "생명력",
+   "threshold": 50,
+   "value": 1000
+  },
+  {
+   "battle": "사념의 바다",
+   "evidence": {
+    "col": 2,
+    "doc": "G91",
+    "row": 1,
+    "table": 3
+   },
+   "stat": "파괴력",
+   "threshold": 100,
+   "value": 300
+  },
+  {
+   "battle": "달의 이면",
+   "evidence": {
+    "col": 1,
+    "doc": "G91",
+    "row": 2,
+    "table": 3
+   },
+   "stat": "생명력",
+   "threshold": 50,
+   "value": 1000
+  },
+  {
+   "battle": "달의 이면",
+   "evidence": {
+    "col": 2,
+    "doc": "G91",
+    "row": 2,
+    "table": 3
+   },
+   "stat": "파괴력",
+   "threshold": 100,
+   "value": 300
+  },
+  {
+   "battle": "모루 위의 검",
+   "evidence": {
+    "col": 1,
+    "doc": "G91",
+    "row": 3,
+    "table": 3
+   },
+   "stat": "생명력",
+   "threshold": 50,
+   "value": 500
+  },
+  {
+   "battle": "모루 위의 검",
+   "evidence": {
+    "col": 2,
+    "doc": "G91",
+    "row": 3,
+    "table": 3
+   },
+   "stat": "파괴력",
+   "threshold": 100,
+   "value": 200
+  },
+  {
+   "battle": "생명의 나무",
+   "evidence": {
+    "col": 1,
+    "doc": "G91",
+    "row": 4,
+    "table": 3
+   },
+   "stat": "생명력",
+   "threshold": 50,
+   "value": 500
+  },
+  {
+   "battle": "생명의 나무",
+   "evidence": {
+    "col": 2,
+    "doc": "G91",
+    "row": 4,
+    "table": 3
+   },
+   "stat": "파괴력",
+   "threshold": 100,
+   "value": 100
+  },
+  {
+   "battle": "사념의 바다",
+   "duplicate_of": "G91",
+   "evidence": {
+    "col": 1,
+    "doc": "P1265",
+    "row": 1,
+    "table": 14
+   },
+   "stat": "생명력",
+   "threshold": 50,
+   "value": 1000
+  },
+  {
+   "battle": "사념의 바다",
+   "duplicate_of": "G91",
+   "evidence": {
+    "col": 2,
+    "doc": "P1265",
+    "row": 1,
+    "table": 14
+   },
+   "stat": "파괴력",
+   "threshold": 100,
+   "value": 300
+  },
+  {
+   "battle": "달의 이면",
+   "duplicate_of": "G91",
+   "evidence": {
+    "col": 1,
+    "doc": "P1265",
+    "row": 2,
+    "table": 14
+   },
+   "stat": "생명력",
+   "threshold": 50,
+   "value": 1000
+  },
+  {
+   "battle": "달의 이면",
+   "duplicate_of": "G91",
+   "evidence": {
+    "col": 2,
+    "doc": "P1265",
+    "row": 2,
+    "table": 14
+   },
+   "stat": "파괴력",
+   "threshold": 100,
+   "value": 300
+  },
+  {
+   "battle": "모루 위의 검",
+   "duplicate_of": "G91",
+   "evidence": {
+    "col": 1,
+    "doc": "P1265",
+    "row": 3,
+    "table": 14
+   },
+   "stat": "생명력",
+   "threshold": 50,
+   "value": 500
+  },
+  {
+   "battle": "모루 위의 검",
+   "duplicate_of": "G91",
+   "evidence": {
+    "col": 2,
+    "doc": "P1265",
+    "row": 3,
+    "table": 14
+   },
+   "stat": "파괴력",
+   "threshold": 100,
+   "value": 200
+  },
+  {
+   "battle": "생명의 나무",
+   "duplicate_of": "G91",
+   "evidence": {
+    "col": 1,
+    "doc": "P1265",
+    "row": 4,
+    "table": 14
+   },
+   "stat": "생명력",
+   "threshold": 50,
+   "value": 500
+  },
+  {
+   "battle": "생명의 나무",
+   "duplicate_of": "G91",
+   "evidence": {
+    "col": 2,
+    "doc": "P1265",
+    "row": 4,
+    "table": 14
+   },
+   "stat": "파괴력",
+   "threshold": 100,
+   "value": 100
+  }
+ ],
+ "battles": [
+  {
+   "battle": "사념의 바다",
+   "boss": "네반",
+   "evidence": {
+    "doc": "G91",
+    "row": 1,
+    "table": 1
+   },
+   "min_level": 90,
+   "unlock": "[틈새] 스토리 완료 후 [영웅의 검] 스토리 진행"
+  },
+  {
+   "battle": "달의 이면",
+   "boss": "발로르",
+   "evidence": {
+    "doc": "G91",
+    "row": 2,
+    "table": 1
+   },
+   "min_level": 90,
+   "unlock": "[이면 세계] 스토리 완료"
+  },
+  {
+   "battle": "모루 위의 검",
+   "boss": "브리지트",
+   "evidence": {
+    "doc": "G91",
+    "row": 3,
+    "table": 1
+   },
+   "min_level": 100,
+   "unlock": "[모루를 향해] 스토리 완료"
+  },
+  {
+   "battle": "생명의 나무",
+   "boss": "라우라",
+   "evidence": {
+    "doc": "G91",
+    "row": 4,
+    "table": 1
+   },
+   "min_level": 105,
+   "unlock": "[낙원 침공] 스토리 완료"
+  }
+ ],
+ "boxes": [
+  {
+   "box": "강림의 상자 : 결사대 (생명의 나무)",
+   "contents": [
+    {
+     "item": "각성의 돌: SP소모 감소 80",
+     "item_id": "hk_af1e068783",
+     "qty": 1
+    },
+    {
+     "item": "각성의 돌: 스태미나 소모 감소 6",
+     "item_id": "hk_ea847e484d",
+     "qty": 1
+    },
+    {
+     "item": "각성의 돌: 대미지 증가 12%",
+     "item_id": "hk_d55d962fc6",
+     "qty": 1
+    },
+    {
+     "item": "각성의 돌: 부분 파괴 대미지 증가 12%",
+     "item_id": "hk_21f987a76e",
+     "qty": 1
+    },
+    {
+     "item": "정령이 깃든 천뭉치",
+     "item_id": "hk_fecb572eaa",
+     "qty": 5
+    },
+    {
+     "item": "정령이 깃든 장식 파편",
+     "item_id": "hk_c614defef9",
+     "qty": 5
+    },
+    {
+     "item": "정령이 깃든 무기 파편",
+     "item_id": "hk_c1befe1d12",
+     "qty": 5
+    },
+    {
+     "item": "정령이 깃든 갑옷 파편",
+     "item_id": "hk_7b7bab916d",
+     "qty": 5
+    },
+    {
+     "item": "정령석",
+     "item_id": "hk_45f4c12b31",
+     "qty": 1
+    },
+    {
+     "item": "중급 정령석",
+     "item_id": "hk_f5985ccc66",
+     "qty": 1
+    },
+    {
+     "item": "미지의 조각 1단계",
+     "item_id": "hk_3cfc3a6f7d",
+     "qty": 1
+    },
+    {
+     "item": "투쟁의 조각 1단계",
+     "item_id": "hk_430949cf4d",
+     "qty": 1
+    },
+    {
+     "item": "미지의 조각 2단계",
+     "item_id": "hk_e97944b948",
+     "qty": 1
+    },
+    {
+     "item": "투쟁의 조각 2단계",
+     "item_id": "hk_ecfb8261c0",
+     "qty": 1
+    },
+    {
+     "item": "미지의 조각 3단계",
+     "item_id": "hk_1f55c34cb4",
+     "qty": 1
+    },
+    {
+     "item": "투쟁의 조각 3단계",
+     "item_id": "hk_58bf47b0ba",
+     "qty": 1
+    }
+   ],
+   "emote": "감정표현 : 파멸을 막은",
+   "evidence": {
+    "col": 0,
+    "doc": "G91",
+    "row": 0,
+    "table": 6
+   }
+  },
+  {
+   "box": "용맹의 상자: 결사대 (모루 위의 검)",
+   "contents": [
+    {
+     "item": "각성의 돌: SP소모 감소 80",
+     "item_id": "hk_af1e068783",
+     "qty": 1
+    },
+    {
+     "item": "각성의 돌: 스태미나 소모 감소 6",
+     "item_id": "hk_ea847e484d",
+     "qty": 1
+    },
+    {
+     "item": "각성의 돌: 대미지 증가 12%",
+     "item_id": "hk_d55d962fc6",
+     "qty": 1
+    },
+    {
+     "item": "각성의 돌: 부분 파괴 대미지 증가 12%",
+     "item_id": "hk_21f987a76e",
+     "qty": 1
+    },
+    {
+     "item": "정령이 깃든 천뭉치",
+     "item_id": "hk_fecb572eaa",
+     "qty": 5
+    },
+    {
+     "item": "정령이 깃든 장식 파편",
+     "item_id": "hk_c614defef9",
+     "qty": 5
+    },
+    {
+     "item": "정령이 깃든 무기 파편",
+     "item_id": "hk_c1befe1d12",
+     "qty": 5
+    },
+    {
+     "item": "정령이 깃든 갑옷 파편",
+     "item_id": "hk_7b7bab916d",
+     "qty": 5
+    },
+    {
+     "item": "정령석",
+     "item_id": "hk_45f4c12b31",
+     "qty": 1
+    },
+    {
+     "item": "중급 정령석",
+     "item_id": "hk_f5985ccc66",
+     "qty": 1
+    },
+    {
+     "item": "미지의 조각 1단계",
+     "item_id": "hk_3cfc3a6f7d",
+     "qty": 1
+    },
+    {
+     "item": "투쟁의 조각 1단계",
+     "item_id": "hk_430949cf4d",
+     "qty": 1
+    },
+    {
+     "item": "미지의 조각 2단계",
+     "item_id": "hk_e97944b948",
+     "qty": 1
+    },
+    {
+     "item": "투쟁의 조각 2단계",
+     "item_id": "hk_ecfb8261c0",
+     "qty": 1
+    },
+    {
+     "item": "미지의 조각 3단계",
+     "item_id": "hk_1f55c34cb4",
+     "qty": 1
+    },
+    {
+     "item": "투쟁의 조각 3단계",
+     "item_id": "hk_58bf47b0ba",
+     "qty": 1
+    }
+   ],
+   "emote": "감정표현 : 의지를 증명한",
+   "evidence": {
+    "col": 1,
+    "doc": "G91",
+    "row": 0,
+    "table": 6
+   }
+  },
+  {
+   "box": "결의의 상자 : 결사대 (달의 이면)",
+   "contents": [
+    {
+     "item": "각성의 돌: SP소모 감소 80",
+     "item_id": "hk_af1e068783",
+     "qty": 1
+    },
+    {
+     "item": "각성의 돌: 스태미나 소모 감소 6",
+     "item_id": "hk_ea847e484d",
+     "qty": 1
+    },
+    {
+     "item": "각성의 돌: 대미지 증가 12%",
+     "item_id": "hk_d55d962fc6",
+     "qty": 1
+    },
+    {
+     "item": "각성의 돌: 부분 파괴 대미지 증가 12%",
+     "item_id": "hk_21f987a76e",
+     "qty": 1
+    },
+    {
+     "item": "정령이 깃든 천뭉치",
+     "item_id": "hk_fecb572eaa",
+     "qty": 5
+    },
+    {
+     "item": "정령이 깃든 장식 파편",
+     "item_id": "hk_c614defef9",
+     "qty": 5
+    },
+    {
+     "item": "정령이 깃든 무기 파편",
+     "item_id": "hk_c1befe1d12",
+     "qty": 5
+    },
+    {
+     "item": "정령이 깃든 갑옷 파편",
+     "item_id": "hk_7b7bab916d",
+     "qty": 5
+    },
+    {
+     "item": "정령석",
+     "item_id": "hk_45f4c12b31",
+     "qty": 1
+    },
+    {
+     "item": "중급 정령석",
+     "item_id": "hk_f5985ccc66",
+     "qty": 1
+    },
+    {
+     "item": "미지의 조각 1단계",
+     "item_id": "hk_3cfc3a6f7d",
+     "qty": 1
+    },
+    {
+     "item": "투쟁의 조각 1단계",
+     "item_id": "hk_430949cf4d",
+     "qty": 1
+    },
+    {
+     "item": "미지의 조각 2단계",
+     "item_id": "hk_e97944b948",
+     "qty": 1
+    },
+    {
+     "item": "투쟁의 조각 2단계",
+     "item_id": "hk_ecfb8261c0",
+     "qty": 1
+    },
+    {
+     "item": "미지의 조각 3단계",
+     "item_id": "hk_1f55c34cb4",
+     "qty": 1
+    },
+    {
+     "item": "투쟁의 조각 3단계",
+     "item_id": "hk_58bf47b0ba",
+     "qty": 1
+    }
+   ],
+   "emote": "감정표현 : 달빛을 가르는",
+   "evidence": {
+    "col": 2,
+    "doc": "G91",
+    "row": 0,
+    "table": 6
+   }
+  },
+  {
+   "box": "신념의 상자 : 결사대 (사념의 바다)",
+   "contents": [
+    {
+     "item": "각성의 돌: SP소모 감소 80",
+     "item_id": "hk_af1e068783",
+     "qty": 1
+    },
+    {
+     "item": "각성의 돌: 스태미나 소모 감소 6",
+     "item_id": "hk_ea847e484d",
+     "qty": 1
+    },
+    {
+     "item": "각성의 돌: 대미지 증가 12%",
+     "item_id": "hk_d55d962fc6",
+     "qty": 1
+    },
+    {
+     "item": "각성의 돌: 부분 파괴 대미지 증가 12%",
+     "item_id": "hk_21f987a76e",
+     "qty": 1
+    },
+    {
+     "item": "정령이 깃든 천뭉치",
+     "item_id": "hk_fecb572eaa",
+     "qty": 5
+    },
+    {
+     "item": "정령이 깃든 장식 파편",
+     "item_id": "hk_c614defef9",
+     "qty": 5
+    },
+    {
+     "item": "정령이 깃든 무기 파편",
+     "item_id": "hk_c1befe1d12",
+     "qty": 5
+    },
+    {
+     "item": "정령이 깃든 갑옷 파편",
+     "item_id": "hk_7b7bab916d",
+     "qty": 5
+    },
+    {
+     "item": "정령석",
+     "item_id": "hk_45f4c12b31",
+     "qty": 1
+    },
+    {
+     "item": "중급 정령석",
+     "item_id": "hk_f5985ccc66",
+     "qty": 1
+    },
+    {
+     "item": "미지의 조각 1단계",
+     "item_id": "hk_3cfc3a6f7d",
+     "qty": 1
+    },
+    {
+     "item": "투쟁의 조각 1단계",
+     "item_id": "hk_430949cf4d",
+     "qty": 1
+    },
+    {
+     "item": "미지의 조각 2단계",
+     "item_id": "hk_e97944b948",
+     "qty": 1
+    },
+    {
+     "item": "투쟁의 조각 2단계",
+     "item_id": "hk_ecfb8261c0",
+     "qty": 1
+    },
+    {
+     "item": "미지의 조각 3단계",
+     "item_id": "hk_1f55c34cb4",
+     "qty": 1
+    },
+    {
+     "item": "투쟁의 조각 3단계",
+     "item_id": "hk_58bf47b0ba",
+     "qty": 1
+    }
+   ],
+   "emote": "감정표현 : 오염을 저지한",
+   "evidence": {
+    "col": 3,
+    "doc": "G91",
+    "row": 0,
+    "table": 6
+   }
+  }
+ ],
+ "contribution_bonus": [
+  {
+   "contribution": "35% 이상 ~ 50% 미만",
+   "evidence": {
+    "doc": "G91",
+    "row": 1,
+    "table": 9
+   },
+   "extra_qty": 1
+  },
+  {
+   "contribution": "50% 이상",
+   "evidence": {
+    "doc": "G91",
+    "row": 2,
+    "table": 9
+   },
+   "extra_qty": 2
+  }
+ ],
+ "seal_sources": [
+  {
+   "battles": [
+    "생명의 나무"
+   ],
+   "evidence": {
+    "doc": "G91",
+    "row": 1,
+    "table": 8
+   },
+   "item_id": "hk_01e5dac16d",
+   "seal": "사명의 인장"
+  },
+  {
+   "battles": [
+    "모루 위의 검",
+    "달의 이면",
+    "사념의 바다"
+   ],
+   "evidence": {
+    "doc": "G91",
+    "row": 2,
+    "table": 8
+   },
+   "item_id": "hk_418bc10b5e",
+   "seal": "결사의 인장"
+  }
+ ]
+}

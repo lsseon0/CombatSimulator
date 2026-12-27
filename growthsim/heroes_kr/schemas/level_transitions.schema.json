@@ -1,0 +1,32 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "items": {
+  "properties": {
+   "exp_to_next": {
+    "type": [
+     "integer",
+     "null"
+    ]
+   },
+   "level_from": {
+    "type": "integer"
+   },
+   "level_to": {
+    "type": "integer"
+   },
+   "status": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "exp_to_next",
+   "level_from",
+   "level_to",
+   "status"
+  ],
+  "type": "object"
+ },
+ "minItems": 25,
+ "title": "heroes_kr seed: level_transitions",
+ "type": "array"
+}

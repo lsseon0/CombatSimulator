@@ -1,0 +1,25 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "items": {
+  "properties": {
+   "item_id": {
+    "type": "string"
+   },
+   "kind": {
+    "type": "string"
+   },
+   "name": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "item_id",
+   "kind",
+   "name"
+  ],
+  "type": "object"
+ },
+ "minItems": 400,
+ "title": "heroes_kr seed: items",
+ "type": "array"
+}

@@ -1,0 +1,176 @@
+{
+ "id": "31e1f457a1a3",
+ "name": "마지막 등대 03 · 파수꾼을 이기면 합금 1개 여유",
+ "doc": {
+  "format": "flow/1",
+  "name": "마지막 등대 03 · 파수꾼을 이기면 합금 1개 여유",
+  "horizon": 25,
+  "regions": {
+   "r2": "잿빛 선별장"
+  },
+  "items": [
+   {
+    "id": "alloy_chip",
+    "name": "합금 조각",
+    "kind": "material",
+    "origin": "r2",
+    "start": 0
+   },
+   {
+    "id": "hanner",
+    "name": "골드",
+    "kind": "currency",
+    "origin": null,
+    "start": 10
+   },
+   {
+    "id": "ore",
+    "name": "철광석",
+    "kind": "material",
+    "origin": "r2",
+    "start": 7
+   }
+  ],
+  "contents": [
+   {
+    "id": "b_region",
+    "name": "초소장 격파 · 처음",
+    "type": "battle",
+    "region": "r2",
+    "schedule": {
+     "mode": "once",
+     "at": 12
+    }
+   },
+   {
+    "id": "t1_craft",
+    "name": "경비대 장비 제작",
+    "type": "craft",
+    "region": "r2",
+    "schedule": {
+     "mode": "once",
+     "at": 12
+    }
+   },
+   {
+    "id": "t1_mastery",
+    "name": "경비대 장비 숙련",
+    "type": "upgrade",
+    "region": "r2",
+    "schedule": {
+     "mode": "once",
+     "at": 12
+    }
+   },
+   {
+    "id": "x26_r2_hammer",
+    "name": "제련소 파수꾼",
+    "type": "battle",
+    "region": "r2",
+    "schedule": {
+     "mode": "once",
+     "at": 24
+    }
+   },
+   {
+    "id": "heavy.mod.a",
+    "name": "충전 연속타",
+    "type": "upgrade",
+    "region": "r2",
+    "schedule": {
+     "mode": "once",
+     "at": 24
+    }
+   }
+  ],
+  "links": [
+   {
+    "id": "l1",
+    "content": "b_region",
+    "item": "ore",
+    "dir": "grant",
+    "qty": 1
+   },
+   {
+    "id": "l2",
+    "content": "b_region",
+    "item": "hanner",
+    "dir": "grant",
+    "qty": 4
+   },
+   {
+    "id": "l3",
+    "content": "b_region",
+    "item": "alloy_chip",
+    "dir": "grant",
+    "qty": 2
+   },
+   {
+    "id": "l4",
+    "content": "t1_craft",
+    "item": "ore",
+    "dir": "spend",
+    "qty": 7
+   },
+   {
+    "id": "l5",
+    "content": "t1_craft",
+    "item": "hanner",
+    "dir": "spend",
+    "qty": 5
+   },
+   {
+    "id": "l6",
+    "content": "t1_mastery",
+    "item": "alloy_chip",
+    "dir": "spend",
+    "qty": 2
+   },
+   {
+    "id": "l7",
+    "content": "t1_mastery",
+    "item": "hanner",
+    "dir": "spend",
+    "qty": 3
+   },
+   {
+    "id": "l8",
+    "content": "x26_r2_hammer",
+    "item": "alloy_chip",
+    "dir": "grant",
+    "qty": 3
+   },
+   {
+    "id": "l9",
+    "content": "x26_r2_hammer",
+    "item": "hanner",
+    "dir": "grant",
+    "qty": 2
+   },
+   {
+    "id": "l10",
+    "content": "heavy.mod.a",
+    "item": "alloy_chip",
+    "dir": "spend",
+    "qty": 2
+   },
+   {
+    "id": "l11",
+    "content": "heavy.mod.a",
+    "item": "hanner",
+    "dir": "spend",
+    "qty": 3
+   }
+  ],
+  "order": [
+   "t1_craft",
+   "t1_mastery",
+   "heavy.mod.a",
+   "b_region",
+   "x26_r2_hammer"
+  ],
+  "unlocks": []
+ },
+ "created": "2026-12-12T17:36:36",
+ "updated": "2026-12-12T17:40:06"
+}

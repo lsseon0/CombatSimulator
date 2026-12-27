@@ -1,0 +1,4 @@
+﻿investment_id,grant_method,required_activity_ids,settlement_region,resource_type,resource_id,quantity,limit,material_origin
+camp26_chart,activity_success,f_ore,r2,material,ore,2,cycle_first_while_owned,r2
+camp26_cache,manual_claim,f_explore+f_ore,,currency,training_point,2,cycle_once,
+camp26_survey,manual_claim,o_select+o_long,r4,material,abyss,3,cycle_once,r4

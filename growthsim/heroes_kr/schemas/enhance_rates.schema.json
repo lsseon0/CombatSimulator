@@ -1,0 +1,53 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "items": {
+  "properties": {
+   "band": {
+    "type": "string"
+   },
+   "evidence": {
+    "type": "object"
+   },
+   "family": {
+    "enum": [
+     "weapon",
+     "armor",
+     "accessory"
+    ]
+   },
+   "rate_pct": {
+    "pattern": "decimal",
+    "type": [
+     "string",
+     "null"
+    ]
+   },
+   "stage_from": {
+    "type": "integer"
+   },
+   "stage_to": {
+    "type": "integer"
+   },
+   "status": {
+    "enum": [
+     "OFFICIAL",
+     "SUPERSEDED",
+     "NOT_APPLICABLE"
+    ]
+   }
+  },
+  "required": [
+   "band",
+   "evidence",
+   "family",
+   "rate_pct",
+   "stage_from",
+   "stage_to",
+   "status"
+  ],
+  "type": "object"
+ },
+ "minItems": 300,
+ "title": "heroes_kr seed: enhance_rates",
+ "type": "array"
+}

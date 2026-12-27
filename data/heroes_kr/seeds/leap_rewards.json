@@ -1,0 +1,3506 @@
+[
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 1,
+   "table": 1
+  },
+  "item": "여신의 가호 (귀속)",
+  "item_id": "hk_6248702f9d",
+  "mission": "와드네 장비 준비 임무 전체 완수 보상",
+  "qty": 3,
+  "status": "OFFICIAL",
+  "step": "와드네 장비 준비"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 1,
+   "table": 1
+  },
+  "item": "최고급 생명력 포션 (귀속)",
+  "item_id": "hk_3cb33c2049",
+  "mission": "와드네 장비 준비 임무 전체 완수 보상",
+  "qty": 10,
+  "status": "OFFICIAL",
+  "step": "와드네 장비 준비"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 2,
+   "table": 1
+  },
+  "item": "여신의 가호 (귀속)",
+  "item_id": "hk_6248702f9d",
+  "mission": "120레벨 달성",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 장비 준비"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 3,
+   "table": 1
+  },
+  "item": "로센리엔의 날개 (1회, 증정)",
+  "item_id": "hk_0eb9a6a745",
+  "mission": "+16 이상 반지 1개 보유 (115레벨 이상)",
+  "qty": 3,
+  "status": "OFFICIAL",
+  "step": "와드네 장비 준비"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 4,
+   "table": 1
+  },
+  "item": "경험치 1억 캡슐",
+  "item_id": "hk_9ea4175015",
+  "mission": "+16 이상 반지 2개 보유 (115레벨 이상)",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 장비 준비"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 5,
+   "table": 1
+  },
+  "item": "최고급 생명력 포션 (귀속)",
+  "item_id": "hk_3cb33c2049",
+  "mission": "+16 이상 벨트 1개 보유 (115레벨 이상)",
+  "qty": 10,
+  "status": "OFFICIAL",
+  "step": "와드네 장비 준비"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 6,
+   "table": 1
+  },
+  "item": "케아라의 특별한 피로회복제 (귀속)",
+  "item_id": "hk_98b85a53d2",
+  "mission": "+16 이상 귀걸이 1개 보유 (115레벨 이상)",
+  "qty": 3,
+  "status": "OFFICIAL",
+  "step": "와드네 장비 준비"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 7,
+   "table": 1
+  },
+  "item": "여신의 가호 (귀속)",
+  "item_id": "hk_6248702f9d",
+  "mission": "붉은 달 브로치 보유",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 장비 준비"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 8,
+   "table": 1
+  },
+  "item": "경험치 1억 캡슐",
+  "item_id": "hk_9ea4175015",
+  "mission": "붉은 고양이 목걸이 보유",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 장비 준비"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 9,
+   "table": 1
+  },
+  "item": "최고급 생명력 포션 (귀속)",
+  "item_id": "hk_3cb33c2049",
+  "mission": "와드네 무기 보유",
+  "qty": 10,
+  "status": "OFFICIAL",
+  "step": "와드네 장비 준비"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 10,
+   "table": 1
+  },
+  "item": "여신의 가호 (귀속)",
+  "item_id": "hk_6248702f9d",
+  "mission": "와드네 보조 장비 보유",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 장비 준비"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 11,
+   "table": 1
+  },
+  "item": "케아라의 특별한 피로회복제 (귀속)",
+  "item_id": "hk_98b85a53d2",
+  "mission": "와드네 머리 방어구 보유",
+  "qty": 3,
+  "status": "OFFICIAL",
+  "step": "와드네 장비 준비"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 12,
+   "table": 1
+  },
+  "item": "최고급 생명력 포션 (귀속)",
+  "item_id": "hk_3cb33c2049",
+  "mission": "와드네 가슴 방어구 보유",
+  "qty": 10,
+  "status": "OFFICIAL",
+  "step": "와드네 장비 준비"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 13,
+   "table": 1
+  },
+  "item": "여신의 가호 (귀속)",
+  "item_id": "hk_6248702f9d",
+  "mission": "와드네 다리 방어구 보유",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 장비 준비"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 14,
+   "table": 1
+  },
+  "item": "여신의 가호 (귀속)",
+  "item_id": "hk_6248702f9d",
+  "mission": "와드네 손 방어구 보유",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 장비 준비"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 15,
+   "table": 1
+  },
+  "item": "로센리엔의 날개 (1회, 증정)",
+  "item_id": "hk_0eb9a6a745",
+  "mission": "와드네 발 방어구 보유",
+  "qty": 3,
+  "status": "OFFICIAL",
+  "step": "와드네 장비 준비"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 16,
+   "table": 1
+  },
+  "item": "뉴에라 재료 상자",
+  "item_id": "hk_87d36baa1f",
+  "mission": "팔찌 제작 임무 전체 완수 보상",
+  "qty": 3,
+  "status": "OFFICIAL",
+  "step": "팔찌 제작"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 16,
+   "table": 1
+  },
+  "item": "봉인의 힘: 파편",
+  "item_id": "hk_da9f1ca921",
+  "mission": "팔찌 제작 임무 전체 완수 보상",
+  "qty": 50,
+  "status": "OFFICIAL",
+  "step": "팔찌 제작"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 16,
+   "table": 1
+  },
+  "item": "고급 강화의 비약",
+  "item_id": "hk_2a4b5a948b",
+  "mission": "팔찌 제작 임무 전체 완수 보상",
+  "qty": 10,
+  "status": "OFFICIAL",
+  "step": "팔찌 제작"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 16,
+   "table": 1
+  },
+  "item": "AP 1000 캡슐 (증정)",
+  "item_id": "hk_c3851bedc2",
+  "mission": "팔찌 제작 임무 전체 완수 보상",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "팔찌 제작"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 16,
+   "table": 1
+  },
+  "item": "캐릭터 귀속 골드",
+  "item_id": "hk_23ee308dc2",
+  "mission": "팔찌 제작 임무 전체 완수 보상",
+  "qty": 1000000,
+  "status": "OFFICIAL",
+  "step": "팔찌 제작"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 17,
+   "table": 1
+  },
+  "item": "상급 팔찌 보석 선택 상자 (귀속)",
+  "item_id": "hk_b0da04cbfb",
+  "mission": "[니플헤임의 팔찌 보석함] 스토리 완료",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "팔찌 제작"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 18,
+   "table": 1
+  },
+  "item": "미지의 순은 팔찌 지원 상자 (귀속)",
+  "item_id": "hk_0aca77c666",
+  "mission": "보석이 장착된 팔찌 아이템 착용",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "팔찌 제작"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 19,
+   "table": 1
+  },
+  "item": "출정 허가증 상자 (영웅의 도약)",
+  "item_id": "hk_c508da111c",
+  "mission": "액세서리 강화 임무 전체 완수 보상",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "액세서리 강화"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 19,
+   "table": 1
+  },
+  "item": "AP 1000 캡슐 (증정)",
+  "item_id": "hk_c3851bedc2",
+  "mission": "액세서리 강화 임무 전체 완수 보상",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "액세서리 강화"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 19,
+   "table": 1
+  },
+  "item": "캐릭터 귀속 골드",
+  "item_id": "hk_23ee308dc2",
+  "mission": "액세서리 강화 임무 전체 완수 보상",
+  "qty": 1000000,
+  "status": "OFFICIAL",
+  "step": "액세서리 강화"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 20,
+   "table": 1
+  },
+  "item": "여신의 가호 (귀속)",
+  "item_id": "hk_6248702f9d",
+  "mission": "[게렌의 부하] 스토리 완료",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "액세서리 강화"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 21,
+   "table": 1
+  },
+  "item": "캐릭터 귀속 골드",
+  "item_id": "hk_23ee308dc2",
+  "mission": "+17 이상 반지 1개 보유 (115레벨 이상)",
+  "qty": 2000000,
+  "status": "OFFICIAL",
+  "step": "액세서리 강화"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 22,
+   "table": 1
+  },
+  "item": "밸런스 +2 정령석 (115레벨)",
+  "item_id": "hk_aeb45dab13",
+  "mission": "+17 이상 액세서리 3개 보유 (115레벨 이상)",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "액세서리 강화"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 23,
+   "table": 1
+  },
+  "item": "TP 2000 포션 (귀속)",
+  "item_id": "hk_592e798ecc",
+  "mission": "방어력 관통 300 이상 달성",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "액세서리 강화"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 24,
+   "table": 1
+  },
+  "item": "고급 강화의 비약",
+  "item_id": "hk_2a4b5a948b",
+  "mission": "[비덱의 영업 전략] 스토리 완료",
+  "qty": 10,
+  "status": "OFFICIAL",
+  "step": "액세서리 강화"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 25,
+   "table": 1
+  },
+  "item": "여정의 인장",
+  "item_id": "hk_f61969e880",
+  "mission": "밸런스 +2 이상 정령 합성된 반지, 벨트, 귀걸이 중 1개 보유 (115레벨 이상)",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "액세서리 강화"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 26,
+   "table": 1
+  },
+  "item": "TP 2000 포션 (귀속)",
+  "item_id": "hk_592e798ecc",
+  "mission": "장비 인챈트 임무 전체 완수 보상",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "장비 인챈트"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 26,
+   "table": 1
+  },
+  "item": "AP 1000 캡슐 (증정)",
+  "item_id": "hk_c3851bedc2",
+  "mission": "장비 인챈트 임무 전체 완수 보상",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "장비 인챈트"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 26,
+   "table": 1
+  },
+  "item": "캐릭터 귀속 골드",
+  "item_id": "hk_23ee308dc2",
+  "mission": "장비 인챈트 임무 전체 완수 보상",
+  "qty": 1000000,
+  "status": "OFFICIAL",
+  "step": "장비 인챈트"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 27,
+   "table": 1
+  },
+  "item": "여신의 가호 (귀속)",
+  "item_id": "hk_6248702f9d",
+  "mission": "[브린의 선물] 스토리 완료",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "장비 인챈트"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 28,
+   "table": 1
+  },
+  "item": "여정의 인장",
+  "item_id": "hk_f61969e880",
+  "mission": "4랭크 이상 인챈트가 된 120레벨 이상 무기 보유",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "장비 인챈트"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 29,
+   "table": 1
+  },
+  "item": "여정의 인장",
+  "item_id": "hk_f61969e880",
+  "mission": "110레벨 이상 로드 보유",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "장비 인챈트"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 30,
+   "table": 1
+  },
+  "item": "영웅의 도약 전용 아티팩트 선택 상자 (귀속)",
+  "item_id": "hk_d40ac9a7f1",
+  "mission": "6랭크 이상 인챈트가 된 로드 보유",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "장비 인챈트"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 31,
+   "table": 1
+  },
+  "item": "출정 허가증 상자 (영웅의 도약)",
+  "item_id": "hk_c508da111c",
+  "mission": "아티팩트 인챈트 임무 전체 완수 보상",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "아티팩트 인챈트"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 31,
+   "table": 1
+  },
+  "item": "AP 1000 캡슐 (증정)",
+  "item_id": "hk_c3851bedc2",
+  "mission": "아티팩트 인챈트 임무 전체 완수 보상",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "아티팩트 인챈트"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 31,
+   "table": 1
+  },
+  "item": "캐릭터 귀속 골드",
+  "item_id": "hk_23ee308dc2",
+  "mission": "아티팩트 인챈트 임무 전체 완수 보상",
+  "qty": 1000000,
+  "status": "OFFICIAL",
+  "step": "아티팩트 인챈트"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 32,
+   "table": 1
+  },
+  "item": "아티팩트 4랭크 인챈트 선택 상자 (귀속)",
+  "item_id": "hk_e5a7bddf43",
+  "mission": "110레벨 이상 아티팩트 보유",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "아티팩트 인챈트"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 33,
+   "table": 1
+  },
+  "item": "여정의 인장",
+  "item_id": "hk_f61969e880",
+  "mission": "4랭크 이상 인챈트가 된 아티팩트 보유",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "아티팩트 인챈트"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 34,
+   "table": 1
+  },
+  "item": "와드네 승급석: 무기",
+  "item_id": "hk_cc0add01f5",
+  "mission": "와드네 무기 성장 임무 전체 완수 보상",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 무기 성장"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 34,
+   "table": 1
+  },
+  "item": "와드네 승급석 방어구 선택 상자 (귀속)",
+  "item_id": "hk_4fd7556119",
+  "mission": "와드네 무기 성장 임무 전체 완수 보상",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 무기 성장"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 34,
+   "table": 1
+  },
+  "item": "프리미엄 강화의 룬 (120레벨)",
+  "item_id": "hk_a893ee5bcc",
+  "mission": "와드네 무기 성장 임무 전체 완수 보상",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 무기 성장"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 34,
+   "table": 1
+  },
+  "item": "프리미엄 방어구 강화의 룬 (120레벨)",
+  "item_id": "hk_3a4e8fc277",
+  "mission": "와드네 무기 성장 임무 전체 완수 보상",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 무기 성장"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 34,
+   "table": 1
+  },
+  "item": "AP 1000 캡슐 (증정)",
+  "item_id": "hk_c3851bedc2",
+  "mission": "와드네 무기 성장 임무 전체 완수 보상",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "와드네 무기 성장"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 34,
+   "table": 1
+  },
+  "item": "출정 허가증 상자 (영웅의 도약)",
+  "item_id": "hk_c508da111c",
+  "mission": "와드네 무기 성장 임무 전체 완수 보상",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 무기 성장"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 35,
+   "table": 1
+  },
+  "item": "자르딘 강철 (귀속)",
+  "item_id": "hk_ea7235b44a",
+  "mission": "[장비 연마를 해보실래요?] 스토리 완료",
+  "qty": 50,
+  "status": "OFFICIAL",
+  "step": "와드네 무기 성장"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 36,
+   "table": 1
+  },
+  "item": "무기 연마 티켓 (120레벨/125레벨, 밸런스)",
+  "item_id": "hk_dfa0ad0235",
+  "mission": "장비 연마를 통해 크리티컬 +1 달성 (120레벨 이상 무기)",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 무기 성장"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 37,
+   "table": 1
+  },
+  "item": "품질 플러스 쿠폰 (+1성)",
+  "item_id": "hk_c4180a53a2",
+  "mission": "장비 연마를 통해 밸런스 +1 달성 (120레벨 이상 무기)",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 무기 성장"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 38,
+   "table": 1
+  },
+  "item": "크리티컬 +2 정령석 (120레벨 이하)",
+  "item_id": "hk_d8ab34f407",
+  "mission": "3성 품질 무기 보유 (120레벨 이상)",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 무기 성장"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 39,
+   "table": 1
+  },
+  "item": "캐릭터 귀속 골드",
+  "item_id": "hk_23ee308dc2",
+  "mission": "크리티컬 +2 또는 밸런스 +2 이상 정령 합성된 무기 보유 (120레벨 이상)",
+  "qty": 2000000,
+  "status": "OFFICIAL",
+  "step": "와드네 무기 성장"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 40,
+   "table": 1
+  },
+  "item": "여정의 인장",
+  "item_id": "hk_f61969e880",
+  "mission": "크리티컬 290, 밸런스 152 이상 달성",
+  "qty": 20,
+  "status": "OFFICIAL",
+  "step": "와드네 무기 성장"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 41,
+   "table": 1
+  },
+  "item": "고급 강화의 비약",
+  "item_id": "hk_2a4b5a948b",
+  "mission": "와드네 초급 장비 승급 임무 전체 완수 보상",
+  "qty": 10,
+  "status": "OFFICIAL",
+  "step": "와드네 초급 장비 승급"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 41,
+   "table": 1
+  },
+  "item": "AP 1000 캡슐 (증정)",
+  "item_id": "hk_c3851bedc2",
+  "mission": "와드네 초급 장비 승급 임무 전체 완수 보상",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 초급 장비 승급"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 41,
+   "table": 1
+  },
+  "item": "캐릭터 귀속 골드",
+  "item_id": "hk_23ee308dc2",
+  "mission": "와드네 초급 장비 승급 임무 전체 완수 보상",
+  "qty": 1000000,
+  "status": "OFFICIAL",
+  "step": "와드네 초급 장비 승급"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 42,
+   "table": 1
+  },
+  "item": "여정의 인장",
+  "item_id": "hk_f61969e880",
+  "mission": "[와드네의 파편 선택 상자] 획득",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "와드네 초급 장비 승급"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 43,
+   "table": 1
+  },
+  "item": "봉인의 힘: 파편",
+  "item_id": "hk_da9f1ca921",
+  "mission": "초급 와드네 무기 보유",
+  "qty": 50,
+  "status": "OFFICIAL",
+  "step": "와드네 초급 장비 승급"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 44,
+   "table": 1
+  },
+  "item": "AP 2000 캡슐 (증정)",
+  "item_id": "hk_26fa4dcb4f",
+  "mission": "초급 와드네 헬름 보유",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 초급 장비 승급"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 45,
+   "table": 1
+  },
+  "item": "뉴에라 재료 상자",
+  "item_id": "hk_87d36baa1f",
+  "mission": "초급 와드네 그리브즈 보유",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 초급 장비 승급"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 46,
+   "table": 1
+  },
+  "item": "출정 허가증 상자 (영웅의 도약)",
+  "item_id": "hk_c508da111c",
+  "mission": "공격력 또는 마법 공격력 56920 이상 달성",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 초급 장비 승급"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 47,
+   "table": 1
+  },
+  "item": "봉인의 힘: 파편",
+  "item_id": "hk_da9f1ca921",
+  "mission": "액세서리 강화 II 임무 전체 완수 보상",
+  "qty": 50,
+  "status": "OFFICIAL",
+  "step": "액세서리 강화 II"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 47,
+   "table": 1
+  },
+  "item": "고급 강화의 비약",
+  "item_id": "hk_2a4b5a948b",
+  "mission": "액세서리 강화 II 임무 전체 완수 보상",
+  "qty": 10,
+  "status": "OFFICIAL",
+  "step": "액세서리 강화 II"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 47,
+   "table": 1
+  },
+  "item": "AP 1000 캡슐 (증정)",
+  "item_id": "hk_c3851bedc2",
+  "mission": "액세서리 강화 II 임무 전체 완수 보상",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "액세서리 강화 II"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 47,
+   "table": 1
+  },
+  "item": "캐릭터 귀속 골드",
+  "item_id": "hk_23ee308dc2",
+  "mission": "액세서리 강화 II 임무 전체 완수 보상",
+  "qty": 1000000,
+  "status": "OFFICIAL",
+  "step": "액세서리 강화 II"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 48,
+   "table": 1
+  },
+  "item": "봉인의 힘: 파편",
+  "item_id": "hk_da9f1ca921",
+  "mission": "+18 이상 액세서리 3개 보유 (115레벨 이상)",
+  "qty": 50,
+  "status": "OFFICIAL",
+  "step": "액세서리 강화 II"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 49,
+   "table": 1
+  },
+  "item": "TP 2000 포션 (귀속)",
+  "item_id": "hk_592e798ecc",
+  "mission": "방어력 관통 315 이상 달성",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "액세서리 강화 II"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 50,
+   "table": 1
+  },
+  "item": "고급 강화의 비약",
+  "item_id": "hk_2a4b5a948b",
+  "mission": "장비 인챈트 II 임무 전체 완수 보상",
+  "qty": 10,
+  "status": "OFFICIAL",
+  "step": "장비 인챈트 II"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 50,
+   "table": 1
+  },
+  "item": "자르딘 강철 (귀속)",
+  "item_id": "hk_ea7235b44a",
+  "mission": "장비 인챈트 II 임무 전체 완수 보상",
+  "qty": 30,
+  "status": "OFFICIAL",
+  "step": "장비 인챈트 II"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 50,
+   "table": 1
+  },
+  "item": "캐릭터 귀속 골드",
+  "item_id": "hk_23ee308dc2",
+  "mission": "장비 인챈트 II 임무 전체 완수 보상",
+  "qty": 1000000,
+  "status": "OFFICIAL",
+  "step": "장비 인챈트 II"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 50,
+   "table": 1
+  },
+  "item": "AP 1000 캡슐 (증정)",
+  "item_id": "hk_c3851bedc2",
+  "mission": "장비 인챈트 II 임무 전체 완수 보상",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "장비 인챈트 II"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 50,
+   "table": 1
+  },
+  "item": "TP 2000 포션 (귀속)",
+  "item_id": "hk_592e798ecc",
+  "mission": "장비 인챈트 II 임무 전체 완수 보상",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "장비 인챈트 II"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 51,
+   "table": 1
+  },
+  "item": "여정의 인장",
+  "item_id": "hk_f61969e880",
+  "mission": "4랭크 이상 인챈트가 된 120레벨 이상 머리 방어구 보유",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "장비 인챈트 II"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 52,
+   "table": 1
+  },
+  "item": "여정의 인장",
+  "item_id": "hk_f61969e880",
+  "mission": "4랭크 이상 인챈트가 된 120레벨 이상 다리 방어구 보유",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "장비 인챈트 II"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 53,
+   "table": 1
+  },
+  "item": "여정의 인장",
+  "item_id": "hk_f61969e880",
+  "mission": "4랭크 이상 인챈트가 된 120레벨 이상 가슴 방어구 보유",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "장비 인챈트 II"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 54,
+   "table": 1
+  },
+  "item": "밸런스 +2 정령석 (115레벨)",
+  "item_id": "hk_aeb45dab13",
+  "mission": "4랭크 이상 인챈트가 된 120레벨 이상 보조 장비 보유",
+  "qty": 3,
+  "status": "OFFICIAL",
+  "step": "장비 인챈트 II"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 55,
+   "table": 1
+  },
+  "item": "고급 강화의 비약",
+  "item_id": "hk_2a4b5a948b",
+  "mission": "장비 정령 합성 임무 전체 완수 보상",
+  "qty": 10,
+  "status": "OFFICIAL",
+  "step": "장비 정령 합성"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 55,
+   "table": 1
+  },
+  "item": "자르딘 강철 (귀속)",
+  "item_id": "hk_ea7235b44a",
+  "mission": "장비 정령 합성 임무 전체 완수 보상",
+  "qty": 30,
+  "status": "OFFICIAL",
+  "step": "장비 정령 합성"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 55,
+   "table": 1
+  },
+  "item": "AP 1000 캡슐 (증정)",
+  "item_id": "hk_c3851bedc2",
+  "mission": "장비 정령 합성 임무 전체 완수 보상",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "장비 정령 합성"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 55,
+   "table": 1
+  },
+  "item": "캐릭터 귀속 골드",
+  "item_id": "hk_23ee308dc2",
+  "mission": "장비 정령 합성 임무 전체 완수 보상",
+  "qty": 1500000,
+  "status": "OFFICIAL",
+  "step": "장비 정령 합성"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 56,
+   "table": 1
+  },
+  "item": "크리티컬 +2 정령석 (120레벨 이하)",
+  "item_id": "hk_d8ab34f407",
+  "mission": "밸런스 +2 또는 크리티컬 +2 이상 정령 합성된 반지 2개 보유 (115레벨 이상)",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "장비 정령 합성"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 57,
+   "table": 1
+  },
+  "item": "크리티컬 +2 정령석 (120레벨 이하)",
+  "item_id": "hk_d8ab34f407",
+  "mission": "밸런스 +2 또는 크리티컬 +2 이상 정령 합성된 벨트 보유 (115레벨 이상)",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "장비 정령 합성"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 58,
+   "table": 1
+  },
+  "item": "크리티컬 +2 정령석 (120레벨 이하)",
+  "item_id": "hk_d8ab34f407",
+  "mission": "밸런스 +2 또는 크리티컬 +2 이상 정령 합성된 귀걸이 보유 (115레벨 이상)",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "장비 정령 합성"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 59,
+   "table": 1
+  },
+  "item": "여정의 인장",
+  "item_id": "hk_f61969e880",
+  "mission": "밸런스 +2 또는 크리티컬 +2 이상 정령 합성된 목걸이 보유 (100레벨 이상)",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "장비 정령 합성"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 60,
+   "table": 1
+  },
+  "item": "여정의 인장",
+  "item_id": "hk_f61969e880",
+  "mission": "밸런스 +2 또는 크리티컬 +2 이상 정령 합성된 브로치 보유 (100레벨 이상)",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "장비 정령 합성"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 61,
+   "table": 1
+  },
+  "item": "AP 2000 캡슐 (증정)",
+  "item_id": "hk_26fa4dcb4f",
+  "mission": "밸런스 +2 또는 크리티컬 +2 이상 정령 합성된 보조 장비 보유 (120레벨 이상)",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "장비 정령 합성"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 62,
+   "table": 1
+  },
+  "item": "고급 강화의 비약",
+  "item_id": "hk_2a4b5a948b",
+  "mission": "무기 연마 임무 전체 완수 보상",
+  "qty": 10,
+  "status": "OFFICIAL",
+  "step": "무기 연마"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 62,
+   "table": 1
+  },
+  "item": "자르딘 강철 (귀속)",
+  "item_id": "hk_ea7235b44a",
+  "mission": "무기 연마 임무 전체 완수 보상",
+  "qty": 40,
+  "status": "OFFICIAL",
+  "step": "무기 연마"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 62,
+   "table": 1
+  },
+  "item": "캐릭터 귀속 골드",
+  "item_id": "hk_23ee308dc2",
+  "mission": "무기 연마 임무 전체 완수 보상",
+  "qty": 1500000,
+  "status": "OFFICIAL",
+  "step": "무기 연마"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 62,
+   "table": 1
+  },
+  "item": "AP 1000 캡슐 (증정)",
+  "item_id": "hk_c3851bedc2",
+  "mission": "무기 연마 임무 전체 완수 보상",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "무기 연마"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 63,
+   "table": 1
+  },
+  "item": "와드네 승급석 방어구 선택 상자 (귀속)",
+  "item_id": "hk_4fd7556119",
+  "mission": "장비 연마를 통해 크리티컬 +4 달성 (120레벨 이상 무기)",
+  "qty": 3,
+  "status": "OFFICIAL",
+  "step": "무기 연마"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 64,
+   "table": 1
+  },
+  "item": "프리미엄 방어구 강화의 룬 (120레벨)",
+  "item_id": "hk_3a4e8fc277",
+  "mission": "장비 연마를 통해 밸런스 +4 달성 (120레벨 이상 무기)",
+  "qty": 3,
+  "status": "OFFICIAL",
+  "step": "무기 연마"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 65,
+   "table": 1
+  },
+  "item": "출정 허가증 상자 (영웅의 도약)",
+  "item_id": "hk_c508da111c",
+  "mission": "크리티컬 300, 밸런스 160 이상 달성",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "무기 연마"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 66,
+   "table": 1
+  },
+  "item": "와드네 승급석 방어구 선택 상자 (귀속)",
+  "item_id": "hk_4fd7556119",
+  "mission": "와드네 초급 장비 승급 II 임무 전체 완수 보상",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "와드네 초급 장비 승급 II"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 66,
+   "table": 1
+  },
+  "item": "프리미엄 방어구 강화의 룬 (120레벨)",
+  "item_id": "hk_3a4e8fc277",
+  "mission": "와드네 초급 장비 승급 II 임무 전체 완수 보상",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "와드네 초급 장비 승급 II"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 66,
+   "table": 1
+  },
+  "item": "자르딘 강철 (귀속)",
+  "item_id": "hk_ea7235b44a",
+  "mission": "와드네 초급 장비 승급 II 임무 전체 완수 보상",
+  "qty": 50,
+  "status": "OFFICIAL",
+  "step": "와드네 초급 장비 승급 II"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 66,
+   "table": 1
+  },
+  "item": "AP 2000 캡슐 (증정)",
+  "item_id": "hk_26fa4dcb4f",
+  "mission": "와드네 초급 장비 승급 II 임무 전체 완수 보상",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 초급 장비 승급 II"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 66,
+   "table": 1
+  },
+  "item": "TP 2000 포션 (귀속)",
+  "item_id": "hk_592e798ecc",
+  "mission": "와드네 초급 장비 승급 II 임무 전체 완수 보상",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 초급 장비 승급 II"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 66,
+   "table": 1
+  },
+  "item": "캐릭터 귀속 골드",
+  "item_id": "hk_23ee308dc2",
+  "mission": "와드네 초급 장비 승급 II 임무 전체 완수 보상",
+  "qty": 1500000,
+  "status": "OFFICIAL",
+  "step": "와드네 초급 장비 승급 II"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 67,
+   "table": 1
+  },
+  "item": "와드네 승급석: 무기",
+  "item_id": "hk_cc0add01f5",
+  "mission": "초급 와드네 메일 보유",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 초급 장비 승급 II"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 68,
+   "table": 1
+  },
+  "item": "프리미엄 강화의 룬 (120레벨)",
+  "item_id": "hk_a893ee5bcc",
+  "mission": "초급 와드네 건틀릿 보유",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 초급 장비 승급 II"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 69,
+   "table": 1
+  },
+  "item": "고급 강화의 비약",
+  "item_id": "hk_2a4b5a948b",
+  "mission": "초급 와드네 부츠 보유",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "와드네 초급 장비 승급 II"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 70,
+   "table": 1
+  },
+  "item": "소지품함 확장권 (무제한, 증정)",
+  "item_id": "hk_a8be37b6ae",
+  "mission": "와드네 중급 승급 임무 전체 완수 보상",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 중급 승급"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 70,
+   "table": 1
+  },
+  "item": "여정의 인장",
+  "item_id": "hk_f61969e880",
+  "mission": "와드네 중급 승급 임무 전체 완수 보상",
+  "qty": 30,
+  "status": "OFFICIAL",
+  "step": "와드네 중급 승급"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 70,
+   "table": 1
+  },
+  "item": "자르딘 강철 (귀속)",
+  "item_id": "hk_ea7235b44a",
+  "mission": "와드네 중급 승급 임무 전체 완수 보상",
+  "qty": 50,
+  "status": "OFFICIAL",
+  "step": "와드네 중급 승급"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 70,
+   "table": 1
+  },
+  "item": "미지의 조각 3단계",
+  "item_id": "hk_1f55c34cb4",
+  "mission": "와드네 중급 승급 임무 전체 완수 보상",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "와드네 중급 승급"
+ },
+ {
+  "bundle_reward": true,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 70,
+   "table": 1
+  },
+  "item": "투쟁의 조각 3단계",
+  "item_id": "hk_58bf47b0ba",
+  "mission": "와드네 중급 승급 임무 전체 완수 보상",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "와드네 중급 승급"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 71,
+   "table": 1
+  },
+  "item": "힘이 주입된 뉴에라 재료 상자 (귀속)",
+  "item_id": "hk_52e5b9dacb",
+  "mission": "중급 와드네 무기 보유",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 중급 승급"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 72,
+   "table": 1
+  },
+  "item": "힘이 주입된 뉴에라 재료 상자 (귀속)",
+  "item_id": "hk_52e5b9dacb",
+  "mission": "중급 와드네 헬름 보유",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 중급 승급"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 73,
+   "table": 1
+  },
+  "item": "힘이 주입된 뉴에라 재료 상자 (귀속)",
+  "item_id": "hk_52e5b9dacb",
+  "mission": "중급 와드네 메일 보유",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 중급 승급"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 74,
+   "table": 1
+  },
+  "item": "힘이 주입된 뉴에라 재료 상자 (귀속)",
+  "item_id": "hk_52e5b9dacb",
+  "mission": "중급 와드네 그리브즈 보유",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 중급 승급"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 75,
+   "table": 1
+  },
+  "item": "힘이 주입된 뉴에라 재료 상자 (귀속)",
+  "item_id": "hk_52e5b9dacb",
+  "mission": "중급 와드네 건틀릿 보유",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 중급 승급"
+ },
+ {
+  "bundle_reward": false,
+  "category": "성장",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 76,
+   "table": 1
+  },
+  "item": "힘이 주입된 뉴에라 재료 상자 (귀속)",
+  "item_id": "hk_52e5b9dacb",
+  "mission": "중급 와드네 부츠 보유",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 중급 승급"
+ },
+ {
+  "bundle_reward": true,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 1,
+   "table": 2
+  },
+  "item": "여신의 가호 (귀속)",
+  "item_id": "hk_6248702f9d",
+  "mission": "아르드리 전투 임무 전체 완수 보상",
+  "qty": 3,
+  "status": "OFFICIAL",
+  "step": "아르드리 전투"
+ },
+ {
+  "bundle_reward": true,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 1,
+   "table": 2
+  },
+  "item": "최고급 생명력 포션 (귀속)",
+  "item_id": "hk_3cb33c2049",
+  "mission": "아르드리 전투 임무 전체 완수 보상",
+  "qty": 10,
+  "status": "OFFICIAL",
+  "step": "아르드리 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 2,
+   "table": 2
+  },
+  "item": "+16 추적자의 마음 어둠 속 달빛",
+  "item_id": "hk_7994288225",
+  "mission": "왕성 토파즈 홀 1회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "아르드리 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 3,
+   "table": 2
+  },
+  "item": "+16 추적자의 열망 어둠 속 그림자",
+  "item_id": "hk_e4702dbc90",
+  "mission": "잊혀진 제단 1회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "아르드리 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 4,
+   "table": 2
+  },
+  "item": "+16 강렬한 열망 투쟁의 허리띠",
+  "item_id": "hk_e72aaf8245",
+  "mission": "죽음의 변증법 1회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "아르드리 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 5,
+   "table": 2
+  },
+  "item": "+16 뒤틀린 열망 성소의 귀걸이",
+  "item_id": "hk_933f7e0792",
+  "mission": "원한의 암굴 1회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "아르드리 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 6,
+   "table": 2
+  },
+  "item": "뜻깊은 열망 붉은 달 브로치",
+  "item_id": "hk_bf526a906b",
+  "mission": "위대한 사역 1회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "아르드리 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 7,
+   "table": 2
+  },
+  "item": "뜻깊은 열망 붉은 고양이 목걸이",
+  "item_id": "hk_fd12332642",
+  "mission": "아르드리 레이드 전투 6회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "아르드리 전투"
+ },
+ {
+  "bundle_reward": true,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 8,
+   "table": 2
+  },
+  "item": "여신의 가호 (귀속)",
+  "item_id": "hk_6248702f9d",
+  "mission": "오르나 전투 임무 전체 완수 보상",
+  "qty": 3,
+  "status": "OFFICIAL",
+  "step": "오르나 전투"
+ },
+ {
+  "bundle_reward": true,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 8,
+   "table": 2
+  },
+  "item": "최고급 생명력 포션 (귀속)",
+  "item_id": "hk_3cb33c2049",
+  "mission": "오르나 전투 임무 전체 완수 보상",
+  "qty": 10,
+  "status": "OFFICIAL",
+  "step": "오르나 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 9,
+   "table": 2
+  },
+  "item": "영웅의 도약 와드네 무기 지원품 상자",
+  "item_id": "hk_e6d58606d9",
+  "mission": "로흘란의 바람 2회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "오르나 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 10,
+   "table": 2
+  },
+  "item": "여신의 가호 (귀속)",
+  "item_id": "hk_6248702f9d",
+  "mission": "로흘란의 바람 4회 완수",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "오르나 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 11,
+   "table": 2
+  },
+  "item": "최고급 생명력 포션 (귀속)",
+  "item_id": "hk_3cb33c2049",
+  "mission": "로흘란의 바람 6회 완수",
+  "qty": 10,
+  "status": "OFFICIAL",
+  "step": "오르나 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 12,
+   "table": 2
+  },
+  "item": "영웅의 도약 와드네 보조 장비 지원품 상자",
+  "item_id": "hk_6ac854486c",
+  "mission": "로흘란의 바람 8회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "오르나 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 13,
+   "table": 2
+  },
+  "item": "냉철의 진격 와드네 헬름",
+  "item_id": "hk_6023d2dd9e",
+  "mission": "창조와 파괴의 성소 2회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "오르나 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 14,
+   "table": 2
+  },
+  "item": "케아라의 특별한 피로회복제 (귀속)",
+  "item_id": "hk_98b85a53d2",
+  "mission": "창조와 파괴의 성소 4회 완수",
+  "qty": 3,
+  "status": "OFFICIAL",
+  "step": "오르나 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 15,
+   "table": 2
+  },
+  "item": "최고급 생명력 포션 (귀속)",
+  "item_id": "hk_3cb33c2049",
+  "mission": "창조와 파괴의 성소 6회 완수",
+  "qty": 10,
+  "status": "OFFICIAL",
+  "step": "오르나 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 16,
+   "table": 2
+  },
+  "item": "고결한 한탄 와드네 메일",
+  "item_id": "hk_5878858a41",
+  "mission": "창조와 파괴의 성소 8회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "오르나 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 17,
+   "table": 2
+  },
+  "item": "여신의 가호 (귀속)",
+  "item_id": "hk_6248702f9d",
+  "mission": "검의 무덤 2회 완수",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "오르나 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 18,
+   "table": 2
+  },
+  "item": "최고급 생명력 포션 (귀속)",
+  "item_id": "hk_3cb33c2049",
+  "mission": "검의 무덤 4회 완수",
+  "qty": 10,
+  "status": "OFFICIAL",
+  "step": "오르나 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 19,
+   "table": 2
+  },
+  "item": "케아라의 특별한 피로회복제 (귀속)",
+  "item_id": "hk_98b85a53d2",
+  "mission": "검의 무덤 6회 완수",
+  "qty": 3,
+  "status": "OFFICIAL",
+  "step": "오르나 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 20,
+   "table": 2
+  },
+  "item": "냉철의 진격 와드네 그리브즈",
+  "item_id": "hk_b605f4e648",
+  "mission": "검의 무덤 8회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "오르나 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 21,
+   "table": 2
+  },
+  "item": "비통한 광분 와드네 건틀릿",
+  "item_id": "hk_a02da1c92b",
+  "mission": "시드 별궁 2회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "오르나 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 22,
+   "table": 2
+  },
+  "item": "여신의 가호 (귀속)",
+  "item_id": "hk_6248702f9d",
+  "mission": "시드 별궁 4회 완수",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "오르나 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 23,
+   "table": 2
+  },
+  "item": "최고급 생명력 포션 (귀속)",
+  "item_id": "hk_3cb33c2049",
+  "mission": "시드 별궁 6회 완수",
+  "qty": 10,
+  "status": "OFFICIAL",
+  "step": "오르나 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 24,
+   "table": 2
+  },
+  "item": "비통한 광분 와드네 부츠",
+  "item_id": "hk_81bb294b17",
+  "mission": "시드 별궁 8회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "오르나 전투"
+ },
+ {
+  "bundle_reward": true,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 25,
+   "table": 2
+  },
+  "item": "전용 장비 아바타 선택상자 (귀속)",
+  "item_id": "hk_44c44473d0",
+  "mission": "와드네 전투 임무 전체 완수 보상",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": true,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 25,
+   "table": 2
+  },
+  "item": "추적자의 마음 침묵의 증표",
+  "item_id": "hk_b1df78f0b0",
+  "mission": "와드네 전투 임무 전체 완수 보상",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": true,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 25,
+   "table": 2
+  },
+  "item": "추적자의 열망 고요의 증표",
+  "item_id": "hk_8519986c1c",
+  "mission": "와드네 전투 임무 전체 완수 보상",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": true,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 25,
+   "table": 2
+  },
+  "item": "뒤틀린 열망 태양의 비원",
+  "item_id": "hk_3a8f2f6d7c",
+  "mission": "와드네 전투 임무 전체 완수 보상",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": true,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 25,
+   "table": 2
+  },
+  "item": "강렬한 열망 저주의 허리띠",
+  "item_id": "hk_c9f0a98e19",
+  "mission": "와드네 전투 임무 전체 완수 보상",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 26,
+   "table": 2
+  },
+  "item": "찬탈자의 녹슨 로드",
+  "item_id": "hk_6a2ec09430",
+  "mission": "제단을 지키는 자 1회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 27,
+   "table": 2
+  },
+  "item": "스렝의 정수",
+  "item_id": "hk_6809320fb8",
+  "mission": "제단을 지키는 자 2회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 28,
+   "table": 2
+  },
+  "item": "예리한 와드네의 결정",
+  "item_id": "hk_ef06a5f1f5",
+  "mission": "제단을 지키는 자 3회 완수",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 29,
+   "table": 2
+  },
+  "item": "무기 연마 티켓 (120레벨/125레벨, 크리티컬)",
+  "item_id": "hk_02f78da6dd",
+  "mission": "제단을 지키는 자 4회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 30,
+   "table": 2
+  },
+  "item": "와드네의 파편: 무기",
+  "item_id": "hk_ed7ee2a68d",
+  "mission": "제단을 지키는 자 5회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 31,
+   "table": 2
+  },
+  "item": "예리한 와드네의 결정",
+  "item_id": "hk_ef06a5f1f5",
+  "mission": "제단을 지키는 자 6회 완수",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 32,
+   "table": 2
+  },
+  "item": "단단한 와드네의 결정",
+  "item_id": "hk_c15ff5cbde",
+  "mission": "제단을 지키는 자 7회 완수",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 33,
+   "table": 2
+  },
+  "item": "와드네의 파편: 머리 방어구",
+  "item_id": "hk_b22dddef15",
+  "mission": "제단을 지키는 자 8회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 34,
+   "table": 2
+  },
+  "item": "스렝의 정수",
+  "item_id": "hk_6809320fb8",
+  "mission": "제단을 지키는 자 9회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 35,
+   "table": 2
+  },
+  "item": "잊혀진 인챈트 스크롤",
+  "item_id": "hk_f51e54cad2",
+  "mission": "제단을 지키는 자 10회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 36,
+   "table": 2
+  },
+  "item": "무기 연마 티켓 (120레벨/125레벨, 크리티컬)",
+  "item_id": "hk_02f78da6dd",
+  "mission": "제단을 지키는 자 11회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 37,
+   "table": 2
+  },
+  "item": "스렝의 정수",
+  "item_id": "hk_6809320fb8",
+  "mission": "제단을 지키는 자 12회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 38,
+   "table": 2
+  },
+  "item": "와드네의 파편: 머리 방어구",
+  "item_id": "hk_b22dddef15",
+  "mission": "제단을 지키는 자 13회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 39,
+   "table": 2
+  },
+  "item": "단단한 와드네의 결정",
+  "item_id": "hk_c15ff5cbde",
+  "mission": "제단을 지키는 자 14회 완수",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 40,
+   "table": 2
+  },
+  "item": "단단한 와드네의 결정",
+  "item_id": "hk_c15ff5cbde",
+  "mission": "제단을 지키는 자 15회 완수",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 41,
+   "table": 2
+  },
+  "item": "단단한 와드네의 결정",
+  "item_id": "hk_c15ff5cbde",
+  "mission": "제단을 지키는 자 16회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 42,
+   "table": 2
+  },
+  "item": "복수의 인챈트 스크롤",
+  "item_id": "hk_6386ceb730",
+  "mission": "그릇된 고해 1회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 43,
+   "table": 2
+  },
+  "item": "로드 6랭크 인챈트 선택 상자 (귀속)",
+  "item_id": "hk_9e90a89e25",
+  "mission": "그릇된 고해 2회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 44,
+   "table": 2
+  },
+  "item": "스피노스의 정수",
+  "item_id": "hk_dc6d1eaf58",
+  "mission": "그릇된 고해 3회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 45,
+   "table": 2
+  },
+  "item": "매끈한 와드네의 결정",
+  "item_id": "hk_4f986a287c",
+  "mission": "그릇된 고해 4회 완수",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 46,
+   "table": 2
+  },
+  "item": "와드네의 파편: 다리 방어구",
+  "item_id": "hk_2345eb558e",
+  "mission": "그릇된 고해 5회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 47,
+   "table": 2
+  },
+  "item": "무기 연마 티켓 (120레벨/125레벨, 밸런스)",
+  "item_id": "hk_dfa0ad0235",
+  "mission": "그릇된 고해 6회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 48,
+   "table": 2
+  },
+  "item": "무기 연마 티켓 (120레벨/125레벨, 크리티컬)",
+  "item_id": "hk_02f78da6dd",
+  "mission": "그릇된 고해 7회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 49,
+   "table": 2
+  },
+  "item": "무기 연마 티켓 (120레벨/125레벨, 밸런스)",
+  "item_id": "hk_dfa0ad0235",
+  "mission": "그릇된 고해 8회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 50,
+   "table": 2
+  },
+  "item": "잊혀진 인챈트 스크롤",
+  "item_id": "hk_f51e54cad2",
+  "mission": "그릇된 고해 9회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 51,
+   "table": 2
+  },
+  "item": "스피노스의 정수",
+  "item_id": "hk_dc6d1eaf58",
+  "mission": "그릇된 고해 10회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 52,
+   "table": 2
+  },
+  "item": "와드네의 파편: 다리 방어구",
+  "item_id": "hk_2345eb558e",
+  "mission": "그릇된 고해 11회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 53,
+   "table": 2
+  },
+  "item": "매끈한 와드네의 결정",
+  "item_id": "hk_4f986a287c",
+  "mission": "그릇된 고해 12회 완수",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 54,
+   "table": 2
+  },
+  "item": "스피노스의 정수",
+  "item_id": "hk_dc6d1eaf58",
+  "mission": "그릇된 고해 13회 완수",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 55,
+   "table": 2
+  },
+  "item": "와드네의 파편: 무기",
+  "item_id": "hk_ed7ee2a68d",
+  "mission": "그릇된 고해 14회 완수",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 56,
+   "table": 2
+  },
+  "item": "예리한 와드네의 결정",
+  "item_id": "hk_ef06a5f1f5",
+  "mission": "그릇된 고해 15회 완수",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 57,
+   "table": 2
+  },
+  "item": "예리한 와드네의 결정",
+  "item_id": "hk_ef06a5f1f5",
+  "mission": "그릇된 고해 16회 완수",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 58,
+   "table": 2
+  },
+  "item": "무기 연마 티켓 (120레벨/125레벨, 크리티컬)",
+  "item_id": "hk_02f78da6dd",
+  "mission": "탐욕의 연회장 1회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 59,
+   "table": 2
+  },
+  "item": "예언의 인챈트 스크롤",
+  "item_id": "hk_a40b522b12",
+  "mission": "탐욕의 연회장 2회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 60,
+   "table": 2
+  },
+  "item": "무기 연마 티켓 (120레벨/125레벨, 밸런스)",
+  "item_id": "hk_dfa0ad0235",
+  "mission": "탐욕의 연회장 3회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 61,
+   "table": 2
+  },
+  "item": "승자의 인챈트 스크롤",
+  "item_id": "hk_a038a1538c",
+  "mission": "탐욕의 연회장 4회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 62,
+   "table": 2
+  },
+  "item": "고르바스의 정수",
+  "item_id": "hk_4f303fa6c6",
+  "mission": "탐욕의 연회장 5회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 63,
+   "table": 2
+  },
+  "item": "견고한 와드네의 결정",
+  "item_id": "hk_cff49ad1db",
+  "mission": "탐욕의 연회장 6회 완수",
+  "qty": 3,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 64,
+   "table": 2
+  },
+  "item": "와드네의 파편: 가슴 방어구",
+  "item_id": "hk_4e87692877",
+  "mission": "탐욕의 연회장 7회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 65,
+   "table": 2
+  },
+  "item": "견고한 와드네의 결정",
+  "item_id": "hk_cff49ad1db",
+  "mission": "탐욕의 연회장 8회 완수",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 66,
+   "table": 2
+  },
+  "item": "고르바스의 정수",
+  "item_id": "hk_4f303fa6c6",
+  "mission": "탐욕의 연회장 9회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 67,
+   "table": 2
+  },
+  "item": "와드네의 파편: 가슴 방어구",
+  "item_id": "hk_4e87692877",
+  "mission": "탐욕의 연회장 10회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 68,
+   "table": 2
+  },
+  "item": "가벼운 와드네의 결정",
+  "item_id": "hk_f2e0d27086",
+  "mission": "탐욕의 연회장 11회 완수",
+  "qty": 3,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 69,
+   "table": 2
+  },
+  "item": "견고한 와드네의 결정",
+  "item_id": "hk_cff49ad1db",
+  "mission": "탐욕의 연회장 12회 완수",
+  "qty": 3,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 70,
+   "table": 2
+  },
+  "item": "가벼운 와드네의 결정",
+  "item_id": "hk_f2e0d27086",
+  "mission": "탐욕의 연회장 13회 완수",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 71,
+   "table": 2
+  },
+  "item": "견고한 와드네의 결정",
+  "item_id": "hk_cff49ad1db",
+  "mission": "탐욕의 연회장 14회 완수",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 72,
+   "table": 2
+  },
+  "item": "가벼운 와드네의 결정",
+  "item_id": "hk_f2e0d27086",
+  "mission": "탐욕의 연회장 15회 완수",
+  "qty": 3,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 73,
+   "table": 2
+  },
+  "item": "가벼운 와드네의 결정",
+  "item_id": "hk_f2e0d27086",
+  "mission": "탐욕의 연회장 16회 완수",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 74,
+   "table": 2
+  },
+  "item": "모르간트의 정수",
+  "item_id": "hk_05482ae9c3",
+  "mission": "따를 수 없는 예언 1회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 75,
+   "table": 2
+  },
+  "item": "굳건한 와드네의 결정",
+  "item_id": "hk_437f060e52",
+  "mission": "따를 수 없는 예언 2회 완수",
+  "qty": 3,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 76,
+   "table": 2
+  },
+  "item": "와드네의 파편: 손 방어구",
+  "item_id": "hk_15c030eeec",
+  "mission": "따를 수 없는 예언 3회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 77,
+   "table": 2
+  },
+  "item": "굳건한 와드네의 결정",
+  "item_id": "hk_437f060e52",
+  "mission": "따를 수 없는 예언 4회 완수",
+  "qty": 3,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 78,
+   "table": 2
+  },
+  "item": "모르간트의 정수",
+  "item_id": "hk_05482ae9c3",
+  "mission": "따를 수 없는 예언 5회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 79,
+   "table": 2
+  },
+  "item": "와드네의 파편: 발 방어구",
+  "item_id": "hk_44ffcd6588",
+  "mission": "따를 수 없는 예언 6회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 80,
+   "table": 2
+  },
+  "item": "굳건한 와드네의 결정",
+  "item_id": "hk_437f060e52",
+  "mission": "따를 수 없는 예언 7회 완수",
+  "qty": 4,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 81,
+   "table": 2
+  },
+  "item": "모르간트의 정수",
+  "item_id": "hk_05482ae9c3",
+  "mission": "따를 수 없는 예언 8회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 82,
+   "table": 2
+  },
+  "item": "굳건한 와드네의 결정",
+  "item_id": "hk_437f060e52",
+  "mission": "따를 수 없는 예언 9회 완수",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 83,
+   "table": 2
+  },
+  "item": "와드네의 파편: 손 방어구",
+  "item_id": "hk_15c030eeec",
+  "mission": "따를 수 없는 예언 10회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 84,
+   "table": 2
+  },
+  "item": "굳건한 와드네의 결정",
+  "item_id": "hk_437f060e52",
+  "mission": "따를 수 없는 예언 11회 완수",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 85,
+   "table": 2
+  },
+  "item": "모르간트의 정수",
+  "item_id": "hk_05482ae9c3",
+  "mission": "따를 수 없는 예언 12회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 86,
+   "table": 2
+  },
+  "item": "와드네의 파편: 발 방어구",
+  "item_id": "hk_44ffcd6588",
+  "mission": "따를 수 없는 예언 13회 완수",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 87,
+   "table": 2
+  },
+  "item": "굳건한 와드네의 결정",
+  "item_id": "hk_437f060e52",
+  "mission": "따를 수 없는 예언 14회 완수",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 88,
+   "table": 2
+  },
+  "item": "굳건한 와드네의 결정",
+  "item_id": "hk_437f060e52",
+  "mission": "따를 수 없는 예언 15회 완수",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "출정",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 89,
+   "table": 2
+  },
+  "item": "굳건한 와드네의 결정",
+  "item_id": "hk_437f060e52",
+  "mission": "따를 수 없는 예언 16회 완수",
+  "qty": 2,
+  "status": "OFFICIAL",
+  "step": "와드네 전투"
+ },
+ {
+  "bundle_reward": false,
+  "category": "마을",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 1,
+   "table": 3
+  },
+  "item": "여신의 가호 (귀속)",
+  "item_id": "hk_6248702f9d",
+  "mission": "금속 갑옷, 금속 무기, 재봉, 세공 기술 중 1종 습득",
+  "qty": 3,
+  "status": "OFFICIAL",
+  "step": "마을 임무"
+ },
+ {
+  "bundle_reward": false,
+  "category": "마을",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 2,
+   "table": 3
+  },
+  "item": "모험친구 일반 요리 (증정)",
+  "item_id": "hk_094f1cc214",
+  "mission": "[ID: 모험친구 도감] 스토리 완료",
+  "qty": 10,
+  "status": "OFFICIAL",
+  "step": "마을 임무"
+ },
+ {
+  "bundle_reward": false,
+  "category": "마을",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 3,
+   "table": 3
+  },
+  "item": "고급 아로마 입욕제",
+  "item_id": "hk_07370abcdc",
+  "mission": "온천 입욕제 효과 1회 받기",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "마을 임무"
+ },
+ {
+  "bundle_reward": false,
+  "category": "마을",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 4,
+   "table": 3
+  },
+  "item": "인연 선물 선택 상자",
+  "item_id": "hk_f6d4bcdeb7",
+  "mission": "용병단 대기실 동료와 임무 1회 완수",
+  "qty": 5,
+  "status": "OFFICIAL",
+  "step": "마을 임무"
+ },
+ {
+  "bundle_reward": false,
+  "category": "마을",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 5,
+   "table": 3
+  },
+  "item": "스킬 각성 지원 상자 (귀속)",
+  "item_id": "hk_0f693ae999",
+  "mission": "스킬 각성",
+  "qty": 1,
+  "status": "OFFICIAL",
+  "step": "마을 임무"
+ },
+ {
+  "bundle_reward": false,
+  "category": "마을",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 6,
+   "table": 3
+  },
+  "item": "칠흑빛 여행자 티켓",
+  "item_id": "hk_581dbb12ed",
+  "mission": "반가운 상자 구매",
+  "qty": 3,
+  "status": "OFFICIAL",
+  "step": "마을 임무"
+ },
+ {
+  "bundle_reward": false,
+  "category": "마을",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 7,
+   "table": 3
+  },
+  "item": "칠흑빛 여행자 티켓",
+  "item_id": "hk_581dbb12ed",
+  "mission": "고양이의 응원 포션 사용",
+  "qty": 3,
+  "status": "OFFICIAL",
+  "step": "마을 임무"
+ },
+ {
+  "bundle_reward": false,
+  "category": "마을",
+  "evidence": {
+   "col": 2,
+   "doc": "E67",
+   "row": 8,
+   "table": 3
+  },
+  "item": "여신의 가호 (귀속)",
+  "item_id": "hk_6248702f9d",
+  "mission": "[비덱의 추가 전략] 스토리 완료",
+  "qty": 3,
+  "status": "OFFICIAL",
+  "step": "마을 임무"
+ }
+]

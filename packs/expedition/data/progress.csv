@@ -1,0 +1,3 @@
+﻿resource_id,name,resource_type,scope_or_origin,activity_repeat_sources,activity_first_sources,growth_sinks,purpose
+xp,여정 XP,progress,account,0,0,0,누적 여정 XP로 레벨·조건 판정
+credit,보급 크레딧,progress,account,0,0,0,보급 자격 판정용 누적 지표

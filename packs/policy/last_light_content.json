@@ -1,0 +1,575 @@
+{
+ "format": "content-policy-seed/1",
+ "policy_id": "last_light_content",
+ "version": "0.1",
+ "status": "draft",
+ "study": "last_light",
+ "pack_id": "last_light",
+ "pack_version": "1.2.0",
+ "source_commit": "bf12205d6226f442e5f48e1782f8e9f3afdd3594",
+ "types": {
+  "story": {
+   "name": "스토리",
+   "goal": "다음 행동을 바로 시작할 수 있게 한다.",
+   "guide": "첫 성공에 설계도와 교본을 주고, 진행에 필요한 경험치는 기본 보상에 둔다.",
+   "avoid": "필수 해금품을 반복 성공이나 확률에 맡기지 않는다.",
+   "metric": "필수 해금품을 첫 성공에 확보한 비율",
+   "target": "대상 콘텐츠의 해금품 누락 0건"
+  },
+  "field": {
+   "name": "필드 탐색",
+   "goal": "부족한 지역 재료를 골라 모을 수 있게 한다.",
+   "guide": "해당 지역 재료를 성공할 때마다 준다. 같은 재료를 주는 곳끼리 소요 시간을 비교한다.",
+   "avoid": "다른 지역의 핵심 재료를 상시 지급하지 않는다.",
+   "metric": "재료별 목표 수량까지 필요한 성공 횟수",
+   "target": "광맥 정찰 2~3회로 제작용 철광석 7개 확보"
+  },
+  "mission": {
+   "name": "반복 미션",
+   "goal": "원하는 성장에 모자란 비용을 반복 플레이로 채운다.",
+   "guide": "지역 재료나 기술점을 꾸준히 주고, 첫 성공 추가분은 따로 정한다.",
+   "avoid": "한 번에 다음 성장을 모두 끝내거나 필수 해금품을 반복 지급하지 않는다.",
+   "metric": "다른 획득처 없이 목표 비용을 채우는 성공 횟수",
+   "target": "광차 호송 2회로 숙련용 합금 2개 확보"
+  },
+  "boss": {
+   "name": "보스",
+   "goal": "첫 승리가 다음 성장의 출발점이 되게 한다.",
+   "guide": "첫 승리에는 해금품이나 도전 보너스를, 재도전에는 지역 보상을 준다.",
+   "avoid": "제작과 다음 숙련이 한 번에 끝나지 않는지 확인한다.",
+   "metric": "첫 승리 보상이 다음 성장 비용에서 차지하는 비율",
+   "target": "초소장 첫 승리로 숙련 합금 비용의 50% 이하 확보"
+  },
+  "optional": {
+   "name": "선택 도전",
+   "goal": "취향에 따른 다른 성장 경로를 만든다.",
+   "guide": "기술점과 도전 보상으로 선택의 폭을 넓힌다.",
+   "avoid": "진행에 꼭 필요한 아이템의 유일한 획득처로 쓰지 않는다.",
+   "metric": "필수 보상에 대체 획득처가 있는 비율",
+   "target": "대체 획득처가 없는 필수 아이템 0종"
+  },
+  "endgame": {
+   "name": "엔드게임",
+   "goal": "다회차에도 반복 도전에 목적을 남긴다.",
+   "guide": "반복 소모처가 있는 재료를 주고 회차 첫 보너스를 구분한다.",
+   "avoid": "다음 회차에 쌓인 재고로 목표를 건너뛰지 않는지 확인한다.",
+   "metric": "다음 회차 시작 재고로 충당하는 성장 비용 비율",
+   "target": "이월 재고만으로 끝나는 신규 핵심 성장 0건"
+  }
+ },
+ "stages": {
+  "r1": {
+   "name": "입문",
+   "region": "물안개 나루",
+   "goal": "기초 훈련과 첫 제작을 준비한다."
+  },
+  "r2": {
+   "name": "첫 장비",
+   "region": "잿빛 선별장",
+   "goal": "경비대 장비 제작과 숙련을 나눈다."
+  },
+  "r3": {
+   "name": "기술 확장",
+   "region": "서리 수문",
+   "goal": "기술 변형과 서리 장비의 재료를 나눈다."
+  },
+  "r4": {
+   "name": "후반 성장",
+   "region": "침수 등대",
+   "goal": "마무리 투자와 다음 회차를 준비한다."
+  }
+ },
+ "plans": [
+  {
+   "id": "S1",
+   "kind": "story",
+   "region": "r1",
+   "goal": "첫 훈련을 열 기술점 확보",
+   "focus": "ap",
+   "when": "first_success",
+   "min": 1,
+   "max": 1,
+   "note": "기초 체력 비용 1점과 비교한다.",
+   "ids": [
+    "s00_prologue",
+    "s01_training",
+    "s02_camp"
+   ],
+   "bindings": {
+    "s00_prologue": "R/s00_prologue/first",
+    "s01_training": "R/s01_training/first",
+    "s02_camp": "R/s02_camp/first"
+   }
+  },
+  {
+   "id": "S2",
+   "kind": "story",
+   "region": "r2",
+   "goal": "동료 합류와 보급로 개통",
+   "focus": "xp",
+   "when": "success",
+   "min": 16,
+   "max": 20,
+   "note": "보급로 첫 성공 골드는 별도다.",
+   "ids": [
+    "s03_companion",
+    "s04_supply"
+   ],
+   "bindings": {
+    "s03_companion": "R/s03_companion/repeat",
+    "s04_supply": "R/s04_supply/repeat"
+   }
+  },
+  {
+   "id": "S3",
+   "kind": "story",
+   "region": "r3",
+   "goal": "새 기술을 시험할 기회 제공",
+   "focus": "ap",
+   "when": "first_success",
+   "min": 1,
+   "max": 2,
+   "note": "교본과 설계도, 회차 첫 보너스를 따로 확인한다.",
+   "ids": [
+    "s05_variant",
+    "s06_upper",
+    "s07_deep"
+   ],
+   "bindings": {
+    "s05_variant": "R/s05_variant/first",
+    "s06_upper": "R/s06_upper/first",
+    "s07_deep": "R/s07_deep/first"
+   }
+  },
+  {
+   "id": "S4",
+   "kind": "story",
+   "region": "r4",
+   "goal": "다음 항해에 필요한 경험치 확보",
+   "focus": "xp",
+   "when": "success",
+   "min": 8,
+   "max": 36,
+   "note": "반복 경험치와 첫 도전 보상을 분리한다.",
+   "ids": [
+    "s08_final",
+    "s09_epilogue"
+   ],
+   "bindings": {
+    "s08_final": "R/s08_final/repeat",
+    "s09_epilogue": "R/s09_epilogue/repeat"
+   }
+  },
+  {
+   "id": "F1",
+   "kind": "field",
+   "region": "r1",
+   "goal": "방어 기술용 가죽 모으기",
+   "focus": "grip_leather",
+   "when": "success",
+   "min": 1,
+   "max": 2,
+   "note": "같은 지역의 다른 탐색 시간과 비교한다.",
+   "ids": [
+    "f_explore",
+    "x26_r1_drybank",
+    "x26_r1_ebb"
+   ],
+   "bindings": {
+    "f_explore": "R/f_explore/repeat",
+    "x26_r1_drybank": "R/x26_r1_drybank/repeat",
+    "x26_r1_ebb": "R/x26_r1_ebb/repeat"
+   }
+  },
+  {
+   "id": "F1B",
+   "kind": "field",
+   "region": "r1",
+   "goal": "2회차 복귀 시 가죽 보충",
+   "focus": "grip_leather",
+   "when": "success",
+   "min": 2,
+   "max": 3,
+   "note": "이전 회차 잔고를 함께 본다.",
+   "ids": [
+    "f_return"
+   ],
+   "bindings": {
+    "f_return": "R/f_return/repeat"
+   }
+  },
+  {
+   "id": "F2",
+   "kind": "field",
+   "region": "r2",
+   "goal": "첫 장비 제작용 철광석 공급",
+   "focus": "ore",
+   "when": "success",
+   "min": 3,
+   "max": 4,
+   "note": "철광석 7개를 2~3회에 모으는 양이다.",
+   "ids": [
+    "f_ore"
+   ],
+   "bindings": {
+    "f_ore": "R/f_ore/repeat"
+   }
+  },
+  {
+   "id": "F2B",
+   "kind": "field",
+   "region": "r2",
+   "goal": "숙련용 합금 반복 공급",
+   "focus": "alloy_chip",
+   "when": "success",
+   "min": 1,
+   "max": 1,
+   "note": "계정 첫 추가분까지 합치면 2개다.",
+   "ids": [
+    "x26_r2_sieve"
+   ],
+   "bindings": {
+    "x26_r2_sieve": "R/x26_r2_sieve/repeat"
+   }
+  },
+  {
+   "id": "F3",
+   "kind": "field",
+   "region": "r3",
+   "goal": "서리 장비 재료 보충",
+   "focus": "frostcore",
+   "when": "success",
+   "min": 1,
+   "max": 1,
+   "note": "숙련에는 서리 결정 3개가 든다.",
+   "ids": [
+    "f_frost",
+    "x26_r3_glass"
+   ],
+   "bindings": {
+    "f_frost": "R/f_frost/repeat",
+    "x26_r3_glass": "R/x26_r3_glass/repeat"
+   }
+  },
+  {
+   "id": "F4",
+   "kind": "field",
+   "region": "r4",
+   "goal": "후반 기술 비용 보충",
+   "focus": "hanner",
+   "when": "success",
+   "min": 4,
+   "max": 5,
+   "note": "등대 유리 파밍과 역할을 나눈다.",
+   "ids": [
+    "x26_r4_reeds"
+   ],
+   "bindings": {
+    "x26_r4_reeds": "R/x26_r4_reeds/repeat"
+   }
+  },
+  {
+   "id": "M1",
+   "kind": "mission",
+   "region": "r1",
+   "goal": "첫 방어 장비용 재료 보충",
+   "focus": "grip_leather",
+   "when": "success",
+   "min": 1,
+   "max": 2,
+   "note": "첫 성공 추가분을 반복량에 넣지 않는다.",
+   "ids": [
+    "x26_r1_jetty",
+    "x26_r1_hound"
+   ],
+   "bindings": {
+    "x26_r1_jetty": "R/x26_r1_jetty/repeat",
+    "x26_r1_hound": "R/x26_r1_hound/repeat"
+   }
+  },
+  {
+   "id": "M2",
+   "kind": "mission",
+   "region": "r2",
+   "goal": "첫 장비 제작 준비",
+   "focus": "ore",
+   "when": "success",
+   "min": 2,
+   "max": 2,
+   "note": "첫 추가 1개를 합쳐 3번 성공하면 철광석 7개다.",
+   "ids": [
+    "x26_r2_chain"
+   ],
+   "bindings": {
+    "x26_r2_chain": "R/x26_r2_chain/repeat"
+   }
+  },
+  {
+   "id": "M2B",
+   "kind": "mission",
+   "region": "r2",
+   "goal": "보스 외에 설계도 획득 경로 제공",
+   "focus": "ap",
+   "when": "first_success",
+   "min": 1,
+   "max": 2,
+   "note": "계정 최초 설계도는 보너스와 별도로 유지한다.",
+   "ids": [
+    "m_special"
+   ],
+   "bindings": {
+    "m_special": "R/m_special/first"
+   }
+  },
+  {
+   "id": "M2C",
+   "kind": "mission",
+   "region": "r2",
+   "goal": "장비 숙련에 필요한 합금 보충",
+   "focus": "alloy_chip",
+   "when": "success",
+   "min": 1,
+   "max": 1,
+   "note": "경비대 장비 숙련에 필요한 2개를 두 번에 나눠 준다.",
+   "ids": [
+    "x26_r2_wagon"
+   ],
+   "bindings": {
+    "x26_r2_wagon": "R/x26_r2_wagon/repeat"
+   }
+  },
+  {
+   "id": "M3",
+   "kind": "mission",
+   "region": "r3",
+   "goal": "기술 습득 비용 보충",
+   "focus": "ap",
+   "when": "success",
+   "min": 1,
+   "max": 1,
+   "note": "서리 결정과 골드는 임무별 보조 보상이다.",
+   "ids": [
+    "x26_r3_shunt",
+    "x26_r3_brazier"
+   ],
+   "bindings": {
+    "x26_r3_shunt": "R/x26_r3_shunt/repeat",
+    "x26_r3_brazier": "R/x26_r3_brazier/repeat"
+   }
+  },
+  {
+   "id": "M4",
+   "kind": "mission",
+   "region": "r4",
+   "goal": "장비 마무리 재료 보충",
+   "focus": "abyss",
+   "when": "success",
+   "min": 1,
+   "max": 1,
+   "note": "등대 유리 2개 중 절반을 지급한다.",
+   "ids": [
+    "x26_r4_beacon"
+   ],
+   "bindings": {
+    "x26_r4_beacon": "R/x26_r4_beacon/repeat"
+   }
+  },
+  {
+   "id": "B1",
+   "kind": "boss",
+   "region": "r1",
+   "goal": "첫 훈련 선택지 확대",
+   "focus": "ap",
+   "when": "success",
+   "min": 1,
+   "max": 2,
+   "note": "입문 기술의 해금 조건을 유지한다.",
+   "ids": [
+    "x26_r1_footbridge"
+   ],
+   "bindings": {
+    "x26_r1_footbridge": "R/x26_r1_footbridge/repeat"
+   }
+  },
+  {
+   "id": "B2",
+   "kind": "boss",
+   "region": "r2",
+   "goal": "첫 설계도 확보 후 숙련 동기 유지",
+   "focus": "alloy_chip",
+   "when": "first_success",
+   "min": 0,
+   "max": 1,
+   "note": "숙련 합금 2개를 한 번에 모두 주지 않는 안을 검토한다.",
+   "ids": [
+    "b_region"
+   ],
+   "bindings": {
+    "b_region": "R/b_region/first"
+   }
+  },
+  {
+   "id": "B2B",
+   "kind": "boss",
+   "region": "r2",
+   "goal": "고난도 합금 공급처 제공",
+   "focus": "alloy_chip",
+   "when": "success",
+   "min": 2,
+   "max": 3,
+   "note": "숙련을 바로 끝낼 수 있어 도전 시간과 접근성을 확인한다.",
+   "ids": [
+    "x26_r2_hammer"
+   ],
+   "bindings": {
+    "x26_r2_hammer": "R/x26_r2_hammer/repeat"
+   }
+  },
+  {
+   "id": "B3",
+   "kind": "boss",
+   "region": "r3",
+   "goal": "서리 장비용 재료 공급",
+   "focus": "frostcore",
+   "when": "success",
+   "min": 1,
+   "max": 2,
+   "note": "서리 장비 숙련 비용 3개와 비교한다.",
+   "ids": [
+    "x26_r3_ringer"
+   ],
+   "bindings": {
+    "x26_r3_ringer": "R/x26_r3_ringer/repeat"
+   }
+  },
+  {
+   "id": "B4",
+   "kind": "boss",
+   "region": "r4",
+   "goal": "장기 도전의 진행 보조",
+   "focus": "trial_mark",
+   "when": "success",
+   "min": 1,
+   "max": 2,
+   "note": "표식은 다음 회차에도 남는다.",
+   "ids": [
+    "x26_r4_warden"
+   ],
+   "bindings": {
+    "x26_r4_warden": "R/x26_r4_warden/repeat"
+   }
+  },
+  {
+   "id": "O1",
+   "kind": "optional",
+   "region": "r1",
+   "goal": "방어 기술 연습 유도",
+   "focus": "ap",
+   "when": "success",
+   "min": 1,
+   "max": 1,
+   "note": "첫 성공 추가분은 한 번만 준다.",
+   "ids": [
+    "x26_r1_bell"
+   ],
+   "bindings": {
+    "x26_r1_bell": "R/x26_r1_bell/repeat"
+   }
+  },
+  {
+   "id": "O2",
+   "kind": "optional",
+   "region": "r2",
+   "goal": "지역 훈련의 비용 보충",
+   "focus": "hanner",
+   "when": "success",
+   "min": 1,
+   "max": 2,
+   "note": "필수 장비는 다른 경로로도 만들 수 있어야 한다.",
+   "ids": [
+    "x26_r2_guard",
+    "x26_r2_redoubt"
+   ],
+   "bindings": {
+    "x26_r2_guard": "R/x26_r2_guard/repeat",
+    "x26_r2_redoubt": "R/x26_r2_redoubt/repeat"
+   }
+  },
+  {
+   "id": "O3",
+   "kind": "optional",
+   "region": "r3",
+   "goal": "기술 조합 변경 지원",
+   "focus": "ap",
+   "when": "success",
+   "min": 2,
+   "max": 3,
+   "note": "다회차 합동 훈련은 추가 증표를 분리한다.",
+   "ids": [
+    "x26_r3_pursuit",
+    "x26_r3_echo"
+   ],
+   "bindings": {
+    "x26_r3_pursuit": "R/x26_r3_pursuit/repeat",
+    "x26_r3_echo": "R/x26_r3_echo/repeat"
+   }
+  },
+  {
+   "id": "O4",
+   "kind": "optional",
+   "region": "r4",
+   "goal": "추가 도전 경로 선택",
+   "focus": "trial_mark",
+   "when": "success",
+   "min": 1,
+   "max": 2,
+   "note": "회차 첫 보너스와 평균 누적량을 확인한다.",
+   "ids": [
+    "o_select",
+    "o_long",
+    "x26_r4_pillar"
+   ],
+   "bindings": {
+    "o_select": "R/o_select/repeat",
+    "o_long": "R/o_long/repeat",
+    "x26_r4_pillar": "R/x26_r4_pillar/repeat"
+   }
+  },
+  {
+   "id": "E4",
+   "kind": "endgame",
+   "region": "r4",
+   "goal": "고급 장비 재료 반복 확보",
+   "focus": "abyss",
+   "when": "success",
+   "min": 2,
+   "max": 2,
+   "note": "다회차 시작 때 이월량을 확인한다.",
+   "ids": [
+    "e_abyss",
+    "x26_r4_mirror"
+   ],
+   "bindings": {
+    "e_abyss": "R/e_abyss/repeat",
+    "x26_r4_mirror": "R/x26_r4_mirror/repeat"
+   }
+  },
+  {
+   "id": "E4B",
+   "kind": "endgame",
+   "region": "r4",
+   "goal": "5회차 장기 도전 마무리",
+   "focus": "trial_mark",
+   "when": "success",
+   "min": 2,
+   "max": 3,
+   "note": "회차 첫 추가 증표 1개는 별도다.",
+   "ids": [
+    "x26_r4_lantern"
+   ],
+   "bindings": {
+    "x26_r4_lantern": "R/x26_r4_lantern/repeat"
+   }
+  }
+ ]
+}
